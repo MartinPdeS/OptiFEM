@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
 - Assemble real and complex sparse matrices from coordinate entries and square grids of blocks.
 - Reuse owned sparse LU factors across vector and batched solves with `SparseMatrix.factorize()`.
 
@@ -19,6 +21,7 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.3.0
 [0.2.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.2.0
 [0.1.0]: https://github.com/MartinPdeS/OptiFEM/blob/master/CHANGELOG.md
