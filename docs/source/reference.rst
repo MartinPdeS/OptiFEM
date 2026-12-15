@@ -43,6 +43,9 @@ Results and operators
 .. autoclass:: OptiFEM.SparseMatrix
    :members:
 
+.. autoclass:: OptiFEM.SparseLU
+   :members:
+
 Interactive figures
 -------------------
 

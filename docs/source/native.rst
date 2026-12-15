@@ -12,6 +12,32 @@ OptiFEM's matrix methods return a native sparse operator. Use
 ``matrix.to_scipy()`` for optional SciPy CSR interoperability. NumPy views
 of mesh data are read-only and keep their native owner alive.
 
+Coupled fields and repeated solves
+----------------------------------
+
+Use ``SparseMatrix.from_coo`` to sum local element contributions with
+repeated node indices. For fields on the same nodes, assemble the blocks
+in field order. Each load vector follows the same order as the block rows.
+
+.. code-block:: python
+
+   import numpy as np
+   import OptiFEM
+
+   space = OptiFEM.box_mesh(size=(1e-3, 1e-3, 1e-3), shape=(3, 3, 3))
+   mass = space.mass()
+   coupling = mass * 0.25
+   system = OptiFEM.SparseMatrix.from_blocks(
+       blocks=[[mass, coupling], [coupling, mass]],
+   )
+   factors = system.factorize()
+   load = mass @ np.ones(len(space.points))
+   first = factors.solve(rhs=np.concatenate((load, 0 * load)))
+   second = factors.solve(rhs=np.concatenate((0 * load, load)))
+
+The factors own their storage. Reuse them while the matrix stays fixed.
+Changing the coefficients or mesh requires a new factorization.
+
 Build without Python
 --------------------
 

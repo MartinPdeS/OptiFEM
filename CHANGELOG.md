@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Assemble real and complex sparse matrices from coordinate entries and square grids of blocks.
+- Reuse owned sparse LU factors across vector and batched solves with `SparseMatrix.factorize()`.
+
 ## [0.2.0] - 2026-12-15
 
 - Add ten-node tetrahedra with quadratic spatial fields and six-node boundary faces.

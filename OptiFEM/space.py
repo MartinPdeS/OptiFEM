@@ -38,6 +38,38 @@ def _coefficient(*, values: ArrayLike, count: int, name: str, allow_complex: boo
     return np.broadcast_to(result, (count,))
 
 
+class SparseLU:
+    """Owned sparse LU factors returned by SparseMatrix.factorize."""
+
+    def __init__(self, *, operator: _native.Operator | _native.ComplexOperator) -> None:
+        self._factors = operator.factorize()
+        self._real = isinstance(operator, _native.Operator)
+        self._size = operator.size
+
+    def solve(self, *, rhs: ArrayLike) -> np.ndarray:
+        """Solve additional systems without factoring again.
+
+        Parameters
+        ----------
+        rhs : array_like, shape (N,) or (N, S)
+            Finite real or complex nodal loads with one column per source.
+
+        Returns
+        -------
+        numpy.ndarray
+            Solution with the same shape as the loads.
+        """
+        values = _numeric(values=rhs, name="rhs")
+        if values.ndim not in (1, 2) or values.shape[0] != self._size or not values.size:
+            raise ValueError("Expected a nonempty right-hand side of shape (N,) or (N, S)")
+        columns = values[:, None] if values.ndim == 1 else values
+        if self._real and np.iscomplexobj(columns):
+            result = self._factors.solve(columns.real) + 1j * self._factors.solve(columns.imag)
+        else:
+            result = self._factors.solve(columns)
+        return result[:, 0] if values.ndim == 1 else result
+
+
 class SparseMatrix:
     """An owned Eigen sparse operator, with explicit dense and CSR exports."""
 
@@ -45,6 +77,64 @@ class SparseMatrix:
 
     def __init__(self, *, operator: _native.Operator | _native.ComplexOperator) -> None:
         self._operator = operator
+
+    @classmethod
+    def from_coo(cls, *, size: int, rows: ArrayLike, columns: ArrayLike, values: ArrayLike) -> "SparseMatrix":
+        """Assemble a square matrix by summing duplicate entries.
+
+        Parameters
+        ----------
+        size : int
+            Number of degrees of freedom.
+        rows, columns : integer array_like, shape (K,)
+            Zero-based indices of contributions.
+        values : array_like, shape (K,)
+            Real or complex contributions in matching order.
+
+        Returns
+        -------
+        SparseMatrix
+            Assembled operator of shape (size, size).
+        """
+        if isinstance(size, bool) or not isinstance(size, (int, np.integer)) or not 0 < size < np.iinfo(np.int32).max:
+            raise ValueError("Expected a positive size within the sparse index range")
+        data = _numeric(values=values, name="values")
+        indices = [np.asarray(rows), np.asarray(columns)]
+        if data.ndim != 1 or any(index.shape != data.shape or (index.size and index.dtype.kind not in "iu") for index in indices):
+            raise ValueError("Expected matching vectors with integer indices")
+        storage = _native.ComplexOperator if np.iscomplexobj(data) else _native.Operator
+        return cls(operator=storage.from_coo(size, *indices, data))
+
+    @classmethod
+    def from_blocks(cls, *, blocks: list[list["SparseMatrix"]]) -> "SparseMatrix":
+        """Join a square grid of equally sized sparse blocks.
+
+        Parameters
+        ----------
+        blocks : list of lists of SparseMatrix
+            Blocks ordered by block row then block column.
+
+        Returns
+        -------
+        SparseMatrix
+            Coupled operator with contiguous degrees of freedom per field.
+        """
+        if not blocks or any(len(row) != len(blocks) for row in blocks):
+            raise ValueError("Expected a nonempty square grid")
+        promote = any(block.dtype.kind == "c" for row in blocks for block in row)
+        storage = _native.ComplexOperator if promote else _native.Operator
+        operators = [[block._promote(complex_required=promote) for block in row] for row in blocks]
+        return cls(operator=storage.blocks(operators))
+
+    def factorize(self) -> SparseLU:
+        """Return reusable LU factors independent of this matrix.
+
+        Returns
+        -------
+        SparseLU
+            Owned factors for vector and multiple-column loads.
+        """
+        return SparseLU(operator=self._operator)
 
     @property
     def dtype(self) -> np.dtype:

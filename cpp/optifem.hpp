@@ -24,6 +24,13 @@ using ComplexVector = Eigen::VectorXcd;
 using ComplexMatrix = Eigen::MatrixXcd;
 using ComplexSparse = Eigen::SparseMatrix<Complex>;
 
+// The callable owns the LU storage independently of the assembled matrix.
+template <class Dense> struct SparseFactors {
+    std::function<Dense(const Dense &)> solve;
+};
+SparseFactors<Matrix> factorize(const Sparse &matrix);
+SparseFactors<ComplexMatrix> factorize(const ComplexSparse &matrix);
+
 Matrix solve_sparse(const Sparse &matrix, const Matrix &rhs);
 ComplexMatrix solve_sparse(const ComplexSparse &matrix, const ComplexMatrix &rhs);
 
