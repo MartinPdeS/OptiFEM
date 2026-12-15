@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
 - Add ten-node tetrahedra with quadratic spatial fields and six-node boundary faces.
 - Add conjugate gradients with Jacobi or incomplete Cholesky preconditioning for diffusion.
 - Assemble complex mass, boundary mass and stiffness matrices and solve real or complex systems with sparse LU.
@@ -14,5 +16,6 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/commits/master
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.2.0
 [0.1.0]: https://github.com/MartinPdeS/OptiFEM/blob/master/CHANGELOG.md
