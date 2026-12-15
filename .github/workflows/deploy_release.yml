@@ -19,7 +19,7 @@ jobs:
         python -m martinpdes_maintenance.cli check --version "${GITHUB_REF_NAME#v}"
       documentation: true
       documentation_package_name: OptiFEM
-      documentation_python_version: "3.13"
+      documentation_python_version: "3.12"
       documentation_retain_versions: 5
       pypi_package_type: compiled
       pypi_python_version: "3.13"
@@ -36,5 +36,5 @@ jobs:
       conda_test_import: OptiFEM
       conda_channels: conda-forge
     secrets:
-      PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+      PYPI_API_TOKEN: ${{ secrets.PYPI_TOKEN }}
       ANACONDA_API_TOKEN: ${{ secrets.ANACONDA_API_TOKEN }}

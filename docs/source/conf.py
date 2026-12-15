@@ -1,8 +1,17 @@
 """Build the OptiFEM scientific gallery against the installed extension."""
 
 import os
+import sys
+from importlib.machinery import PathFinder
 from pathlib import Path
 from martinpdes_docs import configure
+
+# A wheel build leaves .egg-info in the checkout. Hide it from distribution
+# lookup when a separate installation provides the compiled package.
+checkout = Path(__file__).resolve().parents[2]
+installed_paths = [entry for entry in sys.path if Path(entry).resolve() != checkout]
+if PathFinder.find_spec("OptiFEM", installed_paths) is not None:
+    sys.path[:] = installed_paths
 
 sections = ["1D", "2D", "3D", "extra"]
 examples_root = Path(__file__).resolve().parents[1] / "examples"
