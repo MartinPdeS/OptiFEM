@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="538" height="124" viewBox="0 0 538 124" role="img" aria-labelledby="name">
+  <title id="name">OptiFEM</title>
+  <desc>A beam of light focused through a triangular finite element mesh.</desc>
+  <defs>
+    <linearGradient id="glass" x1="0" y1="1" x2="0.85" y2="0">
+      <stop stop-color="#132c92"/>
+      <stop offset=".52" stop-color="#007dea"/>
+      <stop offset="1" stop-color="#27ebd3"/>
+    </linearGradient>
+    <linearGradient id="beam" x1="0" y1=".5" x2="1" y2=".5">
+      <stop stop-color="#00b6f4"/>
+      <stop offset=".47" stop-color="#e8ffff"/>
+      <stop offset="1" stop-color="#35e7da"/>
+    </linearGradient>
+    <linearGradient id="letters" x2=".3" y2="1">
+      <stop stop-color="#37ead6"/>
+      <stop offset="1" stop-color="#439aff"/>
+    </linearGradient>
+  </defs>
+  <g id="mesh">
+    <path fill="url(#glass)" d="M65 3 116 32V92L65 121 14 92V32Z"/>
+    <path fill="#1438ab" d="M14 32 65 62 14 92Z"/>
+    <path fill="#0749bc" d="M65 62 65 121 14 92Z"/>
+    <path fill="#16d3ce" d="M65 62 116 32 116 92Z"/>
+    <path fill="#053289" opacity=".63" d="M14 92 39.5 77V106.5ZM65 62 90.5 77 65 121Z"/>
+    <path fill="#84fff0" opacity=".52" d="M65 3 90.5 47 116 32ZM65 62 90.5 47 116 92Z"/>
+    <path fill="none" stroke="#bafcff" stroke-width="1.8" opacity=".8" d="M14 32 116 92M14 92 116 32M65 3V121M14 32 65 121 116 32M14 92 65 3 116 92"/>
+    <path fill="url(#beam)" d="M1 78C28 42 39 61 65 61S99 21 129 47C102 34 92 67 65 64S24 64 1 78Z"/>
+    <circle cx="65" cy="62" r="7" fill="#ffb63f" stroke="#fff9dd" stroke-width="2"/>
+  </g>
+  <g fill="#eef6ff" fill-rule="evenodd">
+    <path d="M176 26a35 35 0 1 0 0 70 35 35 0 1 0 0-70Zm0 12a22 23 0 1 1 0 46 22 23 0 1 1 0-46Z"/>
+    <path d="M220 46H232V52C236 47 242 44.6 249 44.6C263 44.6 273 55 273 70S263 95.5 249 95.5C242 95.5 236 93 232.5 88V114H220ZM246.5 55.5a14 14.6 0 1 0 0 29.2 14 14.6 0 1 0 0-29.2Z"/>
+    <path d="M284 33H296.5V46H309V56H296.5V77Q296.5 87 309 83V93Q284 101 284 79V56H276V46H284Z"/>
+    <circle cx="323" cy="31" r="7.5"/>
+    <path d="M316.7 46H329.3V94H316.7Z"/>
+  </g>
+  <g fill="url(#letters)">
+    <path d="M342 28H387V41H357V56H385V69H357V94H342ZM396 28H442V41H411V54H440V67H411V81H443V94H396ZM454 94V28H473L492 71 511 28H530V94H516V49L497 94H487L468 49V94Z"/>
+  </g>
+</svg>
