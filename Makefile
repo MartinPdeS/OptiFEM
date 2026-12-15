@@ -1,0 +1,49 @@
+.DEFAULT_GOAL := check
+PYTHON ?= python3
+RELEASE_KIND := $(filter major minor patch,$(MAKECMDGOALS))
+
+.PHONY: editable test quality check docs thumbnails native readme release-check tag release major minor patch
+
+editable:
+	$(PYTHON) -m pip install -e ".[dev,documentation]"
+
+test:
+	$(PYTHON) -m pytest
+
+quality:
+	$(PYTHON) -m ruff check OptiFEM tests examples validation docs/examples docs/cover.py docs/thumbnails.py docs/source/conf.py setup.py
+	$(PYTHON) -m ruff format --check OptiFEM tests examples validation docs/examples docs/cover.py docs/thumbnails.py docs/source/conf.py setup.py
+	$(PYTHON) -m martinpdes_maintenance.cli readme --check
+
+check: quality test release-check
+
+native:
+	cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release
+	cmake --build build/native --config Release --parallel 2
+	ctest --test-dir build/native -C Release --output-on-failure
+
+docs:
+	$(PYTHON) -m sphinx -W --keep-going -b html docs/source build/docs
+
+thumbnails:
+	OPTIFEM_REFRESH_GALLERY=1 $(MAKE) docs
+	$(PYTHON) docs/thumbnails.py $(if $(BROWSER_PATH),--browser "$(BROWSER_PATH)",)
+	OPTIFEM_REFRESH_GALLERY=1 $(MAKE) docs
+
+readme:
+	$(PYTHON) -m martinpdes_maintenance.cli readme
+
+release-check:
+	$(PYTHON) -m martinpdes_maintenance.cli check $(if $(VERSION),--version $(VERSION),)
+
+tag:
+	$(PYTHON) -m martinpdes_maintenance.cli tag "$(VERSION)"
+
+release:
+	@test "$(words $(RELEASE_KIND))" -eq 1 || { echo "usage: make release [patch|minor|major]" >&2; exit 2; }
+	@set -eu; release_tag="$$($(PYTHON) -m martinpdes_maintenance.cli next $(RELEASE_KIND))"; \
+	$(PYTHON) -m martinpdes_maintenance.cli tag "$$release_tag"; \
+	git push origin HEAD "refs/tags/$$release_tag"
+
+major minor patch:
+	@:

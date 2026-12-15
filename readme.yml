@@ -1,0 +1,88 @@
+pypi: false
+introduction: |-
+  OptiFEM solves scalar waveguide modes with linear or curved quadratic triangles
+  and 3D diffusion with linear or quadratic tetrahedra.
+  The C++17 core generates meshes, assembles sparse operators, and solves
+  diffusion and guided-mode systems using Eigen and Spectra. NumPy is the
+  only required Python runtime dependency. The build includes both header
+  libraries and requires no system Eigen or Spectra installation.
+
+  Use SI magnitudes throughout. The current mode solver assumes weak guidance
+  and a zero field at the computational boundary. It does not model vector
+  polarization, leaky modes or an infinite cladding.
+quickstart:
+  title: Compute the fundamental scalar mode
+  source: examples/fiber.py
+  figure:
+    path: docs/source/_static/mode.png
+    caption: Fundamental mode intensity at 1550 nm with a mesh overlay. The dashed circle marks the core.
+sections:
+- title: Installation
+  content: |-
+    Use CPython 3.12, 3.13 or 3.14 and a C++17 compiler. From this checkout run
+
+    .. code-block:: console
+
+       python -m pip install -e .
+       python examples/fiber.py
+       python examples/slab.py
+       python examples/source_scan.py
+       python examples/structured_sample.py
+       python examples/adaptive_diffusion.py
+       python examples/adaptive_fiber.py
+- title: Layered samples
+  content: |-
+    Use ``Sample`` to stack layers and add boxes or spheres in meters.
+    Its C++ mesher fits tetrahedra to the interfaces without Gmsh.
+    Index material arrays with ``space.cell_labels`` in ``space.region_names``
+    order. Use ``space.face_indices(name="z_min")`` to select the entrance
+    triangles. Refine the grid to check the accuracy of curved surfaces.
+- title: Adaptive meshes
+  content: |-
+    Use ``refine_region``, ``refine_interface`` and ``refine_point`` before
+    meshing. Set ``transition`` in meters for a gradual change in spacing.
+    Inspect ``space.quality_report()`` and try ``space.optimized(passes=1)``.
+    The mesher also accepts cylinders, ellipsoids, rotated boxes, Boolean
+    combinations, closed STL surfaces and signed distance functions.
+    For an existing Gmsh model use ``from_gmsh(model=gmsh.model)``.
+
+    ``DiffusionSolver.solve_adaptive`` and ``solve_mode_adaptive`` use
+    residual indicators to refine linear elements. Check ``result.converged``
+    and compare physical observables across initial meshes to assess accuracy.
+- title: Repeated illumination
+  content: |-
+    Use ``order=2`` for ten-node tetrahedra. ``DiffusionSolver`` reuses
+    its direct factorization or CG preconditioner. Set ``method="cg"`` with
+    ``preconditioner="jacobi"`` or ``"incomplete_cholesky"``. Pass one source per
+    column to ``solve`` for a batch of boundary or volume illuminations.
+    The same instance can be reused while the mesh and materials stay fixed.
+- title: Native C++ use
+  content: |-
+    Link to ``OptiFEM::optifem`` with CMake and include ``optifem.hpp``.
+    The standalone example in ``tests/native.cpp`` runs both solvers without Python.
+    See ``CONTRIBUTING.md`` for build instructions.
+- title: Sparse operators
+  content: |-
+    Matrix methods return ``OptiFEM.SparseMatrix``. Use ``@`` for vector and
+    dense matrix products. Complex coefficients produce complex128 matrices.
+    Use ``matrix.solve(rhs=loads)`` for sparse LU with one or more nodal loads.
+    Set ``workers=4`` on matrix methods to enable parallel assembly.
+    Install the optional ``scipy`` extra and call
+    ``matrix.to_scipy()`` when a SciPy CSR matrix is required.
+- title: Validation
+  content: |-
+    The tests check element identities, mesh refinement, energy balance,
+    the one-dimensional Robin slab solution and the scalar step-index
+    dispersion equation. With MomentRT and PyFiberModes installed, run
+    ``python validation/compare.py`` for a cross-package comparison.
+    Run ``python validation/benchmark.py`` for paired timings and a fiber
+    mesh convergence study.
+
+- title: Documentation and citation
+  content: |-
+    Install the documentation extra with ``python -m pip install -e ".[documentation]"``
+    and run ``make docs``. Open ``build/docs/index.html`` for model guides,
+    verification benchmarks and the API reference. The gallery includes
+    four examples each for 1D slab profiles, 2D fiber modes, 3D light
+    transport and extra numerical methods.
+    Cite the version used in your calculations with ``CITATION.cff``.

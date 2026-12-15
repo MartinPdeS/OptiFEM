@@ -1,0 +1,19 @@
+include README.rst readme.yml
+recursive-include cpp *.cpp
+recursive-include examples *.py
+recursive-include tests *.py
+recursive-include validation *.py
+include CMakeLists.txt .clang-format
+recursive-include cpp *.hpp
+recursive-include tests *.cpp
+recursive-include third_party *.zip LICENSE-* NOTICE.txt
+include CITATION.cff .zenodo.json CHANGELOG.md CONTRIBUTING.md pytest.ini .coveragerc
+include docs/cover.py docs/thumbnails.py
+recursive-include docs/images *.svg
+recursive-include docs/examples *.py *.rst
+recursive-include docs/source *.rst *.py *.css *.js *.svg *.png
+prune docs/source/gallery
+include docs/source/gallery/index.rst
+prune docs/source/generated
+prune docs/source/_static/interactive
+exclude docs/source/sg_execution_times.rst

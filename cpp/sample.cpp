@@ -1,0 +1,393 @@
+#include "adapt.hpp"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <map>
+#include <stdexcept>
+
+namespace optifem {
+using namespace detail;
+namespace {
+void positive(double value) {
+    if (!(value > 0) || !std::isfinite(value))
+        throw std::invalid_argument("Expected a finite positive length");
+}
+
+// Split all cells incident on an intersected edge at the same point. Every
+// tetrahedron uses the same global edge order, so shared faces get the same
+// diagonals even when the cells have different local vertex orderings.
+void fit_surface(Grid &grid, const Sample::Distance &distance, double scale, int label, int workers) {
+    auto &points = grid.points;
+    auto &cells = grid.cells;
+    auto &labels = grid.labels;
+    std::vector<int> side(points.size());
+    const double tolerance = scale * 1e-8;
+    parallel(points.size(), workers, [&](int i) {
+        const double value = distance(points[i]);
+        side[i] = value < -tolerance ? -1 : (value > tolerance ? 1 : 0);
+    });
+    std::map<std::pair<int, int>, int> intersections;
+    for (size_t t = 0; t < cells.size(); ++t) {
+        while (true) {
+            const Tet tet = cells[t];
+            int inside = -1, outside = -1;
+            for (int i = 0; i < 4; ++i) {
+                if (side[tet[i]] < 0 && (inside < 0 || tet[i] < tet[inside]))
+                    inside = i;
+                if (side[tet[i]] > 0 && (outside < 0 || tet[i] < tet[outside]))
+                    outside = i;
+            }
+            if (inside < 0 || outside < 0) {
+                if (inside >= 0)
+                    labels[t] = label;
+                break;
+            }
+            const int a = tet[inside], b = tet[outside];
+            auto [entry, fresh] =
+                intersections.emplace(std::make_pair(a, b), static_cast<int>(points.size()));
+            if (fresh) {
+                Point lo = points[a], hi = points[b], crossing;
+                for (int step = 0; step < 42; ++step) {
+                    crossing = (lo + hi) / 2;
+                    double d = distance(crossing);
+                    if (std::abs(d) < scale * 1e-13)
+                        break;
+                    if (d < 0)
+                        lo = crossing;
+                    else
+                        hi = crossing;
+                }
+                points.push_back(crossing);
+                side.push_back(0);
+            }
+            if (cells.size() >= cell_limit)
+                throw std::overflow_error("Too many tetrahedra");
+            Tet other = tet;
+            cells[t][outside] = entry->second;
+            other[inside] = entry->second;
+            cells.push_back(other);
+            labels.push_back(labels[t]);
+        }
+    }
+}
+} // namespace
+
+Sample::Sample(Position size, Position origin) : lower_(origin), depth_(origin[2]) {
+    for (int axis = 0; axis < 3; ++axis) {
+        positive(size[axis]);
+        upper_[axis] = origin[axis] + size[axis];
+        if (!std::isfinite(upper_[axis]) || upper_[axis] <= origin[axis])
+            throw std::invalid_argument("Invalid sample bounds");
+    }
+}
+
+void Sample::insert(Region region) {
+    if (region.name.empty() || region.name == "background")
+        throw std::invalid_argument("Invalid region name");
+    for (const auto &other : regions_)
+        if (region.name == other.name)
+            throw std::invalid_argument("Duplicate region name: " + region.name);
+    for (int a = 0; a < 3; ++a) {
+        const double tol =
+            32 * std::numeric_limits<double>::epsilon() * std::max(std::abs(lower_[a]), std::abs(upper_[a]));
+        if (!(region.lower[a] >= lower_[a] - tol && region.upper[a] <= upper_[a] + tol &&
+              region.upper[a] > region.lower[a]))
+            throw std::invalid_argument("Region must fit inside the sample");
+        region.lower[a] = std::max(lower_[a], region.lower[a]);
+        region.upper[a] = std::min(upper_[a], region.upper[a]);
+    }
+    if (!region.distance) {
+        Point lower = Eigen::Map<Point>(region.lower.data()), upper = Eigen::Map<Point>(region.upper.data());
+        Point center = (lower + upper) / 2, half = (upper - lower) / 2;
+        if (region.radius)
+            region.distance = [center, r = region.radius](const Point &p) { return (p - center).norm() - r; };
+        else
+            region.distance = [center, half](const Point &p) {
+                Point d = (p - center).cwiseAbs() - half;
+                return d.cwiseMax(0.).norm() + std::min(d.maxCoeff(), 0.);
+            };
+    } else
+        region.fitted = true;
+    regions_.push_back(std::move(region));
+}
+
+void Sample::add_layer(const std::string &name, double thickness) {
+    positive(thickness);
+    Region layer{name, lower_, upper_};
+    layer.layer = true;
+    layer.lower[2] = depth_;
+    layer.upper[2] = depth_ + thickness;
+    insert(layer);
+    depth_ = regions_.back().upper[2];
+}
+
+void Sample::add_box(const std::string &name, Position origin, Position size) {
+    Region box{name, origin, origin};
+    for (int a = 0; a < 3; ++a) {
+        positive(size[a]);
+        box.upper[a] += size[a];
+    }
+    insert(box);
+}
+
+void Sample::add_sphere(const std::string &name, Position center, double radius) {
+    positive(radius);
+    Region sphere{name, center, center, radius};
+    for (int a = 0; a < 3; ++a) {
+        sphere.lower[a] -= radius;
+        sphere.upper[a] += radius;
+    }
+    insert(sphere);
+}
+
+void Sample::refine_region(const std::string &name, double resolution, double transition) {
+    positive(resolution);
+    if (transition != 0)
+        positive(transition);
+    auto &region = find(name);
+    for (auto &field : fields_)
+        if (!field.interface && field.region == name) {
+            field.spacing = resolution;
+            field.transition = transition;
+            return;
+        }
+    fields_.push_back({region.distance, resolution, transition, name, false});
+}
+void Sample::refine_interface(const std::string &name, double resolution, double distance,
+                              double transition) {
+    positive(resolution);
+    if (distance != 0)
+        positive(distance);
+    if (transition != 0)
+        positive(transition);
+    auto &region = find(name);
+    fields_.push_back({[d = region.distance, distance](const Point &p) { return std::abs(d(p)) - distance; },
+                       resolution, transition, name, true});
+}
+void Sample::refine_point(Position position, double resolution, double radius, double transition) {
+    positive(resolution);
+    if (radius != 0)
+        positive(radius);
+    if (transition != 0)
+        positive(transition);
+    for (int a = 0; a < 3; ++a)
+        if (!(position[a] >= lower_[a] && position[a] <= upper_[a]))
+            throw std::invalid_argument("Point outside sample");
+    Point center = Eigen::Map<Point>(position.data());
+    fields_.push_back({[center, radius](const Point &p) { return (p - center).norm() - radius; }, resolution,
+                       transition, "", false});
+}
+
+Space Sample::mesh(double resolution, int workers, int optimize) const {
+    positive(resolution);
+    if (workers < 1 || workers > 64 || optimize < 0)
+        throw std::invalid_argument("Invalid worker count or optimization passes");
+    auto fields = fields_;
+    bool callbacks = false;
+    for (const auto &r : regions_) {
+        if (!r.radius && !r.fitted)
+            continue;
+        callbacks |= r.callback;
+        const double half =
+            0.5 *
+            (Eigen::Map<const Point>(r.upper.data()) - Eigen::Map<const Point>(r.lower.data())).minCoeff();
+        fields.push_back({r.distance, half / 4, half, r.name, false});
+    }
+    std::array<std::vector<double>, 3> axes;
+    std::array<int, 3> shape;
+    for (int a = 0; a < 3; ++a) {
+        std::vector<double> cuts{lower_[a], upper_[a]};
+        for (const auto &region : regions_) {
+            if (region.radius || region.fitted)
+                continue;
+            cuts.push_back(region.lower[a]);
+            cuts.push_back(region.upper[a]);
+        }
+        std::sort(cuts.begin(), cuts.end());
+        auto &axis = axes[a];
+        axis.push_back(lower_[a]);
+        const double tolerance =
+            64 * std::numeric_limits<double>::epsilon() * std::max(std::abs(lower_[a]), std::abs(upper_[a]));
+        for (double end : cuts) {
+            const double start = axis.back();
+            if (end - start <= tolerance) {
+                if (end == upper_[a])
+                    axis.back() = end;
+                continue;
+            }
+            double spacing = resolution;
+            const double intervals = std::max(1.0, std::ceil((end - start) / spacing - 1e-12));
+            if (intervals + axis.size() > cell_limit / 6)
+                throw std::overflow_error("Mesh resolution is too fine");
+            for (int i = 1; i < intervals; ++i)
+                axis.push_back(start + (end - start) * (i / intervals));
+            axis.push_back(end);
+        }
+        shape[a] = static_cast<int>(axis.size());
+    }
+    auto [grid, connectivity] = Space::lattice(shape);
+    for (int i = 0; i < grid.rows(); ++i)
+        for (int a = 0; a < 3; ++a)
+            grid(i, a) = axes[a][int(grid(i, a))];
+    Grid work(grid, connectivity);
+    grid.resize(0, 3);
+    connectivity.resize(0, 4);
+    auto &points = work.points;
+    auto &cells = work.cells;
+    auto &labels = work.labels;
+    // The enclosing ball catches small objects even if no vertex lies inside.
+    // Bisect only marked edges and their incident cells, never entire planes.
+    for (int level = 0; !fields.empty(); ++level) {
+        std::vector<Edge> marked(cells.size(), {-1, -1});
+        parallel(cells.size(), callbacks ? 1 : workers, [&](int t) {
+            const auto &c = cells[t];
+            auto [edge, h] = work.longest(c);
+            Point center = Point::Zero();
+            for (auto v : c)
+                center += 0.25 * points[v];
+            double bound = 0;
+            for (auto v : c)
+                bound = std::max(bound, (points[v] - center).norm());
+            for (auto &field : fields) {
+                if (field.spacing >= resolution || h <= 1.45 * field.spacing * (1 + 1e-10))
+                    continue;
+                double gap = std::max(0., field.distance(center) - bound);
+                if (gap > field.transition)
+                    continue;
+                double target = field.spacing;
+                if (field.transition > 0)
+                    target += (resolution - field.spacing) * gap / field.transition;
+                if (h > 1.45 * target * (1 + 1e-10)) {
+                    marked[t] = edge;
+                    break;
+                }
+            }
+        });
+        if (std::none_of(marked.begin(), marked.end(), [](Edge e) { return e.first >= 0; }))
+            break;
+        if (level >= 90)
+            throw std::runtime_error("Local refinement failed to converge");
+        work.split(marked);
+    }
+    // Snap near-surface nodes before cutting. Keep planar interfaces and
+    // previously fitted surfaces fixed, and reject inverted or distorted stars.
+    std::vector<bool> fixed(points.size());
+    for (size_t i = 0; i < points.size(); ++i)
+        for (int a = 0; a < 3; ++a) {
+            fixed[i] = fixed[i] || points[i][a] == lower_[a] || points[i][a] == upper_[a];
+            for (auto &r : regions_)
+                if (!r.radius && !r.fitted)
+                    fixed[i] = fixed[i] || points[i][a] == r.lower[a] || points[i][a] == r.upper[a];
+        }
+    int number = 0;
+    for (const auto &region : regions_) {
+        ++number;
+        const Point low = Eigen::Map<const Point>(region.lower.data());
+        const Point high = Eigen::Map<const Point>(region.upper.data());
+        if (region.radius || region.fitted) {
+            if (!region.callback) {
+                Point center = (low + high) / 2;
+                double scale = (high - low).minCoeff() / 2;
+                std::vector<std::vector<int>> star(points.size());
+                for (int t = 0; t < int(cells.size()); ++t)
+                    for (int v : cells[t])
+                        star[v].push_back(t);
+                for (size_t i = 0; i < points.size(); ++i) {
+                    if (fixed[i])
+                        continue;
+                    Point old = points[i], offset = old - center;
+                    Point proposed = old;
+                    if (region.radius) {
+                        if (offset.norm() == 0)
+                            continue;
+                        proposed = center + region.radius * offset.normalized();
+                    } else {
+                        // Project onto smooth patches only. At a corner the
+                        // gradient can be ambiguous, so keep the original cut.
+                        double d = region.distance(old);
+                        if (std::abs(d) > 0.1 * scale)
+                            continue;
+                        for (int step = 0; step < 4 && std::abs(d) > 1e-10 * scale; ++step) {
+                            Point grad;
+                            for (int a = 0; a < 3; ++a) {
+                                Point shift = Point::Unit(a) * (scale * 1e-6);
+                                grad[a] =
+                                    (region.distance(proposed + shift) - region.distance(proposed - shift)) /
+                                    (2e-6 * scale);
+                            }
+                            if (grad.squaredNorm() < 0.25)
+                                break;
+                            proposed -= d * grad / grad.squaredNorm();
+                            d = region.distance(proposed);
+                        }
+                        if (std::abs(d) > 1e-10 * scale)
+                            continue;
+                    }
+                    double delta = (proposed - old).norm();
+                    if (delta > 0.1 * scale)
+                        continue;
+                    bool valid = true;
+                    for (int t : star[i]) {
+                        auto &c = cells[t];
+                        double det = work.determinant(c);
+                        for (int v : c)
+                            if (v != int(i) && delta > 0.25 * (old - points[v]).norm())
+                                valid = false;
+                        if (!valid)
+                            break;
+                        points[i] = proposed;
+                        double ratio = work.determinant(c) / det;
+                        points[i] = old;
+                        if (ratio < 0.5 || ratio > 1.5) {
+                            valid = false;
+                            break;
+                        }
+                    }
+                    if (valid)
+                        points[i] = proposed;
+                }
+            }
+            fit_surface(work, region.distance, (high - low).minCoeff() / 2, number,
+                        region.callback ? 1 : workers);
+            fixed.resize(points.size(), true);
+            for (size_t i = 0; i < points.size(); ++i)
+                if (std::abs(region.distance(points[i])) < 1e-8 * (high - low).minCoeff())
+                    fixed[i] = true;
+        } else {
+            // All box planes were inserted before tetrahedralization.
+            for (size_t t = 0; t < cells.size(); ++t) {
+                Point center = Point::Zero();
+                for (int vertex : cells[t])
+                    center += 0.25 * points[vertex];
+                if ((center.array() >= low.array()).all() && (center.array() <= high.array()).all())
+                    labels[t] = number;
+            }
+        }
+    }
+    work.optimize(optimize);
+    auto [x, c] = work.arrays();
+    Space space(std::move(x), std::move(c));
+    space.labels_ = Eigen::Map<const Eigen::VectorXi>(labels.data(), labels.size());
+    for (const auto &region : regions_)
+        space.names_.push_back(region.name);
+    return space;
+}
+
+Eigen::VectorXi Space::face_indices(const std::string &name) const {
+    const auto axis = std::string("xyz").find(name.empty() ? '?' : name[0]);
+    if (axis >= static_cast<size_t>(points_.cols()) || (name.substr(1) != "_min" && name.substr(1) != "_max"))
+        throw std::invalid_argument("Expected a bounding face such as z_min");
+    const double value =
+        name.substr(1) == "_min" ? points_.col(axis).minCoeff() : points_.col(axis).maxCoeff();
+    Eigen::VectorXi rows(facets_.rows());
+    int n = 0;
+    for (int f = 0; f < facets_.rows(); ++f) {
+        bool on_face = true;
+        for (int j = 0; j < facets_.cols(); ++j)
+            on_face &= points_(facets_(f, j), axis) == value;
+        if (on_face)
+            rows[n++] = f;
+    }
+    return rows.head(n);
+}
+} // namespace optifem

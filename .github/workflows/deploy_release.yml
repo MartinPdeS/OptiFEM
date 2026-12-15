@@ -1,0 +1,40 @@
+name: Publish release
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: MartinPdeS/MPSActions/.github/workflows/publish_release.yml@v2
+    with:
+      release_validation_command: >-
+        python -m pip install "martinpdes-maintenance==0.2.9" &&
+        python -m martinpdes_maintenance.cli check --version "${GITHUB_REF_NAME#v}"
+      documentation: true
+      documentation_package_name: OptiFEM
+      documentation_python_version: "3.13"
+      documentation_retain_versions: 5
+      pypi_package_type: compiled
+      pypi_python_version: "3.13"
+      pypi_build_linux: true
+      pypi_build_macos: true
+      pypi_build_windows: true
+      pypi_macos_install_gcc: false
+      pypi_macos_install_fortran: false
+      pypi_test_import: OptiFEM
+      conda_python_versions: '["3.12", "3.13", "3.14"]'
+      conda_os_list: '["ubuntu-latest", "macos-latest", "windows-latest"]'
+      conda_package_name: optifem
+      conda_recipe_path: conda.recipe
+      conda_test_import: OptiFEM
+      conda_channels: conda-forge
+    secrets:
+      PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+      ANACONDA_API_TOKEN: ${{ secrets.ANACONDA_API_TOKEN }}

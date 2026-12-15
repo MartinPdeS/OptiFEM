@@ -1,0 +1,387 @@
+"""Small reference meshes for diffusion and step-index waveguides."""
+
+from collections.abc import Callable
+from pathlib import Path
+import numpy as np
+from numpy.typing import ArrayLike
+from . import _native
+from .space import FunctionSpace, _real
+
+
+def box_mesh(*, size: ArrayLike, shape: tuple[int, int, int], order: int = 1) -> FunctionSpace:
+    """Discretize a rectangular box starting at the origin.
+
+    Parameters
+    ----------
+    size : array_like, shape (3,)
+        Positive side lengths in meters.
+    shape : tuple of int
+        Number of corner grid nodes along each axis, each at least two.
+    order : {1, 2}
+        Linear or quadratic spatial basis on straight tetrahedra.
+
+    Returns
+    -------
+    FunctionSpace
+        Six tetrahedra per Cartesian voxel in C node order.
+    """
+    lengths = _real(values=size, name="size")
+    counts = np.asarray(shape)
+    if lengths.shape != (3,) or np.any(lengths <= 0):
+        raise ValueError("size requires three positive lengths")
+    if counts.shape != (3,) or counts.dtype.kind not in "iu" or np.any(counts < 2):
+        raise ValueError("shape requires three integer node counts >= 2")
+    if isinstance(order, bool) or order not in (1, 2):
+        raise ValueError("order must be 1 or 2")
+    space = FunctionSpace._from_native(space=_native.Space.box(lengths, counts))
+    return space if order == 1 else space.quadratic()
+
+
+def fiber_mesh(*, core_radius: float, outer_radius: float, resolution: int = 12, order: int = 1) -> FunctionSpace:
+    """Triangulate a circular fiber with an interface at the core radius.
+
+    Parameters
+    ----------
+    core_radius, outer_radius : float
+        Core and computational boundary radii in meters.
+    resolution : int
+        Radial intervals in the core. Cladding spacing grows with radius.
+
+    order : {1, 2}
+        Linear triangles or quadratic triangles fitted to both circles.
+
+    Returns
+    -------
+    FunctionSpace
+        Use the first three nodes per cell to determine the material.
+    """
+    if isinstance(order, bool) or order not in (1, 2):
+        raise ValueError("order must be 1 or 2")
+    radii = _real(values=[core_radius, outer_radius], name="radii")
+    if radii.shape != (2,) or not 0 < core_radius < outer_radius:
+        raise ValueError("Require 0 < core_radius < outer_radius")
+    if isinstance(resolution, bool) or not isinstance(resolution, (int, np.integer)) or resolution < 2:
+        raise ValueError("resolution must be an integer >= 2")
+    return FunctionSpace._from_native(space=_native.Space.fiber(core_radius, outer_radius, resolution, order))
+
+
+def _geometry(*, values: ArrayLike, name: str, shape: tuple[int, ...] = (3,)) -> np.ndarray:
+    """Validate a scalar length or Cartesian vector in meters."""
+    result = _real(values=values, name=name)
+    if result.shape != shape:
+        raise ValueError(f"{name} must have shape {shape}")
+    return result
+
+
+class Sample:
+    """Build a rectangular sample with named material regions.
+
+    Parameters
+    ----------
+    size : array_like, shape (3,)
+        Positive side lengths in meters.
+    origin : array_like, shape (3,)
+        Lower corner in meters.
+
+    Notes
+    -----
+    Regions must fit inside the sample. Later regions take priority
+    where materials overlap. Label zero denotes the remaining background.
+    """
+
+    def __init__(self, *, size: ArrayLike, origin: ArrayLike = (0, 0, 0)) -> None:
+        self._sample = _native.Sample(_geometry(values=size, name="size"), _geometry(values=origin, name="origin"))
+
+    def add_layer(self, *, name: str, thickness: float) -> None:
+        """Stack a full-width layer along positive z, starting at the lower face.
+
+        Parameters
+        ----------
+        name : str
+            Unique material region name.
+        thickness : float
+            Layer thickness in meters.
+        """
+        self._sample.add_layer(name, _geometry(values=thickness, name="thickness", shape=()).item())
+
+    def add_box(self, *, name: str, origin: ArrayLike, size: ArrayLike) -> None:
+        """Add an axis-aligned inclusion.
+
+        Parameters
+        ----------
+        name : str
+            Unique material region name.
+        origin, size : array_like, shape (3,)
+            Lower corner and side lengths in meters.
+        """
+        self._sample.add_box(name, _geometry(values=origin, name="origin"), _geometry(values=size, name="size"))
+
+    def add_sphere(self, *, name: str, center: ArrayLike, radius: float) -> None:
+        """Add a sphere with a triangulated interface.
+
+        Parameters
+        ----------
+        name : str
+            Unique material region name.
+        center : array_like, shape (3,)
+            Center coordinates in meters.
+        radius : float
+            Sphere radius in meters.
+        """
+        self._sample.add_sphere(name, _geometry(values=center, name="center"), _geometry(values=radius, name="radius", shape=()).item())
+
+    def add_ellipsoid(self, *, name: str, center: ArrayLike, radii: ArrayLike, rotation: ArrayLike | None = None) -> None:
+        """Add a rotated ellipsoid.
+
+        Parameters
+        ----------
+        name : str
+            Unique region name.
+        center, radii : array_like, shape (3,)
+            Center and semi-axes in meters.
+        rotation : array_like, shape (3, 3), optional
+            Proper orthogonal matrix mapping local axes to world axes.
+        """
+        self._sample.add_solid(
+            name,
+            "ellipsoid",
+            _geometry(values=center, name="center"),
+            _geometry(values=radii, name="radii"),
+            _rotation(rotation=rotation),
+        )
+
+    def add_cylinder(self, *, name: str, center: ArrayLike, radius: float, height: float, rotation: ArrayLike | None = None) -> None:
+        """Add a finite cylinder with flat ends.
+
+        Parameters
+        ----------
+        name : str
+            Unique region name.
+        center : array_like, shape (3,)
+            Midpoint in meters.
+        radius, height : float
+            Radius and full height in meters.
+        rotation : array_like, shape (3, 3), optional
+            Proper rotation of the local z axis into world coordinates.
+        """
+        radius = _length(value=radius)
+        self._sample.add_solid(
+            name,
+            "cylinder",
+            _geometry(values=center, name="center"),
+            [radius, radius, _length(value=height) / 2],
+            _rotation(rotation=rotation),
+        )
+
+    def add_rotated_box(self, *, name: str, center: ArrayLike, size: ArrayLike, rotation: ArrayLike) -> None:
+        """Add a box rotated about its center.
+
+        Parameters
+        ----------
+        name : str
+            Unique region name.
+        center, size : array_like, shape (3,)
+            Center and full local side lengths in meters.
+        rotation : array_like, shape (3, 3)
+            Proper rotation from local to world coordinates.
+        """
+        self._sample.add_solid(
+            name,
+            "box",
+            _geometry(values=center, name="center"),
+            _geometry(values=size, name="size") / 2,
+            _rotation(rotation=rotation),
+        )
+
+    def add_implicit(self, *, name: str, lower: ArrayLike, upper: ArrayLike, distance: Callable[[np.ndarray], float]) -> None:
+        """Fit a zero level set using a scalar signed distance function.
+
+        Parameters
+        ----------
+        name : str
+            Unique region name.
+        lower, upper : array_like, shape (3,)
+            Enclosing bounds in meters used to choose the initial spacing.
+        distance : callable
+            Pure function of a world point of shape (3,) in meters. Return
+            finite distance in meters, negative inside. Evaluated serially.
+            The shape must lie inside the bounds. Refine small features explicitly.
+        """
+        self._sample.add_implicit(name, _geometry(values=lower, name="lower"), _geometry(values=upper, name="upper"), distance)
+
+    def add_stl(self, *, name: str, path: str | Path, scale: float = 1.0, offset: ArrayLike = (0, 0, 0)) -> None:
+        """Import an ASCII or binary STL as an implicit inclusion.
+
+        Parameters
+        ----------
+        name : str
+            Unique region name.
+        path : str or Path
+            Closed, consistently oriented triangle surface without self-intersections.
+        scale : float
+            Meters per file unit, e.g. 0.001 for millimeters.
+        offset : array_like, shape (3,)
+            World translation in meters after scaling.
+
+        Notes
+        -----
+        Each distance evaluation visits every triangle. Use small surfaces
+        and check convergence near sharp features.
+        """
+        data = Path(path).read_bytes()
+        scale = _length(value=scale)
+        if scale <= 0:
+            raise ValueError("STL scale must be positive")
+        if len(data) >= 84 and len(data) == 84 + 50 * int.from_bytes(data[80:84], "little"):
+            records = np.frombuffer(data, offset=84, dtype=[("normal", "<f4", 3), ("vertices", "<f4", (3, 3)), ("attribute", "<u2")])
+            vertices = records["vertices"].astype(float).reshape(-1, 3)
+        else:
+            vertices = np.array(
+                [row.split()[1:] for row in data.decode("ascii").splitlines() if row.strip().lower().startswith("vertex ")],
+                dtype=float,
+            )
+        if vertices.ndim != 2 or vertices.shape[1] != 3:
+            raise ValueError("Invalid STL vertices")
+        self._sample.add_surface(name, vertices * scale + _geometry(values=offset, name="offset"))
+
+    def combine(self, *, name: str, first: str, second: str, operation: str) -> None:
+        """Replace two inclusions with a new region before setting refinement.
+
+        Parameters
+        ----------
+        name : str
+            Name of the resulting region, placed last in material order.
+        first, second : str
+            Names of two existing inclusions.
+        operation : {'union', 'intersection', 'difference'}
+            Difference subtracts the second solid from the first.
+        """
+        self._sample.combine(name, first, second, operation)
+
+    def refine_region(self, *, name: str, resolution: float, transition: float = 0) -> None:
+        """Set a local target spacing inside a region.
+
+        Parameters
+        ----------
+        name : str
+            Existing region name.
+        resolution, transition : float
+            Target spacing and width of the linear transition to global
+            spacing in meters. Neighboring cells also split for conformity.
+        """
+        self._sample.refine_region(name, _length(value=resolution), _length(value=transition))
+
+    def refine_interface(self, *, name: str, resolution: float, distance: float = 0, transition: float = 0) -> None:
+        """Refine a band on both sides of a region's original surface.
+
+        Parameters
+        ----------
+        name : str
+            Existing region name.
+        resolution, distance, transition : float
+            Target spacing, band half-width and outer transition in meters.
+        """
+        self._sample.refine_interface(name, _length(value=resolution), _length(value=distance), _length(value=transition))
+
+    def refine_point(self, *, position: ArrayLike, resolution: float, radius: float = 0, transition: float = 0) -> None:
+        """Refine around a source, detector or interior point.
+
+        Parameters
+        ----------
+        position : array_like, shape (3,)
+            Center in meters, including points on a sample face.
+        resolution, radius, transition : float
+            Target spacing, ball radius and outer transition in meters.
+        """
+        self._sample.refine_point(
+            _geometry(values=position, name="position"),
+            _length(value=resolution),
+            _length(value=radius),
+            _length(value=transition),
+        )
+
+    def mesh(self, *, resolution: float, workers: int = 1, optimize: int = 0, order: int = 1) -> FunctionSpace:
+        """Generate a conforming tetrahedral mesh in C++.
+
+        Parameters
+        ----------
+        resolution : float
+            Base spacing in meters. Diagonals can be longer.
+        workers : int
+            One to 64 workers for native field and surface classification.
+        optimize : int
+            Number of smoothing and local flip passes after fitting.
+        order : {1, 2}
+            Add straight edge midpoints after fitting for quadratic fields.
+
+        Returns
+        -------
+        FunctionSpace
+            Independent labeled mesh. Interfaces are piecewise planar.
+            Features smaller than the local spacing may be missed.
+        """
+        if isinstance(order, bool) or order not in (1, 2):
+            raise ValueError("order must be 1 or 2")
+        space = FunctionSpace._from_native(space=self._sample.mesh(_length(value=resolution), workers, optimize))
+        return space if order == 1 else space.quadratic()
+
+
+def _rotation(*, rotation: ArrayLike | None) -> np.ndarray:
+    """Return a local-to-world rotation, defaulting to identity."""
+    return np.eye(3) if rotation is None else _geometry(values=rotation, name="rotation", shape=(3, 3))
+
+
+def _length(*, value: float) -> float:
+    """Convert a finite scalar length in meters."""
+    return _geometry(values=value, name="length", shape=()).item()
+
+
+def from_gmsh(*, model, scale: float = 1.0) -> FunctionSpace:
+    """Import the active tetrahedral mesh of an optional Gmsh model.
+
+    Parameters
+    ----------
+    model : gmsh.model
+        Live model after mesh generation. Only linear tetrahedra are
+        accepted. A volume may belong to at most one physical group.
+    scale : float
+        Meters per model unit.
+
+    Returns
+    -------
+    FunctionSpace
+        Independent mesh with compact node numbering and volume labels.
+        Ungrouped volumes get label zero. Surface groups are omitted.
+    """
+    scale = _length(value=scale)
+    if scale <= 0:
+        raise ValueError("Expected positive scale")
+    tags, coordinates, _ = model.mesh.getNodes()
+    names = ["background"]
+    groups = {}
+    blocks = []
+    labels = []
+    for _, volume in model.getEntities(3):
+        kinds, _, nodes = model.mesh.getElements(3, volume)
+        memberships = model.getPhysicalGroupsForEntity(3, volume)
+        if len(memberships) > 1:
+            raise ValueError("Ambiguous material groups")
+        label = 0
+        if len(memberships):
+            group = int(memberships[0])
+            if group not in groups:
+                groups[group] = len(names)
+                names.append(model.getPhysicalName(3, group) or f"volume_{group}")
+            label = groups[group]
+        for kind, block in zip(kinds, nodes):
+            if kind != 4:
+                raise ValueError("Only linear Gmsh tetrahedra are supported")
+            blocks.append(np.asarray(block).reshape(-1, 4))
+            labels.append(np.full(len(block) // 4, label, dtype=np.int32))
+    if not blocks:
+        raise ValueError("No tetrahedra in Gmsh model")
+    used, inverse = np.unique(np.concatenate(blocks), return_inverse=True)
+    order = np.argsort(tags)
+    selected = order[np.searchsorted(np.asarray(tags)[order], used)]
+    points = np.asarray(coordinates).reshape(-1, 3)[selected] * scale
+    return FunctionSpace._from_native(space=_native.Space(points, inverse.reshape(-1, 4), np.concatenate(labels), names))

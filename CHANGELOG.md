@@ -1,0 +1,18 @@
+# Changelog
+
+## [Unreleased]
+
+- Add ten-node tetrahedra with quadratic spatial fields and six-node boundary faces.
+- Add conjugate gradients with Jacobi or incomplete Cholesky preconditioning for diffusion.
+- Assemble complex mass, boundary mass and stiffness matrices and solve real or complex systems with sparse LU.
+- Support deterministic parallel matrix assembly in operator, diffusion and mode APIs.
+
+## [0.1.0] - In development
+
+- Solve steady optical diffusion on labeled tetrahedral meshes.
+- Compute scalar fiber modes with linear or curved quadratic triangles.
+- Refine meshes by region, interface, source position or residual indicator.
+- Provide C++17 and Python interfaces with executable scientific examples.
+
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/commits/master
+[0.1.0]: https://github.com/MartinPdeS/OptiFEM/blob/master/CHANGELOG.md

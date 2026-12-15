@@ -1,0 +1,69 @@
+[build-system]
+requires = ["setuptools>=77", "pybind11>=3.0.1,<4"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "OptiFEM"
+version = "0.1.0"
+description = "Finite element methods for optical transport and waveguide mode analysis."
+readme = "README.rst"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE", "third_party/LICENSE-*", "third_party/NOTICE.txt"]
+authors = [{ name = "Martin Poinsinet de Sivry-Houle" }]
+keywords = ["finite elements", "optical diffusion", "fiber modes", "adaptive meshes"]
+classifiers = [
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+dependencies = ["numpy>=1.26"]
+
+[project.urls]
+Repository = "https://github.com/MartinPdeS/OptiFEM"
+Documentation = "https://martinpdes.github.io/OptiFEM/docs/latest/"
+Issues = "https://github.com/MartinPdeS/OptiFEM/issues"
+
+[project.optional-dependencies]
+scipy = ["scipy>=1.12"]
+preview = ["plotly>=5"]
+thumbnails = ["playwright>=1.45"]
+testing = ["martinpdes-maintenance[testing]==0.2.9", "scipy>=1.12"]
+documentation = ["MartinPdeS-docs>=0.11.0,<0.12", "matplotlib>=3.8", "plotly>=6,<8"]
+dev = ["martinpdes-maintenance[dev]==0.2.9", "scipy>=1.12", "pybind11>=3.0.1,<4"]
+
+[dependency-groups]
+readme = ["martinpdes-maintenance==0.2.9"]
+
+[tool.setuptools.packages.find]
+include = ["OptiFEM", "OptiFEM.*"]
+
+[tool.mps-maintenance]
+version-file = "OptiFEM/_version.py"
+version-method = "literal"
+conda-recipe = "conda.recipe/meta.yaml"
+citation = "CITATION.cff"
+zenodo = ".zenodo.json"
+changelog = "CHANGELOG.md"
+repository = "MartinPdeS/OptiFEM"
+
+[tool.cibuildwheel]
+build = ["cp312-*", "cp313-*", "cp314-*"]
+skip = ["*-musllinux*"]
+test-extras = ["testing"]
+test-command = "python -m pytest --import-mode=importlib --no-cov {project}/tests"
+
+[tool.cibuildwheel.linux]
+archs = ["x86_64"]
+manylinux-x86_64-image = "manylinux_2_28"
+
+[tool.cibuildwheel.macos]
+archs = ["arm64"]
+
+[tool.cibuildwheel.windows]
+archs = ["AMD64"]

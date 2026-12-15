@@ -1,0 +1,210 @@
+#include "optifem.hpp"
+#include <pybind11/eigen.h>
+#include <pybind11/complex.h>
+#include <pybind11/functional.h>
+#include <pybind11/numpy.h>
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
+#include <cstring>
+
+namespace py = pybind11;
+using namespace optifem;
+using Release = py::call_guard<py::gil_scoped_release>;
+
+// Wrapping the Eigen value avoids pybind11's implicit SciPy sparse caster.
+template <class Scalar> struct SparseOperator {
+    Eigen::SparseMatrix<Scalar> value;
+    explicit SparseOperator(Eigen::SparseMatrix<Scalar> data) : value(std::move(data)) {}
+};
+
+template <typename Scalar>
+static py::array_t<Scalar> copy_array(const Scalar *values, std::vector<py::ssize_t> shape) {
+    py::array_t<Scalar> result(shape);
+    if (result.size())
+        std::memcpy(result.mutable_data(), values, result.nbytes());
+    return result;
+}
+
+// Keep the strict low-level buffer interface available for kernel tests.
+template <bool quadratic>
+static py::tuple elements(py::array_t<double, py::array::c_style> points,
+                          py::array_t<std::int64_t, py::array::c_style> cells) {
+    if (points.ndim() != 2 || cells.ndim() != 2 || (cells.shape(1) == 6 || cells.shape(1) == 10) != quadratic)
+        throw std::invalid_argument("Invalid point or connectivity dimensions");
+    if (reinterpret_cast<std::uintptr_t>(points.data()) % alignof(double) ||
+        reinterpret_cast<std::uintptr_t>(cells.data()) % alignof(std::int64_t))
+        throw std::invalid_argument("Unaligned mesh buffers");
+    const auto count = cells.shape(0), width = cells.shape(1);
+    Space space(Eigen::Map<const Points>(points.data(), points.shape(0), points.shape(1)),
+                Eigen::Map<const Cells>(cells.data(), count, width));
+    auto volume = copy_array(space.measures().data(), {count});
+    auto stiffness = copy_array(space.local_stiffness().data(), {count, width, width});
+    if constexpr (quadratic)
+        return py::make_tuple(volume, stiffness,
+                              copy_array(space.local_mass().data(), {count, width, width}));
+    return py::make_tuple(volume, stiffness);
+}
+
+template <class Scalar> void bind_operator(py::module_ &module, const char *name) {
+    using Operator = SparseOperator<Scalar>;
+    using Dense = Eigen::Matrix<Scalar, Eigen::Dynamic, Eigen::Dynamic>;
+    using Column = Eigen::Matrix<Scalar, Eigen::Dynamic, 1>;
+    auto cls = py::class_<Operator>(module, name);
+    cls.def_property_readonly("size", [](const Operator &op) { return op.value.rows(); })
+        .def_property_readonly("nnz", [](const Operator &op) { return op.value.nonZeros(); })
+        .def(
+            "dense", [](const Operator &op) { return Dense(op.value); }, Release())
+        .def("get",
+             [](const Operator &op, int i, int j) {
+                 if (i < 0 || j < 0 || i >= op.value.rows() || j >= op.value.cols())
+                     throw py::index_error();
+                 return op.value.coeff(i, j);
+             })
+        .def("csr",
+             [](const Operator &op) {
+                 Eigen::SparseMatrix<Scalar, Eigen::RowMajor> csr = op.value;
+                 return py::make_tuple(copy_array(csr.valuePtr(), {csr.nonZeros()}),
+                                       copy_array(csr.innerIndexPtr(), {csr.nonZeros()}),
+                                       copy_array(csr.outerIndexPtr(), {csr.rows() + 1}));
+             })
+        .def(
+            "sum", [](const Operator &op) { return op.value.sum(); }, Release())
+        .def(
+            "sums",
+            [](const Operator &op, int axis) -> Column {
+                Column ones = Column::Ones(op.value.rows());
+                if (axis == 0)
+                    return op.value.transpose() * ones;
+                return op.value * ones;
+            },
+            Release())
+        .def(
+            "apply",
+            [](const Operator &op, const Dense &data, bool left) -> Dense {
+                if (left && data.cols() == op.value.rows())
+                    return data * op.value;
+                if (!left && data.rows() == op.value.cols())
+                    return op.value * data;
+                throw std::invalid_argument("Matrix product dimensions do not match");
+            },
+            Release())
+        .def(
+            "scale", [](const Operator &op, Scalar scale) { return Operator(op.value * scale); }, Release())
+        .def(
+            "combine",
+            [](const Operator &a, const Operator &b, double sign) {
+                if (a.value.rows() != b.value.rows())
+                    throw std::invalid_argument("Matrix shapes differ");
+                return Operator(a.value + Scalar(sign) * b.value);
+            },
+            Release());
+
+    cls.def(
+        "solve", [](const Operator &op, const Dense &rhs) { return solve_sparse(op.value, rhs); }, Release());
+    if constexpr (std::is_same_v<Scalar, double>)
+        cls.def(
+            "as_complex",
+            [](const Operator &op) { return SparseOperator<Complex>(op.value.template cast<Complex>()); },
+            Release());
+}
+
+PYBIND11_MODULE(_native, module) {
+    module.def("elements", &elements<false>, py::arg("points").noconvert(), py::arg("cells").noconvert());
+    module.def("quadratic_elements", &elements<true>, py::arg("points").noconvert(),
+               py::arg("cells").noconvert());
+
+    bind_operator<double>(module, "Operator");
+    bind_operator<Complex>(module, "ComplexOperator");
+
+    py::class_<Space>(module, "Space")
+        .def(py::init<Points, Cells>(), Release())
+        .def(py::init<Points, Cells, Eigen::VectorXi, std::vector<std::string>>(), Release())
+        .def_static("box", &Space::box, Release())
+        .def_static("fiber", &Space::fiber, Release())
+        .def("quadratic", &Space::quadratic, Release())
+        .def_property_readonly("order", &Space::order)
+        .def_property_readonly("cell_labels", &Space::cell_labels,
+                               py::return_value_policy::reference_internal)
+        .def_property_readonly("region_names", &Space::region_names)
+        .def("quality", &Space::quality, Release())
+        .def("refine", &Space::refine, Release())
+        .def("optimized", &Space::optimized, Release())
+        .def("indicators", &Space::indicators, Release())
+        .def_property_readonly("parents", &Space::parents, py::return_value_policy::reference_internal)
+        .def_property_readonly("face_parents", &Space::face_parents,
+                               py::return_value_policy::reference_internal)
+        .def("face_indices", &Space::face_indices, Release())
+        .def_property_readonly("points", &Space::points, py::return_value_policy::reference_internal)
+        .def_property_readonly("cells", &Space::cells, py::return_value_policy::reference_internal)
+        .def_property_readonly("measures", &Space::measures, py::return_value_policy::reference_internal)
+        .def_property_readonly("boundary_facets", &Space::facets, py::return_value_policy::reference_internal)
+        .def_property_readonly("boundary_measures", &Space::boundary_measures,
+                               py::return_value_policy::reference_internal)
+        .def(
+            "stiffness",
+            [](const Space &s, const Vector &v, int workers) {
+                return SparseOperator<double>(s.stiffness(v, workers));
+            },
+            py::arg("coefficient"), py::arg("workers") = 1, Release())
+        .def(
+            "complex_stiffness",
+            [](const Space &s, const ComplexVector &v, int workers) {
+                return SparseOperator<Complex>(s.complex_stiffness(v, workers));
+            },
+            py::arg("coefficient"), py::arg("workers") = 1, Release())
+        .def(
+            "mass",
+            [](const Space &s, const Vector &v, int workers) {
+                return SparseOperator<double>(s.mass(v, workers));
+            },
+            py::arg("coefficient"), py::arg("workers") = 1, Release())
+        .def(
+            "complex_mass",
+            [](const Space &s, const ComplexVector &v, int workers) {
+                return SparseOperator<Complex>(s.complex_mass(v, workers));
+            },
+            py::arg("coefficient"), py::arg("workers") = 1, Release())
+        .def(
+            "boundary_mass",
+            [](const Space &s, const Vector &v, int workers) {
+                return SparseOperator<double>(s.boundary_mass(v, workers));
+            },
+            py::arg("coefficient"), py::arg("workers") = 1, Release())
+        .def(
+            "complex_boundary_mass",
+            [](const Space &s, const ComplexVector &v, int workers) {
+                return SparseOperator<Complex>(s.complex_boundary_mass(v, workers));
+            },
+            py::arg("coefficient"), py::arg("workers") = 1, Release())
+        .def("sample_grid", &Space::sample_grid, Release())
+        .def("modes", &Space::modes, py::arg("wavelength"), py::arg("index"), py::arg("count"),
+             py::arg("workers") = 1, Release());
+
+    py::class_<Sample>(module, "Sample")
+        .def(py::init<Sample::Position, Sample::Position>())
+        .def("add_layer", &Sample::add_layer)
+        .def("add_box", &Sample::add_box)
+        .def("add_sphere", &Sample::add_sphere)
+        .def("add_solid", &Sample::add_solid)
+        .def("add_implicit", &Sample::add_implicit)
+        .def("add_surface", &Sample::add_surface)
+        .def("combine", &Sample::combine)
+        .def("refine_point", &Sample::refine_point)
+        .def("refine_interface", &Sample::refine_interface)
+        .def("refine_region", &Sample::refine_region)
+        .def("mesh", [](const Sample &source, double resolution, int workers, int optimize) {
+            // Snapshot while holding the GIL so edits cannot race a long mesh build.
+            Sample snapshot(source);
+            py::gil_scoped_release release;
+            return snapshot.mesh(resolution, workers, optimize);
+        });
+
+    py::class_<DiffusionSolver>(module, "DiffusionSolver")
+        .def(py::init<const Space &, const Vector &, const Vector &, const Vector &, const std::string &,
+                      const std::string &, double, int, int>(),
+             py::arg("space"), py::arg("diffusion"), py::arg("absorption"), py::arg("leakage"),
+             py::arg("method") = "direct", py::arg("preconditioner") = "auto", py::arg("tolerance") = 1e-10,
+             py::arg("max_iterations") = 0, py::arg("workers") = 1, Release())
+        .def("solve_with_info", &DiffusionSolver::solve_with_info, Release())
+        .def("solve", &DiffusionSolver::solve, Release());
+}

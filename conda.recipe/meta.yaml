@@ -1,0 +1,39 @@
+package:
+  name: "optifem"
+  version: "0.1.0"
+
+source:
+  path: ..
+
+build:
+  number: 0
+  skip: true  # [py<312 or py>=315]
+  script: {{ PYTHON }} -m pip install . --no-deps --no-build-isolation
+
+requirements:
+  build:
+    - {{ compiler('cxx') }}
+  host:
+    - python {{ PY_VER }}*
+    - pip
+    - setuptools >=77
+    - pybind11 >=3.0.1,<4
+  run:
+    - python {{ PY_VER }}*
+    - numpy >=1.26
+
+test:
+  imports:
+    - "OptiFEM"
+  commands:
+    - python -c "import OptiFEM as f; assert len(f.box_mesh(size=(1,1,1), shape=(2,2,2)).cells) == 6"
+
+about:
+  home: https://github.com/MartinPdeS/OptiFEM
+  license: MIT AND MPL-2.0
+  license_file:
+    - LICENSE
+    - third_party/LICENSE-Eigen
+    - third_party/LICENSE-Spectra
+    - third_party/NOTICE.txt
+  summary: "Finite element methods for optical transport and waveguide mode analysis."

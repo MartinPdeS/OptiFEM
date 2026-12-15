@@ -1,0 +1,15 @@
+OptiFEM includes the following header-only libraries. The ZIP files in the
+source distribution are produced with git archive --format=zip from the
+listed tags, without source changes.
+
+Eigen 3.4.0, tag 3.4.0, commit 3147391d946bb4b6c68edd901f2add6ac1f31f8c
+https://gitlab.com/libeigen/eigen
+Paths: Eigen and COPYING.*. Built with EIGEN_MPL2_ONLY.
+See LICENSE-Eigen and the original license and copyright notices in the archive.
+
+Spectra 1.1.0, tag v1.1.0, commit fef8a396048040a411ed0d880ac7b82d63fb98e3
+https://github.com/yixuan/spectra
+Paths: include and LICENSE. See LICENSE-Spectra and the original copyright notices.
+
+Source code for both libraries is available in the OptiFEM source distribution
+and at the repositories and revisions above.

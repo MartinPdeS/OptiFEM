@@ -1,0 +1,252 @@
+#include "optifem.hpp"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+#include <string>
+
+namespace optifem {
+using Vec = std::array<double, 3>;
+static Vec cross(const Vec &a, const Vec &b) {
+    return {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
+}
+
+static double dot(const Vec &a, const Vec &b) {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+void Space::affine_elements() {
+    const auto dim = points_.cols();
+    const auto width = cells_.cols();
+    const auto count = cells_.rows();
+    const auto &nodes = cells_;
+    const auto &x = points_;
+    auto &volume = measures_;
+    for (Eigen::Index t = 0; t < count; ++t) {
+        // A unit normal completes the Jacobian for planar triangles.
+        Vec edge[3] = {{}, {}, {0, 0, 1}};
+        double scale = 0;
+        for (int i = 0; i < dim; ++i) {
+            for (int j = 0; j < dim; ++j) {
+                edge[i][j] = x(nodes(t, i + 1), j) - x(nodes(t, 0), j);
+                scale = std::max(scale, std::abs(edge[i][j]));
+            }
+        }
+        Vec gradient[4] = {{}, cross(edge[1], edge[2]), cross(edge[2], edge[0]), cross(edge[0], edge[1])};
+        const double determinant = dot(edge[0], gradient[1]);
+        const double reference = scale * scale * (dim == 2 ? 1 : scale);
+        if (!std::isfinite(determinant) ||
+            std::abs(determinant) <= 64 * std::numeric_limits<double>::epsilon() * reference)
+            throw std::invalid_argument("Degenerate geometry in cell " + std::to_string(t));
+        volume(t) = std::abs(determinant) / (dim == 2 ? 2 : 6);
+        for (int i = 1; i <= dim; ++i) {
+            for (int j = 0; j < dim; ++j) {
+                gradient[i][j] /= determinant;
+                gradient[0][j] -= gradient[i][j];
+            }
+        }
+        if (width == 10) {
+            // Vertex functions are L_i(2L_i-1), edge functions 4L_i L_j.
+            // Their gradient products are quadratic on an affine tetrahedron.
+            // The four symmetric quadrature points integrate them exactly.
+            constexpr double a = 0.5854101966249685, b = 0.1381966011250105;
+            double local[10][10] = {};
+            for (int q = 0; q < 4; ++q) {
+                Vec derivatives[10];
+                for (int d = 0; d < 3; ++d) {
+                    for (int i = 0; i < 4; ++i)
+                        derivatives[i][d] = (4 * (i == q ? a : b) - 1) * gradient[i][d];
+                    for (int i = 0; i < 6; ++i) {
+                        const int u = simplex_edges[i][0], v = simplex_edges[i][1];
+                        derivatives[4 + i][d] =
+                            4 * ((u == q ? a : b) * gradient[v][d] + (v == q ? a : b) * gradient[u][d]);
+                    }
+                }
+                for (int i = 0; i < 10; ++i)
+                    for (int j = 0; j <= i; ++j)
+                        local[i][j] += dot(derivatives[i], derivatives[j]);
+            }
+            // Exact quartic mass integrals in units of V/420, classified
+            // by the number of vertices shared by the two basis functions.
+            for (int i = 0; i < 10; ++i)
+                for (int j = 0; j <= i; ++j) {
+                    int weight;
+                    if (i < 4)
+                        weight = i == j ? 6 : 1;
+                    else {
+                        const auto &e = simplex_edges[i - 4];
+                        if (j < 4)
+                            weight = (e[0] == j || e[1] == j) ? -4 : -6;
+                        else {
+                            const auto &f = simplex_edges[j - 4];
+                            bool adjacent = e[0] == f[0] || e[0] == f[1] || e[1] == f[0] || e[1] == f[1];
+                            weight = i == j ? 32 : (adjacent ? 16 : 8);
+                        }
+                    }
+                    double entry = local[i][j] * volume[t] / 4;
+                    if (!std::isfinite(entry))
+                        throw std::overflow_error("Nonfinite quadratic stiffness");
+                    stiffness_(t, 10 * i + j) = stiffness_(t, 10 * j + i) = entry;
+                    mass_(t, 10 * i + j) = mass_(t, 10 * j + i) = volume[t] * weight / 420.;
+                }
+            continue;
+        }
+        for (int i = 0; i < width; ++i) {
+            for (int j = 0; j <= i; ++j) {
+                const double entry = volume(t) * dot(gradient[i], gradient[j]);
+                if (!std::isfinite(entry))
+                    throw std::overflow_error("Nonfinite stiffness");
+                stiffness_(t, i * width + j) = stiffness_(t, j * width + i) = entry;
+                mass_(t, i * width + j) = mass_(t, j * width + i) =
+                    volume(t) * (1 + (i == j)) / (width * (width + 1));
+            }
+        }
+    }
+}
+
+// Reference triangle ordering: vertices 0,1,2 then edges 01,12,20.
+// Duffy mapping of a four-point Gauss rule in each coordinate integrates
+// degree-six polynomials exactly, including the curved-element mass integrand.
+struct QuadraturePoint {
+    double weight;
+    std::array<double, 6> basis, dr, ds;
+
+    QuadraturePoint(double r, double s, double w) : weight(w) {
+        const double a = 1 - r - s;
+        basis = {a * (2 * a - 1), r * (2 * r - 1), s * (2 * s - 1), 4 * a * r, 4 * r * s, 4 * s * a};
+        dr = {1 - 4 * a, 4 * r - 1, 0, 4 * (a - r), 4 * s, -4 * s};
+        ds = {1 - 4 * a, 0, 4 * s - 1, -4 * r, 4 * r, 4 * (a - s)};
+    }
+};
+
+void Space::quadratic_elements() {
+    const auto count = cells_.rows();
+    const auto &nodes = cells_;
+    const auto &x = points_;
+    auto &area = measures_;
+    constexpr double abscissa[] = {0.06943184420297371, 0.33000947820757187, 0.6699905217924281,
+                                   0.9305681557970262};
+    constexpr double weight[] = {0.17392742256872693, 0.32607257743127305, 0.32607257743127305,
+                                 0.17392742256872693};
+    std::vector<QuadraturePoint> samples;
+    samples.reserve(16);
+    for (int i = 0; i < 4; ++i)
+        for (int j = 0; j < 4; ++j)
+            samples.emplace_back(abscissa[i], (1 - abscissa[i]) * abscissa[j],
+                                 weight[i] * weight[j] * (1 - abscissa[i]));
+
+    for (Eigen::Index t = 0; t < count; ++t) {
+        double px[6], py_coord[6];
+        for (int i = 0; i < 6; ++i) {
+            px[i] = x(nodes(t, i), 0) - x(nodes(t, 0), 0);
+            py_coord[i] = x(nodes(t, i), 1) - x(nodes(t, 0), 1);
+        }
+        const double orientation = px[1] * py_coord[2] - px[2] * py_coord[1];
+        double local_k[6][6] = {}, local_m[6][6] = {};
+        area(t) = 0;
+        for (const auto &q : samples) {
+            double xr = 0, xs = 0, yr = 0, ys = 0;
+            for (int i = 1; i < 6; ++i) {
+                xr += px[i] * q.dr[i];
+                xs += px[i] * q.ds[i];
+                yr += py_coord[i] * q.dr[i];
+                ys += py_coord[i] * q.ds[i];
+            }
+            const double det = xr * ys - xs * yr;
+            const double scale = std::max({std::abs(xr), std::abs(xs), std::abs(yr), std::abs(ys)});
+            if (!std::isfinite(det) || orientation == 0 || (det > 0) != (orientation > 0) ||
+                std::abs(det) <= 64 * std::numeric_limits<double>::epsilon() * scale * scale)
+                throw std::invalid_argument("Singular or folded quadratic triangle " + std::to_string(t));
+            const double measure = std::abs(det) * q.weight;
+            area(t) += measure;
+            double dx[6], dy[6];
+            for (int i = 0; i < 6; ++i) {
+                dx[i] = (ys * q.dr[i] - yr * q.ds[i]) / det;
+                dy[i] = (xr * q.ds[i] - xs * q.dr[i]) / det;
+                for (int j = 0; j <= i; ++j) {
+                    local_k[i][j] += measure * (dx[i] * dx[j] + dy[i] * dy[j]);
+                    local_m[i][j] += measure * q.basis[i] * q.basis[j];
+                }
+            }
+        }
+        for (int i = 0; i < 6; ++i) {
+            for (int j = 0; j <= i; ++j) {
+                if (!std::isfinite(local_k[i][j]) || !std::isfinite(local_m[i][j]))
+                    throw std::overflow_error("Nonfinite quadratic matrix");
+                stiffness_(t, 6 * i + j) = stiffness_(t, 6 * j + i) = local_k[i][j];
+                mass_(t, 6 * i + j) = mass_(t, 6 * j + i) = local_m[i][j];
+            }
+        }
+    }
+}
+// Locate samples using a conservative Bernstein control hull, then invert
+// the isoparametric mapping. Quadratic fields use the same basis as assembly.
+Matrix Space::sample_grid(const Vector &values, const Vector &x, const Vector &y) const {
+    if (points_.cols() != 2 || values.size() != points_.rows() || !values.allFinite())
+        throw std::invalid_argument("Expected one finite field value per 2D node");
+    for (const Vector *axis : {&x, &y}) {
+        if (!axis->size() || !axis->allFinite() || !std::is_sorted(axis->data(), axis->data() + axis->size()))
+            throw std::invalid_argument("Grid axes must be nonempty and sorted");
+    }
+    if (x.size() > std::numeric_limits<Eigen::Index>::max() / 8 / y.size())
+        throw std::overflow_error("Grid too large");
+    Matrix result = Matrix::Constant(y.size(), x.size(), std::numeric_limits<double>::quiet_NaN());
+    for (int t = 0; t < cells_.rows(); ++t) {
+        Eigen::Vector2d p[6];
+        for (int i = 0; i < cells_.cols(); ++i)
+            p[i] = points_.row(cells_(t, i)).transpose();
+        auto low = p[0], high = p[0];
+        for (int i = 0; i < cells_.cols(); ++i) {
+            Eigen::Vector2d control = p[i];
+            if (i >= 3)
+                control = 2 * p[i] - 0.5 * (p[i - 3] + p[(i - 2) % 3]);
+            low = low.cwiseMin(control);
+            high = high.cwiseMax(control);
+        }
+        const auto start_x = std::lower_bound(x.data(), x.data() + x.size(), low.x()) - x.data();
+        const auto start_y = std::lower_bound(y.data(), y.data() + y.size(), low.y()) - y.data();
+        const double tolerance = 1e-12 * (high - low).norm();
+        for (Eigen::Index col = start_x; col < x.size() && x[col] <= high.x(); ++col) {
+            for (Eigen::Index row = start_y; row < y.size() && y[row] <= high.y(); ++row) {
+                if (std::isfinite(result(row, col)))
+                    continue;
+                Eigen::Vector2d target(x[col], y[row]);
+                Eigen::Vector2d delta = target - p[0], dr = p[1] - p[0], ds = p[2] - p[0];
+                double r = 0, s = 0;
+                for (int step = 0; step < 12; ++step) {
+                    const double det = dr.x() * ds.y() - ds.x() * dr.y();
+                    if (det == 0)
+                        break;
+                    r += (ds.y() * delta.x() - ds.x() * delta.y()) / det;
+                    s += (dr.x() * delta.y() - dr.y() * delta.x()) / det;
+                    if (order() == 1) {
+                        if (r >= -1e-12 && s >= -1e-12 && r + s <= 1 + 1e-12)
+                            result(row, col) = (1 - r - s) * values[cells_(t, 0)] + r * values[cells_(t, 1)] +
+                                               s * values[cells_(t, 2)];
+                        break;
+                    }
+                    const QuadraturePoint basis(r, s, 1);
+                    dr.setZero();
+                    ds.setZero();
+                    delta = target - p[0];
+                    for (int i = 1; i < 6; ++i) {
+                        delta -= basis.basis[i] * (p[i] - p[0]);
+                        dr += basis.dr[i] * (p[i] - p[0]);
+                        ds += basis.ds[i] * (p[i] - p[0]);
+                    }
+                    if (delta.norm() <= tolerance) {
+                        if (r >= -1e-11 && s >= -1e-11 && r + s <= 1 + 1e-11) {
+                            double value = 0;
+                            for (int i = 0; i < 6; ++i)
+                                value += basis.basis[i] * values[cells_(t, i)];
+                            result(row, col) = value;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    return result;
+}
+} // namespace optifem

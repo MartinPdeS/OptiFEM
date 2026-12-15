@@ -1,0 +1,9 @@
+[run]
+source = OptiFEM
+branch = True
+relative_files = True
+omit = OptiFEM/_version.py
+
+[report]
+show_missing = True
+precision = 2

@@ -1,0 +1,83 @@
+#include "optifem.hpp"
+#include <cmath>
+#include <iostream>
+#include <stdexcept>
+
+using namespace optifem;
+
+int main() {
+    // All lengths are SI. No Python headers or runtime are needed.
+    const auto box = Space::box({0.002, 0.004, 0.003}, {5, 4, 3});
+    const auto cells = box.cells().rows();
+    const auto faces = box.facets().rows();
+    DiffusionSolver solver(box, Vector::Constant(cells, 0.0004), Vector::Constant(cells, 20),
+                           Vector::Zero(faces));
+    const Matrix sources = Vector::Constant(cells, 500);
+    const auto fluence = solver.solve({}, sources);
+    if ((fluence.array() - 25).abs().maxCoeff() > 1e-10)
+        throw std::runtime_error("Constant-source diffusion failed");
+    if (std::abs(box.boundary_measures().sum() - 52e-6) > 1e-15)
+        throw std::runtime_error("Incorrect surface area");
+
+    const auto quadratic = box.quadratic();
+    for (const auto &preconditioner : {"jacobi", "incomplete_cholesky"}) {
+        DiffusionSolver iterative(quadratic, Vector::Constant(cells, 0.0004), Vector::Constant(cells, 20),
+                                  Vector::Zero(faces), "cg", preconditioner, 1e-11, 500);
+        auto [values, iterations, residuals] = iterative.solve_with_info({}, sources);
+        if (quadratic.cells().cols() != 10 || quadratic.facets().cols() != 6 ||
+            (values.array() - 25).abs().maxCoeff() > 1e-7 || iterations[0] < 1 || residuals[0] > 1e-11)
+            throw std::runtime_error("Quadratic diffusion or preconditioning failed");
+    }
+
+    const auto parallel = Space::box({1, 1, 1}, {6, 6, 6}).quadratic();
+    const ComplexVector weights = ComplexVector::Constant(parallel.cells().rows(), Complex(1., 2.));
+    const auto mass_complex = parallel.complex_mass(weights, 3);
+    if ((mass_complex - parallel.complex_mass(weights, 1)).norm() != 0 ||
+        std::abs(mass_complex.sum() - Complex(1., 2.)) > 1e-10)
+        throw std::runtime_error("Complex parallel assembly failed");
+    const auto system = quadratic.complex_mass(ComplexVector::Constant(cells, Complex(2., -1.)), 2);
+    const ComplexMatrix input = ComplexMatrix::Constant(system.rows(), 1, Complex(1., 2.));
+    if (!solve_sparse(system, ComplexMatrix(system * input)).isApprox(input, 1e-11))
+        throw std::runtime_error("Complex sparse solve failed");
+
+    Sample sample({2, 2, 2});
+    sample.add_layer("layer", 1);
+    sample.add_sphere("sphere", {1, 1, 1}, 0.8);
+    auto tissue = sample.mesh(0.5);
+    if (tissue.region_names().at(2) != "sphere" || tissue.cell_labels().maxCoeff() != 2 ||
+        tissue.face_indices("z_min").size() == 0 || std::abs(tissue.measures().sum() - 8) > 1e-12 ||
+        std::abs(tissue.boundary_measures().sum() - 24) > 1e-12)
+        throw std::runtime_error("Incorrect sample mesh");
+
+    sample.refine_interface("sphere", 0.15, 0.02, 0.1);
+    sample.refine_point({0, 0, 0}, 0.1, 0.1, 0.3);
+    auto local = sample.mesh(0.5, 2, 1);
+    auto refined = local.refine(Eigen::VectorXi::Zero(1));
+    if (refined.parents().size() != refined.cells().rows() || refined.quality().minCoeff() <= 0 ||
+        std::abs(refined.measures().sum() - 8) > 1e-11 ||
+        std::abs(refined.boundary_measures().sum() - 24) > 1e-11)
+        throw std::runtime_error("Adaptive topology failed");
+    auto residual =
+        box.indicators(fluence.col(0), Vector::Constant(cells, 0.0004), Vector::Constant(cells, 20),
+                       sources.col(0), Vector::Zero(faces), Vector::Zero(faces));
+    if (residual.first.norm() > 1e-15)
+        throw std::runtime_error("Constant residual failed");
+    constexpr double radius = 4.1e-6;
+    auto mesh = Space::fiber(radius, 8 * radius, 8, 2);
+    Vector index(mesh.cells().rows());
+    for (int t = 0; t < index.size(); ++t) {
+        bool core = true;
+        for (int j = 0; j < 3; ++j)
+            core &= mesh.points().row(mesh.cells()(t, j)).norm() <= radius * (1 + 1e-12);
+        index[t] = core ? 1.450794341054928 : 1.444023621703261;
+    }
+    const auto [indices, fields] = mesh.modes(1550e-9, index, 2);
+    if (std::abs(indices[0] - 1.447490504877299) > 5e-8)
+        throw std::runtime_error("LP01 accuracy regression");
+    const auto mass = mesh.mass(Vector::Ones(index.size()));
+    const Matrix gram = fields.transpose() * mass * fields;
+    if (!gram.isApprox(Matrix::Identity(2, 2), 1e-10))
+        throw std::runtime_error("Mode normalization failed");
+    std::cout.precision(12);
+    std::cout << "Fluence " << fluence(0, 0) << " W/m^2, LP01 n_eff " << indices[0] << '\n';
+}
