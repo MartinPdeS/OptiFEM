@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Build Windows Conda packages with Visual Studio 2022 for Python 3.12 through 3.14.
+
 ## [0.3.0] - 2026-12-15
 
 - Assemble real and complex sparse matrices from coordinate entries and square grids of blocks.
