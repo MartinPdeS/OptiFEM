@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 import numpy as np
 from numpy.typing import ArrayLike
-from .forms import AffineElements
+from . import _native
 from .space import FunctionSpace, SparseMatrix, _coefficient, _numeric, _real, _workers
 
 
@@ -37,6 +37,17 @@ class VectorModes:
     space: FunctionSpace
     physical_cells: np.ndarray | None = None
     _samples: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None
+
+    def plot(self, *, component: str = "intensity", mode: int = 0, part: str = "magnitude", show_edges: bool = False, log_scale: bool = False):
+        """Return a Plotly field explorer for a zero-based mode and component.
+
+        Choose Ex, Ey, Ez, Hx, Hy, Hz, intensity, poynting or polarization.
+        Phasor parts are magnitude, real, imaginary or phase (radians).
+        The optional logarithmic scale shows absolute values.
+        """
+        from .plotting import vector_figure
+
+        return vector_figure(modes=self, component=component, mode=mode, part=part, show_edges=show_edges, log_scale=log_scale)
 
     def _integration_fields(self, *, include_pml: bool = False):
         """Return flattened quadrature weights (m²) and sampled E and H fields."""
@@ -183,6 +194,8 @@ def solve_vector_modes(
     pml_strength: float = 2,
     rtol: float = 1e-8,
     max_iterations: int = 80,
+    eigensolver: str = "subspace",
+    subspace_size: int | None = None,
 ) -> VectorModes:
     """Find modes near a chosen effective index with matched Nédélec and nodal elements.
 
@@ -210,7 +223,11 @@ def solve_vector_modes(
     rtol : float
         Relative eigenpair residual tolerance.
     max_iterations : int
-        Maximum subspace iterations.
+        Maximum subspace iterations or Arnoldi restart cycles.
+    eigensolver : str
+        "subspace" for block inverse iteration or "arnoldi" for optional SciPy ARPACK.
+    subspace_size : int, optional
+        Number of search vectors. Larger bases can resolve clusters at higher memory cost.
 
     Returns
     -------
@@ -218,231 +235,160 @@ def solve_vector_modes(
         Cell fields including longitudinal components. Finite box and absorber
         modes may occur. Check mesh, domain and PML convergence independently.
     """
-    if space.points.shape[1] != 2 or space.order != 1:
-        raise ValueError("Vector modes require linear triangles")
-    if (refractive_index is None) == (permittivity is None):
-        raise ValueError("Specify exactly one material representation")
-    for number in (count, max_iterations):
-        if isinstance(number, bool) or not isinstance(number, (int, np.integer)) or number < 1:
-            raise ValueError("Positive integer mode and iteration counts required")
-    if isinstance(order, bool) or not isinstance(order, (int, np.integer)) or order not in (1, 2):
-        raise ValueError("Expected order 1 or 2")
-    thickness = _real(values=pml_thickness, name="pml_thickness")
-    if thickness.shape not in ((), (2,)) or np.any(thickness < 0):
-        raise ValueError("Expected nonnegative scalar or two PML widths")
-    wavelength, pml_strength, rtol = _real(values=[wavelength, pml_strength, rtol], name="controls")
-    if not (wavelength > 0 and pml_strength > 0 and 0 < rtol < 1):
-        raise ValueError("Invalid wavelength, PML or iteration controls")
-    shift = complex(_numeric(values=target_index, name="target_index").item()) ** 2
-    k0 = 2 * np.pi / wavelength
-    cells = space.cells
-    nt = len(cells)
-    if permittivity is None:
-        index = _coefficient(
-            values=refractive_index,
-            count=nt,
-            name="refractive_index",
-            allow_complex=True,
-        )
-        epsilon = np.repeat(index[:, None] ** 2, 3, axis=1)
-    else:
-        epsilon = _numeric(values=permittivity, name="permittivity")
-        if epsilon.shape not in ((3,), (nt, 3)):
-            raise ValueError("Expected three principal permittivities globally or per triangle")
-    stretch = np.ones((nt, 2), dtype=complex)
-    physical_cells = None
-    if np.any(thickness):
-        low, high = space.points.min(axis=0), space.points.max(axis=0)
-        if np.any(2 * thickness >= high - low) or not np.isclose(space.measures.sum(), np.prod(high - low), atol=0, rtol=1e-10):
-            raise ValueError("PML needs a rectangular mesh with a nonempty interior")
-        centers = space.points[cells].mean(axis=1)
-        distance = np.minimum(high - centers, centers - low)
-        physical_cells = np.all(distance >= thickness, axis=1)
-        stretch += (
-            1j
-            * pml_strength
-            * np.maximum(
-                0,
-                1 - np.divide(distance, thickness, out=np.ones_like(distance), where=thickness > 0),
+    return MaxwellSolver(space=space, order=order).solve(
+        wavelength=wavelength, target_index=target_index, refractive_index=refractive_index, permittivity=permittivity, count=count, pml_thickness=pml_thickness, pml_strength=pml_strength, rtol=rtol, max_iterations=max_iterations, eigensolver=eigensolver, subspace_size=subspace_size
+    )
+
+
+@dataclass(frozen=True, kw_only=True, eq=False)
+class MaxwellSolver:
+    """Reusable native topology, gradients and quadrature for one mesh.
+
+    Parameters
+    ----------
+    space : FunctionSpace
+        Linear triangular mesh in meters. Assembly and factorization are per solve.
+    order : int
+        Matched Nédélec and nodal degree, one or two.
+    """
+
+    space: FunctionSpace
+    order: int = 1
+
+    def __post_init__(self):
+        """Validate element degree before constructing the native plan."""
+        if isinstance(self.order, bool) or not isinstance(self.order, (int, np.integer)) or self.order not in (1, 2):
+            raise ValueError("Expected order 1 or 2")
+        object.__setattr__(self, "_plan", _native.MaxwellPlan(self.space._space, int(self.order)))
+
+    def solve(
+        self,
+        *,
+        wavelength: float,
+        target_index: complex,
+        refractive_index: ArrayLike | None = None,
+        permittivity: ArrayLike | None = None,
+        count: int = 1,
+        pml_thickness: ArrayLike = 0,
+        pml_strength: float = 2,
+        rtol: float = 1e-8,
+        max_iterations: int = 80,
+        eigensolver: str = "subspace",
+        subspace_size: int | None = None,
+    ) -> VectorModes:
+        """Solve on the cached mesh with the material and iteration options of solve_vector_modes."""
+        space = self.space
+        if (refractive_index is None) == (permittivity is None):
+            raise ValueError("Specify exactly one material representation")
+        for number in (count, max_iterations):
+            if isinstance(number, bool) or not isinstance(number, (int, np.integer)) or number < 1:
+                raise ValueError("Positive integer mode and iteration counts required")
+        thickness = _real(values=pml_thickness, name="pml_thickness")
+        if thickness.shape not in ((), (2,)) or np.any(thickness < 0):
+            raise ValueError("Expected nonnegative scalar or two PML widths")
+        wavelength, pml_strength, rtol = _real(values=[wavelength, pml_strength, rtol], name="controls")
+        if not (wavelength > 0 and pml_strength > 0 and 0 < rtol < 1):
+            raise ValueError("Invalid wavelength, PML or iteration controls")
+        shift = complex(_numeric(values=target_index, name="target_index").item()) ** 2
+        k0 = 2 * np.pi / wavelength
+        cells = space.cells
+        nt = len(cells)
+        if permittivity is None:
+            index = _coefficient(
+                values=refractive_index,
+                count=nt,
+                name="refractive_index",
+                allow_complex=True,
             )
-            ** 2
-        )
-    sx, sy = stretch.T
-    mu = np.column_stack((sy / sx, sx / sy, sx * sy))
-    eps = epsilon * mu
-
-    # Global low-to-high edge orientation makes tangential traces continuous.
-    start, end = np.array([0, 1, 2]), np.array([1, 2, 0])
-    pairs = cells[:, :, None].repeat(2, axis=2)
-    pairs[:, :, 1] = cells[:, end]
-    signs = np.sign(pairs[:, :, 1] - pairs[:, :, 0])
-    edges, inverse, incidence = np.unique(
-        np.sort(pairs.reshape(-1, 2), axis=1),
-        axis=0,
-        return_inverse=True,
-        return_counts=True,
-    )
-    interior = np.ones(len(space.points), dtype=bool)
-    interior[edges[incidence == 1]] = False
-    edge_numbers = inverse.reshape(nt, 3)
-    edge_count = len(edges)
-    if order == 1:
-        active = np.concatenate((incidence == 2, interior))
-        local_numbers = np.column_stack((edge_numbers, cells + edge_count))
-        transverse_count = 3
-        quadrature = [(point, 1 / 3) for point in (np.ones((3, 3)) + 3 * np.eye(3)) / 6]
-    else:
-        # Two endpoint traces per edge, two cell bubbles, then P2 nodes.
-        offset = 2 * edge_count + 2 * nt
-        active = np.concatenate(
-            (
-                np.repeat(incidence == 2, 2),
-                np.ones(2 * nt, dtype=bool),
-                interior,
-                incidence == 2,
+            epsilon = np.repeat(index[:, None] ** 2, 3, axis=1)
+        else:
+            epsilon = _numeric(values=permittivity, name="permittivity")
+            if epsilon.shape not in ((3,), (nt, 3)):
+                raise ValueError("Expected three principal permittivities globally or per triangle")
+        stretch = np.ones((nt, 2), dtype=complex)
+        physical_cells = None
+        if np.any(thickness):
+            low, high = space.points.min(axis=0), space.points.max(axis=0)
+            if np.any(2 * thickness >= high - low) or not np.isclose(space.measures.sum(), np.prod(high - low), atol=0, rtol=1e-10):
+                raise ValueError("PML needs a rectangular mesh with a nonempty interior")
+            centers = space.points[cells].mean(axis=1)
+            distance = np.minimum(high - centers, centers - low)
+            physical_cells = np.all(distance >= thickness, axis=1)
+            stretch += (
+                1j
+                * pml_strength
+                * np.maximum(
+                    0,
+                    1 - np.divide(distance, thickness, out=np.ones_like(distance), where=thickness > 0),
+                )
+                ** 2
             )
-        )
-        local_numbers = np.column_stack(
-            (
-                2 * edge_numbers,
-                2 * edge_numbers + 1,
-                2 * edge_count + np.arange(2 * nt).reshape(nt, 2),
-                offset + cells,
-                offset + len(interior) + edge_numbers,
+        sx, sy = stretch.T
+        mu = np.column_stack((sy / sx, sx / sy, sx * sy))
+        eps = epsilon * mu
+
+        size = self._plan.size
+        if count > size:
+            raise ValueError("Too few interior degrees of freedom")
+        if eigensolver not in ("subspace", "arnoldi"):
+            raise ValueError("Choose subspace or arnoldi")
+        minimum = count + (2 if eigensolver == "arnoldi" else 0)
+        width = min(size, max(20 if eigensolver == "arnoldi" else 10, count * 2 + 4)) if subspace_size is None else subspace_size
+        if isinstance(width, bool) or not isinstance(width, (int, np.integer)) or not minimum <= width <= size:
+            raise ValueError(f"Search dimension must be between {minimum} and {size}")
+        left, right = (SparseMatrix(operator=matrix) for matrix in self._plan.assemble(k0, eps, mu))
+        factors = (left - right * shift).factorize()
+
+        def backward_error(*, field, squared):
+            """Measure relative residuals against the original generalized eigenproblem."""
+            lhs = left @ field
+            rhs = (right @ field) * squared
+            residual = np.linalg.norm(lhs - rhs, axis=0) / np.maximum(
+                np.linalg.norm(lhs, axis=0) + np.linalg.norm(rhs, axis=0),
+                np.finfo(float).tiny,
             )
-        )
-        transverse_count = 8
-        # Symmetric degree-four rule, weights normalized to unit area.
-        quadrature = []
-        for coordinate, weight in (
-            (0.445948490915965, 0.223381589678011),
-            (0.091576213509771, 0.109951743655322),
-        ):
-            for vertex in range(3):
-                point = np.full(3, coordinate)
-                point[vertex] = 1 - 2 * coordinate
-                quadrature.append((point, weight))
-    dofs = np.where(active, np.cumsum(active) - 1, -1)
-    size = int(active.sum())
-    if count > size:
-        raise ValueError("Too few interior degrees of freedom")
-    indices = dofs[local_numbers]
-    grad = AffineElements(space=space).gradients / k0
-    edge_curl = 2 * signs * (grad[:, start, 0] * grad[:, end, 1] - grad[:, start, 1] * grad[:, end, 0])
+            return residual
 
-    def evaluate_basis(*, bary: np.ndarray):
-        """Return transverse shapes, curls, longitudinal shapes and gradients at barycentric coordinates (3,)."""
-        whitney = signs[:, :, None] * (bary[start, None] * grad[:, end] - bary[end, None] * grad[:, start])
-        if order == 1:
-            return whitney, edge_curl, bary, grad
-        # Select endpoints by global vertex number, even on reversed edges.
-        low = np.where(signs > 0, start, end)
-        high = np.where(signs > 0, end, start)
-        factors = np.column_stack((low, high, np.broadcast_to([2, 0], (nt, 2))))
-        factor_grad = grad[np.arange(nt)[:, None], factors]
-        traces = [0, 1, 2, 0, 1, 2, 0, 1]
-        vectors = whitney[:, traces]
-        curls = bary[factors] * edge_curl[:, traces] + factor_grad[:, :, 0] * vectors[:, :, 1] - factor_grad[:, :, 1] * vectors[:, :, 0]
-        nodal = np.concatenate((bary * (2 * bary - 1), 4 * bary[start] * bary[end]))
-        gradients = np.concatenate(
-            (
-                (4 * bary[:, None] - 1) * grad,
-                4 * (bary[start, None] * grad[:, end] + bary[end, None] * grad[:, start]),
-            ),
-            axis=1,
-        )
-        return bary[factors][:, :, None] * vectors, curls, nodal, gradients
+        if eigensolver == "arnoldi":
+            from scipy.sparse.linalg import LinearOperator, eigs
 
-    area = space.measures * k0**2
-    a = np.zeros((nt, indices.shape[1], indices.shape[1]), dtype=complex)
-    b = np.zeros_like(a)
-    for point, weight in quadrature:
-        basis, curl, nodal, gradients = evaluate_basis(bary=point)
-        mixed = np.concatenate((basis, -gradients), axis=1)
-        a[:, :transverse_count, :transverse_count] += weight * ((basis * eps[:, None, :2]) @ basis.transpose(0, 2, 1) - curl[:, :, None] * curl[:, None, :] / mu[:, None, 2, None])
-        b += weight * (mixed / mu[:, None, 1::-1]) @ mixed.transpose(0, 2, 1)
-        b[:, transverse_count:, transverse_count:] -= weight * eps[:, 2, None, None] * np.outer(nodal, nodal)
-    rows = np.broadcast_to(indices[:, :, None], a.shape)
-    cols = np.broadcast_to(indices[:, None, :], a.shape)
-    valid = (rows >= 0) & (cols >= 0)
-    operators = [
-        SparseMatrix.from_coo(
-            size=size,
-            rows=rows[valid],
-            columns=cols[valid],
-            values=(local * area[:, None, None])[valid],
-        )
-        for local in (a, b)
-    ]
-    left, right = operators
-    factors = (left - right * shift).factorize()
-    width = min(size, max(10, count * 2 + 4))
-    rng = np.random.default_rng(42)
-    q = rng.normal(size=(size, width)) + 1j * rng.normal(size=(size, width))
-    action = factors.solve(rhs=right @ q)
-    for _ in range(max_iterations):
-        q = np.linalg.qr(action)[0]
-        action = factors.solve(rhs=right @ q)
-        values, vectors = np.linalg.eig(q.conj().T @ action)
-        selected = np.argsort(-np.abs(values))[:count]
-        if np.any(np.abs(values[selected]) < np.finfo(float).tiny):
-            raise RuntimeError("Singular projected eigenproblem")
-        squared = shift + 1 / values[selected]
-        field = q @ vectors[:, selected]
-        lhs = left @ field
-        rhs = (right @ field) * squared
-        residual = np.linalg.norm(lhs - rhs, axis=0) / np.maximum(
-            np.linalg.norm(lhs, axis=0) + np.linalg.norm(rhs, axis=0),
-            np.finfo(float).tiny,
-        )
-        if np.all(residual <= rtol):
-            break
-    else:
-        raise RuntimeError(f"Vector mode iteration did not converge, largest residual {residual.max():.3g}")
-    neff = np.sqrt(squared)
-    neff = np.where((np.abs(neff.real) < 1e-12) & (neff.imag < 0), -neff, neff)
-    local_field = np.vstack((field, np.zeros((1, count))))[indices]
-    edge, longitudinal = (
-        local_field[:, :transverse_count],
-        local_field[:, transverse_count:],
-    )
-
-    def reconstruct(*, point: np.ndarray):
-        """Evaluate cell phasors of shape (T, 3, M) at one barycentric point."""
-        basis, curl, nodal, gradients = evaluate_basis(bary=point)
-        transverse = basis.transpose(0, 2, 1) @ edge
-        electric = np.concatenate((transverse, 1j * neff * (nodal @ longitudinal)[:, None, :]), axis=1)
-        difference = transverse - gradients.transpose(0, 2, 1) @ longitudinal
-        magnetic = np.stack(
-            (
-                -neff * difference[:, 1],
-                neff * difference[:, 0],
-                -1j * np.einsum("ti,tim->tm", curl, edge),
-            ),
-            axis=1,
-        ) / (376.730313412 * mu[:, :, None])
-        return electric, magnetic
-
-    electric, magnetic = reconstruct(point=np.full(3, 1 / 3))
-    peak = np.linalg.norm(electric, axis=1).max(axis=0)
-    if np.any(peak == 0):
-        raise RuntimeError("Unresolved field at element centroids")
-    samples = [reconstruct(point=point) for point, _ in quadrature]
-    integration = (
-        np.array([weight for _, weight in quadrature]),
-        np.concatenate([pair[0] for pair in samples]) / peak,
-        np.concatenate([pair[1] for pair in samples]) / peak,
-    )
-    return VectorModes(
-        neff,
-        electric / peak,
-        magnetic / peak,
-        residual,
-        float(wavelength),
-        space,
-        physical_cells,
-        integration,
-    )
+            operator = LinearOperator((size, size), matvec=lambda vector: factors.solve(rhs=right @ vector), dtype=np.complex128)
+            rng = np.random.default_rng(42)
+            values, field = eigs(operator, k=count, ncv=width, which="LM", tol=rtol * 0.01, maxiter=max_iterations, v0=rng.normal(size=size) + 1j * rng.normal(size=size))
+            selection = np.argsort(-abs(values))
+            squared = shift + 1 / values[selection]
+            field = field[:, selection]
+            residual = backward_error(field=field, squared=squared)
+            if not np.all(residual <= rtol):
+                raise RuntimeError(f"Arnoldi residual exceeds tolerance: {residual.max():.3g}")
+        else:
+            rng = np.random.default_rng(42)
+            q = rng.normal(size=(size, width)) + 1j * rng.normal(size=(size, width))
+            action = factors.solve(rhs=right @ q)
+            for _ in range(max_iterations):
+                q = np.linalg.qr(action)[0]
+                action = factors.solve(rhs=right @ q)
+                values, vectors = np.linalg.eig(q.conj().T @ action)
+                selected = np.argsort(-np.abs(values))[:count]
+                if np.any(np.abs(values[selected]) < np.finfo(float).tiny):
+                    raise RuntimeError("Singular projected eigenproblem")
+                squared = shift + 1 / values[selected]
+                field = q @ vectors[:, selected]
+                residual = backward_error(field=field, squared=squared)
+                if np.all(residual <= rtol):
+                    break
+            else:
+                raise RuntimeError(f"Vector mode iteration did not converge, largest residual {residual.max():.3g}")
+        neff = np.sqrt(squared)
+        neff = np.where((np.abs(neff.real) < 1e-12) & (neff.imag < 0), -neff, neff)
+        electric, magnetic = (values.reshape(-1, 3, count) for values in self._plan.fields(k0, mu, neff, field))
+        peak = np.linalg.norm(electric[:nt], axis=1).max(axis=0)
+        if np.any(peak == 0):
+            raise RuntimeError("Unresolved field at element centroids")
+        electric /= peak
+        magnetic /= peak
+        integration = (self._plan.weights, electric[nt:], magnetic[nt:])
+        return VectorModes(neff, electric[:nt], magnetic[:nt], residual, float(wavelength), space, physical_cells, integration)
 
 
 def dispersion(*, wavelengths: ArrayLike, effective_indices: ArrayLike) -> tuple[np.ndarray, np.ndarray]:
@@ -513,11 +459,11 @@ def sweep_vector_modes(
     materials = _numeric(values=refractive_index, name="refractive_index")
     if materials.shape not in ((), (len(space.cells),), (len(grid), len(space.cells))):
         raise ValueError("Invalid material table shape")
+    solver = MaxwellSolver(space=space, order=options.pop("order", 1))
     with ThreadPoolExecutor(max_workers=_workers(workers=workers)) as pool:
         futures = [
             pool.submit(
-                solve_vector_modes,
-                space=space,
+                solver.solve,
                 wavelength=wave,
                 refractive_index=materials[i] if materials.ndim == 2 else materials,
                 target_index=target_index,

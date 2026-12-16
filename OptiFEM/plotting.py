@@ -214,3 +214,72 @@ def mode_figure(*, space: FunctionSpace, field: ArrayLike, radius: float, signed
         yaxis=dict(visible=False, range=[y[0] * 1e6, y[-1] * 1e6], scaleanchor="x", constrain="domain"),
     )
     return figure
+
+
+def vector_figure(*, modes, component: str = "intensity", mode: int = 0, part: str = "magnitude", show_edges: bool = False, log_scale: bool = False) -> go.Figure:
+    """Explore cell fields without averaging across dielectric interfaces.
+
+    Parameters
+    ----------
+    modes : VectorModes
+        Centroid electric and magnetic phasors.
+    component : str
+        Ex, Ey, Ez, Hx, Hy, Hz, intensity (squared E), poynting (axial
+        flux), or polarization (transverse circular Stokes fraction).
+    mode : int
+        Initial zero-based mode.
+    part : str
+        magnitude, real, imaginary or phase for phasors.
+    show_edges : bool
+        Include triangle outlines.
+    log_scale : bool
+        Plot log10 absolute values with a floor twelve decades below peak.
+
+    Returns
+    -------
+    plotly.graph_objects.Figure
+        Interactive figure with a mode and quantity selector. Includes PML cells.
+    """
+    components = ("intensity", "poynting", "polarization", "Ex", "Ey", "Ez", "Hx", "Hy", "Hz")
+    transforms = {"magnitude": np.abs, "real": np.real, "imaginary": np.imag, "phase": np.angle}
+    if component not in components or part not in transforms or isinstance(mode, bool) or not isinstance(mode, (int, np.integer)) or not 0 <= mode < len(modes.effective_indices):
+        raise ValueError("Invalid field, representation or mode")
+    figure = mesh_figure(space=modes.space, show_edges=show_edges, show_vertices=False)
+    buttons = []
+    for number, index in enumerate(modes.effective_indices):
+        electric = modes.electric[:, :, number]
+        magnetic = modes.magnetic[:, :, number]
+        transverse = np.sum(abs(electric[:, :2]) ** 2, axis=1)
+        fields = {
+            "intensity": (np.sum(abs(electric) ** 2, axis=1), "V²/m²"),
+            "poynting": (0.5 * (electric[:, 0] * magnetic[:, 1].conj() - electric[:, 1] * magnetic[:, 0].conj()).real, "W/m²"),
+            "polarization": (np.divide(2 * (electric[:, 0].conj() * electric[:, 1]).imag, transverse, out=np.zeros_like(transverse), where=transverse > 0), "S₃/S₀"),
+        }
+        for prefix, field, units in (("E", electric, "V/m"), ("H", magnetic, "A/m")):
+            for axis, suffix in enumerate("xyz"):
+                fields[prefix + suffix] = (transforms[part](field[:, axis]), "rad" if part == "phase" else units)
+        for key, (values, unit) in fields.items():
+            label = f"{key} {part}" if key[:1] in ("E", "H") else key
+            if log_scale:
+                values = np.log10(np.maximum(abs(values), max(np.max(abs(values)) * 1e-12, np.finfo(float).tiny)))
+                label = f"log₁₀ |{label}|"
+            signed = not log_scale and (key in ("poynting", "polarization") or (key != "intensity" and part != "magnitude"))
+            peak = max(float(np.max(abs(values))), np.finfo(float).eps)
+            settings = dict(
+                intensity=values.tolist(),
+                intensitymode="cell",
+                showscale=True,
+                colorscale="RdBu" if signed else "Inferno",
+                cmin=-peak if signed else float(values.min()),
+                cmax=peak if signed else float(values.max()),
+                colorbar=dict(title=unit),
+                hovertemplate="x = %{x:.4g} µm<br>y = %{y:.4g} µm<extra></extra>",
+            )
+            title = f"Mode {number + 1} · {label} · n_eff = {index:.7g}"
+            if number == mode and key == component:
+                active = len(buttons)
+                figure.data[0].update(**settings)
+                figure.update_layout(title_text=title)
+            buttons.append(dict(label=f"{number + 1} · {label}", method="update", args=[{name: [value] for name, value in settings.items()}, {"title.text": title}, [0]]))
+    figure.update_layout(margin=dict(t=100), updatemenus=[dict(buttons=buttons, active=active, x=0, xanchor="left", y=1.06, yanchor="top", bgcolor="#122944")])
+    return figure

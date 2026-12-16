@@ -1,0 +1,276 @@
+"""Centered waveguide cross sections, parameter scans and resolution studies."""
+
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from time import perf_counter
+from collections.abc import Callable, Iterable
+import numpy as np
+from numpy.typing import ArrayLike
+from .materials import Material, material_library
+from .maxwell import VectorModes, solve_vector_modes, sweep_vector_modes
+from .space import FunctionSpace, _real, _workers
+
+
+def _material(*, value) -> Material:
+    """Resolve a library name, scalar, external material or index function."""
+    if isinstance(value, str):
+        return material_library[value]
+    return value if isinstance(value, Material) else Material(index=value)
+
+
+@dataclass(frozen=True)
+class WaveguideMesh:
+    """Triangular space with per-cell integer labels indexing names and models."""
+
+    space: FunctionSpace
+    labels: np.ndarray
+    names: tuple[str, ...]
+    models: tuple[Material, ...]
+
+    def refractive_index(self, *, wavelength: float) -> np.ndarray:
+        """Return the complex index for every triangle at a vacuum wavelength in m."""
+        return np.array([model(wavelength=wavelength) for model in self.models])[self.labels]
+
+
+@dataclass(frozen=True)
+class ConvergenceStudy:
+    """Resolution results with one row per order and mesh, in input order.
+
+    Attributes
+    ----------
+    orders, resolutions, triangles : ndarray, shape (R,)
+        Element degree, nominal long-axis subdivisions and actual triangle count.
+    seconds : ndarray, shape (R,)
+        Elapsed wall time per case including meshing.
+    effective_indices, effective_area, loss_db_per_m, residuals : ndarray, shape (R,M)
+        Shift-ranked indices, areas in m², total attenuation in dB/m and residuals.
+    """
+
+    orders: np.ndarray
+    resolutions: np.ndarray
+    triangles: np.ndarray
+    seconds: np.ndarray
+    effective_indices: np.ndarray
+    effective_area: np.ndarray
+    loss_db_per_m: np.ndarray
+    residuals: np.ndarray
+
+    @property
+    def changes(self) -> np.ndarray:
+        """Return absolute index changes by rank, NaN at the first mesh of each degree."""
+        changes = np.full(self.effective_indices.shape, np.nan)
+        same = np.diff(self.orders) == 0
+        changes[1:][same] = abs(np.diff(self.effective_indices, axis=0))[same]
+        return changes
+
+    def summary(self) -> str:
+        """Return a text table with maximum changes across shift-ranked modes."""
+        rows = ["Order  Resolution  Triangles   Seconds   Max |Δn|   Max residual"]
+        for degree, level, count, seconds, delta, error in zip(self.orders, self.resolutions, self.triangles, self.seconds, self.changes, self.residuals):
+            rows.append(f"{degree:5d} {level:11d} {count:10d} {seconds:9.3g} {delta.max():10.3g} {error.max():14.3g}")
+        return "\n".join(rows)
+
+    def plot(self, *, mode: int = 0):
+        """Return interactive Plotly index and loss convergence for one zero-based rank."""
+        from plotly.subplots import make_subplots
+
+        figure = make_subplots(rows=1, cols=2, subplot_titles=("Real effective index", "Total loss (dB/m)"))
+        for degree in np.unique(self.orders):
+            mask = self.orders == degree
+            for column, values in enumerate((self.effective_indices.real, self.loss_db_per_m), 1):
+                figure.add_scatter(x=self.triangles[mask], y=values[mask, mode], name=f"Order {degree}", legendgroup=str(degree), showlegend=column == 1, row=1, col=column)
+        figure.update_xaxes(title_text="Triangles")
+        return figure
+
+
+class Waveguide:
+    """Build a centered rectangular optical domain with ordered material regions.
+
+    Parameters
+    ----------
+    size : pair of float
+        Width and height in meters, including any absorbing strips.
+    background : Material, str, callable or complex
+        Isotropic background. Later regions replace earlier ones.
+    resolution : int
+        Nominal number of intervals along the longest side.
+    """
+
+    def __init__(self, *, size: ArrayLike, background, resolution: int = 24):
+        lengths = _real(values=size, name="size")
+        if lengths.shape != (2,) or np.any(lengths <= 0):
+            raise ValueError("Expected two positive lengths")
+        self.size = tuple(lengths)
+        self.resolution = resolution
+        self.background = _material(value=background)
+        self._regions = {}
+
+    def _add(self, *, name, material, anchors, level_set):
+        """Register a negative-inside shape with mesh anchors in meters."""
+        if not isinstance(name, str) or not name or name == "background" or name in self._regions:
+            raise ValueError("Expected a unique nonempty region name")
+        self._regions[name] = (_material(value=material), anchors, level_set)
+
+    def add_rectangle(self, *, name: str, width: float, height: float, material, position=(0, 0)):
+        """Insert an axis-aligned rectangle with dimensions and center in meters."""
+        center = _real(values=position, name="position").copy()
+        half = _real(values=[width, height], name="dimensions") / 2
+        if center.shape != (2,) or half.shape != (2,) or np.any(half <= 0):
+            raise ValueError("Invalid rectangle")
+        self._add(name=name, material=material, anchors=[center - half, center + half], level_set=lambda points: (abs(points - center) - half).max(axis=1))
+
+    def add_circle(self, *, name: str, radius: float, material, position=(0, 0)):
+        """Insert a disk with radius and center in meters."""
+        self.add_ellipse(name=name, radii=(radius, radius), material=material, position=position)
+
+    def add_ellipse(self, *, name: str, radii: ArrayLike, material, position=(0, 0)):
+        """Insert an axis-aligned ellipse with semiaxes and center in meters."""
+        center = _real(values=position, name="position").copy()
+        axes = _real(values=radii, name="radii").copy()
+        if center.shape != (2,) or axes.shape != (2,) or np.any(axes <= 0):
+            raise ValueError("Expected two positive radii and a center")
+        self._add(name=name, material=material, anchors=[center - axes, center, center + axes], level_set=lambda points: np.linalg.norm((points - center) / axes, axis=1) - 1)
+
+    def add_polygon(self, *, name: str, vertices: ArrayLike, material):
+        """Insert a convex polygon with ordered vertices of shape (N,2) in meters."""
+        corners = _real(values=vertices, name="vertices").copy()
+        if corners.ndim != 2 or corners.shape[1] != 2 or len(corners) < 3:
+            raise ValueError("Expected at least three planar vertices")
+        edges = np.roll(corners, -1, axis=0) - corners
+        normals = np.column_stack((edges[:, 1], -edges[:, 0]))
+        lengths = np.linalg.norm(normals, axis=1)
+        if np.any(lengths == 0):
+            raise ValueError("Repeated polygon vertex")
+        normals /= lengths[:, None]
+        normals *= np.sign(np.sum(corners * normals, axis=1) - normals @ corners.mean(axis=0))[:, None]
+        offsets = (corners * normals).sum(axis=1)
+        if np.any(np.linalg.norm(normals, axis=1) == 0) or np.any(corners @ normals.T - offsets > 1e-12 * lengths.max()):
+            raise ValueError("Expected a nondegenerate convex polygon in perimeter order")
+        self._add(name=name, material=material, anchors=[*corners, corners.mean(axis=0)], level_set=lambda points: (points @ normals.T - offsets).max(axis=1))
+
+    def mesh(self, *, resolution: int | None = None) -> WaveguideMesh:
+        """Mesh the domain and split cut triangles along interpolated interfaces.
+
+        Parameters
+        ----------
+        resolution : int, optional
+            Override the nominal long-axis subdivision count.
+
+        Returns
+        -------
+        WaveguideMesh
+            Linear triangles with straight interface segments. Refine to resolve
+            curvature and narrow gaps. Material overlaps follow insertion order.
+        """
+        level = self.resolution if resolution is None else resolution
+        if isinstance(level, bool) or not isinstance(level, (int, np.integer)) or level < 2:
+            raise ValueError("Expected at least two subdivisions")
+        axes = []
+        for axis, length in enumerate(self.size):
+            anchors = [p[axis] for _, positions, _ in self._regions.values() for p in positions if abs(p[axis]) < length / 2]
+            boundaries = np.unique([-length / 2, *anchors, length / 2])
+            boundaries = boundaries[np.r_[True, np.diff(boundaries) > length * 1e-12]]
+            boundaries[-1] = length / 2
+            segments = []
+            for start, end in zip(boundaries, boundaries[1:]):
+                count = max(1, int(np.ceil((end - start) * level / max(self.size) - 1e-12)))
+                segments.extend(np.linspace(start, end, count, endpoint=False))
+            axes.append([*segments, length / 2])
+        x, y = np.meshgrid(*axes)
+        points = np.column_stack((x.ravel(), y.ravel()))
+        stride = len(axes[0])
+        first = np.arange(x.size).reshape(x.shape)[:-1, :-1].ravel()
+        cells = np.vstack([first[:, None] + offset for offset in ([0, 1, stride + 1], [0, stride + 1, stride])])
+        labels = np.zeros(len(cells), dtype=int)
+        for label, (name, (_, _, level_set)) in enumerate(self._regions.items(), 1):
+            values = level_set(points)
+            values[abs(values) < 1e-12 * max(abs(values))] = 0
+            samples = values[cells]
+            cut = (samples.min(axis=1) < 0) & (samples.max(axis=1) > 0)
+            inside = samples.max(axis=1) <= 0
+            labels[inside] = label
+            # A shared edge must have exactly one intersection for both neighboring cells.
+            intersections = {}
+            extra = []
+            pieces = []
+            owners = []
+            for triangle, previous in zip(cells[cut], labels[cut]):
+                for side, owner in ((1, label), (-1, previous)):
+                    polygon = []
+                    for a, b in zip(triangle, np.roll(triangle, -1)):
+                        if side * values[a] <= 0:
+                            polygon.append(a)
+                        if values[a] * values[b] < 0:
+                            edge = tuple(sorted((a, b)))
+                            if edge not in intersections:
+                                intersections[edge] = len(points) + len(extra)
+                                extra.append(points[a] + (points[b] - points[a]) * values[a] / (values[a] - values[b]))
+                            polygon.append(intersections[edge])
+                    for j in range(1, len(polygon) - 1):
+                        pieces.append((polygon[0], polygon[j], polygon[j + 1]))
+                        owners.append(owner)
+            if extra:
+                points = np.vstack((points, extra))
+                cells = np.vstack((cells[~cut], pieces))
+                labels = np.concatenate((labels[~cut], owners))
+            if not np.any(labels == label):
+                raise ValueError(f"Region {name} has no resolved area in the domain")
+        return WaveguideMesh(space=FunctionSpace(points=points, cells=cells), labels=labels, names=("background", *self._regions), models=(self.background, *(entry[0] for entry in self._regions.values())))
+
+    def solve(self, *, wavelength: float, target_index: complex, resolution: int | None = None, **options) -> VectorModes:
+        """Return vector modes near target_index at a vacuum wavelength in m."""
+        section = self.mesh(resolution=resolution)
+        return solve_vector_modes(space=section.space, wavelength=wavelength, target_index=target_index, refractive_index=section.refractive_index(wavelength=wavelength), **options)
+
+    def sweep(self, *, wavelengths: ArrayLike, target_index: complex, workers: int = 1, **options) -> list[VectorModes]:
+        """Track branches on one mesh over increasing vacuum wavelengths (m)."""
+        grid = _real(values=wavelengths, name="wavelengths")
+        if grid.ndim != 1 or not grid.size:
+            raise ValueError("Expected a wavelength vector")
+        section = self.mesh()
+        table = np.stack([section.refractive_index(wavelength=wave) for wave in grid])
+        return sweep_vector_modes(space=section.space, wavelengths=grid, refractive_index=table, target_index=target_index, workers=workers, **options)
+
+    def convergence_study(self, *, resolutions: Iterable[int], orders: Iterable[int] = (1, 2), workers: int = 1, **options) -> ConvergenceStudy:
+        """Compare increasing mesh resolutions for each order using solve options.
+
+        Results follow squared-index distance to the shift. Verify mode identity
+        near crossings before interpreting differences as convergence.
+        """
+        levels = tuple(resolutions)
+        degrees = tuple(orders)
+        if len(levels) < 2 or np.any(np.diff(levels) <= 0) or not degrees or len(set(degrees)) != len(degrees):
+            raise ValueError("Provide increasing resolutions and distinct orders")
+
+        def measure(case):
+            """Time a complete solve and retain only per-mode diagnostics."""
+            degree, level = case
+            start = perf_counter()
+            modes = self.solve(order=degree, resolution=level, **options)
+            return degree, level, len(modes.space.cells), perf_counter() - start, modes.effective_indices, modes.effective_area, modes.loss_db_per_m, modes.residuals
+
+        with ThreadPoolExecutor(max_workers=_workers(workers=workers)) as pool:
+            rows = list(pool.map(measure, [(degree, level) for degree in degrees for level in levels]))
+        return ConvergenceStudy(*(np.asarray(column) for column in zip(*rows)))
+
+
+def parameter_sweep(*, solve: Callable[..., VectorModes], cases: Iterable[dict], workers: int = 1) -> list[VectorModes]:
+    """Evaluate independent parameter dictionaries in order, without mode tracking.
+
+    Parameters
+    ----------
+    solve : callable
+        Thread-safe keyword solver or geometry factory returning VectorModes.
+    cases : iterable of dict
+        Keyword arguments for each calculation, using SI magnitudes.
+    workers : int
+        Number of concurrent solves, each with its own factors.
+
+    Returns
+    -------
+    list of VectorModes
+        Results in input order, including for different meshes.
+    """
+    with ThreadPoolExecutor(max_workers=_workers(workers=workers)) as pool:
+        futures = [pool.submit(solve, **case) for case in cases]
+        return [future.result() for future in futures]

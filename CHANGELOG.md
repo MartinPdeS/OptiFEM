@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add centered waveguide geometry, optical dispersion models, parallel parameter sweeps and convergence reports.
+- Move Maxwell assembly and field reconstruction into a reusable C++ plan and add optional restarted Arnoldi iteration.
+- Explore mode components, axial flux and polarization in interactive Plotly figures.
+
 ## [0.5.0] - 2026-12-16
 
 - Add second-order Nédélec waveguide elements and independent absorbing layer widths along each axis.

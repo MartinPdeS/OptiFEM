@@ -1,4 +1,4 @@
-#include "optifem.hpp"
+#include "maxwell.hpp"
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -71,6 +71,23 @@ int main() {
     if (residual.first.norm() > 1e-15)
         throw std::runtime_error("Constant residual failed");
     constexpr double radius = 4.1e-6;
+    {
+        const MaxwellPlan plan(Space::fiber(radius, 8 * radius, 3, 1), 2);
+        const auto count = Space::fiber(radius, 8 * radius, 3, 1).cells().rows();
+        const auto material = ComplexMatrix::Ones(count, 3);
+        auto [left, right] = plan.assemble(4e6, material, material);
+        if (left.rows() != plan.size() || !left.nonZeros() || !right.nonZeros() ||
+            std::abs(plan.weights().sum() - 1) > 1e-12)
+            throw std::runtime_error("Invalid vector operators");
+        auto fields = plan.fields(4e6, material, ComplexVector::Ones(1), ComplexMatrix::Ones(plan.size(), 1));
+        if (fields.first.rows() != 21 * count || !fields.second.allFinite())
+            throw std::runtime_error("Invalid reconstructed fields");
+        try {
+            plan.assemble(4e6, material, ComplexMatrix());
+            throw std::runtime_error("Accepted missing magnetic tensors");
+        } catch (const std::invalid_argument &) {
+        }
+    }
     auto mesh = Space::fiber(radius, 8 * radius, 8, 2);
     Vector index(mesh.cells().rows());
     for (int t = 0; t < index.size(); ++t) {

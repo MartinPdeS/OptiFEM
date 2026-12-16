@@ -78,6 +78,7 @@ Use CPython 3.12, 3.13 or 3.14 and a C++17 compiler. From this checkout run
 
    python -m pip install -e .
    python examples/fiber.py
+   python examples/waveguide.py
    python examples/slab.py
    python examples/source_scan.py
    python examples/structured_sample.py

@@ -28,6 +28,7 @@ sections:
 
        python -m pip install -e .
        python examples/fiber.py
+       python examples/waveguide.py
        python examples/slab.py
        python examples/source_scan.py
        python examples/structured_sample.py

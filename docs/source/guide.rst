@@ -10,6 +10,7 @@ positions follow the mesh ordering.
 
    modes
    vector
+   waveguides
    diffusion
    meshes
    adaptation

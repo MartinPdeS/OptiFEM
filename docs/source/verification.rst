@@ -148,14 +148,20 @@ and setup. These macOS arm64 results use CPython 3.13.7.
 ================= ========= ========== ========== ==============
 Solver            Triangles Seconds    Peak MiB   Max HE11 error
 ================= ========= ========== ========== ==============
-PyFiberModes      —         0.0000165  93.6       reference
-OptiFEM order 1   408       0.0219     43.1       4.81e-5
-OptiFEM order 1   1080      0.0904     54.8       1.82e-5
-OptiFEM order 1   2072      0.171      68.7       9.49e-6
-OptiFEM order 2   408       0.156      69.3       2.35e-5
-OptiFEM order 2   1080      0.690      139.4      8.44e-6
-OptiFEM order 2   2072      1.981      268.1      4.31e-6
+PyFiberModes      —         0.00000971 93.7       reference
+OptiFEM order 1   408       0.0118     41.5       4.81e-5
+OptiFEM order 1   1080      0.0388     49.5       1.82e-5
+OptiFEM order 1   2072      0.102      63.0       9.49e-6
+OptiFEM order 2   408       0.0904     64.1       2.35e-5
+OptiFEM order 2   1080      0.396      123.9      8.44e-6
+OptiFEM order 2   2072      1.032      232.9      4.31e-6
 ================= ========= ========== ========== ==============
+
+The table uses the native Maxwell plan. The earlier Python assembly run
+on the same 2072-triangle second-order case took 1.981 seconds and
+268.1 MiB with the same index error to three significant figures.
+These measurements describe complete solves on one host. The scripts
+do not isolate assembly time or control other system load.
 
 The reference repeats a single radial index query and may reuse cached
 results. FEM computes both polarizations and their fields. The comparison
