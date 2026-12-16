@@ -19,10 +19,10 @@ std::pair<Sparse, Sparse> mode_operators(const Cells &nodes, const Points &mass,
 
 // Each job writes a disjoint range. Join all workers before destroying inputs,
 // including when a worker throws. Topology changes are always serial.
-template <class Work> void parallel(int count, int workers, Work work) {
+template <class Work> void parallel(int count, int workers, Work work, int grain = 512) {
     if (workers < 1 || workers > 64)
         throw std::invalid_argument("workers must be between 1 and 64");
-    workers = std::min(workers, std::max(1, count / 512));
+    workers = std::min(workers, std::max(1, count / grain));
     std::vector<std::future<void>> tasks;
     auto run = [&](int w) {
         for (int i = int(int64_t(count) * w / workers); i < int64_t(count) * (w + 1) / workers; ++i)

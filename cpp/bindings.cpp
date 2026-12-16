@@ -56,54 +56,63 @@ template <class Scalar> void bind_operator(py::module_ &module, const char *name
     using Storage = Eigen::SparseMatrix<Scalar>;
     py::class_<Factors>(module, (std::string(name) + "Factors").c_str())
         .def("solve", [](const Factors &f, const Dense &rhs) { return f.solve(rhs); }, Release());
-    cls.def("factorize", [](const Operator &op) { return factorize(op.value); }, Release())
-        .def_static("from_coo", [](int size, const Indices &rows, const Indices &cols, const Column &values) {
-            if (size <= 0 || size == std::numeric_limits<int>::max() || rows.size() != values.size() ||
-                cols.size() != values.size() || values.size() >= std::numeric_limits<int>::max() || !values.allFinite())
-                throw std::invalid_argument("Invalid sparse dimensions or entries");
-            std::vector<Eigen::Triplet<Scalar>> entries;
-            entries.reserve(values.size());
-            for (Eigen::Index k = 0; k < values.size(); ++k) {
-                if (rows[k] < 0 || rows[k] >= size || cols[k] < 0 || cols[k] >= size)
-                    throw std::invalid_argument("Sparse index out of bounds");
-                entries.emplace_back(rows[k], cols[k], values[k]);
-            }
-            Storage result(size, size);
-            result.setFromTriplets(entries.begin(), entries.end());
-            return Operator(std::move(result));
-        }, Release())
-        .def_static("blocks", [](const std::vector<std::vector<const Operator *>> &blocks) {
-            if (blocks.empty() || blocks.front().empty() || !blocks.front().front())
-                throw std::invalid_argument("Expected a nonempty grid of blocks");
-            const auto size = blocks.front().front()->value.rows();
-            constexpr auto limit = std::numeric_limits<int>::max();
-            if (size <= 0 || blocks.size() > static_cast<size_t>((limit - 1) / size))
-                throw std::invalid_argument("Invalid block dimensions");
-            Eigen::Index count = 0;
-            for (const auto &row : blocks) {
-                if (row.size() != blocks.size())
-                    throw std::invalid_argument("Expected a square grid");
-                for (const auto *block : row) {
-                    if (!block || block->value.rows() != size || block->value.nonZeros() >= limit - count)
-                        throw std::invalid_argument("Invalid block size");
-                    count += block->value.nonZeros();
+    cls.def(
+           "factorize", [](const Operator &op) { return factorize(op.value); }, Release())
+        .def_static(
+            "from_coo",
+            [](int size, const Indices &rows, const Indices &cols, const Column &values) {
+                if (size <= 0 || size == std::numeric_limits<int>::max() || rows.size() != values.size() ||
+                    cols.size() != values.size() || values.size() >= std::numeric_limits<int>::max() ||
+                    !values.allFinite())
+                    throw std::invalid_argument("Invalid sparse dimensions or entries");
+                std::vector<Eigen::Triplet<Scalar>> entries;
+                entries.reserve(values.size());
+                for (Eigen::Index k = 0; k < values.size(); ++k) {
+                    if (rows[k] < 0 || rows[k] >= size || cols[k] < 0 || cols[k] >= size)
+                        throw std::invalid_argument("Sparse index out of bounds");
+                    entries.emplace_back(rows[k], cols[k], values[k]);
                 }
-            }
-            // Append in column order to avoid a second copy of the full triplet list.
-            const int n = static_cast<int>(blocks.size());
-            Storage result(n * size, n * size);
-            result.reserve(count);
-            for (int j = 0; j < n; ++j)
-                for (int col = 0; col < size; ++col) {
-                    result.startVec(j * size + col);
-                    for (int i = 0; i < n; ++i)
-                        for (typename Storage::InnerIterator it(blocks[i][j]->value, col); it; ++it)
-                            if (it.value() != Scalar{})
-                                result.insertBack(i * size + it.row(), j * size + col) = it.value();
+                Storage result(size, size);
+                result.setFromTriplets(entries.begin(), entries.end());
+                return Operator(std::move(result));
+            },
+            Release())
+        .def_static(
+            "blocks",
+            [](const std::vector<std::vector<const Operator *>> &blocks) {
+                if (blocks.empty() || blocks.front().empty() || !blocks.front().front())
+                    throw std::invalid_argument("Expected a nonempty grid of blocks");
+                const auto size = blocks.front().front()->value.rows();
+                constexpr auto limit = std::numeric_limits<int>::max();
+                if (size <= 0 || blocks.size() > static_cast<size_t>((limit - 1) / size))
+                    throw std::invalid_argument("Invalid block dimensions");
+                Eigen::Index count = 0;
+                for (const auto &row : blocks) {
+                    if (row.size() != blocks.size())
+                        throw std::invalid_argument("Expected a square grid");
+                    for (const auto *block : row) {
+                        if (!block || block->value.rows() != size || block->value.nonZeros() >= limit - count)
+                            throw std::invalid_argument("Invalid block size");
+                        count += block->value.nonZeros();
+                    }
                 }
-            result.finalize();
-            return Operator(std::move(result));
-        }, Release());
+                // Append in column order to avoid a second copy of the full triplet list.
+                const int n = static_cast<int>(blocks.size());
+                Storage result(n * size, n * size);
+                result.reserve(count);
+                for (int j = 0; j < n; ++j)
+                    for (int col = 0; col < size; ++col) {
+                        result.startVec(j * size + col);
+                        for (int i = 0; i < n; ++i)
+                            for (typename Storage::InnerIterator it(blocks[i][j]->value, col); it; ++it)
+                                if (it.value() != Scalar{})
+                                    result.insertBack(i * size + it.row(), j * size + col) = it.value();
+                    }
+                result.finalize();
+                return Operator(std::move(result));
+            },
+            Release());
+    cls.def("diagonal", [](const Operator &op) { return Column(op.value.diagonal()); }, Release());
     cls.def_property_readonly("size", [](const Operator &op) { return op.value.rows(); })
         .def_property_readonly("nnz", [](const Operator &op) { return op.value.nonZeros(); })
         .def(
@@ -171,7 +180,8 @@ PYBIND11_MODULE(_native, module) {
     bind_operator<Complex>(module, "ComplexOperator");
 
     py::class_<Space>(module, "Space")
-        .def(py::init<Points, Cells>(), Release())
+        .def(py::init<Points, Cells, int>(), py::arg("points"), py::arg("cells"), py::arg("workers") = 1,
+             Release())
         .def(py::init<Points, Cells, Eigen::VectorXi, std::vector<std::string>>(), Release())
         .def_static("box", &Space::box, Release())
         .def_static("fiber", &Space::fiber, Release())
@@ -180,6 +190,8 @@ PYBIND11_MODULE(_native, module) {
         .def_property_readonly("cell_labels", &Space::cell_labels,
                                py::return_value_policy::reference_internal)
         .def_property_readonly("region_names", &Space::region_names)
+        .def_property_readonly("element_bytes", &Space::element_bytes)
+        .def("apply", &Space::apply, Release())
         .def("quality", &Space::quality, Release())
         .def("refine", &Space::refine, Release())
         .def("optimized", &Space::optimized, Release())
@@ -230,9 +242,21 @@ PYBIND11_MODULE(_native, module) {
                 return SparseOperator<Complex>(s.complex_boundary_mass(v, workers));
             },
             py::arg("coefficient"), py::arg("workers") = 1, Release())
-        .def("sample_grid", &Space::sample_grid, Release())
+        .def("sample_grid", &Space::sample_grid, py::arg("values"), py::arg("x"), py::arg("y"),
+             py::arg("workers") = 1, Release())
         .def("modes", &Space::modes, py::arg("wavelength"), py::arg("index"), py::arg("count"),
              py::arg("workers") = 1, Release());
+
+    py::class_<AssemblyPlan>(module, "AssemblyPlan")
+        .def(py::init<const Space &, int>(), py::keep_alive<1, 2>(), Release())
+        .def_property_readonly("storage_bytes", &AssemblyPlan::bytes)
+        .def(
+            "assemble",
+            [](const AssemblyPlan &plan, const Vector &diffusion, const Vector &reaction,
+               const Vector &boundary, int workers) {
+                return SparseOperator<double>(plan.assemble(diffusion, reaction, boundary, workers));
+            },
+            Release());
 
     py::class_<Sample>(module, "Sample")
         .def(py::init<Sample::Position, Sample::Position>())
@@ -246,13 +270,23 @@ PYBIND11_MODULE(_native, module) {
         .def("refine_point", &Sample::refine_point)
         .def("refine_interface", &Sample::refine_interface)
         .def("refine_region", &Sample::refine_region)
-        .def("mesh", [](const Sample &source, double resolution, int workers, int optimize) {
+        .def("set_spacing", &Sample::set_spacing)
+        .def("mesh", [](const Sample &source, Sample::Position resolution, int workers, int optimize) {
             // Snapshot while holding the GIL so edits cannot race a long mesh build.
             Sample snapshot(source);
             py::gil_scoped_release release;
             return snapshot.mesh(resolution, workers, optimize);
         });
 
+    py::class_<SymmetricSolver>(module, "SymmetricSolver")
+        .def(py::init([](const SparseOperator<double> &op, const std::string &method,
+                         const std::string &preconditioner, double tolerance, int limit) {
+                 return std::make_unique<SymmetricSolver>(op.value, method, preconditioner, tolerance, limit);
+             }),
+             Release())
+        .def("solve", &SymmetricSolver::solve, Release())
+        .def("refactor",
+             [](SymmetricSolver &solver, const SparseOperator<double> &op) { solver.refactor(op.value); });
     py::class_<DiffusionSolver>(module, "DiffusionSolver")
         .def(py::init<const Space &, const Vector &, const Vector &, const Vector &, const std::string &,
                       const std::string &, double, int, int>(),

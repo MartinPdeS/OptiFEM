@@ -11,7 +11,7 @@ namespace optifem {
 using Edge = std::pair<int, int>;
 constexpr int max_index = std::numeric_limits<int>::max();
 
-Space::Space(Points coordinates, Cells connectivity)
+Space::Space(Points coordinates, Cells connectivity, int workers)
     : points_(std::move(coordinates)), cells_(std::move(connectivity)) {
     const auto dim = points_.cols(), width = cells_.cols(), n = cells_.rows();
     if ((dim != 2 && dim != 3) || (width != dim + 1 && width != (dim == 2 ? 6 : 10)) || !n)
@@ -31,12 +31,12 @@ Space::Space(Points coordinates, Cells connectivity)
         throw std::invalid_argument("Every point must belong to a cell");
     labels_.setZero(n);
     measures_.resize(n);
-    stiffness_.resize(n, width * width);
-    mass_.resize(n, width * width);
+    stiffness_.resize(n, width * (width + 1) / 2);
+    mass_.resize(n, width * (width + 1) / 2);
     if (width == 6)
-        quadratic_elements();
+        quadratic_elements(workers);
     else
-        affine_elements();
+        affine_elements(workers);
     build_boundary();
 }
 

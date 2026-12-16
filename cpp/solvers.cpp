@@ -71,18 +71,7 @@ class ShiftInverse {
 DiffusionSolver::DiffusionSolver(const Space &space, const Vector &diffusion, const Vector &absorption,
                                  const Vector &leakage, const std::string &method,
                                  const std::string &preconditioner, double tolerance, int max_iterations,
-                                 int workers)
-    : preconditioner_(preconditioner), tolerance_(tolerance), max_iterations_(max_iterations) {
-    if (method != "direct" && method != "cg")
-        throw std::invalid_argument("method must be direct or cg");
-    if (preconditioner_ == "auto")
-        preconditioner_ = method == "cg" ? "jacobi" : "none";
-    if (preconditioner_ != "jacobi" && preconditioner_ != "incomplete_cholesky" && preconditioner_ != "none")
-        throw std::invalid_argument("Unknown preconditioner");
-    if (method == "direct" && preconditioner_ != "none")
-        throw std::invalid_argument("Preconditioning requires method='cg'");
-    if (!(tolerance > 0 && tolerance < 1) || max_iterations < 0)
-        throw std::invalid_argument("Invalid CG controls");
+                                 int workers) {
     if (space.points().cols() != 3)
         throw std::invalid_argument("Diffusion requires a 3D space");
     validate(diffusion, space.cells().rows());
@@ -122,23 +111,8 @@ DiffusionSolver::DiffusionSolver(const Space &space, const Vector &diffusion, co
     }
     Sparse system = space.stiffness(diffusion, workers) + space.mass(absorption, workers) +
                     space.boundary_mass(leakage, workers);
-    if (method == "direct") {
-        factor_.compute(system);
-        require_positive(factor_);
-        return;
-    }
-    system_.swap(system);
-    if (max_iterations_ == 0)
-        max_iterations_ = std::max(100, n);
-    if (preconditioner_ == "jacobi") {
-        inverse_diagonal_ = system_.diagonal().cwiseInverse();
-        if (!inverse_diagonal_.allFinite() || inverse_diagonal_.minCoeff() <= 0)
-            throw std::runtime_error("Invalid Jacobi diagonal");
-    } else if (preconditioner_ == "incomplete_cholesky") {
-        incomplete_.compute(system_);
-        if (incomplete_.info() != Eigen::Success)
-            throw std::runtime_error("Incomplete Cholesky setup failed");
-    }
+    solver_ = std::make_unique<SymmetricSolver>(std::move(system), method, preconditioner, tolerance,
+                                                max_iterations);
 }
 
 Matrix DiffusionSolver::solve(const Matrix &boundary, const Matrix &volume) const {
@@ -166,67 +140,7 @@ DiffusionSolver::Report DiffusionSolver::solve_with_info(const Matrix &boundary,
     add(volume_load_, volume);
     if (!rhs.allFinite())
         throw std::runtime_error("Nonfinite diffusion load");
-    Matrix result;
-    Eigen::VectorXi iterations;
-    Vector relative;
-    if (system_.rows() == 0)
-        result = factor_.solve(rhs);
-    else {
-        // Only the operator and preconditioner are retained. The work vectors
-        // and diagnostics belong to this call, including concurrent solves.
-        result = Matrix::Zero(rhs.rows(), columns);
-        iterations = Eigen::VectorXi::Zero(columns);
-        relative = Vector::Zero(columns);
-        for (Eigen::Index col = 0; col < columns; ++col) {
-            const auto b = rhs.col(col);
-            auto x = result.col(col);
-            const double norm = b.stableNorm();
-            if (norm == 0)
-                continue;
-            Vector residual = b, direction, preconditioned, product;
-            double previous = 0;
-            bool converged = false;
-            for (int step = 0; step < max_iterations_; ++step) {
-                if (preconditioner_ == "jacobi")
-                    preconditioned = inverse_diagonal_.cwiseProduct(residual);
-                else if (preconditioner_ == "incomplete_cholesky")
-                    preconditioned = incomplete_.solve(residual);
-                else
-                    preconditioned = residual;
-                const double rho = residual.dot(preconditioned);
-                if (previous == 0)
-                    direction = preconditioned;
-                else
-                    direction = preconditioned + (rho / previous) * direction;
-                product.noalias() = system_ * direction;
-                const double curvature = direction.dot(product);
-                if (!(rho > 0 && curvature > 0 && std::isfinite(rho) && std::isfinite(curvature)))
-                    throw std::runtime_error("CG breakdown: check scaling and positive definiteness");
-                const double alpha = rho / curvature;
-                x += alpha * direction;
-                residual -= alpha * product;
-                previous = rho;
-                iterations[col] = step + 1;
-                if (residual.stableNorm() <= tolerance_ * norm || step + 1 == max_iterations_) {
-                    // Recursive residuals can drift. Restart if the explicitly
-                    // recomputed residual disagrees with the stopping test.
-                    residual = b - system_ * x;
-                    relative[col] = residual.stableNorm() / norm;
-                    if (relative[col] <= tolerance_) {
-                        converged = true;
-                        break;
-                    }
-                    previous = 0;
-                }
-            }
-            if (!converged)
-                throw std::runtime_error("CG did not converge for source column " + std::to_string(col) +
-                                         " after " + std::to_string(max_iterations_) + " iterations");
-        }
-    }
-    if (!result.allFinite())
-        throw std::runtime_error("Nonfinite diffusion solution");
-    return {std::move(result), std::move(iterations), std::move(relative)};
+    return solver_->solve(rhs);
 }
 
 std::pair<Vector, Matrix> Space::modes(double wavelength, const Vector &index, int count, int workers) const {

@@ -15,14 +15,16 @@ OptiFEM
 Choose a calculation
 --------------------
 
-:doc:`Fiber modes <modes>`
-   Find the effective index and transverse field of a weakly guiding fiber.
-   Start here if you know the wavelength and refractive index profile.
+.. raw:: html
 
-:doc:`Optical diffusion <diffusion>`
-   Solve for fluence rate in a scattering material. Compare one illumination
-   with a scan of several source positions.
+   <nav class="calculation-grid" aria-label="Modeling guides">
+     <a href="modes.html"><small>01 · Scalar modes</small><strong>Find a fiber mode</strong>Compute the effective index and confinement of a step-index fiber.</a>
+     <a href="vector.html"><small>02 · Vector modes</small><strong>Resolve polarization</strong>Inspect all six field components and track a branch across wavelengths.</a>
+     <a href="diffusion.html"><small>03 · Diffusion</small><strong>Model a source scan</strong>Predict fluence in tissue and check the power balance.</a>
+     <a href="resolution.html"><small>04 · Mesh design</small><strong>Resolve a thin layer</strong>Choose depth spacing, local refinement or an octree.</a>
+     <a href="systems.html"><small>05 · Linear systems</small><strong>Reuse a calculation</strong>Match the solver to the matrix and decide what to cache.</a>
+     <a href="verification.html"><small>06 · Verification</small><strong>Check your result</strong>Compare a computed observable with an independent reference.</a>
+   </nav>
 
-:doc:`Meshes and materials <meshes>`
-   Build a labeled volume, concentrate elements near an interface, or bring
-   in tetrahedra from Gmsh.
+The vector solver, octree and extended linear solvers require
+OptiFEM 0.4.0 or later. See :doc:`getting_started` for installation.

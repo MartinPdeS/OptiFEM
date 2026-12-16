@@ -20,7 +20,7 @@ int main() {
         throw std::runtime_error("Incorrect surface area");
 
     const auto quadratic = box.quadratic();
-    for (const auto &preconditioner : {"jacobi", "incomplete_cholesky"}) {
+    for (const auto &preconditioner : {"jacobi", "incomplete_cholesky", "amg"}) {
         DiffusionSolver iterative(quadratic, Vector::Constant(cells, 0.0004), Vector::Constant(cells, 20),
                                   Vector::Zero(faces), "cg", preconditioner, 1e-11, 500);
         auto [values, iterations, residuals] = iterative.solve_with_info({}, sources);
@@ -30,6 +30,14 @@ int main() {
     }
 
     const auto parallel = Space::box({1, 1, 1}, {6, 6, 6}).quadratic();
+    const AssemblyPlan plan(parallel, 2);
+    const auto unit = Vector::Ones(parallel.cells().rows()).eval();
+    const auto leak = Vector::Constant(parallel.facets().rows(), 0.25).eval();
+    const Matrix trial_fields = Matrix::Random(parallel.points().rows(), 2);
+    const Sparse assembled = plan.assemble(unit, unit, leak, 2);
+    if (!parallel.apply(trial_fields, unit, unit, leak, 2).isApprox(assembled * trial_fields, 1e-12))
+        throw std::runtime_error("Matrix-free action disagrees with assembled operator");
+
     const ComplexVector weights = ComplexVector::Constant(parallel.cells().rows(), Complex(1., 2.));
     const auto mass_complex = parallel.complex_mass(weights, 3);
     if ((mass_complex - parallel.complex_mass(weights, 1)).norm() != 0 ||

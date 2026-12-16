@@ -1,4 +1,4 @@
-#include "optifem.hpp"
+#include "adapt.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -15,14 +15,14 @@ static double dot(const Vec &a, const Vec &b) {
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
-void Space::affine_elements() {
+void Space::affine_elements(int workers) {
     const auto dim = points_.cols();
     const auto width = cells_.cols();
     const auto count = cells_.rows();
     const auto &nodes = cells_;
     const auto &x = points_;
     auto &volume = measures_;
-    for (Eigen::Index t = 0; t < count; ++t) {
+    detail::parallel(count, workers, [&](int t) {
         // A unit normal completes the Jacobian for planar triangles.
         Vec edge[3] = {{}, {}, {0, 0, 1}};
         double scale = 0;
@@ -86,22 +86,21 @@ void Space::affine_elements() {
                     double entry = local[i][j] * volume[t] / 4;
                     if (!std::isfinite(entry))
                         throw std::overflow_error("Nonfinite quadratic stiffness");
-                    stiffness_(t, 10 * i + j) = stiffness_(t, 10 * j + i) = entry;
-                    mass_(t, 10 * i + j) = mass_(t, 10 * j + i) = volume[t] * weight / 420.;
+                    stiffness_(t, packed(i, j)) = entry;
+                    mass_(t, packed(i, j)) = volume[t] * weight / 420.;
                 }
-            continue;
+            return;
         }
         for (int i = 0; i < width; ++i) {
             for (int j = 0; j <= i; ++j) {
                 const double entry = volume(t) * dot(gradient[i], gradient[j]);
                 if (!std::isfinite(entry))
                     throw std::overflow_error("Nonfinite stiffness");
-                stiffness_(t, i * width + j) = stiffness_(t, j * width + i) = entry;
-                mass_(t, i * width + j) = mass_(t, j * width + i) =
-                    volume(t) * (1 + (i == j)) / (width * (width + 1));
+                stiffness_(t, packed(i, j)) = entry;
+                mass_(t, packed(i, j)) = volume(t) * (1 + (i == j)) / (width * (width + 1));
             }
         }
-    }
+    });
 }
 
 // Reference triangle ordering: vertices 0,1,2 then edges 01,12,20.
@@ -119,7 +118,7 @@ struct QuadraturePoint {
     }
 };
 
-void Space::quadratic_elements() {
+void Space::quadratic_elements(int workers) {
     const auto count = cells_.rows();
     const auto &nodes = cells_;
     const auto &x = points_;
@@ -135,7 +134,7 @@ void Space::quadratic_elements() {
             samples.emplace_back(abscissa[i], (1 - abscissa[i]) * abscissa[j],
                                  weight[i] * weight[j] * (1 - abscissa[i]));
 
-    for (Eigen::Index t = 0; t < count; ++t) {
+    detail::parallel(count, workers, [&](int t) {
         double px[6], py_coord[6];
         for (int i = 0; i < 6; ++i) {
             px[i] = x(nodes(t, i), 0) - x(nodes(t, 0), 0);
@@ -173,15 +172,15 @@ void Space::quadratic_elements() {
             for (int j = 0; j <= i; ++j) {
                 if (!std::isfinite(local_k[i][j]) || !std::isfinite(local_m[i][j]))
                     throw std::overflow_error("Nonfinite quadratic matrix");
-                stiffness_(t, 6 * i + j) = stiffness_(t, 6 * j + i) = local_k[i][j];
-                mass_(t, 6 * i + j) = mass_(t, 6 * j + i) = local_m[i][j];
+                stiffness_(t, packed(i, j)) = local_k[i][j];
+                mass_(t, packed(i, j)) = local_m[i][j];
             }
         }
-    }
+    });
 }
 // Locate samples using a conservative Bernstein control hull, then invert
 // the isoparametric mapping. Quadratic fields use the same basis as assembly.
-Matrix Space::sample_grid(const Vector &values, const Vector &x, const Vector &y) const {
+Matrix Space::sample_grid(const Vector &values, const Vector &x, const Vector &y, int workers) const {
     if (points_.cols() != 2 || values.size() != points_.rows() || !values.allFinite())
         throw std::invalid_argument("Expected one finite field value per 2D node");
     for (const Vector *axis : {&x, &y}) {
@@ -191,62 +190,70 @@ Matrix Space::sample_grid(const Vector &values, const Vector &x, const Vector &y
     if (x.size() > std::numeric_limits<Eigen::Index>::max() / 8 / y.size())
         throw std::overflow_error("Grid too large");
     Matrix result = Matrix::Constant(y.size(), x.size(), std::numeric_limits<double>::quiet_NaN());
-    for (int t = 0; t < cells_.rows(); ++t) {
-        Eigen::Vector2d p[6];
-        for (int i = 0; i < cells_.cols(); ++i)
-            p[i] = points_.row(cells_(t, i)).transpose();
-        auto low = p[0], high = p[0];
-        for (int i = 0; i < cells_.cols(); ++i) {
-            Eigen::Vector2d control = p[i];
-            if (i >= 3)
-                control = 2 * p[i] - 0.5 * (p[i - 3] + p[(i - 2) % 3]);
-            low = low.cwiseMin(control);
-            high = high.cwiseMax(control);
-        }
-        const auto start_x = std::lower_bound(x.data(), x.data() + x.size(), low.x()) - x.data();
-        const auto start_y = std::lower_bound(y.data(), y.data() + y.size(), low.y()) - y.data();
-        const double tolerance = 1e-12 * (high - low).norm();
-        for (Eigen::Index col = start_x; col < x.size() && x[col] <= high.x(); ++col) {
-            for (Eigen::Index row = start_y; row < y.size() && y[row] <= high.y(); ++row) {
-                if (std::isfinite(result(row, col)))
-                    continue;
-                Eigen::Vector2d target(x[col], y[row]);
-                Eigen::Vector2d delta = target - p[0], dr = p[1] - p[0], ds = p[2] - p[0];
-                double r = 0, s = 0;
-                for (int step = 0; step < 12; ++step) {
-                    const double det = dr.x() * ds.y() - ds.x() * dr.y();
-                    if (det == 0)
-                        break;
-                    r += (ds.y() * delta.x() - ds.x() * delta.y()) / det;
-                    s += (dr.x() * delta.y() - dr.y() * delta.x()) / det;
-                    if (order() == 1) {
-                        if (r >= -1e-12 && s >= -1e-12 && r + s <= 1 + 1e-12)
-                            result(row, col) = (1 - r - s) * values[cells_(t, 0)] + r * values[cells_(t, 1)] +
-                                               s * values[cells_(t, 2)];
-                        break;
-                    }
-                    const QuadraturePoint basis(r, s, 1);
-                    dr.setZero();
-                    ds.setZero();
-                    delta = target - p[0];
-                    for (int i = 1; i < 6; ++i) {
-                        delta -= basis.basis[i] * (p[i] - p[0]);
-                        dr += basis.dr[i] * (p[i] - p[0]);
-                        ds += basis.ds[i] * (p[i] - p[0]);
-                    }
-                    if (delta.norm() <= tolerance) {
-                        if (r >= -1e-11 && s >= -1e-11 && r + s <= 1 + 1e-11) {
-                            double value = 0;
-                            for (int i = 0; i < 6; ++i)
-                                value += basis.basis[i] * values[cells_(t, i)];
-                            result(row, col) = value;
+    const int partitions = std::min<int>(workers, std::min<Eigen::Index>(64, x.size()));
+    detail::parallel(
+        partitions, workers,
+        [&](int tile) {
+            const Eigen::Index begin = tile * x.size() / partitions, end = (tile + 1) * x.size() / partitions;
+            for (int t = 0; t < cells_.rows(); ++t) {
+                Eigen::Vector2d p[6];
+                for (int i = 0; i < cells_.cols(); ++i)
+                    p[i] = points_.row(cells_(t, i)).transpose();
+                auto low = p[0], high = p[0];
+                for (int i = 0; i < cells_.cols(); ++i) {
+                    Eigen::Vector2d control = p[i];
+                    if (i >= 3)
+                        control = 2 * p[i] - 0.5 * (p[i - 3] + p[(i - 2) % 3]);
+                    low = low.cwiseMin(control);
+                    high = high.cwiseMax(control);
+                }
+                const auto start_x = std::lower_bound(x.data(), x.data() + x.size(), low.x()) - x.data();
+                const auto start_y = std::lower_bound(y.data(), y.data() + y.size(), low.y()) - y.data();
+                const double tolerance = 1e-12 * (high - low).norm();
+                for (Eigen::Index col = std::max<Eigen::Index>(begin, start_x);
+                     col < end && x[col] <= high.x(); ++col) {
+                    for (Eigen::Index row = start_y; row < y.size() && y[row] <= high.y(); ++row) {
+                        if (std::isfinite(result(row, col)))
+                            continue;
+                        Eigen::Vector2d target(x[col], y[row]);
+                        Eigen::Vector2d delta = target - p[0], dr = p[1] - p[0], ds = p[2] - p[0];
+                        double r = 0, s = 0;
+                        for (int step = 0; step < 12; ++step) {
+                            const double det = dr.x() * ds.y() - ds.x() * dr.y();
+                            if (det == 0)
+                                break;
+                            r += (ds.y() * delta.x() - ds.x() * delta.y()) / det;
+                            s += (dr.x() * delta.y() - dr.y() * delta.x()) / det;
+                            if (order() == 1) {
+                                if (r >= -1e-12 && s >= -1e-12 && r + s <= 1 + 1e-12)
+                                    result(row, col) = (1 - r - s) * values[cells_(t, 0)] +
+                                                       r * values[cells_(t, 1)] + s * values[cells_(t, 2)];
+                                break;
+                            }
+                            const QuadraturePoint basis(r, s, 1);
+                            dr.setZero();
+                            ds.setZero();
+                            delta = target - p[0];
+                            for (int i = 1; i < 6; ++i) {
+                                delta -= basis.basis[i] * (p[i] - p[0]);
+                                dr += basis.dr[i] * (p[i] - p[0]);
+                                ds += basis.ds[i] * (p[i] - p[0]);
+                            }
+                            if (delta.norm() <= tolerance) {
+                                if (r >= -1e-11 && s >= -1e-11 && r + s <= 1 + 1e-11) {
+                                    double value = 0;
+                                    for (int i = 0; i < 6; ++i)
+                                        value += basis.basis[i] * values[cells_(t, i)];
+                                    result(row, col) = value;
+                                }
+                                break;
+                            }
                         }
-                        break;
                     }
                 }
             }
-        }
-    }
+        },
+        1);
     return result;
 }
 } // namespace optifem

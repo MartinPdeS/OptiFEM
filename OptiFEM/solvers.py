@@ -23,7 +23,7 @@ class DiffusionSolver:
         Nonnegative dimensionless coefficient in boundary_facets order.
     method : {"direct", "cg"}
         Sparse LDLᵀ or conjugate gradients.
-    preconditioner : {"auto", "none", "jacobi", "incomplete_cholesky"}
+    preconditioner : {"auto", "none", "jacobi", "incomplete_cholesky", "amg"}
         Auto chooses Jacobi for CG and no preconditioner for direct solves.
     rtol : float
         CG stopping tolerance on the relative Euclidean residual.
@@ -127,6 +127,7 @@ class DiffusionSolver:
         *,
         boundary_source: ArrayLike | None = None,
         volume_source: ArrayLike | None = None,
+        detector_weight: ArrayLike | None = None,
         tolerance: float = 1e-3,
         max_iterations: int = 5,
         fraction: float = 0.5,
@@ -138,6 +139,10 @@ class DiffusionSolver:
         boundary_source, volume_source : float or ndarray, optional
             Piecewise constant illumination in W/m² per exterior facet and
             internal source in W/m³ per cell on the initial mesh.
+        detector_weight : array_like, optional
+            Nonzero dimensionless boundary weights, scalar or one per facet.
+            Mark using the product of primal and detector residual magnitudes.
+            Stopping and reported estimates still use the primal field alone.
         tolerance : float
             Target relative residual indicator, not a certified error bound.
         max_iterations : int
@@ -157,8 +162,14 @@ class DiffusionSolver:
             raise ValueError("Supply at least one source")
         boundary = _coefficient(values=0 if boundary_source is None else boundary_source, count=self._sizes[0], name="boundary_source")
         volume = _coefficient(values=0 if volume_source is None else volume_source, count=self._sizes[1], name="volume_source")
+        detector = None
+        if detector_weight is not None:
+            detector = _coefficient(values=detector_weight, count=self._sizes[0], name="detector_weight")
+            if not np.any(detector):
+                raise ValueError("Detector weights must not all vanish")
         return _adaptive(
             space=self._mesh,
+            detector=detector,
             solver=self,
             diffusion=self._diffusion,
             reaction=self._absorption,
@@ -260,6 +271,7 @@ def _adaptive(
     leakage=None,
     source=None,
     boundary=None,
+    detector=None,
     wavelength=None,
     index=None,
     workers=1,
@@ -288,11 +300,19 @@ def _adaptive(
         counts.append(len(space.cells))
         if estimate <= tolerance or iteration + 1 == max_iterations:
             break
+        if detector is not None:
+            dual = solver.solve(boundary_source=detector)
+            dual_squared, _ = space._space.indicators(dual, diffusion, reaction, np.zeros_like(source), leakage, detector)
+            joint = np.sqrt(squared) * np.sqrt(dual_squared)
+            if joint.sum() > 0:
+                squared, total = joint, joint.sum()
         ranked = np.argsort(-squared, kind="stable")
         count = 1 + np.searchsorted(np.cumsum(squared[ranked]), fraction * total)
         space = space.refine(marked=ranked[:count])
         if index is None:
             diffusion, reaction, source = (values[space.parent_cells] for values in (diffusion, reaction, source))
+            if detector is not None:
+                detector = detector[space.parent_facets]
             leakage, boundary = (values[space.parent_facets] for values in (leakage, boundary))
         else:
             index = index[space.parent_cells]
@@ -327,7 +347,7 @@ def solve_diffusion(
         Nonnegative dimensionless Robin coefficient in boundary_facets order.
     method : {"direct", "cg"}
         Sparse LDLᵀ or conjugate gradients.
-    preconditioner : {"auto", "none", "jacobi", "incomplete_cholesky"}
+    preconditioner : {"auto", "none", "jacobi", "incomplete_cholesky", "amg"}
         Auto chooses Jacobi for CG and no preconditioner for direct solves.
     rtol : float
         CG stopping tolerance on the relative Euclidean residual.

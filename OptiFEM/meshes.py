@@ -92,7 +92,7 @@ class Sample:
     def __init__(self, *, size: ArrayLike, origin: ArrayLike = (0, 0, 0)) -> None:
         self._sample = _native.Sample(_geometry(values=size, name="size"), _geometry(values=origin, name="origin"))
 
-    def add_layer(self, *, name: str, thickness: float) -> None:
+    def add_layer(self, *, name: str, thickness: float, resolution: ArrayLike | None = None) -> None:
         """Stack a full-width layer along positive z, starting at the lower face.
 
         Parameters
@@ -101,8 +101,31 @@ class Sample:
             Unique material region name.
         thickness : float
             Layer thickness in meters.
+        resolution : array_like, optional
+            Positive x, y, z spacing limits in meters. Horizontal cuts span
+            the box, while depth spacing is confined to this layer.
         """
+        if resolution is not None:
+            spacing = _geometry(values=resolution, name="resolution")
+            if np.any(spacing <= 0):
+                raise ValueError("Spacing must be positive")
         self._sample.add_layer(name, _geometry(values=thickness, name="thickness", shape=()).item())
+
+        if resolution is not None:
+            self._sample.set_spacing(name, spacing)
+
+    def set_spacing(self, *, name: str, resolution: ArrayLike) -> None:
+        """Limit lattice spacing over each projection of a layer or box.
+
+        Parameters
+        ----------
+        name : str
+            Existing layer or rectangular inclusion.
+        resolution : array_like, shape (3,)
+            Positive x, y and z limits in meters. Grid planes extend across
+            the domain. Use refine_region for localized isotropic refinement.
+        """
+        self._sample.set_spacing(name, _geometry(values=resolution, name="resolution"))
 
     def add_box(self, *, name: str, origin: ArrayLike, size: ArrayLike) -> None:
         """Add an axis-aligned inclusion.
@@ -116,7 +139,7 @@ class Sample:
         """
         self._sample.add_box(name, _geometry(values=origin, name="origin"), _geometry(values=size, name="size"))
 
-    def add_sphere(self, *, name: str, center: ArrayLike, radius: float) -> None:
+    def add_sphere(self, *, name: str, center: ArrayLike, radius: float, chord_error: float | None = None) -> None:
         """Add a sphere with a triangulated interface.
 
         Parameters
@@ -127,8 +150,20 @@ class Sample:
             Center coordinates in meters.
         radius : float
             Sphere radius in meters.
+        chord_error : float, optional
+            Target sagitta in meters, strictly between zero and the radius.
+            Converts the corresponding circular chord to an interface spacing.
+            This is a refinement target, not a bound on surface error.
         """
-        self._sample.add_sphere(name, _geometry(values=center, name="center"), _geometry(values=radius, name="radius", shape=()).item())
+        radius = _geometry(values=radius, name="radius", shape=()).item()
+        if chord_error is not None:
+            chord_error = _length(value=chord_error)
+            if not 0 < chord_error < radius:
+                raise ValueError("Chord error must lie between zero and the radius")
+            spacing = 2 * np.sqrt(chord_error * (2 * radius - chord_error))
+        self._sample.add_sphere(name, _geometry(values=center, name="center"), radius)
+        if chord_error is not None:
+            self.refine_interface(name=name, resolution=spacing)
 
     def add_ellipsoid(self, *, name: str, center: ArrayLike, radii: ArrayLike, rotation: ArrayLike | None = None) -> None:
         """Add a rotated ellipsoid.
@@ -300,13 +335,13 @@ class Sample:
             _length(value=transition),
         )
 
-    def mesh(self, *, resolution: float, workers: int = 1, optimize: int = 0, order: int = 1) -> FunctionSpace:
+    def mesh(self, *, resolution: ArrayLike, workers: int = 1, optimize: int = 0, order: int = 1) -> FunctionSpace:
         """Generate a conforming tetrahedral mesh in C++.
 
         Parameters
         ----------
-        resolution : float
-            Base spacing in meters. Diagonals can be longer.
+        resolution : float or array_like of shape (3,)
+            Isotropic or per-axis base spacing in meters. Diagonals can be longer.
         workers : int
             One to 64 workers for native field and surface classification.
         optimize : int
@@ -322,7 +357,12 @@ class Sample:
         """
         if isinstance(order, bool) or order not in (1, 2):
             raise ValueError("order must be 1 or 2")
-        space = FunctionSpace._from_native(space=self._sample.mesh(_length(value=resolution), workers, optimize))
+        spacing = _real(values=resolution, name="resolution")
+        if spacing.ndim == 0:
+            spacing = np.full(3, spacing)
+        if spacing.shape != (3,):
+            raise ValueError("resolution must be scalar or a vector of length three")
+        space = FunctionSpace._from_native(space=self._sample.mesh(spacing, workers, optimize))
         return space if order == 1 else space.quadratic()
 
 
@@ -385,3 +425,31 @@ def from_gmsh(*, model, scale: float = 1.0) -> FunctionSpace:
     selected = order[np.searchsorted(np.asarray(tags)[order], used)]
     points = np.asarray(coordinates).reshape(-1, 3)[selected] * scale
     return FunctionSpace._from_native(space=_native.Space(points, inverse.reshape(-1, 4), np.concatenate(labels), names))
+
+
+def rectangle_mesh(*, size: ArrayLike, shape: tuple[int, int], workers: int = 1) -> FunctionSpace:
+    """Split rectangular cells along their ascending diagonal.
+
+    Parameters
+    ----------
+    size : array_like
+        Width and height in meters, starting at the origin.
+    shape : tuple of int
+        Number of subdivisions along x and y.
+    workers : int
+        Native threads for geometry.
+
+    Returns
+    -------
+    FunctionSpace
+        First-order triangular mesh.
+    """
+    lengths = _real(values=size, name="size")
+    counts = np.asarray(shape)
+    if lengths.shape != (2,) or np.any(lengths <= 0) or counts.shape != (2,) or counts.dtype.kind not in "iu" or np.any(counts < 1):
+        raise ValueError("Expected two positive lengths and two subdivision counts")
+    nx, ny = map(int, counts)
+    x, y = np.meshgrid(np.linspace(0, lengths[0], nx + 1), np.linspace(0, lengths[1], ny + 1))
+    first = np.arange(x.size).reshape(x.shape)[:-1, :-1].ravel()
+    cells = np.vstack([first[:, None] + offset for offset in [[0, 1, nx + 2], [0, nx + 2, nx + 1]]])
+    return FunctionSpace(points=np.column_stack((x.ravel(), y.ravel())), cells=cells, workers=workers)

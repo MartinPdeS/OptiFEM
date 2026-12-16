@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Add reusable sparse assembly plans, LDLT refactorization, warm starts, aggregation multigrid, GMRES, BiCGSTAB and block Jacobi.
+- Pack symmetric element matrices, support matrix-free products and parallelize geometry and grid evaluation.
+- Add directional layer spacing, sphere chord targets, octree refinement and coarsening, optional Delaunay meshes and detector-weighted adaptation.
+- Add linear simplex forms and experimental mixed vector modes with diagonal materials, rectangular absorbing layers, wavelength tracking and dispersion.
+- Expand modeling guides, numerical checks, interactive examples and the dark theme logo.
+
 ## [0.3.1] - 2026-12-16
 
 - Build Windows Conda packages with Visual Studio 2022 for Python 3.12 through 3.14.

@@ -179,7 +179,27 @@ void Sample::refine_point(Position position, double resolution, double radius, d
 }
 
 Space Sample::mesh(double resolution, int workers, int optimize) const {
-    positive(resolution);
+    return mesh({resolution, resolution, resolution}, workers, optimize);
+}
+
+void Sample::set_spacing(const std::string &name, Position spacing) {
+    const auto &region = find(name);
+    if (region.fitted || region.radius)
+        throw std::invalid_argument("Axis spacing requires a layer or box");
+    for (double step : spacing)
+        positive(step);
+    for (auto &item : spacing_)
+        if (item.first == name) {
+            item.second = spacing;
+            return;
+        }
+    spacing_.emplace_back(name, spacing);
+}
+
+Space Sample::mesh(Position base, int workers, int optimize) const {
+    for (double step : base)
+        positive(step);
+    const double resolution = *std::max_element(base.begin(), base.end());
     if (workers < 1 || workers > 64 || optimize < 0)
         throw std::invalid_argument("Invalid worker count or optimization passes");
     auto fields = fields_;
@@ -215,7 +235,12 @@ Space Sample::mesh(double resolution, int workers, int optimize) const {
                     axis.back() = end;
                 continue;
             }
-            double spacing = resolution;
+            double spacing = base[a];
+            for (const auto &item : spacing_) {
+                const auto &region = find(item.first);
+                if (start >= region.lower[a] - tolerance && end <= region.upper[a] + tolerance)
+                    spacing = std::min(spacing, item.second[a]);
+            }
             const double intervals = std::max(1.0, std::ceil((end - start) / spacing - 1e-12));
             if (intervals + axis.size() > cell_limit / 6)
                 throw std::overflow_error("Mesh resolution is too fine");

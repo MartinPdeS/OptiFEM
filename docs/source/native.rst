@@ -2,7 +2,7 @@ Native engine
 =============
 
 The C++17 library uses Eigen for sparse assembly and symmetric LDLᵀ
-factorization. Spectra applies the generalized shift-invert method to
+factorization. For scalar modes, Spectra applies the generalized shift-invert method to
 interior nodes. The spectral shift is the largest squared material index.
 Ring meshes connect successive angular edges, so material interfaces
 remain element boundaries. Cell ordering can differ from older SciPy
@@ -92,8 +92,18 @@ Set ``workers=4`` when assembling a matrix or setting up a diffusion
 or mode solve. The default is one worker. Values from 1 through 64
 set an upper limit, and small meshes can use fewer threads. Workers own
 separate columns and accumulate contributions in the same element order
-as serial assembly. This option controls assembly only. Factorization
-and the iterative solves have their own execution costs.
+as serial assembly. Within diffusion and scalar mode solves the worker limit controls
+assembly. Factorization and iterative solves have separate costs.
+
+Pass ``workers`` to ``FunctionSpace`` for geometry construction or
+``sample_grid`` for evaluation on independent column tiles. Matrix-free
+products parallelize across source columns. The vector wavelength sweep
+runs independent problems concurrently and needs memory for one set of
+factors per active wavelength.
+
+The C++ ``AssemblyPlan`` borrows its space. Keep the space alive and
+unchanged for the entire lifetime of the plan. Python retains the space
+automatically. Each returned sparse matrix owns its own storage.
 
 Use :doc:`gallery/extra/parallel_assembly` to time assembly on your machine.
 When running several solves concurrently, account for the workers used

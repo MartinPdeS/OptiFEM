@@ -1,5 +1,6 @@
 """Array validation and native sparse operator interfaces."""
 
+from threading import RLock
 import numpy as np
 from numpy.typing import ArrayLike
 from . import _native
@@ -126,15 +127,45 @@ class SparseMatrix:
         operators = [[block._promote(complex_required=promote) for block in row] for row in blocks]
         return cls(operator=storage.blocks(operators))
 
-    def factorize(self) -> SparseLU:
-        """Return reusable LU factors independent of this matrix.
+    @property
+    def storage_bytes(self) -> int:
+        """Return compressed data and 32-bit index bytes, excluding allocation overhead."""
+        return self.nnz * (self.dtype.itemsize + 4) + (self.shape[0] + 1) * 4
+
+    def factorize(self, *, method: str = "lu", preconditioner: str = "auto", positive_definite: bool = False, rtol: float = 1e-10, max_iterations: int | None = None, restart: int = 30, blocks: int = 1) -> "SparseLU | LinearSolver":
+        """Prepare a sparse solver for repeated right-hand sides.
+
+        Parameters
+        ----------
+        method : {"lu", "auto", "ldlt", "cg", "gmres", "bicgstab"}
+            LU handles arbitrary systems. CG and LDLT require real symmetric
+            positive definite matrices. Auto uses CG only when declared SPD.
+        preconditioner : str
+            CG accepts none, jacobi, incomplete_cholesky or amg. GMRES and
+            BiCGSTAB accept none, jacobi or block_jacobi.
+        positive_definite : bool
+            Assert the real SPD contract for automatic selection.
+        rtol : float
+            Relative Euclidean residual tolerance for iterative methods.
+        max_iterations : int, optional
+            Iteration limit per source.
+        restart : int
+            Maximum Krylov dimension per GMRES restart.
+        blocks : int
+            Number of equally sized contiguous fields for block Jacobi.
 
         Returns
         -------
-        SparseLU
-            Owned factors for vector and multiple-column loads.
+        SparseLU or LinearSolver
+            Prepared solver. The default preserves the original LU API.
         """
-        return SparseLU(operator=self._operator)
+        if method == "auto":
+            method = "cg" if positive_definite and self.dtype.kind == "f" else "lu"
+        if method == "lu":
+            if preconditioner not in ("auto", "none"):
+                raise ValueError("LU does not use a preconditioner")
+            return SparseLU(operator=self._operator)
+        return LinearSolver(matrix=self, method=method, preconditioner=preconditioner, rtol=rtol, max_iterations=max_iterations, restart=restart, blocks=blocks)
 
     @property
     def dtype(self) -> np.dtype:
@@ -257,6 +288,8 @@ class FunctionSpace:
         edge nodes in local order 01, 12, 20. Curved triangle edges are supported.
         Quadratic tetrahedra use four vertices followed by shared straight
         edge midpoints in order 01, 12, 20, 03, 13, 23.
+    workers : int
+        Native threads for element geometry.
 
     Notes
     -----
@@ -264,13 +297,13 @@ class FunctionSpace:
     int64 arrays. Supply a nonoverlapping mesh with matching shared faces.
     """
 
-    def __init__(self, *, points: ArrayLike, cells: ArrayLike) -> None:
+    def __init__(self, *, points: ArrayLike, cells: ArrayLike, workers: int = 1) -> None:
         if np.asarray(cells).dtype.kind not in "iu":
             raise TypeError("cells must contain integer indices")
         coordinates = _real(values=points, name="points")
         if coordinates.ndim != 2 or np.ndim(cells) != 2:
             raise ValueError("Points and cells must be matrices")
-        self._space = _native.Space(coordinates, np.asarray(cells, dtype=np.int64))
+        self._space = _native.Space(coordinates, np.asarray(cells, dtype=np.int64), _workers(workers=workers))
 
     @classmethod
     def _from_native(cls, *, space: _native.Space) -> "FunctionSpace":
@@ -357,6 +390,45 @@ class FunctionSpace:
             raise ValueError("circular_radii must be a positive vector")
         return self._from_native(space=self._space.quadratic(radii))
 
+    @property
+    def element_bytes(self) -> int:
+        """Return retained local mass, stiffness and facet matrix bytes."""
+        return self._space.element_bytes
+
+    def assembly_plan(self, *, workers: int = 1) -> "AssemblyPlan":
+        """Cache the sparse structure for repeated assembly.
+
+        Parameters
+        ----------
+        workers : int
+            Native threads for construction and assembly.
+
+        Returns
+        -------
+        AssemblyPlan
+            Reusable plan for this fixed mesh.
+        """
+        return AssemblyPlan(space=self, workers=workers)
+
+    def matrix_free(self, *, diffusion: ArrayLike = 1, reaction: ArrayLike = 0, boundary: ArrayLike = 0, workers: int = 1) -> "ElementOperator":
+        """Create a real operator without assembling a global matrix.
+
+        Parameters
+        ----------
+        diffusion, reaction : array_like
+            Scalar or per-cell stiffness and mass coefficients (m and 1/m for diffusion).
+        boundary : array_like
+            Scalar or per-facet surface mass coefficient (dimensionless for diffusion).
+        workers : int
+            Maximum concurrent workers for wide batches.
+
+        Returns
+        -------
+        ElementOperator
+            Weighted sum of the three forms sharing this space.
+        """
+        return ElementOperator(space=self, diffusion=diffusion, reaction=reaction, boundary=boundary, workers=workers)
+
     def _assemble(self, *, kind: str, coefficient: ArrayLike, count: int, workers: int) -> SparseMatrix:
         """Select the native operator precision from the coefficient dtype."""
         values = _coefficient(values=coefficient, count=count, name="coefficient", allow_complex=True)
@@ -414,7 +486,7 @@ class FunctionSpace:
         """
         return self._assemble(kind="boundary_mass", coefficient=coefficient, count=len(self.boundary_facets), workers=workers)
 
-    def sample_grid(self, *, values: ArrayLike, x: ArrayLike, y: ArrayLike) -> np.ndarray:
+    def sample_grid(self, *, values: ArrayLike, x: ArrayLike, y: ArrayLike, workers: int = 1) -> np.ndarray:
         """Evaluate a real nodal field on a Cartesian grid of a triangular mesh.
 
         Parameters
@@ -423,6 +495,8 @@ class FunctionSpace:
             Field amplitudes at all nodes, including quadratic edge nodes.
         x, y : array_like
             Sorted one-dimensional coordinate arrays in meters.
+        workers : int
+            Native threads for independent grid tiles.
 
         Returns
         -------
@@ -433,7 +507,7 @@ class FunctionSpace:
         vectors = [_real(values=data, name=name) for name, data in (("values", values), ("x", x), ("y", y))]
         if any(data.ndim != 1 for data in vectors):
             raise ValueError("Field and grid axes must be vectors")
-        return self._space.sample_grid(*vectors)
+        return self._space.sample_grid(*vectors, _workers(workers=workers))
 
     @property
     def cell_quality(self) -> np.ndarray:
@@ -514,3 +588,275 @@ class FunctionSpace:
             assigned coefficients because connectivity can change.
         """
         return self._from_native(space=self._space.optimized(passes))
+
+
+class ElementOperator:
+    """Matrix-free scalar forms created by FunctionSpace.matrix_free."""
+
+    def __init__(self, *, space: FunctionSpace, diffusion: ArrayLike, reaction: ArrayLike, boundary: ArrayLike, workers: int):
+        self._space = space
+        self.shape = (len(space.points),) * 2
+        self.dtype = np.dtype(float)
+        self._workers = _workers(workers=workers)
+        self._coefficients = tuple(_coefficient(values=value, count=count, name=name).copy() for value, count, name in ((diffusion, len(space.cells), "diffusion"), (reaction, len(space.cells), "reaction"), (boundary, len(space.boundary_facets), "boundary")))
+
+    def __matmul__(self, other: ArrayLike) -> np.ndarray:
+        data = _real(values=other, name="field")
+        if data.ndim not in (1, 2):
+            raise ValueError("Expected a vector or column batch")
+        result = self._space._space.apply(data[:, None] if data.ndim == 1 else data, *self._coefficients, self._workers)
+        return result[:, 0] if data.ndim == 1 else result
+
+    def solve(self, *, rhs: ArrayLike, initial: ArrayLike | None = None, rtol: float = 1e-10, max_iterations: int | None = None) -> np.ndarray:
+        """Solve an SPD system using unpreconditioned matrix-free CG.
+
+        Parameters
+        ----------
+        rhs, initial : array_like
+            Nodal loads and optional initial fields of shape (N,) or (N, S).
+        rtol : float
+            Relative residual tolerance.
+        max_iterations : int, optional
+            Iteration limit per source.
+
+        Returns
+        -------
+        ndarray
+            Fields matching the input shape.
+        """
+        return LinearSolver(matrix=self, method="cg", preconditioner="none", rtol=rtol, max_iterations=max_iterations).solve(rhs=rhs, initial=initial)
+
+
+class LinearSolver:
+    """Prepared solver returned by SparseMatrix.factorize with per-source diagnostics.
+
+    The last successful call sets iterations and relative_residuals. Direct
+    LDLT has no iteration counts. Each prepared solver serializes refactors
+    and solves. Different solver instances can be used concurrently.
+    """
+
+    def __init__(self, *, matrix: SparseMatrix | ElementOperator, method: str, preconditioner: str = "auto", rtol: float = 1e-10, max_iterations: int | None = None, restart: int = 30, blocks: int = 1):
+        self._lock = RLock()
+        self._matrix = matrix
+        self.method = method
+        self.iterations = ()
+        self.relative_residuals = ()
+        self._native_solver = None
+        self._inverse = None
+        self._blocks = []
+        if max_iterations is None:
+            max_iterations = max(100, matrix.shape[0])
+        for number in (max_iterations, restart, blocks):
+            if isinstance(number, bool) or not isinstance(number, (int, np.integer)) or not 1 <= number <= np.iinfo(np.int32).max:
+                raise ValueError("Iteration limits, restart and blocks must be positive integers")
+        if not 0 < rtol < 1:
+            raise ValueError("rtol must be between zero and one")
+        self.rtol, self.limit, self.restart = rtol, max_iterations, min(restart, matrix.shape[0])
+        if isinstance(matrix, ElementOperator):
+            if method != "cg" or preconditioner != "none":
+                raise ValueError("Element operators require unpreconditioned CG")
+        elif method in ("cg", "ldlt"):
+            if matrix.dtype.kind != "f":
+                raise ValueError("CG and LDLT require real symmetric positive definite operators")
+            self._native_solver = _native.SymmetricSolver(matrix._operator, "direct" if method == "ldlt" else method, preconditioner, rtol, max_iterations)
+        elif method in ("gmres", "bicgstab"):
+            if preconditioner == "jacobi":
+                diagonal = matrix._operator.diagonal()
+                if np.any(diagonal == 0):
+                    raise ValueError("Jacobi requires nonzero diagonal entries")
+                self._inverse = 1 / diagonal
+            elif preconditioner == "block_jacobi":
+                width, remainder = divmod(matrix.shape[0], blocks)
+                if remainder or blocks < 2:
+                    raise ValueError("Specify two or more equally sized blocks")
+                values, indices, offsets = matrix._operator.csr()
+                for start in range(0, matrix.shape[0], width):
+                    part = slice(offsets[start], offsets[start + width])
+                    columns = indices[part] - start
+                    keep = (columns >= 0) & (columns < width)
+                    rows = np.repeat(np.arange(width), np.diff(offsets[start : start + width + 1]))
+                    diagonal = SparseMatrix.from_coo(size=width, rows=rows[keep], columns=columns[keep], values=values[part][keep])
+                    self._blocks.append(diagonal.factorize())
+            elif preconditioner not in ("auto", "none"):
+                raise ValueError("Unsupported preconditioner")
+        else:
+            raise ValueError("Unknown solution method")
+
+    def refactor(self, *, matrix: SparseMatrix) -> None:
+        """Reuse the LDLT symbolic ordering for new matrix values.
+
+        Parameters
+        ----------
+        matrix : SparseMatrix
+            Real SPD matrix with identical stored indices. A failed
+            numerical factorization requires a successful refactor before use.
+        """
+        if self.method != "ldlt" or matrix.dtype.kind != "f":
+            raise ValueError("Refactoring requires real LDLT")
+        with self._lock:
+            self._native_solver.refactor(matrix._operator)
+            self._matrix = matrix
+
+    def _precondition(self, *, vector: np.ndarray) -> np.ndarray:
+        """Apply right preconditioning without changing the residual norm."""
+        if self._inverse is not None:
+            return vector * self._inverse
+        if self._blocks:
+            return np.concatenate([factor.solve(rhs=part) for factor, part in zip(self._blocks, np.split(vector, len(self._blocks)))])
+        return vector
+
+    def solve(self, *, rhs: ArrayLike, initial: ArrayLike | None = None) -> np.ndarray:
+        """Solve for assembled nodal loads.
+
+        Parameters
+        ----------
+        rhs : array_like, shape (N,) or (N, S)
+            Finite loads in matrix row order, one source per column.
+        initial : array_like, optional
+            Initial fields of the same shape. Only iterative methods accept guesses.
+
+        Returns
+        -------
+        ndarray
+            Solution matching the load shape. Nonconvergence raises RuntimeError.
+        """
+        real_only = self.method in ("cg", "ldlt")
+        loads = _numeric(values=rhs, name="rhs", allow_complex=not real_only)
+        if loads.ndim not in (1, 2) or not loads.size or loads.shape[0] != self._matrix.shape[0]:
+            raise ValueError("Expected a nonempty vector or column batch")
+        guess = None
+        if initial is not None:
+            guess = _numeric(values=initial, name="initial", allow_complex=not real_only)
+            if guess.shape != loads.shape or self.method == "ldlt":
+                raise ValueError("An initial guess requires matching iterative loads")
+        vector = loads.ndim == 1
+        if vector:
+            loads = loads[:, None]
+            if guess is not None:
+                guess = guess[:, None]
+        with self._lock:
+            if self._native_solver is not None:
+                fields, counts, errors = self._native_solver.solve(loads, np.empty((0, 0)) if guess is None else guess)
+                if self.method == "ldlt":
+                    scales = np.linalg.norm(loads, axis=0)
+                    errors = np.linalg.norm(loads - self._matrix @ fields, axis=0) / np.where(scales == 0, 1, scales)
+            else:
+                dtype = np.result_type(loads.dtype, self._matrix.dtype, guess.dtype if guess is not None else float)
+                fields = np.zeros_like(loads, dtype=dtype) if guess is None else guess.astype(dtype, copy=True)
+                counts, errors = [], []
+                for b, x in zip(loads.T, fields.T):
+                    norm = np.linalg.norm(b)
+                    if norm == 0:
+                        x.fill(0)
+                    target = self.rtol * norm
+                    r = b - self._matrix @ x
+                    step = 0
+                    while np.linalg.norm(r) > target and step < self.limit:
+                        if self.method == "gmres":
+                            length = min(self.restart, self.limit - step)
+                            basis = np.empty((len(x), length + 1), dtype=dtype)
+                            directions = np.empty((len(x), length), dtype=dtype)
+                            h = np.zeros((length + 1, length), dtype=dtype)
+                            g = np.zeros(length + 1, dtype=dtype)
+                            g[0] = np.linalg.norm(r)
+                            basis[:, 0] = r / g[0]
+                            for j in range(length):
+                                directions[:, j] = self._precondition(vector=basis[:, j])
+                                w = self._matrix @ directions[:, j]
+                                q = basis[:, : j + 1]
+                                for _ in range(2):
+                                    projection = q.conj().T @ w
+                                    h[: j + 1, j] += projection
+                                    w -= q @ projection
+                                h[j + 1, j] = np.linalg.norm(w)
+                                active = h[: j + 2, : j + 1]
+                                y = np.linalg.lstsq(active, g[: j + 2], rcond=None)[0]
+                                step += 1
+                                if np.linalg.norm(active @ y - g[: j + 2]) <= target or h[j + 1, j] == 0:
+                                    break
+                                basis[:, j + 1] = w / h[j + 1, j]
+                            x += directions[:, : j + 1] @ y
+                        else:
+                            shadow = r.copy()
+                            p = r.copy()
+                            for _ in range(self.limit - step):
+                                z = self._precondition(vector=p)
+                                v = self._matrix @ z
+                                rho = np.vdot(shadow, r)
+                                denominator = np.vdot(shadow, v)
+                                if rho == 0 or denominator == 0 or (self.method == "cg" and denominator <= 0):
+                                    raise RuntimeError("Krylov breakdown")
+                                alpha = rho / denominator
+                                x += alpha * z
+                                r -= alpha * v
+                                step += 1
+                                if np.linalg.norm(r) <= target:
+                                    break
+                                if self.method == "cg":
+                                    shadow = r.copy()
+                                    p = r + (np.vdot(r, r) / rho) * p
+                                else:
+                                    z = self._precondition(vector=r)
+                                    t = self._matrix @ z
+                                    if not np.vdot(t, t):
+                                        raise RuntimeError("BiCGSTAB breakdown")
+                                    omega = np.vdot(t, r) / np.vdot(t, t)
+                                    if not omega:
+                                        raise RuntimeError("BiCGSTAB breakdown")
+                                    x += omega * z
+                                    r -= omega * t
+                                    if np.linalg.norm(r) <= target:
+                                        break
+                                    p = r + (np.vdot(shadow, r) / rho) * (alpha / omega) * (p - omega * v)
+                        r = b - self._matrix @ x
+                    error = np.linalg.norm(r) / (norm or 1)
+                    if not np.isfinite(error) or error > self.rtol:
+                        raise RuntimeError(f"{self.method} did not converge after {step} iterations")
+                    counts.append(step)
+                    errors.append(float(error))
+            self.iterations = tuple(int(i) for i in counts)
+            self.relative_residuals = tuple(float(value) for value in errors)
+            return fields[:, 0] if vector else fields
+
+
+class AssemblyPlan:
+    """Fixed mesh and sparsity pattern for real diffusion operators.
+
+    Parameters
+    ----------
+    space : FunctionSpace
+        Mesh retained for the lifetime of the plan.
+    workers : int
+        Number of assembly threads.
+    """
+
+    def __init__(self, *, space: FunctionSpace, workers: int = 1):
+        self._workers = _workers(workers=workers)
+        self._plan = _native.AssemblyPlan(space._space, self._workers)
+        self._cells = len(space.cells)
+        self._facets = len(space.boundary_facets)
+
+    @property
+    def storage_bytes(self) -> int:
+        """Return native plan storage in bytes, excluding shared mesh data."""
+        return self._plan.storage_bytes
+
+    def assemble(self, *, diffusion: ArrayLike = 1, reaction: ArrayLike = 0, boundary: ArrayLike = 0) -> SparseMatrix:
+        """Assemble a new matrix while retaining structural zeros.
+
+        Parameters
+        ----------
+        diffusion, reaction : array_like
+            Real scalar or per-cell stiffness and mass weights.
+        boundary : array_like
+            Real scalar or per-facet boundary mass weights.
+
+        Returns
+        -------
+        SparseMatrix
+            Independent matrix suitable for symbolic reuse.
+        """
+        stiffness = _coefficient(values=diffusion, count=self._cells, name="diffusion")
+        mass = _coefficient(values=reaction, count=self._cells, name="reaction")
+        leakage = _coefficient(values=boundary, count=self._facets, name="boundary")
+        return SparseMatrix(operator=self._plan.assemble(stiffness, mass, leakage, self._workers))

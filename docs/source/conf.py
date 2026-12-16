@@ -42,9 +42,9 @@ globals().update(
         },
         homepage={
             "eyebrow": "Computational optics",
-            "description": "Compute guided fiber modes and light diffusion in scattering media with adaptive finite elements in Python and C++.",
+            "description": "Solve for guided modes, map light transport in tissue and test mesh convergence with Python and a C++ finite element core.",
             "links": {"Get started": "getting_started", "Explore examples": "gallery/index"},
-            "install": 'python -m pip install -e "."',
+            "install": "python -m pip install OptiFEM",
             "image": "_static/mode.png",
             "image_alt": "Computed fundamental mode at 1550 nm with a triangular mesh overlay. The dashed circle marks the fiber core.",
             "featured": list(featured),
@@ -60,3 +60,5 @@ globals().update(
 )
 html_js_files = [*globals()["html_js_files"], "gallery.js"]
 numpydoc_show_class_members = False
+# Refresh both logo variants on incremental builds as well as clean builds.
+html_static_path = [*globals()["html_static_path"], "../images"]

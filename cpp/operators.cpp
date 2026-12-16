@@ -87,18 +87,71 @@ auto assemble(int size, const Cells &nodes, const Points &local, const Weights &
     if (weights.size() != nodes.rows() || !weights.allFinite())
         throw std::invalid_argument("Invalid coefficient vector");
     return Assembly(nodes, size).build<typename Weights::Scalar>(workers, [&](int t, int k) {
-        return weights[t] * local(t, k);
+        const int width = nodes.cols();
+        const int offset = local.cols() == width * width ? k : packed(k / width, k % width);
+        return weights[t] * local(t, offset);
     });
 }
+Points expand(const Points &entries, int width) {
+    Points result(entries.rows(), width * width);
+    for (int i = 0; i < width; ++i)
+        for (int j = 0; j < width; ++j)
+            result.col(i * width + j) = entries.col(packed(i, j));
+    return result;
+}
 } // namespace
+
+Points Space::local_stiffness() const {
+    return expand(stiffness_, cells_.cols());
+}
+Points Space::local_mass() const {
+    return expand(mass_, cells_.cols());
+}
+
+Matrix Space::apply(const Matrix &data, const Vector &diffusion, const Vector &reaction,
+                    const Vector &boundary, int workers) const {
+    if (data.rows() != points_.rows() || !data.cols() || diffusion.size() != cells_.rows() ||
+        reaction.size() != cells_.rows() || boundary.size() != facets_.rows() || !data.allFinite() ||
+        !diffusion.allFinite() || !reaction.allFinite() || !boundary.allFinite())
+        throw std::invalid_argument("Invalid field or coefficients");
+    Matrix result = Matrix::Zero(data.rows(), data.cols());
+    // Each illumination owns a column. No concurrent scatter to common nodes.
+    detail::parallel(
+        data.cols(), workers,
+        [&](int col) {
+            const int width = cells_.cols();
+            for (int t = 0; t < cells_.rows(); ++t)
+                for (int i = 0; i < width; ++i) {
+                    double sum = 0;
+                    for (int j = 0; j < width; ++j) {
+                        const int k = packed(i, j);
+                        sum += (diffusion[t] * stiffness_(t, k) + reaction[t] * mass_(t, k)) *
+                               data(cells_(t, j), col);
+                    }
+                    result(cells_(t, i), col) += sum;
+                }
+            for (int t = 0; t < facets_.rows(); ++t)
+                for (int i = 0; i < facets_.cols(); ++i)
+                    for (int j = 0; j < facets_.cols(); ++j)
+                        result(facets_(t, i), col) += boundary[t] *
+                                                      boundary_mass_(t, i * facets_.cols() + j) *
+                                                      data(facets_(t, j), col);
+        },
+        1);
+    if (!result.allFinite())
+        throw std::overflow_error("Nonfinite matrix-free result");
+    return result;
+}
 
 std::pair<Sparse, Sparse> detail::mode_operators(const Cells &nodes, const Points &mass,
                                                  const Points &stiffness, const std::vector<int> &interior,
                                                  int size, const Vector &index, double shift, double scale,
                                                  int workers) {
     Assembly assembly(nodes, size, &interior);
-    Sparse metric = assembly.build<double>(workers, [&](int t, int k) { return mass(t, k); });
+    Sparse metric = assembly.build<double>(
+        workers, [&](int t, int k) { return mass(t, packed(k / nodes.cols(), k % nodes.cols())); });
     Sparse positive = assembly.build<double>(workers, [&](int t, int k) {
+        k = packed(k / nodes.cols(), k % nodes.cols());
         return (shift - index[t] * index[t]) * mass(t, k) + scale * stiffness(t, k);
     });
     return {std::move(metric), std::move(positive)};
@@ -126,5 +179,81 @@ Sparse Space::boundary_mass(const Vector &coefficient, int workers) const {
 
 ComplexSparse Space::complex_boundary_mass(const ComplexVector &coefficient, int workers) const {
     return assemble(points_.rows(), facets_, boundary_mass_, coefficient, workers);
+}
+
+AssemblyPlan::Incidence::Incidence(const Cells &cells, int n) : offsets(n + 1), entries(cells.size()) {
+    for (int k = 0; k < cells.size(); ++k)
+        ++offsets[cells.data()[k] + 1];
+    std::partial_sum(offsets.begin(), offsets.end(), offsets.begin());
+    auto cursor = offsets;
+    for (int k = 0; k < cells.size(); ++k)
+        entries[cursor[cells.data()[k]]++] = k;
+}
+
+AssemblyPlan::AssemblyPlan(const Space &space, int workers)
+    : space_(space), volume_(space.cells_, space.points_.rows()),
+      surface_(space.facets_, space.points_.rows()), offsets_(space.points_.rows() + 1) {
+    const auto &cells = space_.cells_;
+    const int n = space.points_.rows(), width = cells.cols();
+    // Bound temporary memory by constructing a chunk of columns at a time.
+    for (int first = 0; first < n;) {
+        const int length = std::min(8192, n - first);
+        std::vector<std::vector<int>> columns(length);
+        detail::parallel(length, workers, [&](int k) {
+            const int j = k + first;
+            auto &rows = columns[k];
+            for (int p = volume_.offsets[j]; p < volume_.offsets[j + 1]; ++p) {
+                const auto *cell = cells.data() + (volume_.entries[p] / width) * width;
+                rows.insert(rows.end(), cell, cell + width);
+            }
+            std::sort(rows.begin(), rows.end());
+            rows.erase(std::unique(rows.begin(), rows.end()), rows.end());
+        });
+        for (auto &rows : columns) {
+            rows_.insert(rows_.end(), rows.begin(), rows.end());
+            offsets_[++first] = rows_.size();
+        }
+    }
+}
+
+size_t AssemblyPlan::bytes() const {
+    return sizeof(int) *
+           (volume_.offsets.capacity() + volume_.entries.capacity() + surface_.offsets.capacity() +
+            surface_.entries.capacity() + offsets_.capacity() + rows_.capacity());
+}
+
+Sparse AssemblyPlan::assemble(const Vector &diffusion, const Vector &reaction, const Vector &boundary,
+                              int workers) const {
+    if (diffusion.size() != space_.cells_.rows() || reaction.size() != diffusion.size() ||
+        boundary.size() != space_.facets_.rows() || !diffusion.allFinite() || !reaction.allFinite() ||
+        !boundary.allFinite())
+        throw std::invalid_argument("Invalid coefficients");
+    const int n = space_.points_.rows();
+    Sparse result(n, n);
+    result.resizeNonZeros(rows_.size());
+    std::copy(offsets_.begin(), offsets_.end(), result.outerIndexPtr());
+    std::copy(rows_.begin(), rows_.end(), result.innerIndexPtr());
+    std::fill_n(result.valuePtr(), rows_.size(), 0.);
+    detail::parallel(n, workers, [&](int j) {
+        const auto first = rows_.begin() + offsets_[j], last = rows_.begin() + offsets_[j + 1];
+        auto scatter = [&](const Incidence &map, const Cells &cells, bool surface) {
+            int width = cells.cols();
+            for (int p = map.offsets[j]; p < map.offsets[j + 1]; ++p) {
+                const int t = map.entries[p] / width, col = map.entries[p] % width;
+                for (int i = 0; i < width; ++i) {
+                    const auto pos = std::lower_bound(first, last, cells(t, i)) - rows_.begin();
+                    const int k = packed(i, col);
+                    result.valuePtr()[pos] +=
+                        surface ? boundary[t] * space_.boundary_mass_(t, i * width + col)
+                                : diffusion[t] * space_.stiffness_(t, k) + reaction[t] * space_.mass_(t, k);
+                }
+            }
+        };
+        scatter(volume_, space_.cells_, false);
+        scatter(surface_, space_.facets_, true);
+    });
+    if (!result.coeffs().allFinite())
+        throw std::overflow_error("Nonfinite assembly");
+    return result;
 }
 } // namespace optifem

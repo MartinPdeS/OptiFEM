@@ -1,0 +1,167 @@
+"""Dyadic volume meshing and goal-weighted adaptation."""
+
+from itertools import product
+import numpy as np
+from numpy.typing import ArrayLike
+from .space import FunctionSpace, _real
+
+
+class Octree:
+    """Locally refine and coarsen a rectangular domain before tetrahedralization.
+
+    Parameters
+    ----------
+    size : array_like, shape (3,)
+        Positive box dimensions in meters.
+    origin : array_like, shape (3,)
+        Minimum coordinates in meters.
+    max_depth : int
+        Maximum number of binary splits along each axis, up to 20.
+    """
+
+    def __init__(self, *, size: ArrayLike, origin: ArrayLike = (0, 0, 0), max_depth: int = 8):
+        self._size = _real(values=size, name="size").copy()
+        self._origin = _real(values=origin, name="origin").copy()
+        if self._size.shape != (3,) or self._origin.shape != (3,) or np.any(self._size <= 0):
+            raise ValueError("Expected three positive dimensions and an origin")
+        if type(max_depth) is not int or not 1 <= max_depth <= 20:
+            raise ValueError("max_depth must be between 1 and 20")
+        # Double the integer lattice so every leaf and face has an exact midpoint.
+        self._extent = 2 << max_depth
+        self._leaves = {(0, 0, 0, self._extent)}
+
+    @property
+    def centers(self) -> np.ndarray:
+        """Return leaf centers in meters, shape (L, 3), in marking order."""
+        cells = np.array(sorted(self._leaves))
+        return self._origin + (cells[:, :3] + cells[:, 3:] / 2) * self._size / self._extent
+
+    @property
+    def widths(self) -> np.ndarray:
+        """Return leaf dimensions in meters in marking order, shape (L, 3)."""
+        return np.array(sorted(self._leaves))[:, 3:] * self._size / self._extent
+
+    def _selection(self, *, marked: ArrayLike) -> set[tuple[int, ...]]:
+        """Validate a mask against the current tree."""
+        mask = np.asarray(marked)
+        if mask.dtype.kind != "b" or mask.shape != (len(self._leaves),):
+            raise ValueError("Expected one Boolean per current leaf")
+        return {leaf for leaf, keep in zip(sorted(self._leaves), mask) if keep}
+
+    def refine(self, *, marked: ArrayLike) -> None:
+        """Split marked leaves into eight children.
+
+        Parameters
+        ----------
+        marked : array_like of bool, shape (L,)
+            Selection in current center order. Recompute it after every update.
+        """
+        selected = self._selection(marked=marked)
+        if any(leaf[-1] <= 2 for leaf in selected):
+            raise ValueError("Cannot exceed max_depth")
+        children = set()
+        for x, y, z, width in selected:
+            half = width // 2
+            children.update((x + i, y + j, z + k, half) for i, j, k in product((0, half), repeat=3))
+        self._leaves = (self._leaves - selected) | children
+
+    def coarsen(self, *, marked: ArrayLike) -> None:
+        """Merge complete marked sibling groups by one level.
+
+        Parameters
+        ----------
+        marked : array_like of bool, shape (L,)
+            Selection in current center order. Partial groups remain unchanged.
+        """
+        groups = {}
+        for x, y, z, width in self._selection(marked=marked):
+            parent = 2 * width
+            key = (x - x % parent, y - y % parent, z - z % parent, parent)
+            groups.setdefault(key, set()).add((x, y, z, width))
+        for parent, children in groups.items():
+            if len(children) == 8:
+                self._leaves.difference_update(children)
+                self._leaves.add(parent)
+
+    def mesh(self, *, optimize: int = 0) -> FunctionSpace:
+        """Triangulate shared face tiles and join them to leaf centers.
+
+        Parameters
+        ----------
+        optimize : int
+            Optional native quality passes on the resulting mesh.
+
+        Returns
+        -------
+        FunctionSpace
+            Conforming linear tetrahedra. Large depth jumps can create
+            narrow cells. Inspect cell_quality before solving.
+        """
+        corners = set()
+        for x, y, z, width in self._leaves:
+            corners.update((x + i, y + j, z + k) for i, j, k in product((0, width), repeat=3))
+        nodes = {}
+        cells = []
+        for x, y, z, width in sorted(self._leaves):
+            center = (x + width // 2, y + width // 2, z + width // 2)
+            inside = nodes.setdefault(center, len(nodes))
+            for axis, side in product(range(3), (0, width)):
+                corner = [x, y, z]
+                corner[axis] += side
+                u, v = (axis + 1) % 3, (axis + 2) % 3
+                stack = [(corner, width)]
+                while stack:
+                    base, span = stack.pop()
+                    midpoint = base.copy()
+                    midpoint[u] += span // 2
+                    midpoint[v] += span // 2
+                    if tuple(midpoint) in corners:
+                        for i, j in product((0, span // 2), repeat=2):
+                            child = base.copy()
+                            child[u] += i
+                            child[v] += j
+                            stack.append((child, span // 2))
+                        continue
+                    face = nodes.setdefault(tuple(midpoint), len(nodes))
+                    # An adjacent fine cell may split only an edge of this face.
+                    for direction, offset in ((u, 0), (u, span), (v, 0), (v, span)):
+                        lower = base.copy()
+                        lower[v if direction == u else u] += offset
+                        upper = lower.copy()
+                        upper[direction] += span
+                        segments = [(tuple(lower), tuple(upper))]
+                        while segments:
+                            first, last = segments.pop()
+                            middle = tuple((a + b) // 2 for a, b in zip(first, last))
+                            if middle in corners:
+                                segments.extend(((first, middle), (middle, last)))
+                            else:
+                                cells.append((inside, face, nodes.setdefault(first, len(nodes)), nodes.setdefault(last, len(nodes))))
+        points = self._origin + np.asarray(list(nodes)) * self._size / self._extent
+        space = FunctionSpace(points=points, cells=cells)
+        return space.optimized(passes=optimize) if optimize else space
+
+
+def delaunay_mesh(*, points: ArrayLike, optimize: int = 0) -> FunctionSpace:
+    """Triangulate an unconstrained convex point cloud using optional SciPy.
+
+    Parameters
+    ----------
+    points : array_like, shape (N, 2) or (N, 3)
+        Unique points in meters spanning the spatial dimension.
+    optimize : int
+        Native quality passes. Positive counts may change the triangulation.
+
+    Returns
+    -------
+    FunctionSpace
+        Linear simplices covering the convex hull. Holes, interface constraints
+        and prescribed facets are unsupported.
+    """
+    from scipy.spatial import Delaunay
+
+    coordinates = _real(values=points, name="points")
+    if coordinates.ndim != 2 or coordinates.shape[1] not in (2, 3) or len(np.unique(coordinates, axis=0)) != len(coordinates):
+        raise ValueError("Expected distinct points in 2D or 3D")
+    space = FunctionSpace(points=coordinates, cells=Delaunay(coordinates).simplices)
+    return space.optimized(passes=optimize) if optimize else space

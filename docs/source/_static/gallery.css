@@ -1,3 +1,31 @@
 .example-section:not(:has(.mpd-card:not([hidden]))),
 .example-section .mpd-caption small { display: none; }
 .example-section h2 { margin: 1.7rem 0 1rem; font-size: 1.45rem; }
+
+.calculation-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
+    margin: 1.25rem 0;
+}
+.calculation-grid a {
+    padding: 1.15rem 1.25rem 1.4rem;
+    border-radius: .8rem;
+    border: 1px solid var(--pst-color-border);
+    background: linear-gradient(145deg, rgba(42, 164, 196, .09), transparent 80%);
+    color: var(--pst-color-text-base);
+    text-decoration: none;
+    line-height: 1.5;
+}
+.calculation-grid a:is(:hover, :focus-visible) {
+    border-color: var(--pst-color-primary);
+    background-color: var(--pst-color-surface);
+}
+.calculation-grid small {
+    color: #056586;
+    font-weight: 650;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+html[data-theme="dark"] .calculation-grid small { color: #79e1e9; }
+.calculation-grid strong { display: block; font-size: 1.18rem; margin: .45rem 0; }
