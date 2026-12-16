@@ -23,8 +23,8 @@ libraries and requires no system Eigen or Spectra installation.
 Use SI magnitudes throughout. The scalar mode solver assumes weak guidance
 and a zero field at the computational boundary. For polarization and loss,
 the experimental vector solver pairs first- or second-order Nédélec elements
-with nodal elements. It supports diagonal permittivity and rectangular
-absorbing layers. Check mesh, domain and absorber convergence before
+with nodal elements. It supports curved triangles, constant-radius bends,
+diagonal permittivity and rectangular absorbing layers. Check mesh, domain and absorber convergence before
 interpreting attenuation.
 
 |mps-docs|
@@ -79,6 +79,8 @@ Use CPython 3.12, 3.13 or 3.14 and a C++17 compiler. From this checkout run
    python -m pip install -e .
    python examples/fiber.py
    python examples/waveguide.py
+   python examples/curved_fiber.py
+   python examples/verified_bend.py
    python examples/slab.py
    python examples/source_scan.py
    python examples/structured_sample.py

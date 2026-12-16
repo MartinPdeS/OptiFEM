@@ -108,3 +108,37 @@ automatically. Each returned sparse matrix owns its own storage.
 Use :doc:`gallery/extra/parallel_assembly` to time assembly on your machine.
 When running several solves concurrently, account for the workers used
 by each call.
+
+Parallel Maxwell assembly
+-------------------------
+
+Pass ``assembly_workers=4`` to a vector solve or sweep to request up to
+four native threads per assembly. The default is one. Sweep ``workers``
+controls independent solves, each with its own local matrices and factors.
+For example, two simultaneous solves with four assembly workers each can
+use eight assembly threads. Small jobs use fewer threads. This setting
+does not parallelize sparse factorization or the eigensolver.
+
+The native plan precomputes the sparse structure and the ordered local
+contributions to each global entry. Each assembly owns its packed element
+matrices. Workers first evaluate disjoint cells and then reduce disjoint
+global entries in a fixed cell order. This avoids shared accumulators
+and preserves reproducibility. Reuse a :class:`OptiFEM.MaxwellSolver`
+to amortize the setup and storage of the two sparsity patterns.
+
+Run ``python validation/maxwell_assembly.py`` for a local benchmark.
+On macOS arm64 with Python 3.13.7 and NumPy 2.2.6, a fitted fiber with
+4160 triangles, order-two fields and 28961 unknowns gave the following
+assembly times in milliseconds. Each row summarizes 12 warmed calls
+with alternating trial order. The script compares both matrices with
+the serial result. Timings include output allocation and exclude the
+16 ms plan setup, factorization, eigensolve and field reconstruction.
+
+======== ====== ====== ======
+Workers  Q1     Median Q3
+======== ====== ====== ======
+1        81.00  81.42  81.90
+2        42.86  43.41  44.41
+4        24.02  24.32  25.24
+8        20.98  21.71  22.91
+======== ====== ====== ======

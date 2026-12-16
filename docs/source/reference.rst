@@ -54,6 +54,16 @@ Waveguide modes
 .. autoclass:: OptiFEM.ConvergenceStudy
    :members:
 
+.. autofunction:: OptiFEM.track_modes
+
+.. autofunction:: OptiFEM.verify_modes
+
+.. autoclass:: OptiFEM.VerificationCheck
+   :members:
+
+.. autoclass:: OptiFEM.VerificationResult
+   :members:
+
 .. autofunction:: OptiFEM.parameter_sweep
 
 .. autofunction:: OptiFEM.solve_modes
@@ -67,6 +77,10 @@ Waveguide modes
 .. autofunction:: OptiFEM.group_index
 
 .. autofunction:: OptiFEM.dispersion
+
+.. autofunction:: OptiFEM.chromatic_dispersion
+
+.. autofunction:: OptiFEM.dispersion_slope
 
 .. autoclass:: OptiFEM.VectorModes
    :members:
@@ -103,3 +117,42 @@ Install the documentation extra to reproduce the gallery views. Use
 .. autofunction:: OptiFEM.plotting.mesh_figure
 
 .. autofunction:: OptiFEM.plotting.mode_figure
+
+Optical templates
+-----------------
+
+.. autoclass:: OptiFEM.geometries.StepIndexFiber
+
+.. autoclass:: OptiFEM.geometries.GradedIndexFiber
+
+.. autoclass:: OptiFEM.geometries.RingCoreFiber
+
+.. autoclass:: OptiFEM.geometries.MulticoreFiber
+
+.. autoclass:: OptiFEM.geometries.PhotonicCrystalFiber
+
+.. autoclass:: OptiFEM.geometries.HollowCoreFiber
+
+.. autoclass:: OptiFEM.geometries.AntiresonantFiber
+
+.. autoclass:: OptiFEM.geometries.PANDAFiber
+
+.. autoclass:: OptiFEM.geometries.BowTieFiber
+
+.. autoclass:: OptiFEM.geometries.DShapedFiber
+
+.. autoclass:: OptiFEM.geometries.StripWaveguide
+
+.. autoclass:: OptiFEM.geometries.RibWaveguide
+
+.. autoclass:: OptiFEM.geometries.DirectionalCoupler
+
+.. autoclass:: OptiFEM.geometries.SlotWaveguide
+
+.. autoclass:: OptiFEM.geometries.MultilayerWaveguide
+
+.. autoclass:: OptiFEM.geometries.HybridPlasmonicWaveguide
+
+.. autoclass:: OptiFEM.geometries.SuspendedWaveguide
+
+.. autoclass:: OptiFEM.geometries.SubwavelengthArray

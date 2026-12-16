@@ -1,4 +1,7 @@
 #include "maxwell.hpp"
+#include "adapt.hpp"
+#include <algorithm>
+#include <Eigen/LU>
 #include <map>
 #include <limits>
 #include <stdexcept>
@@ -9,8 +12,9 @@ MaxwellPlan::MaxwellPlan(const Space &space, int order)
     : transverse(order == 1 ? 3 : 8), width(order == 1 ? 6 : 14) {
     const auto &cells = space.cells();
     const auto &nodes = space.points();
+    curved = cells.cols() == 6;
     constexpr auto limit = std::numeric_limits<int>::max();
-    if ((order != 1 && order != 2) || nodes.cols() != 2 || cells.cols() != 3 || !cells.rows() ||
+    if ((order != 1 && order != 2) || nodes.cols() != 2 || (!curved && cells.cols() != 3) || !cells.rows() ||
         cells.rows() >= limit / (width * width) || nodes.rows() >= limit)
         throw std::invalid_argument("Expected degree 1 or 2 on a supported triangular mesh");
     struct Edge {
@@ -31,6 +35,12 @@ MaxwellPlan::MaxwellPlan(const Space &space, int order)
             Eigen::Vector2d normal(nodes(b, 1) - nodes(c, 1), nodes(c, 0) - nodes(b, 0));
             double determinant = normal.dot((nodes.row(a) - nodes.row(c)).transpose());
             cell.gradient[i] = normal / determinant;
+            if (curved) {
+                cell.edge_offset[i] =
+                    (nodes.row(cells(t, 3 + i)) - 0.5 * (nodes.row(a) + nodes.row(b))).transpose();
+            } else {
+                cell.edge_offset[i].setZero();
+            }
         }
     }
     for (auto &[key, edge] : edges) {
@@ -65,6 +75,34 @@ MaxwellPlan::MaxwellPlan(const Space &space, int order)
     }
     if (!size_)
         throw std::invalid_argument("No interior Maxwell degrees of freedom");
+    left_pattern = pattern(transverse);
+    right_pattern = pattern(width);
+    if (curved) {
+        // Symmetric degree-six rule. The mapped curl integrand is rational.
+        weights_.resize(12);
+        for (int i = 0; i < 3; ++i) {
+            for (int family = 0; family < 4; ++family) {
+                Eigen::Vector3d p;
+                double a = family == 0 ? 0.249286745170910 : 0.063089014491502;
+                p[i] = family < 2 ? 1 - 2 * a : 0.310352451033785;
+                p[(i + 1) % 3] = family < 2 ? a : (family == 2 ? 0.636502499121399 : 0.053145049844816);
+                p[(i + 2) % 3] = 1 - p[i] - p[(i + 1) % 3];
+                weights_[points.size()] =
+                    family == 0 ? 0.116786275726379 : (family == 1 ? 0.050844906370207 : 0.082851075618374);
+                points.push_back(p);
+            }
+        }
+        cell_weights_.resize(weights_.size(), cells.rows());
+        for (int t = 0; t < cells.rows(); ++t) {
+            const auto &cell = triangles[t];
+            for (int q = 0; q < weights_.size(); ++q) {
+                double determinant = deformation(cell, points[q]).determinant();
+                cell_weights_(q, t) = weights_[q] * determinant;
+            }
+            cell_weights_.col(t) /= cell_weights_.col(t).sum();
+        }
+        return;
+    }
     weights_.resize(order == 1 ? 3 : 6);
     for (int q = 0; q < weights_.size(); ++q) {
         double coordinate = order == 1 ? 1. / 6 : (q < 3 ? 0.445948490915965 : 0.091576213509771);
@@ -75,11 +113,48 @@ MaxwellPlan::MaxwellPlan(const Space &space, int order)
     }
 }
 
+Matrix MaxwellPlan::interpolation() const {
+    // Centroid first, then the quadrature locations used for both fields and assembly.
+    Matrix shapes(points.size() + 1, curved ? 6 : 3);
+    for (int q = 0; q < shapes.rows(); ++q) {
+        Eigen::Vector3d p = Eigen::Vector3d::Constant(1. / 3);
+        if (q)
+            p = points[q - 1];
+        for (int i = 0; i < 3; ++i) {
+            shapes(q, i) = curved ? p[i] * (2 * p[i] - 1) : p[i];
+            if (curved)
+                shapes(q, 3 + i) = 4 * p[i] * p[(i + 1) % 3];
+        }
+    }
+    return shapes;
+}
+
+Eigen::Matrix2d MaxwellPlan::deformation(const Triangle &cell, const Eigen::Vector3d &p) const {
+    // Derivative of the P2 map relative to the straight physical triangle.
+    Eigen::Matrix2d jacobian = Eigen::Matrix2d::Identity();
+    for (int i = 0; i < 3; ++i) {
+        int j = (i + 1) % 3;
+        jacobian += 4 * cell.edge_offset[i] * (p[i] * cell.gradient[j] + p[j] * cell.gradient[i]).transpose();
+    }
+    if (!jacobian.allFinite() ||
+        jacobian.determinant() <= 64 * std::numeric_limits<double>::epsilon() * jacobian.squaredNorm())
+        throw std::invalid_argument("Folded or singular Maxwell element");
+    return jacobian;
+}
+
 MaxwellPlan::Basis MaxwellPlan::evaluate(const Triangle &cell, const Eigen::Vector3d &p, double k) const {
     Basis basis;
     std::array<Eigen::Vector2d, 3> g;
-    for (int i = 0; i < 3; ++i)
-        g[i] = cell.gradient[i] / k;
+    // Covariant Piola for edge traces. The gradient cross products below
+    // transform the scalar curls by the reciprocal Jacobian determinant.
+    if (curved) {
+        const Eigen::Matrix2d piola = deformation(cell, p).inverse().transpose();
+        for (int i = 0; i < 3; ++i)
+            g[i] = piola * cell.gradient[i] / k;
+    } else {
+        for (int i = 0; i < 3; ++i)
+            g[i] = cell.gradient[i] / k;
+    }
     auto cross = [](const Eigen::Vector2d &a, const Eigen::Vector2d &b) {
         return a.x() * b.y() - a.y() * b.x();
     };
@@ -109,63 +184,121 @@ MaxwellPlan::Basis MaxwellPlan::evaluate(const Triangle &cell, const Eigen::Vect
 }
 
 void MaxwellPlan::validate(double k, const ComplexMatrix &mu) const {
-    if (!std::isfinite(k) || k <= 0 || mu.rows() != static_cast<Eigen::Index>(triangles.size()) ||
+    if (!std::isfinite(k) || k <= 0 ||
+        (mu.rows() != static_cast<Eigen::Index>(triangles.size()) &&
+         mu.rows() != static_cast<Eigen::Index>(triangles.size()) * (1 + weights_.size())) ||
         mu.cols() != 3 || !mu.allFinite() || (mu.array() == Complex(0)).any())
         throw std::invalid_argument("Invalid wavenumber or magnetic tensors");
 }
 
+MaxwellPlan::Pattern MaxwellPlan::pattern(int dimension) const {
+    // All products fit in int by the constructor's cells * width² bound.
+    const int stride = dimension * (dimension + 1) / 2;
+    std::vector<std::vector<std::pair<int, int>>> columns(size_);
+    for (int t = 0; t < static_cast<int>(triangles.size()); ++t) {
+        const auto &indices = triangles[t].dof;
+        for (int j = 0; j < dimension; ++j) {
+            if (indices[j] < 0)
+                continue;
+            for (int i = 0; i < dimension; ++i) {
+                if (indices[i] < 0)
+                    continue;
+                // Both halves of the complex symmetric pencil use the same value.
+                int u = std::max(i, j), v = std::min(i, j);
+                columns[indices[j]].emplace_back(indices[i], t * stride + u * (u + 1) / 2 + v);
+            }
+        }
+    }
+    Pattern result;
+    result.outer.reserve(size_ + 1);
+    result.terms.reserve(triangles.size() * dimension * dimension);
+    for (auto &column : columns) {
+        result.outer.push_back(static_cast<int>(result.rows.size()));
+        // Sorting by row then packed offset preserves cell order within each entry.
+        std::sort(column.begin(), column.end());
+        int previous = -1;
+        for (auto [row, term] : column) {
+            if (row != previous) {
+                result.rows.push_back(row);
+                result.offsets.push_back(static_cast<int>(result.terms.size()));
+                previous = row;
+            }
+            result.terms.push_back(term);
+        }
+    }
+    result.outer.push_back(static_cast<int>(result.rows.size()));
+    result.offsets.push_back(static_cast<int>(result.terms.size()));
+    return result;
+}
+
+ComplexSparse MaxwellPlan::Pattern::reduce(const ComplexMatrix &local, int workers) const {
+    const int size = static_cast<int>(outer.size()) - 1;
+    ComplexSparse result(size, size);
+    result.resizeNonZeros(rows.size());
+    std::copy(outer.begin(), outer.end(), result.outerIndexPtr());
+    std::copy(rows.begin(), rows.end(), result.innerIndexPtr());
+    Complex *values = result.valuePtr();
+    detail::parallel(
+        static_cast<int>(rows.size()), workers,
+        [&](int entry) {
+            Complex sum{};
+            for (int i = offsets[entry]; i < offsets[entry + 1]; ++i)
+                sum += local.data()[terms[i]];
+            if (!std::isfinite(sum.real()) || !std::isfinite(sum.imag()))
+                throw std::overflow_error("Nonfinite Maxwell entry");
+            values[entry] = sum;
+        },
+        4096);
+    return result;
+}
+
 std::pair<ComplexSparse, ComplexSparse> MaxwellPlan::assemble(double k, const ComplexMatrix &eps,
-                                                              const ComplexMatrix &mu) const {
+                                                              const ComplexMatrix &mu, int workers) const {
+    if (workers < 1 || workers > 64)
+        throw std::invalid_argument("workers must be between 1 and 64");
     validate(k, mu);
     if (eps.rows() != mu.rows() || eps.cols() != 3 || !eps.allFinite())
         throw std::invalid_argument("Expected finite cell permittivities");
-    std::vector<Eigen::Triplet<Complex>> left, right;
-    left.reserve(triangles.size() * transverse * transverse);
-    right.reserve(triangles.size() * width * width);
-    for (int t = 0; t < mu.rows(); ++t) {
-        const auto &cell = triangles[t];
-        Complex a[8][8]{}, b[14][14]{};
-        for (int q = 0; q < weights_.size(); ++q) {
-            auto basis = evaluate(cell, points[q], k);
-            double w = weights_[q] * cell.area * k * k;
-            for (int i = 0; i < width; ++i) {
-                const auto &u = basis.mixed[i];
-                for (int j = 0; j <= i; ++j) {
-                    const auto &v = basis.mixed[j];
-                    double x = u.x() * v.x(), y = u.y() * v.y();
-                    if (i < transverse)
-                        a[i][j] +=
-                            w * (x * eps(t, 0) + y * eps(t, 1) - basis.curl[i] * basis.curl[j] / mu(t, 2));
-                    b[i][j] += w * (x / mu(t, 1) + y / mu(t, 0));
-                    if (j >= transverse)
-                        b[i][j] -=
-                            w * eps(t, 2) * basis.scalar[i - transverse] * basis.scalar[j - transverse];
+    const int count = static_cast<int>(triangles.size());
+    ComplexMatrix left(transverse * (transverse + 1) / 2, count), right(width * (width + 1) / 2, count);
+    detail::parallel(
+        count, workers,
+        [&](int t) {
+            const auto &cell = triangles[t];
+            auto a = left.col(t);
+            auto b = right.col(t);
+            a.setZero();
+            b.setZero();
+            for (int q = 0; q < weights_.size(); ++q) {
+                auto basis = evaluate(cell, points[q], k);
+                double w = (curved ? cell_weights_(q, t) : weights_[q]) * cell.area * k * k;
+                const int sample = mu.rows() == count ? t : (q + 1) * count + t;
+                for (int i = 0; i < width; ++i) {
+                    const auto &u = basis.mixed[i];
+                    for (int j = 0; j <= i; ++j) {
+                        const auto &v = basis.mixed[j];
+                        double x = u.x() * v.x(), y = u.y() * v.y();
+                        const int entry = i * (i + 1) / 2 + j;
+                        if (i < transverse)
+                            a[entry] += w * (x * eps(sample, 0) + y * eps(sample, 1) -
+                                             basis.curl[i] * basis.curl[j] / mu(sample, 2));
+                        b[entry] += w * (x / mu(sample, 1) + y / mu(sample, 0));
+                        if (j >= transverse)
+                            b[entry] -= w * eps(sample, 2) * basis.scalar[i - transverse] *
+                                        basis.scalar[j - transverse];
+                    }
                 }
             }
-        }
-        // Coordinate stretching gives complex symmetric, not Hermitian, matrices.
-        for (int i = 0; i < width; ++i)
-            for (int j = 0; j < width; ++j) {
-                int row = cell.dof[i], col = cell.dof[j];
-                if (row < 0 || col < 0)
-                    continue;
-                int u = std::max(i, j), v = std::min(i, j);
-                if (u < transverse)
-                    left.emplace_back(row, col, a[u][v]);
-                right.emplace_back(row, col, b[u][v]);
-            }
-    }
-    ComplexSparse a(size_, size_), b(size_, size_);
-    a.setFromTriplets(left.begin(), left.end());
-    b.setFromTriplets(right.begin(), right.end());
-    return {std::move(a), std::move(b)};
+        },
+        64);
+    return {left_pattern.reduce(left, workers), right_pattern.reduce(right, workers)};
 }
 
 std::pair<ComplexMatrix, ComplexMatrix> MaxwellPlan::fields(double k, const ComplexMatrix &mu,
                                                             const ComplexVector &indices,
                                                             const ComplexMatrix &field) const {
     validate(k, mu);
-    const auto rows = 3 * mu.rows() * (weights_.size() + 1);
+    const auto rows = 3 * static_cast<Eigen::Index>(triangles.size()) * (weights_.size() + 1);
     if (!indices.size() || field.rows() != size_ || field.cols() != indices.size() || !indices.allFinite() ||
         !field.allFinite() ||
         indices.size() >
@@ -173,14 +306,16 @@ std::pair<ComplexMatrix, ComplexMatrix> MaxwellPlan::fields(double k, const Comp
         throw std::invalid_argument("Invalid mode coefficients");
     ComplexMatrix electric(rows, indices.size()), magnetic(rows, indices.size());
     const Complex imaginary(0, 1);
-    for (int t = 0; t < mu.rows(); ++t) {
+    const int count = static_cast<int>(triangles.size());
+    for (int t = 0; t < count; ++t) {
         const auto &cell = triangles[t];
         for (int q = 0; q <= weights_.size(); ++q) {
             Eigen::Vector3d point = Eigen::Vector3d::Constant(1. / 3);
             if (q)
                 point = points[q - 1];
             auto basis = evaluate(cell, point, k);
-            int row = 3 * (q * mu.rows() + t);
+            int row = 3 * (q * count + t);
+            const int sample = mu.rows() == count ? t : q * count + t;
             for (Eigen::Index m = 0; m < indices.size(); ++m) {
                 Complex x{}, y{}, z{}, dx{}, dy{}, curl{};
                 for (int i = 0; i < width; ++i) {
@@ -199,9 +334,9 @@ std::pair<ComplexMatrix, ComplexMatrix> MaxwellPlan::fields(double k, const Comp
                 electric(row, m) = x;
                 electric(row + 1, m) = y;
                 electric(row + 2, m) = imaginary * indices[m] * z;
-                magnetic(row, m) = -indices[m] * dy / (376.730313412 * mu(t, 0));
-                magnetic(row + 1, m) = indices[m] * dx / (376.730313412 * mu(t, 1));
-                magnetic(row + 2, m) = -imaginary * curl / (376.730313412 * mu(t, 2));
+                magnetic(row, m) = -indices[m] * dy / (376.730313412 * mu(sample, 0));
+                magnetic(row + 1, m) = indices[m] * dx / (376.730313412 * mu(sample, 1));
+                magnetic(row + 2, m) = -imaginary * curl / (376.730313412 * mu(sample, 2));
             }
         }
     }

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Add mode diameters, divergence estimates, regional power and confinement fractions, Gaussian launch overlap, scalar Kerr coefficients, pair lengths and wavelength dispersion derivatives.
+- Parallelize Maxwell element integration and deterministic sparse reduction with an independent assembly worker setting.
+
+- Support quadratic curved triangle geometry for vector modes and constant-radius bends with quadrature-dependent material tensors.
+- Add optical fiber and integrated guide templates, radius sweeps and empirical mesh, order, domain and absorber checks.
+- Track branches by maximum total overlap and report confidence for mode groups and changing meshes.
+- Evaluate rectangular absorber stretches at integration points for both straight and bent guides.
+
 ## [0.6.0] - 2026-12-16
 
 - Add centered waveguide geometry, optical dispersion models, parallel parameter sweeps and convergence reports.

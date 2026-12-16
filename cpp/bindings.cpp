@@ -182,13 +182,15 @@ PYBIND11_MODULE(_native, module) {
         .def(py::init<const Space &, int>(), Release())
         .def_property_readonly("size", &MaxwellPlan::size)
         .def_property_readonly("weights", &MaxwellPlan::weights)
+        .def_property_readonly("cell_weights", &MaxwellPlan::cell_weights)
+        .def_property_readonly("interpolation", &MaxwellPlan::interpolation)
         .def("fields", &MaxwellPlan::fields, Release())
         .def("assemble", [](const MaxwellPlan &plan, double k, const ComplexMatrix &eps,
-                            const ComplexMatrix &mu) {
-            auto matrices = plan.assemble(k, eps, mu);
+                            const ComplexMatrix &mu, int workers) {
+            auto matrices = plan.assemble(k, eps, mu, workers);
             return std::make_pair(SparseOperator<Complex>(std::move(matrices.first)),
                                   SparseOperator<Complex>(std::move(matrices.second)));
-        }, Release());
+        }, py::arg("k"), py::arg("eps"), py::arg("mu"), py::arg("workers")=1, Release());
 
     py::class_<Space>(module, "Space")
         .def(py::init<Points, Cells, int>(), py::arg("points"), py::arg("cells"), py::arg("workers") = 1,

@@ -36,8 +36,8 @@ A fiber with two polarizations
 ------------------------------
 
 For a circular dielectric core, follow the
-:doc:`HE11 polarization pair <gallery/2D/vector_fiber>`. Use linear
-triangles with a ring on the material boundary. Ask for two modes and
+:doc:`HE11 polarization pair <gallery/2D/vector_fiber>`. Use a ring of nodes on the material boundary. For curved elements see
+:doc:`optical_design`. Ask for two modes and
 place the shift between the cladding and core indices. The gallery
 evaluates the longitudinal field fraction directly on the triangles.
 Each member of a degenerate pair can have a different orientation when
@@ -102,7 +102,7 @@ Track a wavelength sweep
    print(groups[5, 0])
    print(min(overlaps), velocity[5, 0], beta2[5, 0])  # dimensionless, m/s, s²/m
 
-Pairing uses the largest remaining electric overlap, then aligns phase.
+Pairing maximizes the sum of absolute overlaps, then aligns phase.
 A sudden drop can mean that the desired mode left the search window.
 Increase ``count`` and reduce the wavelength step. At a degeneracy,
 individual eigenvectors can rotate within the same physical subspace.
@@ -128,9 +128,12 @@ Discretization
 --------------
 
 The default uses one transverse unknown per edge. Pass ``order=2`` to
-``solve_vector_modes`` on the same straight-sided triangle mesh for two
+``solve_vector_modes`` on a linear or quadratic triangle mesh for two
 oriented traces per edge, two interior functions and quadratic longitudinal
-nodes. The six-point rule integrates degree-four products exactly for
+nodes. For curved geometry, the C++ plan applies the covariant Piola
+transform and the inverse determinant curl scaling at each of twelve
+quadrature points. Integration weights include the local area change.
+On straight triangles the six-point rule integrates degree-four products exactly for
 cellwise constant tensors. The longitudinal unknown is
 :math:`E_z/(i n_\mathrm{eff})` on matching nodal elements. This scaling assumes
 nonzero propagation constant. A complex shift-invert subspace iteration

@@ -266,7 +266,7 @@ def vector_figure(*, modes, component: str = "intensity", mode: int = 0, part: s
             signed = not log_scale and (key in ("poynting", "polarization") or (key != "intensity" and part != "magnitude"))
             peak = max(float(np.max(abs(values))), np.finfo(float).eps)
             settings = dict(
-                intensity=values.tolist(),
+                intensity=(np.repeat(values, 4) if modes.space.order == 2 else values).tolist(),
                 intensitymode="cell",
                 showscale=True,
                 colorscale="RdBu" if signed else "Inferno",

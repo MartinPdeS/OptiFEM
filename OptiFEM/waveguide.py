@@ -1,13 +1,15 @@
 """Centered waveguide cross sections, parameter scans and resolution studies."""
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from time import perf_counter
 from collections.abc import Callable, Iterable
 import numpy as np
 from numpy.typing import ArrayLike
 from .materials import Material, material_library
-from .maxwell import VectorModes, solve_vector_modes, sweep_vector_modes
+from .tracking import track_modes
+from .verification import VerificationResult, verify_modes
+from .maxwell import MaxwellSolver, VectorModes, solve_vector_modes, sweep_vector_modes
 from .space import FunctionSpace, _real, _workers
 
 
@@ -26,6 +28,10 @@ class WaveguideMesh:
     labels: np.ndarray
     names: tuple[str, ...]
     models: tuple[Material, ...]
+
+    def _annotate(self, *, modes: VectorModes) -> VectorModes:
+        """Preserve the region partition when returning solver results."""
+        return replace(modes, region_names=self.names, cell_labels=self.labels)
 
     def refractive_index(self, *, wavelength: float) -> np.ndarray:
         """Return the complex index for every triangle at a vacuum wavelength in m."""
@@ -96,6 +102,8 @@ class Waveguide:
         Nominal number of intervals along the longest side.
     """
 
+    radial_mesh = False
+
     def __init__(self, *, size: ArrayLike, background, resolution: int = 24):
         lengths = _real(values=size, name="size")
         if lengths.shape != (2,) or np.any(lengths <= 0):
@@ -129,7 +137,9 @@ class Waveguide:
         axes = _real(values=radii, name="radii").copy()
         if center.shape != (2,) or axes.shape != (2,) or np.any(axes <= 0):
             raise ValueError("Expected two positive radii and a center")
-        self._add(name=name, material=material, anchors=[center - axes, center, center + axes], level_set=lambda points: np.linalg.norm((points - center) / axes, axis=1) - 1)
+        # Sample small inclusions even when the background grid is coarser
+        # than their diameter. Further subdivision follows the global spacing.
+        self._add(name=name, material=material, anchors=np.linspace(center - axes, center + axes, 7), level_set=lambda points: np.linalg.norm((points - center) / axes, axis=1) - 1)
 
     def add_polygon(self, *, name: str, vertices: ArrayLike, material):
         """Insert a convex polygon with ordered vertices of shape (N,2) in meters."""
@@ -220,7 +230,8 @@ class Waveguide:
     def solve(self, *, wavelength: float, target_index: complex, resolution: int | None = None, **options) -> VectorModes:
         """Return vector modes near target_index at a vacuum wavelength in m."""
         section = self.mesh(resolution=resolution)
-        return solve_vector_modes(space=section.space, wavelength=wavelength, target_index=target_index, refractive_index=section.refractive_index(wavelength=wavelength), **options)
+        result = solve_vector_modes(space=section.space, wavelength=wavelength, target_index=target_index, refractive_index=section.refractive_index(wavelength=wavelength), **options)
+        return section._annotate(modes=result)
 
     def sweep(self, *, wavelengths: ArrayLike, target_index: complex, workers: int = 1, **options) -> list[VectorModes]:
         """Track branches on one mesh over increasing vacuum wavelengths (m)."""
@@ -229,7 +240,28 @@ class Waveguide:
             raise ValueError("Expected a wavelength vector")
         section = self.mesh()
         table = np.stack([section.refractive_index(wavelength=wave) for wave in grid])
-        return sweep_vector_modes(space=section.space, wavelengths=grid, refractive_index=table, target_index=target_index, workers=workers, **options)
+        result = sweep_vector_modes(space=section.space, wavelengths=grid, refractive_index=table, target_index=target_index, workers=workers, **options)
+        return [section._annotate(modes=mode) for mode in result]
+
+    def sweep_bending_radius(self, *, radii: ArrayLike, wavelength: float, target_index: complex, bend_angle: float = 0, workers: int = 1, minimum_overlap: float = 0, **options) -> list[VectorModes]:
+        """Track vector modes across positive radii in meters in the supplied order.
+
+        The angle in radians points toward increasing radius. All cases share
+        a mesh, the native Maxwell plan and the same vacuum wavelength in meters.
+        """
+        grid = _real(values=radii, name="radii")
+        if grid.ndim != 1 or not grid.size or np.any(grid <= 0):
+            raise ValueError("Expected a nonempty vector of positive radii")
+        section = self.mesh()
+        solver = MaxwellSolver(space=section.space, order=options.pop("order", 1))
+        index = section.refractive_index(wavelength=wavelength)
+        cases = [dict(wavelength=wavelength, target_index=target_index, refractive_index=index, bend_radius=radius, bend_angle=bend_angle, **options) for radius in grid]
+        result = parameter_sweep(solve=solver.solve, cases=cases, workers=workers, track=True, minimum_overlap=minimum_overlap)
+        return [section._annotate(modes=mode) for mode in result]
+
+    def verify(self, *, wavelength: float, target_index: complex, **options) -> VerificationResult:
+        """Check mesh and boundary sensitivity using the options of verify_modes."""
+        return verify_modes(guide=self, wavelength=wavelength, target_index=target_index, **options)
 
     def convergence_study(self, *, resolutions: Iterable[int], orders: Iterable[int] = (1, 2), workers: int = 1, **options) -> ConvergenceStudy:
         """Compare increasing mesh resolutions for each order using solve options.
@@ -254,8 +286,8 @@ class Waveguide:
         return ConvergenceStudy(*(np.asarray(column) for column in zip(*rows)))
 
 
-def parameter_sweep(*, solve: Callable[..., VectorModes], cases: Iterable[dict], workers: int = 1) -> list[VectorModes]:
-    """Evaluate independent parameter dictionaries in order, without mode tracking.
+def parameter_sweep(*, solve: Callable[..., VectorModes], cases: Iterable[dict], workers: int = 1, track: bool = False, minimum_overlap: float = 0) -> list[VectorModes]:
+    """Evaluate independent parameter dictionaries in order with optional mode tracking.
 
     Parameters
     ----------
@@ -265,6 +297,10 @@ def parameter_sweep(*, solve: Callable[..., VectorModes], cases: Iterable[dict],
         Keyword arguments for each calculation, using SI magnitudes.
     workers : int
         Number of concurrent solves, each with its own factors.
+    track : bool
+        Align branches across cases using physical field overlaps.
+    minimum_overlap : float
+        Reject tracked matches below this confidence.
 
     Returns
     -------
@@ -273,4 +309,5 @@ def parameter_sweep(*, solve: Callable[..., VectorModes], cases: Iterable[dict],
     """
     with ThreadPoolExecutor(max_workers=_workers(workers=workers)) as pool:
         futures = [pool.submit(solve, **case) for case in cases]
-        return [future.result() for future in futures]
+        results = [future.result() for future in futures]
+    return track_modes(results=results, minimum_overlap=minimum_overlap) if track else results

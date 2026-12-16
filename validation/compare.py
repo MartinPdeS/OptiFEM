@@ -60,3 +60,13 @@ for resolution in (3, 5, 7):
     errors.append(np.max(np.abs(pair.effective_indices - vector_reference)))
     print(f"{len(section.cells)} triangles, HE11 pair maximum index error = {errors[-1]:.3e}")
 assert np.all(np.diff(errors) < 0) and errors[-1] < 1e-5
+
+# Hold field degree, interface vertices, boundary radius and shift fixed.
+for resolution in (3, 5, 7):
+    error_by_geometry = []
+    for geometry_order in (1, 2):
+        guide = fem.geometries.StepIndexFiber(core_radius=fiber["core_radius"], outer_radius=8 * fiber["core_radius"], core=fiber["core_index"], cladding=fiber["cladding_index"], resolution=resolution, geometry_order=geometry_order)
+        modes = guide.solve(wavelength=fiber["wavelength"], target_index=1.4475, count=2, order=2)
+        error_by_geometry.append(np.max(np.abs(modes.effective_indices - vector_reference)))
+    print(f"{len(modes.space.cells)} triangles, order-two HE11 errors for chord and curved meshes = {error_by_geometry[0]:.3e}, {error_by_geometry[1]:.3e}")
+    assert error_by_geometry[1] < 5e-8 and error_by_geometry[1] < error_by_geometry[0] / 50

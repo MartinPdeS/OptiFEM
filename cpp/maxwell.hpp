@@ -8,6 +8,7 @@ class MaxwellPlan {
         std::array<int, 14> dof{};
         std::array<int, 3> sign{};
         std::array<Eigen::Vector2d, 3> gradient;
+        std::array<Eigen::Vector2d, 3> edge_offset;
         double area;
     };
     struct Basis {
@@ -15,19 +16,32 @@ class MaxwellPlan {
         std::array<double, 8> curl{};
         std::array<double, 6> scalar{};
     };
+    // A plan owns immutable CSC topology and packed local contribution indices.
+    // Concurrent solves allocate their own element values and result matrices.
+    struct Pattern {
+        std::vector<int> outer, rows, offsets, terms;
+        ComplexSparse reduce(const ComplexMatrix &local, int workers) const;
+    };
+    Pattern pattern(int dimension) const;
+    Pattern left_pattern, right_pattern;
     std::vector<Triangle> triangles;
     std::vector<Eigen::Vector3d> points;
     Vector weights_;
+    Matrix cell_weights_;
+    bool curved;
     int transverse, width, size_ = 0;
+    Eigen::Matrix2d deformation(const Triangle &cell, const Eigen::Vector3d &p) const;
     Basis evaluate(const Triangle &cell, const Eigen::Vector3d &point, double k) const;
     void validate(double k, const ComplexMatrix &mu) const;
 
   public:
     MaxwellPlan(const Space &space, int order);
     int size() const { return size_; }
+    Matrix cell_weights() const { return cell_weights_; }
+    Matrix interpolation() const;
     Vector weights() const { return weights_; }
     std::pair<ComplexSparse, ComplexSparse> assemble(double k, const ComplexMatrix &eps,
-                                                     const ComplexMatrix &mu) const;
+                                                     const ComplexMatrix &mu, int workers = 1) const;
     std::pair<ComplexMatrix, ComplexMatrix>
     fields(double k, const ComplexMatrix &mu, const ComplexVector &indices, const ComplexMatrix &field) const;
 };

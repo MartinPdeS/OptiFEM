@@ -88,6 +88,25 @@ int main() {
         } catch (const std::invalid_argument &) {
         }
     }
+    {
+        const auto curved = Space::fiber(radius, 8 * radius, 3, 2);
+        const MaxwellPlan fitted(curved, 2);
+        const auto weights = fitted.cell_weights();
+        if (weights.rows() != 12 || weights.cols() != curved.cells().rows() ||
+            (weights.colwise().sum().array() - 1).abs().maxCoeff() > 1e-12 ||
+            (fitted.interpolation().rowwise().sum().array() - 1).abs().maxCoeff() > 1e-12)
+            throw std::runtime_error("Invalid curved quadrature");
+        const auto sample_count = curved.cells().rows() * (weights.rows() + 1);
+        ComplexMatrix tensor = ComplexMatrix::Ones(sample_count, 3);
+        tensor.col(2).setConstant(Complex(1., 0.001));
+        const auto operators = fitted.assemble(4e6, tensor, tensor);
+        const auto threaded = fitted.assemble(4e6, tensor, tensor, 4);
+        if ((operators.first - threaded.first).norm() != 0 ||
+            (operators.second - threaded.second).norm() != 0)
+            throw std::runtime_error("Threaded vector assembly changed a matrix entry");
+        if (!operators.first.coeffs().allFinite() || !operators.second.coeffs().allFinite())
+            throw std::runtime_error("Nonfinite curved assembly");
+    }
     auto mesh = Space::fiber(radius, 8 * radius, 8, 2);
     Vector index(mesh.cells().rows());
     for (int t = 0; t < index.size(); ++t) {

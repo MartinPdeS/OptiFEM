@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 from numpy.typing import ArrayLike
 from . import _native
+from .tracking import track_modes
 from .space import FunctionSpace, SparseMatrix, _coefficient, _numeric, _real, _workers
 
 
@@ -27,6 +28,12 @@ class VectorModes:
         Mesh defining cell order and integration weights.
     physical_cells : ndarray of bool, shape (T,), optional
         Centroids outside absorbing strips. None includes every cell.
+    tracking_confidence : ndarray of float, shape (M,), optional
+        Branch or subspace overlap with the preceding tracked sample.
+    region_names : tuple of str
+        Region names in label order.
+    cell_labels : ndarray of int, shape (T,)
+        Material region index of each triangle.
     """
 
     effective_indices: np.ndarray
@@ -37,6 +44,16 @@ class VectorModes:
     space: FunctionSpace
     physical_cells: np.ndarray | None = None
     _samples: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None
+    tracking_confidence: np.ndarray | None = None
+    _interpolation: np.ndarray | None = None
+    region_names: tuple[str, ...] = ()
+    cell_labels: np.ndarray | None = None
+
+    def __post_init__(self):
+        """Use the native partition for solves without explicit waveguide regions."""
+        if self.cell_labels is None:
+            object.__setattr__(self, "region_names", self.space.region_names or ("background",))
+            object.__setattr__(self, "cell_labels", self.space.cell_labels)
 
     def plot(self, *, component: str = "intensity", mode: int = 0, part: str = "magnitude", show_edges: bool = False, log_scale: bool = False):
         """Return a Plotly field explorer for a zero-based mode and component.
@@ -55,7 +72,7 @@ class VectorModes:
         if self._samples is None:
             return measures, self.electric, self.magnetic
         weights, electric, magnetic = self._samples
-        return (weights[:, None] * measures).ravel(), electric, magnetic
+        return ((weights[:, None] if weights.ndim == 1 else weights) * measures).ravel(), electric, magnetic
 
     def _transform(self, *, order: np.ndarray, scale: np.ndarray) -> "VectorModes":
         """Apply a mode permutation and complex amplitudes to all field samples."""
@@ -74,6 +91,7 @@ class VectorModes:
             magnetic=self.magnetic[..., order] * scale,
             residuals=self.residuals[order],
             _samples=samples,
+            tracking_confidence=None if self.tracking_confidence is None else self.tracking_confidence[order],
         )
 
     @property
@@ -102,6 +120,194 @@ class VectorModes:
         weights, electric, _ = self._integration_fields()
         intensity = np.sum(abs(electric) ** 2, axis=1)
         return (weights @ intensity) ** 2 / (weights @ intensity**2)
+
+    def _sample_points(self) -> np.ndarray:
+        """Return physical quadrature positions in meters, shape (Q*T, 2)."""
+        nodes = self.space.points[self.space.cells]
+        if self._samples is None:
+            if self.space.order == 1:
+                return nodes.mean(axis=1)
+            return (4 * nodes[:, 3:].sum(axis=1) - nodes[:, :3].sum(axis=1)) / 9
+        if self._interpolation is None:
+            raise ValueError("Missing geometry interpolation for field samples")
+        return np.einsum("qi,tij->qtj", self._interpolation, nodes).reshape(-1, 2)
+
+    @property
+    def mode_field_diameters(self) -> np.ndarray:
+        """Return x and y second-moment diameters in meters, shape (M, 2).
+
+        Each diameter is four standard deviations of total electric intensity
+        about its own centroid. Axes follow the mesh and exclude the PML.
+        """
+        weights, electric, _ = self._integration_fields()
+        points = self._sample_points()
+        intensity = weights[:, None] * np.sum(abs(electric) ** 2, axis=1)
+        totals = intensity.sum(axis=0)
+        if np.any(totals <= 0):
+            raise ValueError("Mode diameter requires nonzero physical intensity")
+        intensity /= totals
+        centers = intensity.T @ points
+        return 4 * np.sqrt(np.array([density @ ((points - center) ** 2) for center, density in zip(centers, intensity.T)]))
+
+    @property
+    def mode_field_diameter(self) -> np.ndarray:
+        """Return the RMS of the two second-moment diameters in meters per mode."""
+        return np.sqrt(np.mean(self.mode_field_diameters**2, axis=1))
+
+    @property
+    def numerical_aperture(self) -> np.ndarray:
+        """Estimate dimensionless paraxial Gaussian NA as 2λ/(π MFD) per mode.
+
+        This estimates beam divergence for near-Gaussian fields. It is not
+        the material acceptance NA of an index step.
+        """
+        diameter = self.mode_field_diameter
+        if np.any(diameter <= 0):
+            raise ValueError("Unresolved mode diameter")
+        return 2 * self.wavelength / (np.pi * diameter)
+
+    def _region(self, *, region) -> np.ndarray:
+        """Select triangles by geometry name or Boolean mask of shape (T,)."""
+        if isinstance(region, str):
+            if region not in self.region_names:
+                raise ValueError(f"Unknown region {region!r}. Available regions: {self.region_names}")
+            return self.cell_labels == self.region_names.index(region)
+        mask = np.asarray(region)
+        if mask.dtype.kind != "b" or mask.shape != (len(self.space.cells),):
+            raise ValueError("Expected a region name or one Boolean per cell")
+        return mask
+
+    def confinement_factor(self, *, region: str | ArrayLike) -> np.ndarray:
+        """Return the electric intensity fraction per mode in a named region or cell mask.
+
+        Integrates all three electric components outside the PML, without
+        refractive-index weighting or material gain factors.
+        """
+        weights, electric, _ = self._integration_fields()
+        intensity = (weights[:, None] * np.sum(abs(electric) ** 2, axis=1)).reshape(-1, len(self.space.cells), len(self.effective_indices)).sum(axis=0)
+        total = intensity.sum(axis=0)
+        if np.any(total <= 0):
+            raise ValueError("Confinement requires nonzero physical intensity")
+        return intensity[self._region(region=region)].sum(axis=0) / total
+
+    def _cell_power_fractions(self) -> np.ndarray:
+        """Return dimensionless axial flux contributions with shape (T, M)."""
+        weights, electric, magnetic = self._integration_fields()
+        flux = 0.5 * weights[:, None] * (electric[:, 0] * magnetic[:, 1].conj() - electric[:, 1] * magnetic[:, 0].conj()).real
+        cells = flux.reshape(-1, len(self.space.cells), len(self.effective_indices)).sum(axis=0)
+        total = cells.sum(axis=0)
+        if np.any(abs(total) <= np.finfo(float).eps * abs(cells).sum(axis=0)):
+            raise ValueError("Power fractions require nonzero net axial power")
+        return cells / total
+
+    def power_fraction(self, *, region: str | ArrayLike) -> np.ndarray:
+        """Return signed axial power fractions for a named region or Boolean cell mask."""
+        return self._cell_power_fractions()[self._region(region=region)].sum(axis=0)
+
+    @property
+    def power_fractions(self) -> dict[str, np.ndarray]:
+        """Return signed fractions of physical axial power by region, shape (M,) each.
+
+        Local backward flow can give negative fractions. Materials appearing
+        in several regions are reported separately.
+        """
+        by_region = np.zeros((len(self.region_names), len(self.effective_indices)))
+        np.add.at(by_region, self.cell_labels, self._cell_power_fractions())
+        return dict(zip(self.region_names, by_region))
+
+    def nonlinear_coefficient(self, *, n2: ArrayLike, region: str | ArrayLike | None = None) -> np.ndarray:
+        """Estimate the scalar Kerr coefficient for weak guidance.
+
+        Parameters
+        ----------
+        n2 : float or array_like of shape (T,)
+            Nonlinear refractive index in m²/W, uniform or per triangle.
+        region : str or Boolean array of shape (T,), optional
+            Restrict the nonlinearity to these cells. Normalization still
+            uses the full physical field.
+
+        Returns
+        -------
+        ndarray, shape (M,)
+            Coefficient in 1/(W m). Uses electric intensity and neglects
+            vectorial and material-dispersion corrections.
+        """
+        coefficients = _coefficient(values=n2, count=len(self.space.cells), name="n2")
+        if region is not None:
+            coefficients = coefficients * self._region(region=region)
+        weights, electric, _ = self._integration_fields()
+        intensity = np.sum(abs(electric) ** 2, axis=1)
+        total = weights @ intensity
+        if np.any(total <= 0):
+            raise ValueError("Nonlinearity requires nonzero physical intensity")
+        weighted = (weights.reshape(-1, len(coefficients)) * coefficients).ravel()
+        return (2 * np.pi / self.wavelength) * (weighted @ (intensity**2)) / total**2
+
+    def gaussian_overlap(self, *, waist: float, center=(0.0, 0.0), polarization: ArrayLike | None = None) -> np.ndarray:
+        """Estimate coupling to a flat-phase paraxial Gaussian on the physical mesh.
+
+        Parameters
+        ----------
+        waist : float
+            Positive 1/e field radius in meters.
+        center : pair of float
+            Beam center in mesh coordinates in meters.
+        polarization : pair of complex, optional
+            Transverse Jones vector. Omit to maximize over constant polarizations.
+
+        Returns
+        -------
+        ndarray, shape (M,)
+            Squared normalized electric overlaps in [0,1]. Both fields are
+            normalized on the sampled aperture. Reflection and impedance
+            mismatch are excluded.
+        """
+        radius = _real(values=waist, name="waist")
+        origin = _real(values=center, name="center")
+        if radius.ndim or radius <= 0 or origin.shape != (2,):
+            raise ValueError("Expected a positive waist and a two-coordinate center")
+        weights, electric, _ = self._integration_fields()
+        gaussian = np.exp(-np.sum(((self._sample_points() - origin) / radius) ** 2, axis=1))
+        projection = np.einsum("i,ijm->jm", weights * gaussian, electric[:, :2])
+        if polarization is not None:
+            jones = _numeric(values=polarization, name="polarization")
+            if jones.shape != (2,) or np.linalg.norm(jones) == 0:
+                raise ValueError("Expected a nonzero two-component Jones vector")
+            projection = (jones.conj() / np.linalg.norm(jones))[None, :] @ projection
+        norm = (weights @ gaussian**2) * (weights @ np.sum(abs(electric) ** 2, axis=1))
+        if np.any(norm <= 0):
+            raise ValueError("Gaussian or mode is unresolved on the physical mesh")
+        return np.minimum(1, np.sum(abs(projection) ** 2, axis=0) / norm)
+
+    def pair(self, *, first: int, second: int) -> "VectorModes":
+        """Return two distinct zero-based modes in the requested order for pair analysis."""
+        if first == second or any(isinstance(i, bool) or not isinstance(i, (int, np.integer)) or not 0 <= i < len(self.effective_indices) for i in (first, second)):
+            raise ValueError("Expected two distinct valid mode indices")
+        return self._transform(order=np.array([first, second]), scale=np.ones(2))
+
+    @property
+    def birefringence(self) -> float:
+        """Return absolute real index splitting of exactly two modes, dimensionless.
+
+        Select orthogonal polarization partners to interpret this as birefringence.
+        """
+        if len(self.effective_indices) != 2:
+            raise ValueError("Select exactly two modes using pair(first=..., second=...)")
+        return float(abs(self.effective_indices[0].real - self.effective_indices[1].real))
+
+    @property
+    def beat_length(self) -> float:
+        """Return the 2π phase beat length in meters, infinite for equal real indices."""
+        splitting = self.birefringence
+        return float(self.wavelength / splitting) if splitting else np.inf
+
+    @property
+    def coupling_length(self) -> float:
+        """Return half the beat length in meters for a symmetric two-guide coupler.
+
+        Full transfer assumes matched, lossless guides and even/odd supermodes.
+        """
+        return self.beat_length / 2
 
     @property
     def loss_db_per_m(self) -> np.ndarray:
@@ -190,19 +396,22 @@ def solve_vector_modes(
     permittivity: ArrayLike | None = None,
     count: int = 1,
     order: int = 1,
+    bend_radius: float | None = None,
+    bend_angle: float = 0,
     pml_thickness: ArrayLike = 0,
     pml_strength: float = 2,
     rtol: float = 1e-8,
     max_iterations: int = 80,
     eigensolver: str = "subspace",
     subspace_size: int | None = None,
+    assembly_workers: int = 1,
 ) -> VectorModes:
     """Find modes near a chosen effective index with matched Nédélec and nodal elements.
 
     Parameters
     ----------
     space : FunctionSpace
-        First-order triangles in meters, perfect electric conductor exterior.
+        Linear or quadratic triangles in meters, perfect electric conductor exterior.
     wavelength : float
         Positive vacuum wavelength in meters.
     target_index : complex
@@ -215,6 +424,10 @@ def solve_vector_modes(
         Number of modes nearest the shift in squared index.
     order : int
         First-family Nédélec degree 1 or 2 with matching nodal degree.
+    bend_radius : float, optional
+        Constant bend radius in meters at the bounding-box center. None is straight.
+    bend_angle : float
+        Direction of increasing radius from +x towards +y in radians.
     pml_thickness : float or (2,) array_like
         Interior thickness in meters of a rectangular absorbing strip on each side.
         Use only on a rectangular domain. Zero disables stretching along the corresponding axis.
@@ -228,6 +441,9 @@ def solve_vector_modes(
         "subspace" for block inverse iteration or "arnoldi" for optional SciPy ARPACK.
     subspace_size : int, optional
         Number of search vectors. Larger bases can resolve clusters at higher memory cost.
+    assembly_workers : int
+        Upper bound on native threads per assembly, from 1 to 64.
+        Independent of the number of concurrent sweep cases.
 
     Returns
     -------
@@ -236,7 +452,20 @@ def solve_vector_modes(
         modes may occur. Check mesh, domain and PML convergence independently.
     """
     return MaxwellSolver(space=space, order=order).solve(
-        wavelength=wavelength, target_index=target_index, refractive_index=refractive_index, permittivity=permittivity, count=count, pml_thickness=pml_thickness, pml_strength=pml_strength, rtol=rtol, max_iterations=max_iterations, eigensolver=eigensolver, subspace_size=subspace_size
+        wavelength=wavelength,
+        target_index=target_index,
+        refractive_index=refractive_index,
+        permittivity=permittivity,
+        count=count,
+        bend_radius=bend_radius,
+        bend_angle=bend_angle,
+        pml_thickness=pml_thickness,
+        pml_strength=pml_strength,
+        rtol=rtol,
+        max_iterations=max_iterations,
+        eigensolver=eigensolver,
+        subspace_size=subspace_size,
+        assembly_workers=assembly_workers,
     )
 
 
@@ -247,7 +476,7 @@ class MaxwellSolver:
     Parameters
     ----------
     space : FunctionSpace
-        Linear triangular mesh in meters. Assembly and factorization are per solve.
+        Linear or quadratic triangular mesh in meters. Assembly and factorization are per solve.
     order : int
         Matched Nédélec and nodal degree, one or two.
     """
@@ -269,15 +498,19 @@ class MaxwellSolver:
         refractive_index: ArrayLike | None = None,
         permittivity: ArrayLike | None = None,
         count: int = 1,
+        bend_radius: float | None = None,
+        bend_angle: float = 0,
         pml_thickness: ArrayLike = 0,
         pml_strength: float = 2,
         rtol: float = 1e-8,
         max_iterations: int = 80,
         eigensolver: str = "subspace",
         subspace_size: int | None = None,
+        assembly_workers: int = 1,
     ) -> VectorModes:
         """Solve on the cached mesh with the material and iteration options of solve_vector_modes."""
         space = self.space
+        assembly_workers = _workers(workers=assembly_workers)
         if (refractive_index is None) == (permittivity is None):
             raise ValueError("Specify exactly one material representation")
         for number in (count, max_iterations):
@@ -305,26 +538,40 @@ class MaxwellSolver:
             epsilon = _numeric(values=permittivity, name="permittivity")
             if epsilon.shape not in ((3,), (nt, 3)):
                 raise ValueError("Expected three principal permittivities globally or per triangle")
-        stretch = np.ones((nt, 2), dtype=complex)
         physical_cells = None
+        low, high = space.points.min(axis=0), space.points.max(axis=0)
+        origin = (low + high) / 2
+        angle = _real(values=bend_angle, name="bend_angle")
+        if angle.ndim:
+            raise ValueError("Expected a scalar bend angle in radians")
+        metric = 1.0
+        if bend_radius is not None:
+            radius = _real(values=bend_radius, name="bend_radius")
+            if radius.ndim or radius <= 0:
+                raise ValueError("Expected a positive bend radius")
+            curvature = np.array([np.cos(angle), np.sin(angle)]) / radius
+            if (high - low) @ abs(curvature) >= 2:
+                raise ValueError("The bend axis must lie outside the bounding box")
+        if bend_radius is not None or np.any(thickness):
+            # Sample the axial scale factor at the centroid and every assembly point.
+            locations = np.einsum("qi,tij->qtj", self._plan.interpolation, space.points[cells]).reshape(-1, 2)
+            epsilon = np.broadcast_to(epsilon, (len(locations) // nt, nt, 3)).reshape(-1, 3)
+
+        stretch = np.ones((len(locations) if bend_radius is not None or np.any(thickness) else nt, 2), dtype=complex)
         if np.any(thickness):
-            low, high = space.points.min(axis=0), space.points.max(axis=0)
             if np.any(2 * thickness >= high - low) or not np.isclose(space.measures.sum(), np.prod(high - low), atol=0, rtol=1e-10):
                 raise ValueError("PML needs a rectangular mesh with a nonempty interior")
-            centers = space.points[cells].mean(axis=1)
-            distance = np.minimum(high - centers, centers - low)
-            physical_cells = np.all(distance >= thickness, axis=1)
-            stretch += (
-                1j
-                * pml_strength
-                * np.maximum(
-                    0,
-                    1 - np.divide(distance, thickness, out=np.ones_like(distance), where=thickness > 0),
-                )
-                ** 2
-            )
+            distance = np.minimum(high - locations, locations - low)
+            physical_cells = np.all(distance[:nt] >= thickness, axis=1)
+            fraction = np.maximum(0, 1 - np.divide(distance, thickness, out=np.ones_like(distance), where=thickness > 0))
+            stretch += 1j * pml_strength * fraction**2
+            if bend_radius is not None:
+                # The radial metric uses the integral of the quadratic PML stretch.
+                locations = locations + 1j * np.sign(locations - origin) * pml_strength * thickness * fraction**3 / 3
+        if bend_radius is not None:
+            metric = 1 + (locations - origin) @ curvature
         sx, sy = stretch.T
-        mu = np.column_stack((sy / sx, sx / sy, sx * sy))
+        mu = np.column_stack((sy * metric / sx, sx * metric / sy, sx * sy / metric))
         eps = epsilon * mu
 
         size = self._plan.size
@@ -336,7 +583,7 @@ class MaxwellSolver:
         width = min(size, max(20 if eigensolver == "arnoldi" else 10, count * 2 + 4)) if subspace_size is None else subspace_size
         if isinstance(width, bool) or not isinstance(width, (int, np.integer)) or not minimum <= width <= size:
             raise ValueError(f"Search dimension must be between {minimum} and {size}")
-        left, right = (SparseMatrix(operator=matrix) for matrix in self._plan.assemble(k0, eps, mu))
+        left, right = (SparseMatrix(operator=matrix) for matrix in self._plan.assemble(k0, eps, mu, assembly_workers))
         factors = (left - right * shift).factorize()
 
         def backward_error(*, field, squared):
@@ -382,13 +629,17 @@ class MaxwellSolver:
         neff = np.sqrt(squared)
         neff = np.where((np.abs(neff.real) < 1e-12) & (neff.imag < 0), -neff, neff)
         electric, magnetic = (values.reshape(-1, 3, count) for values in self._plan.fields(k0, mu, neff, field))
+        if bend_radius is not None:
+            # Convert covariant axial components back to physical phasors.
+            electric[:, 2] /= metric[:, None]
+            magnetic[:, 2] /= metric[:, None]
         peak = np.linalg.norm(electric[:nt], axis=1).max(axis=0)
         if np.any(peak == 0):
             raise RuntimeError("Unresolved field at element centroids")
         electric /= peak
         magnetic /= peak
-        integration = (self._plan.weights, electric[nt:], magnetic[nt:])
-        return VectorModes(neff, electric[:nt], magnetic[:nt], residual, float(wavelength), space, physical_cells, integration)
+        integration = (self._plan.cell_weights if space.order == 2 else self._plan.weights, electric[nt:], magnetic[nt:])
+        return VectorModes(neff, electric[:nt], magnetic[:nt], residual, float(wavelength), space, physical_cells, integration, _interpolation=self._plan.interpolation[1:])
 
 
 def dispersion(*, wavelengths: ArrayLike, effective_indices: ArrayLike) -> tuple[np.ndarray, np.ndarray]:
@@ -425,6 +676,8 @@ def sweep_vector_modes(
     target_index: complex,
     count: int = 1,
     workers: int = 1,
+    degeneracy_tolerance: float = 1e-8,
+    minimum_overlap: float = 0,
     **options,
 ) -> list[VectorModes]:
     """Solve independent wavelengths and align successive modes by electric overlap.
@@ -443,13 +696,17 @@ def sweep_vector_modes(
         Number of branches to retain.
     workers : int
         Concurrent wavelength solves. Each needs its own LU factors.
+    degeneracy_tolerance : float
+        Index separation for comparing degenerate groups.
+    minimum_overlap : float
+        Minimum acceptable tracking confidence.
     **options
         PML and convergence controls for solve_vector_modes.
 
     Returns
     -------
     list of VectorModes
-        In wavelength order with greedy one-to-one pairing and phase alignment.
+        In wavelength order with maximum total overlap pairing and phase alignment.
         Degenerate modes can rotate and branches outside the search window can
         be lost. Inspect successive overlaps before differentiating.
     """
@@ -473,18 +730,7 @@ def sweep_vector_modes(
             for i, wave in enumerate(grid)
         ]
         results = [future.result() for future in futures]
-    for i in range(1, len(results)):
-        current = results[i]
-        overlap = results[i - 1].overlap(other=current)
-        scores = np.abs(overlap)
-        order = np.empty(count, dtype=int)
-        for _ in range(count):
-            row, col = np.unravel_index(scores.argmax(), scores.shape)
-            order[row] = col
-            scores[row, :] = scores[:, col] = -1
-        phase = np.exp(-1j * np.angle(overlap[np.arange(count), order]))
-        results[i] = current._transform(order=order, scale=phase)
-    return results
+    return track_modes(results=results, degeneracy_tolerance=degeneracy_tolerance, minimum_overlap=minimum_overlap)
 
 
 def group_index(*, wavelengths: ArrayLike, effective_indices: ArrayLike) -> np.ndarray:
@@ -504,3 +750,65 @@ def group_index(*, wavelengths: ArrayLike, effective_indices: ArrayLike) -> np.n
     """
     velocity, _ = dispersion(wavelengths=wavelengths, effective_indices=effective_indices)
     return 299792458 / velocity
+
+
+def _spectral_derivative(*, wavelengths: ArrayLike, effective_indices: ArrayLike, slope: bool) -> np.ndarray:
+    """Differentiate the local real-index polynomial in scaled wavelength coordinates."""
+    grid = _real(values=wavelengths, name="wavelengths")
+    indices = _numeric(values=effective_indices, name="effective_indices").real
+    minimum = 4 if slope else 3
+    if grid.ndim != 1 or len(grid) < minimum or grid[0] <= 0 or np.any(np.diff(grid) <= 0) or indices.ndim not in (1, 2) or len(indices) != len(grid) or not indices.size:
+        raise ValueError(f"Expected at least {minimum} increasing positive wavelengths and matching indices")
+    count = min(5, len(grid))
+    result = np.empty_like(indices)
+    for i, wave in enumerate(grid):
+        start = min(max(i - count // 2, 0), len(grid) - count)
+        selection = slice(start, start + count)
+        offsets = grid[selection] - wave
+        scale = np.max(np.abs(offsets))
+        # Centering the values removes the large constant phase index before
+        # differentiating small changes on a potentially nonuniform grid.
+        matrix = np.vander(offsets / scale, N=count, increasing=True)
+        coefficients = np.linalg.solve(matrix, indices[selection] - indices[i])
+        second = 2 * coefficients[2] / scale**2
+        result[i] = -(second + wave * 6 * coefficients[3] / scale**3 if slope else wave * second) / 299792458
+    return result
+
+
+def chromatic_dispersion(*, wavelengths: ArrayLike, effective_indices: ArrayLike) -> np.ndarray:
+    """Calculate D = −λ nʺ/c for tracked optical branches.
+
+    Parameters
+    ----------
+    wavelengths : array_like, shape (W,)
+        At least three increasing vacuum wavelengths in meters.
+    effective_indices : array_like, shape (W,) or (W,M)
+        Tracked indices, with one column per branch. Uses the real part.
+
+    Returns
+    -------
+    ndarray
+        D in s/m² with the input index shape. Multiply by 1e6 for ps/(nm km).
+        Uses up to five neighboring samples with one-sided endpoint stencils.
+    """
+    return _spectral_derivative(wavelengths=wavelengths, effective_indices=effective_indices, slope=False)
+
+
+def dispersion_slope(*, wavelengths: ArrayLike, effective_indices: ArrayLike) -> np.ndarray:
+    """Calculate the wavelength derivative of chromatic dispersion.
+
+    Parameters
+    ----------
+    wavelengths : array_like, shape (W,)
+        At least four increasing vacuum wavelengths in meters.
+    effective_indices : array_like, shape (W,) or (W,M)
+        Tracked complex or real indices. Only the real part is differentiated.
+
+    Returns
+    -------
+    ndarray
+        Slope in s/m³ with the input index shape. Multiply by 1e-3 for
+        ps/(nm² km). Check grid convergence because the third derivative
+        amplifies numerical noise and mode tracking errors.
+    """
+    return _spectral_derivative(wavelengths=wavelengths, effective_indices=effective_indices, slope=True)
