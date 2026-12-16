@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-16
+
 - Solve steady heat conduction, electrostatics and DC current with mixed boundaries on triangles and tetrahedra.
 - Couple Joule heating, thermo-optic index shifts and Pockels tensors to vector modes on a shared mesh.
 - Add heated and electro-optic strip presets, field maps and six executable multiphysics examples.
@@ -69,7 +71,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.9.0
 [0.8.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.8.0
 [0.7.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.7.0
 [0.6.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.6.0
