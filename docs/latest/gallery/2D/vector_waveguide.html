@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Find the fundamental vector mode &#8212; OptiFEM 0.7.0 documentation</title>
+    <title>Find the fundamental vector mode &#8212; OptiFEM 0.8.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b9678aa1"></script>
+    <script src="../../_static/documentation_options.js?v=cce5339e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.7.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.8.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -64,12 +64,12 @@
     <link rel="icon" href="../../_static/mesh.svg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="3D — Localized sources and inclusions" href="../3D/index.html" />
+    <link rel="next" title="Check a fabrication derivative" href="width_sensitivity.html" />
     <link rel="prev" title="Resolve the HE11 polarization pair" href="vector_fiber.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0" />
+  <meta name="docsearch:version" content="0.8.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -512,13 +512,25 @@
 <li class="toctree-l2"><a class="reference internal" href="../1D/slab_balance.html">Verify diffusion against a slab solution</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">2D — Fiber cross-sections</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">2D — Waveguides and fibers</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="angular_classes.html">Compare angular phase classes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="core_confinement.html">Track how light leaves the core</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coupler_modes.html">Inspect coupled silicon rails</a></li>
+<li class="toctree-l2"><a class="reference internal" href="crystal_tilt.html">Tilt a uniaxial crystal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cyclic_fiber.html">Solve one sixth of a circular fiber</a></li>
+<li class="toctree-l2"><a class="reference internal" href="eme_cavity.html">Sweep a Fabry–Pérot cavity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="eme_interface.html">Resolve a multimode index step</a></li>
+<li class="toctree-l2"><a class="reference internal" href="eme_mirror.html">Build a finite Bragg mirror</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fiber_launch.html">Match a Gaussian launch to a fiber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fiber_mode.html">Map a guided fiber mode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fiber_parity.html">Check a mirror-reduced polarization</a></li>
 <li class="toctree-l2"><a class="reference internal" href="higher_modes.html">Resolve the two orientations of LP11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mode_convergence.html">Measure mode convergence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pml_search.html">Choose an absorber for a leaky slab</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sweep_recycling.html">Measure the effect of warm starts</a></li>
 <li class="toctree-l2"><a class="reference internal" href="vector_fiber.html">Resolve the HE11 polarization pair</a></li>
 <li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Find the fundamental vector mode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="width_sensitivity.html">Check a fabrication derivative</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../3D/index.html">3D — Localized sources and inclusions</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -581,7 +593,7 @@
     <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Examples</a></li>
     
     
-    <li class="breadcrumb-item"><a href="index.html" class="nav-link">2D — Fiber cross-sections</a></li>
+    <li class="breadcrumb-item"><a href="index.html" class="nav-link">2D — Waveguides and fibers</a></li>
     
     <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Find the fundamental vector mode</span></li>
   </ul>
@@ -642,7 +654,7 @@ centroid. The horizontal and vertical axes are in micrometers.</p>
 </span><span class="n">gallery_figure</span><span class="o">.</span><span class="n">update_layout</span><span class="p">(</span><span class="n">scene</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">camera</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">eye</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="mf">1.05</span><span class="p">)</span><span class="p">,</span> <span class="n">up</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="p">,</span> <span class="n">projection</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="nb">type</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">orthographic</span><span class="s2">&quot;</span><span class="p">)</span><span class="p">)</span><span class="p">,</span> <span class="n">aspectmode</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">data</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">xaxis_title</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">x (µm)</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">yaxis_title</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">y (µm)</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">zaxis_visible</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="p">,</span> <span class="n">margin</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">l</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">t</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="n">gallery_figure</span><span class="w">
 </span></pre></div></div>
-<iframe src="../../_static/interactive/gallery/2D/vector_waveguide-1.html" title="Interactive figure" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.051 seconds)</p>
+<iframe src="../../_static/interactive/gallery/2D/vector_waveguide-1.html" title="Interactive figure" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.058 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-gallery-2d-vector-waveguide-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/5081318546dd7ac81edb20a783b44037/vector_waveguide.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">vector_waveguide.ipynb</span></code></a></p>

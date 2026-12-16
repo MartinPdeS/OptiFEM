@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Modeling guide &#8212; OptiFEM 0.7.0 documentation</title>
+    <title>Modeling guide &#8212; OptiFEM 0.8.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=b9678aa1"></script>
+    <script src="_static/documentation_options.js?v=cce5339e"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.7.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.8.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -64,12 +64,12 @@
     <link rel="icon" href="_static/mesh.svg"/>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Scalar fiber modes" href="modes.html" />
+    <link rel="next" title="Plotly mode studio" href="studio.html" />
     <link rel="prev" title="Getting started" href="getting_started.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0" />
+  <meta name="docsearch:version" content="0.8.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -505,10 +505,14 @@
     
   </p>
   <div class="bd-toc-item navbar-nav"><ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="studio.html">Plotly mode studio</a></li>
 <li class="toctree-l1"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="waveguides.html">Build and compare waveguides</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optical_design.html">Fitted fibers, bends and numerical checks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design.html">Optical design studies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sectors.html">Rotational and mirror symmetry</a></li>
+<li class="toctree-l1"><a class="reference internal" href="eme.html">Eigenmode expansion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="observables.html">Measure optical modes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="diffusion.html">Steady diffusion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="meshes.html">Layered samples</a></li>
@@ -582,6 +586,11 @@ wavelengths. Convert quantities before passing them to a solver. Array
 positions follow the mesh ordering.</p>
 <div class="toctree-wrapper compound">
 <ul>
+<li class="toctree-l1"><a class="reference internal" href="studio.html">Plotly mode studio</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="studio.html#inspect-a-cross-section">Inspect a cross section</a></li>
+<li class="toctree-l2"><a class="reference internal" href="studio.html#explore-a-cavity">Explore a cavity</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="modes.html">Scalar fiber modes</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="modes.html#interpret-the-arrays">Interpret the arrays</a></li>
 </ul>
@@ -607,6 +616,18 @@ positions follow the mesh ordering.</p>
 <li class="toctree-l2"><a class="reference internal" href="optical_design.html#choose-a-cross-section">Choose a cross section</a></li>
 <li class="toctree-l2"><a class="reference internal" href="optical_design.html#bend-a-guide">Bend a guide</a></li>
 <li class="toctree-l2"><a class="reference internal" href="optical_design.html#track-and-verify">Track and verify</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="design.html">Optical design studies</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="design.html#crystal-axes-and-tensors">Crystal axes and tensors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design.html#symmetry-and-sweep-recycling">Symmetry and sweep recycling</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design.html#design-derivatives">Design derivatives</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design.html#automatic-absorbing-layers">Automatic absorbing layers</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="sectors.html">Rotational and mirror symmetry</a></li>
+<li class="toctree-l1"><a class="reference internal" href="eme.html">Eigenmode expansion</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="eme.html#method-and-checks">Method and checks</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="observables.html">Measure optical modes</a><ul>

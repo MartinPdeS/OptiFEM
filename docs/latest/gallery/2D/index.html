@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>2D — Fiber cross-sections &#8212; OptiFEM 0.7.0 documentation</title>
+    <title>2D — Waveguides and fibers &#8212; OptiFEM 0.8.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b9678aa1"></script>
+    <script src="../../_static/documentation_options.js?v=cce5339e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.7.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.8.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -64,12 +64,12 @@
     <link rel="icon" href="../../_static/mesh.svg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="Track how light leaves the core" href="core_confinement.html" />
+    <link rel="next" title="Compare angular phase classes" href="angular_classes.html" />
     <link rel="prev" title="Verify diffusion against a slab solution" href="../1D/slab_balance.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0" />
+  <meta name="docsearch:version" content="0.8.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -512,13 +512,25 @@
 <li class="toctree-l2"><a class="reference internal" href="../1D/slab_balance.html">Verify diffusion against a slab solution</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 current active has-children"><a aria-current="page" class="current reference internal" href="#">2D — Fiber cross-sections</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 current active has-children"><a aria-current="page" class="current reference internal" href="#">2D — Waveguides and fibers</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="angular_classes.html">Compare angular phase classes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="core_confinement.html">Track how light leaves the core</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coupler_modes.html">Inspect coupled silicon rails</a></li>
+<li class="toctree-l2"><a class="reference internal" href="crystal_tilt.html">Tilt a uniaxial crystal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cyclic_fiber.html">Solve one sixth of a circular fiber</a></li>
+<li class="toctree-l2"><a class="reference internal" href="eme_cavity.html">Sweep a Fabry–Pérot cavity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="eme_interface.html">Resolve a multimode index step</a></li>
+<li class="toctree-l2"><a class="reference internal" href="eme_mirror.html">Build a finite Bragg mirror</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fiber_launch.html">Match a Gaussian launch to a fiber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fiber_mode.html">Map a guided fiber mode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fiber_parity.html">Check a mirror-reduced polarization</a></li>
 <li class="toctree-l2"><a class="reference internal" href="higher_modes.html">Resolve the two orientations of LP11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mode_convergence.html">Measure mode convergence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pml_search.html">Choose an absorber for a leaky slab</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sweep_recycling.html">Measure the effect of warm starts</a></li>
 <li class="toctree-l2"><a class="reference internal" href="vector_fiber.html">Resolve the HE11 polarization pair</a></li>
 <li class="toctree-l2"><a class="reference internal" href="vector_waveguide.html">Find the fundamental vector mode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="width_sensitivity.html">Check a fabrication derivative</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../3D/index.html">3D — Localized sources and inclusions</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -580,7 +592,7 @@
     
     <li class="breadcrumb-item"><a href="../index.html" class="nav-link">Examples</a></li>
     
-    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">2D — Fiber cross-sections</span></li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">2D — Waveguides and fibers</span></li>
   </ul>
 </nav>
 </div>
@@ -600,29 +612,65 @@
   
   
   
-  <section id="d-fiber-cross-sections">
-<h1>2D — Fiber cross-sections<a class="headerlink" href="#d-fiber-cross-sections" title="Link to this heading">#</a></h1>
-<p>Solve the scalar mode equation on a triangular mesh. Explore the transverse
-field, distinguish higher modes, and measure how much intensity stays in
-the core as the wavelength changes.</p>
-<div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Sweep the vacuum wavelength while holding both material indices fixed. Integrating the squared scalar field over the core gives a confinement fraction. This is a scalar intensity measure, without vector corrections."><img alt="" src="../../_images/sphx_glr_core_confinement_thumb.png" />
+  <section id="d-waveguides-and-fibers">
+<h1>2D — Waveguides and fibers<a class="headerlink" href="#d-waveguides-and-fibers" title="Link to this heading">#</a></h1>
+<p>Explore field maps, mirror and cyclic phase classes, optical sensitivities
+and convergence. Combine transverse modes with eigenmode expansion to
+predict reflection and transmission through layered guides.</p>
+<div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The same target index selects different eigenvalues in different cyclic classes. Opposite helical orders form pairs in this reciprocal fiber."><img alt="" src="../../_images/sphx_glr_angular_classes_thumb.png" />
+<p><a class="reference internal" href="angular_classes.html"><span class="doc">Compare angular phase classes</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Compare angular phase classes</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Sweep the vacuum wavelength while holding both material indices fixed. Integrating the squared scalar field over the core gives a confinement fraction. This is a scalar intensity measure, without vector corrections."><img alt="" src="../../_images/sphx_glr_core_confinement_thumb.png" />
 <p><a class="reference internal" href="core_confinement.html"><span class="doc">Track how light leaves the core</span></a></p>
   <div class="sphx-glr-thumbnail-title">Track how light leaves the core</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Switch between the two supermodes and view the signed transverse field. Estimate the first complete transfer length for identical rails."><img alt="" src="../../_images/sphx_glr_coupler_modes_thumb.png" />
+<p><a class="reference internal" href="coupler_modes.html"><span class="doc">Inspect coupled silicon rails</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Inspect coupled silicon rails</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Rotate the optic axis from z toward x. The resulting tensor includes both xz and zx components. Track the mode with an electric overlap check."><img alt="" src="../../_images/sphx_glr_crystal_tilt_thumb.png" />
+<p><a class="reference internal" href="crystal_tilt.html"><span class="doc">Tilt a uniaxial crystal</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Tilt a uniaxial crystal</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Select the positive helical HE11 class. Rotate the vector basis and advance its phase by 60 degrees when interpreting adjacent sectors."><img alt="" src="../../_images/sphx_glr_cyclic_fiber_thumb.png" />
+<p><a class="reference internal" href="cyclic_fiber.html"><span class="doc">Solve one sixth of a circular fiber</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Solve one sixth of a circular fiber</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Keep the transverse solves fixed while changing a layer thickness. Both internal reflections enter the power transmission."><img alt="" src="../../_images/sphx_glr_eme_cavity_thumb.png" />
+<p><a class="reference internal" href="eme_cavity.html"><span class="doc">Sweep a Fabry–Pérot cavity</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Sweep a Fabry–Pérot cavity</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Match two conducting waveguides at a dielectric step. Their first two orthogonal TE modes have different impedances and preserve parity."><img alt="" src="../../_images/sphx_glr_eme_interface_thumb.png" />
+<p><a class="reference internal" href="eme_interface.html"><span class="doc">Resolve a multimode index step</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Resolve a multimode index step</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Alternate quarter-wave sections using each mode’s guided wavelength. Observe reflection from the port as more periods are added."><img alt="" src="../../_images/sphx_glr_eme_mirror_thumb.png" />
+<p><a class="reference internal" href="eme_mirror.html"><span class="doc">Build a finite Bragg mirror</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Build a finite Bragg mirror</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Find a waist that maximizes the transverse electric projection on the finite computational aperture. This ignores end-face reflections."><img alt="" src="../../_images/sphx_glr_fiber_launch_thumb.png" />
+<p><a class="reference internal" href="fiber_launch.html"><span class="doc">Match a Gaussian launch to a fiber</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Match a Gaussian launch to a fiber</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="Separate a guided mode from a finite-box solution and evaluate its intensity on a regular grid."><img alt="" src="../../_images/sphx_glr_fiber_mode_thumb.png" />
 <p><a class="reference internal" href="fiber_mode.html"><span class="doc">Map a guided fiber mode</span></a></p>
   <div class="sphx-glr-thumbnail-title">Map a guided fiber mode</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="An electric mirror normal to x permits Ex. A magnetic mirror normal to y selects the complementary parity. Compare the full and reduced areas."><img alt="" src="../../_images/sphx_glr_fiber_parity_thumb.png" />
+<p><a class="reference internal" href="fiber_parity.html"><span class="doc">Check a mirror-reduced polarization</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Check a mirror-reduced polarization</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="At 1064 nm this circular step-index fiber supports the fundamental mode and two independent LP11 fields. The solver can rotate the pair or reverse either sign. Compare their summed intensity across runs."><img alt="" src="../../_images/sphx_glr_higher_modes_thumb.png" />
 <p><a class="reference internal" href="higher_modes.html"><span class="doc">Resolve the two orientations of LP11</span></a></p>
   <div class="sphx-glr-thumbnail-title">Resolve the two orientations of LP11</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="Track the LP01 effective index and the residual indicator separately as the triangle count increases."><img alt="" src="../../_images/sphx_glr_mode_convergence_thumb.png" />
 <p><a class="reference internal" href="mode_convergence.html"><span class="doc">Measure mode convergence</span></a></p>
   <div class="sphx-glr-thumbnail-title">Measure mode convergence</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Compare PML widths and peak stretches with mesh and domain checks. A score below one indicates that all requested tolerances passed."><img alt="" src="../../_images/sphx_glr_pml_search_thumb.png" />
+<p><a class="reference internal" href="pml_search.html"><span class="doc">Choose an absorber for a leaky slab</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Choose an absorber for a leaky slab</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Count subspace iterations for a small wavelength change. The factors are recomputed at each wavelength, so iteration counts alone do not measure the total runtime."><img alt="" src="../../_images/sphx_glr_sweep_recycling_thumb.png" />
+<p><a class="reference internal" href="sweep_recycling.html"><span class="doc">Measure the effect of warm starts</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Measure the effect of warm starts</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="A circular step-index fiber supports two fundamental polarizations with the same propagation constant. Compute both and inspect the electric intensity of one member, including its longitudinal component."><img alt="" src="../../_images/sphx_glr_vector_fiber_thumb.png" />
 <p><a class="reference internal" href="vector_fiber.html"><span class="doc">Resolve the HE11 polarization pair</span></a></p>
   <div class="sphx-glr-thumbnail-title">Resolve the HE11 polarization pair</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="An empty metal waveguide gives a benchmark with no fitted parameters. The TE10 field has one intensity maximum across the width and vanishes on the two side walls."><img alt="" src="../../_images/sphx_glr_vector_waveguide_thumb.png" />
 <p><a class="reference internal" href="vector_waveguide.html"><span class="doc">Find the fundamental vector mode</span></a></p>
   <div class="sphx-glr-thumbnail-title">Find the fundamental vector mode</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Use fixed mesh connectivity to isolate the TE10 width derivative. Compare against the analytical dispersion relation at five widths."><img alt="" src="../../_images/sphx_glr_width_sensitivity_thumb.png" />
+<p><a class="reference internal" href="width_sensitivity.html"><span class="doc">Check a fabrication derivative</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Check a fabrication derivative</div>
 </div></div><div class="toctree-wrapper compound">
 </div>
 </section>

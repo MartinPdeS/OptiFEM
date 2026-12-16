@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.verification &#8212; OptiFEM 0.7.0 documentation</title>
+    <title>OptiFEM.verification &#8212; OptiFEM 0.8.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b9678aa1"></script>
+    <script src="../../_static/documentation_options.js?v=cce5339e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.7.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.8.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0" />
+  <meta name="docsearch:version" content="0.8.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -665,9 +665,11 @@
         <span class="n">compare</span><span class="p">(</span><span class="n">reference</span><span class="o">=</span><span class="n">finest</span><span class="p">,</span> <span class="n">candidate</span><span class="o">=</span><span class="n">guide</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">resolution</span><span class="o">=</span><span class="n">level</span><span class="p">,</span> <span class="o">**</span><span class="p">(</span><span class="n">settings</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"order"</span><span class="p">:</span> <span class="n">degree</span><span class="p">})),</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"order </span><span class="si">{</span><span class="n">degree</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
     <span class="n">size</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">guide</span><span class="o">.</span><span class="n">size</span><span class="p">)</span>
     <span class="n">perturbations</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="k">if</span> <span class="n">domain_factor</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">perturbations</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"domain"</span><span class="p">,</span> <span class="n">size</span> <span class="o">*</span> <span class="n">domain_factor</span><span class="p">,</span> <span class="n">settings</span><span class="p">))</span>
     <span class="n">thickness</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">broadcast_to</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">options</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"pml_thickness"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)),</span> <span class="p">(</span><span class="mi">2</span><span class="p">,))</span>
+    <span class="k">if</span> <span class="n">domain_factor</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># Keep conducting walls fixed when only one axis is open.</span>
+        <span class="n">expand</span> <span class="o">=</span> <span class="n">thickness</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">thickness</span><span class="p">)</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+        <span class="n">perturbations</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"domain"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">expand</span><span class="p">,</span> <span class="n">size</span> <span class="o">*</span> <span class="n">domain_factor</span><span class="p">,</span> <span class="n">size</span><span class="p">),</span> <span class="n">settings</span><span class="p">))</span>
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">thickness</span><span class="p">):</span>
         <span class="c1"># Grow the domain with the strip so that the physical buffer stays fixed.</span>
         <span class="n">perturbations</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"PML width"</span><span class="p">,</span> <span class="n">size</span> <span class="o">+</span> <span class="n">thickness</span><span class="p">,</span> <span class="n">settings</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"pml_thickness"</span><span class="p">:</span> <span class="mf">1.5</span> <span class="o">*</span> <span class="n">thickness</span><span class="p">}))</span>

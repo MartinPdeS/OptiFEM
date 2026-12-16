@@ -1,3 +1,0 @@
-.example-section:not(:has(.mpd-card:not([hidden]))),
-.example-section .mpd-caption small { display: none; }
-.example-section h2 { margin: 1.7rem 0 1rem; font-size: 1.45rem; }

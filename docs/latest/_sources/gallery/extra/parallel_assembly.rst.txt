@@ -116,7 +116,7 @@ The mesh stays fixed for every timing run. The surface shows the boundary triang
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.425 seconds)
+   **Total running time of the script:** (0 minutes 0.429 seconds)
 
 
 .. _sphx_glr_download_gallery_extra_parallel_assembly.py:

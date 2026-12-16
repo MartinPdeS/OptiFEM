@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:01.141** total execution time for 6 files **from gallery/2D**:
+**00:06.399** total execution time for 18 files **from gallery/2D**:
 
 .. container::
 
@@ -32,21 +32,57 @@ Computation times
    * - Example
      - Time
      - Mem (MB)
-   * - :ref:`sphx_glr_gallery_2D_core_confinement.py` (``core_confinement.py``)
-     - 00:00.256
+   * - :ref:`sphx_glr_gallery_2D_pml_search.py` (``pml_search.py``)
+     - 00:01.656
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_width_sensitivity.py` (``width_sensitivity.py``)
+     - 00:00.762
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_coupler_modes.py` (``coupler_modes.py``)
+     - 00:00.572
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_angular_classes.py` (``angular_classes.py``)
+     - 00:00.413
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_fiber_parity.py` (``fiber_parity.py``)
+     - 00:00.376
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_fiber_launch.py` (``fiber_launch.py``)
+     - 00:00.364
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_sweep_recycling.py` (``sweep_recycling.py``)
+     - 00:00.313
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_crystal_tilt.py` (``crystal_tilt.py``)
+     - 00:00.270
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_higher_modes.py` (``higher_modes.py``)
-     - 00:00.248
+     - 00:00.252
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_mode_convergence.py` (``mode_convergence.py``)
-     - 00:00.242
+     - 00:00.243
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_core_confinement.py` (``core_confinement.py``)
+     - 00:00.243
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_eme_cavity.py` (``eme_cavity.py``)
+     - 00:00.193
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_fiber_mode.py` (``fiber_mode.py``)
-     - 00:00.186
+     - 00:00.190
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_vector_fiber.py` (``vector_fiber.py``)
-     - 00:00.158
+     - 00:00.155
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_eme_mirror.py` (``eme_mirror.py``)
+     - 00:00.154
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_eme_interface.py` (``eme_interface.py``)
+     - 00:00.116
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_cyclic_fiber.py` (``cyclic_fiber.py``)
+     - 00:00.071
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_vector_waveguide.py` (``vector_waveguide.py``)
-     - 00:00.051
+     - 00:00.058
      - 0.0

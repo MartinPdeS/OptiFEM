@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.materials &#8212; OptiFEM 0.7.0 documentation</title>
+    <title>OptiFEM.materials &#8212; OptiFEM 0.8.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b9678aa1"></script>
+    <script src="../../_static/documentation_options.js?v=cce5339e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.7.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.8.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.7.0" />
+  <meta name="docsearch:version" content="0.8.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -541,7 +541,7 @@
   
   
   <h1>Source code for OptiFEM.materials</h1><div class="highlight"><pre>
-<span></span><span class="sd">"""Isotropic optical materials evaluated at vacuum wavelengths in meters."""</span>
+<span></span><span class="sd">"""Optical materials evaluated at vacuum wavelengths in meters."""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">MappingProxyType</span>
@@ -670,6 +670,49 @@
         <span class="s2">"N-BK7"</span><span class="p">:</span> <span class="n">Material</span><span class="o">.</span><span class="n">sellmeier</span><span class="p">(</span><span class="n">strengths</span><span class="o">=</span><span class="p">[</span><span class="mf">1.03961212</span><span class="p">,</span> <span class="mf">0.231792344</span><span class="p">,</span> <span class="mf">1.01046945</span><span class="p">],</span> <span class="n">resonances</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">([</span><span class="mf">0.00600069867</span><span class="p">,</span> <span class="mf">0.0200179144</span><span class="p">,</span> <span class="mf">103.560653</span><span class="p">])</span> <span class="o">*</span> <span class="mf">1e-6</span><span class="p">,</span> <span class="n">bounds</span><span class="o">=</span><span class="p">(</span><span class="mf">300e-9</span><span class="p">,</span> <span class="mf">2.5e-6</span><span class="p">)),</span>
     <span class="p">}</span>
 <span class="p">)</span>
+
+
+<div class="viewcode-block" id="AnisotropicMaterial">
+<a class="viewcode-back" href="../../reference.html#OptiFEM.AnisotropicMaterial">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">kw_only</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">AnisotropicMaterial</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Full relative permittivity in the Cartesian waveguide frame.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    permittivity : array_like or callable</span>
+<span class="sd">        Complex (3,3) tensor or function of vacuum wavelength in meters.</span>
+<span class="sd">    """</span>
+
+    <span class="n">permittivity</span><span class="p">:</span> <span class="nb">object</span>
+
+<div class="viewcode-block" id="AnisotropicMaterial.__call__">
+<a class="viewcode-back" href="../../reference.html#OptiFEM.AnisotropicMaterial.__call__">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">wavelength</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Return the finite dimensionless (3,3) relative permittivity."""</span>
+        <span class="n">wave</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">wavelength</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"wavelength"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">wave</span><span class="o">.</span><span class="n">ndim</span> <span class="ow">or</span> <span class="n">wave</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected positive scalar wavelength"</span><span class="p">)</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">permittivity</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">wave</span><span class="p">))</span> <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">permittivity</span><span class="p">)</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">permittivity</span>
+        <span class="n">tensor</span> <span class="o">=</span> <span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">value</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"permittivity"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">tensor</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected a 3 by 3 tensor"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">tensor</span></div>
+
+
+<div class="viewcode-block" id="AnisotropicMaterial.uniaxial">
+<a class="viewcode-back" href="../../reference.html#OptiFEM.AnisotropicMaterial.uniaxial">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">uniaxial</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ordinary_index</span><span class="p">:</span> <span class="nb">complex</span><span class="p">,</span> <span class="n">extraordinary_index</span><span class="p">:</span> <span class="nb">complex</span><span class="p">,</span> <span class="n">optical_axis</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Construct a uniaxial crystal from two indices and a nonzero real xyz direction."""</span>
+        <span class="n">axis</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">optical_axis</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"axis"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">axis</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">axis</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected a nonzero three-component optical axis"</span><span class="p">)</span>
+        <span class="n">axis</span> <span class="o">=</span> <span class="n">axis</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">axis</span><span class="p">)</span>
+        <span class="n">ordinary</span><span class="p">,</span> <span class="n">extraordinary</span> <span class="o">=</span> <span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="p">[</span><span class="n">ordinary_index</span><span class="p">,</span> <span class="n">extraordinary_index</span><span class="p">],</span> <span class="n">name</span><span class="o">=</span><span class="s2">"indices"</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="n">permittivity</span><span class="o">=</span><span class="n">ordinary</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="n">extraordinary</span> <span class="o">-</span> <span class="n">ordinary</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">outer</span><span class="p">(</span><span class="n">axis</span><span class="p">,</span> <span class="n">axis</span><span class="p">))</span></div>
+</div>
+
 </pre></div>
 
   

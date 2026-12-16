@@ -156,3 +156,33 @@ Optical templates
 .. autoclass:: OptiFEM.geometries.SuspendedWaveguide
 
 .. autoclass:: OptiFEM.geometries.SubwavelengthArray
+
+Optical design
+--------------
+
+.. autoclass:: OptiFEM.AnisotropicMaterial
+   :members:
+   :special-members: __call__
+
+.. autofunction:: OptiFEM.sensitivity
+
+.. autoclass:: OptiFEM.SensitivityResult
+
+.. autofunction:: OptiFEM.optimize_pml
+
+.. autoclass:: OptiFEM.PMLResult
+
+Symmetry and propagation
+------------------------
+
+.. autoclass:: OptiFEM.Rotation
+   :members:
+
+.. autofunction:: OptiFEM.sector_mesh
+
+.. autofunction:: OptiFEM.eigenmode_expansion
+
+.. autoclass:: OptiFEM.EMEResult
+   :members:
+
+.. autofunction:: OptiFEM.studio.create_app
