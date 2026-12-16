@@ -72,6 +72,23 @@ transmitted field.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="Resolve a small source in the lower corner without extending each new grid plane across the full slab.">
+
+.. only:: html
+
+  .. image:: /gallery/3D/images/thumb/sphx_glr_octree_corner_thumb.png
+    :alt:
+
+  :doc:`/gallery/3D/octree_corner`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Refine a corner in three dimensions</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="Reuse a single factorization to compare eight source positions at a fixed probe on the opposite face.">
 
 .. only:: html
@@ -100,5 +117,6 @@ transmitted field.
    /gallery/3D/absorber_shadow
    /gallery/3D/adaptive_source
    /gallery/3D/local_mesh
+   /gallery/3D/octree_corner
    /gallery/3D/source_scan
 

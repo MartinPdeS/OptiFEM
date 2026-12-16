@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Refine a surface source &#8212; OptiFEM 0.3.1 documentation</title>
+    <title>Refine a surface source &#8212; OptiFEM 0.4.0 documentation</title>
   
   
   
@@ -37,7 +37,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_layout.css?v=47ef99a5" />
     <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_brand.css?v=0a4cfd6e" />
-    <link rel="stylesheet" type="text/css" href="../../_static/gallery.css?v=3eb7e2d4" />
+    <link rel="stylesheet" type="text/css" href="../../_static/gallery.css?v=aade5e2a" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=5869b996"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.3.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.4.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.3.1" />
+  <meta name="docsearch:version" content="0.4.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -517,12 +517,15 @@
 <li class="toctree-l2"><a class="reference internal" href="../2D/fiber_mode.html">Map a guided fiber mode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/higher_modes.html">Resolve the two orientations of LP11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/mode_convergence.html">Measure mode convergence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/vector_fiber.html">Resolve the HE11 polarization pair</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/vector_waveguide.html">Find the fundamental vector mode</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">3D — Localized sources and inclusions</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="absorber_shadow.html">Image the shadow of a buried absorber</a></li>
 <li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Refine a surface source</a></li>
 <li class="toctree-l2"><a class="reference internal" href="local_mesh.html">Refine one absorbing inclusion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="octree_corner.html">Refine a corner in three dimensions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="source_scan.html">Scan a source across a slab</a></li>
 </ul>
 </details></li>
@@ -530,6 +533,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../extra/parallel_assembly.html">Time parallel stiffness assembly</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/repeated_systems.html">Reuse a mesh while changing absorption</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/sparsity.html">See which nodes share a matrix entry</a></li>
 </ul>
 </details></li>
@@ -658,7 +662,7 @@ separately if the Gaussian itself is poorly resolved.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">gallery_figure</span> <span class="o">=</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.mesh_figure" title="OptiFEM.plotting.mesh_figure"><span class="n">mesh_figure</span></a><span class="p">(</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">space</span></a><span class="o">=</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">result</span><span class="o">.</span><span class="n">space</span></a><span class="p">,</span> <span class="n">values</span><span class="o">=</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.AdaptiveResult" title="OptiFEM.AdaptiveResult"><span class="n">result</span></a><span class="o">.</span><span class="n">field</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Fluence rate (W/m²)</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="n">gallery_figure</span><span class="w">
 </span></pre></div></div>
-<iframe src="../../_static/interactive/gallery/3D/adaptive_source-1.html" title="Interactive figure" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.773 seconds)</p>
+<iframe src="../../_static/interactive/gallery/3D/adaptive_source-1.html" title="Interactive figure" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.492 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-gallery-3d-adaptive-source-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/361145c4e3008dc5ca05afb6411e6780/adaptive_source.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">adaptive_source.ipynb</span></code></a></p>

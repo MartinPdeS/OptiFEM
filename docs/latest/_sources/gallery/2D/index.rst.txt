@@ -87,6 +87,40 @@ the core as the wavelength changes.
     </div>
 
 
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="A circular step-index fiber supports two fundamental polarizations with the same propagation constant. Compute both and inspect the electric intensity of one member, including its longitudinal component.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_vector_fiber_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/vector_fiber`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Resolve the HE11 polarization pair</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="An empty metal waveguide gives a benchmark with no fitted parameters. The TE10 field has one intensity maximum across the width and vanishes on the two side walls.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_vector_waveguide_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/vector_waveguide`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Find the fundamental vector mode</div>
+    </div>
+
+
 .. thumbnail-parent-div-close
 
 .. raw:: html
@@ -101,4 +135,6 @@ the core as the wavelength changes.
    /gallery/2D/fiber_mode
    /gallery/2D/higher_modes
    /gallery/2D/mode_convergence
+   /gallery/2D/vector_fiber
+   /gallery/2D/vector_waveguide
 

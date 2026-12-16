@@ -9,6 +9,9 @@ positions follow the mesh ordering.
    :maxdepth: 2
 
    modes
+   vector
    diffusion
    meshes
    adaptation
+   resolution
+   systems

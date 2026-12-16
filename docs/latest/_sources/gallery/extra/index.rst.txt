@@ -72,6 +72,23 @@ while holding the physical problem fixed.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="A scattering slab becomes more absorbing during a scan. Keep the same source, connectivity and symbolic ordering throughout the scan.">
+
+.. only:: html
+
+  .. image:: /gallery/extra/images/thumb/sphx_glr_repeated_systems_thumb.png
+    :alt:
+
+  :doc:`/gallery/extra/repeated_systems`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Reuse a mesh while changing absorption</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="Compare the mass matrices of linear and quadratic tetrahedra on the same corner grid. An edge midpoint adds a degree of freedom shared by all tetrahedra meeting that edge.">
 
 .. only:: html
@@ -100,5 +117,6 @@ while holding the physical problem fixed.
    /gallery/extra/parallel_assembly
    /gallery/extra/preconditioned_diffusion
    /gallery/extra/quadratic_tetrahedra
+   /gallery/extra/repeated_systems
    /gallery/extra/sparsity
 

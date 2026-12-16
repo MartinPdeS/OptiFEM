@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.solvers &#8212; OptiFEM 0.3.1 documentation</title>
+    <title>OptiFEM.solvers &#8212; OptiFEM 0.4.0 documentation</title>
   
   
   
@@ -36,7 +36,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_layout.css?v=47ef99a5" />
     <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_brand.css?v=0a4cfd6e" />
-    <link rel="stylesheet" type="text/css" href="../../_static/gallery.css?v=3eb7e2d4" />
+    <link rel="stylesheet" type="text/css" href="../../_static/gallery.css?v=aade5e2a" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=5869b996"></script>
+    <script src="../../_static/documentation_options.js?v=1437fa6d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.3.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.4.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.3.1" />
+  <meta name="docsearch:version" content="0.4.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -568,7 +568,7 @@
 <span class="sd">        Nonnegative dimensionless coefficient in boundary_facets order.</span>
 <span class="sd">    method : {"direct", "cg"}</span>
 <span class="sd">        Sparse LDLᵀ or conjugate gradients.</span>
-<span class="sd">    preconditioner : {"auto", "none", "jacobi", "incomplete_cholesky"}</span>
+<span class="sd">    preconditioner : {"auto", "none", "jacobi", "incomplete_cholesky", "amg"}</span>
 <span class="sd">        Auto chooses Jacobi for CG and no preconditioner for direct solves.</span>
 <span class="sd">    rtol : float</span>
 <span class="sd">        CG stopping tolerance on the relative Euclidean residual.</span>
@@ -677,6 +677,7 @@
         <span class="o">*</span><span class="p">,</span>
         <span class="n">boundary_source</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">volume_source</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">detector_weight</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-3</span><span class="p">,</span>
         <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span>
         <span class="n">fraction</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">,</span>
@@ -688,6 +689,10 @@
 <span class="sd">        boundary_source, volume_source : float or ndarray, optional</span>
 <span class="sd">            Piecewise constant illumination in W/m² per exterior facet and</span>
 <span class="sd">            internal source in W/m³ per cell on the initial mesh.</span>
+<span class="sd">        detector_weight : array_like, optional</span>
+<span class="sd">            Nonzero dimensionless boundary weights, scalar or one per facet.</span>
+<span class="sd">            Mark using the product of primal and detector residual magnitudes.</span>
+<span class="sd">            Stopping and reported estimates still use the primal field alone.</span>
 <span class="sd">        tolerance : float</span>
 <span class="sd">            Target relative residual indicator, not a certified error bound.</span>
 <span class="sd">        max_iterations : int</span>
@@ -707,8 +712,14 @@
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Supply at least one source"</span><span class="p">)</span>
         <span class="n">boundary</span> <span class="o">=</span> <span class="n">_coefficient</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="mi">0</span> <span class="k">if</span> <span class="n">boundary_source</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">boundary_source</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_sizes</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">name</span><span class="o">=</span><span class="s2">"boundary_source"</span><span class="p">)</span>
         <span class="n">volume</span> <span class="o">=</span> <span class="n">_coefficient</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="mi">0</span> <span class="k">if</span> <span class="n">volume_source</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">volume_source</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_sizes</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">name</span><span class="o">=</span><span class="s2">"volume_source"</span><span class="p">)</span>
+        <span class="n">detector</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">detector_weight</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">detector</span> <span class="o">=</span> <span class="n">_coefficient</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">detector_weight</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_sizes</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">name</span><span class="o">=</span><span class="s2">"detector_weight"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">detector</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Detector weights must not all vanish"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">_adaptive</span><span class="p">(</span>
             <span class="n">space</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_mesh</span><span class="p">,</span>
+            <span class="n">detector</span><span class="o">=</span><span class="n">detector</span><span class="p">,</span>
             <span class="n">solver</span><span class="o">=</span><span class="bp">self</span><span class="p">,</span>
             <span class="n">diffusion</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_diffusion</span><span class="p">,</span>
             <span class="n">reaction</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_absorption</span><span class="p">,</span>
@@ -818,6 +829,7 @@
     <span class="n">leakage</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">source</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">boundary</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">detector</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">wavelength</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">index</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
     <span class="n">workers</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
@@ -846,11 +858,19 @@
         <span class="n">counts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">cells</span><span class="p">))</span>
         <span class="k">if</span> <span class="n">estimate</span> <span class="o">&lt;=</span> <span class="n">tolerance</span> <span class="ow">or</span> <span class="n">iteration</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">==</span> <span class="n">max_iterations</span><span class="p">:</span>
             <span class="k">break</span>
+        <span class="k">if</span> <span class="n">detector</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">dual</span> <span class="o">=</span> <span class="n">solver</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">boundary_source</span><span class="o">=</span><span class="n">detector</span><span class="p">)</span>
+            <span class="n">dual_squared</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">_space</span><span class="o">.</span><span class="n">indicators</span><span class="p">(</span><span class="n">dual</span><span class="p">,</span> <span class="n">diffusion</span><span class="p">,</span> <span class="n">reaction</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">source</span><span class="p">),</span> <span class="n">leakage</span><span class="p">,</span> <span class="n">detector</span><span class="p">)</span>
+            <span class="n">joint</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">squared</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">dual_squared</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">joint</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">squared</span><span class="p">,</span> <span class="n">total</span> <span class="o">=</span> <span class="n">joint</span><span class="p">,</span> <span class="n">joint</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
         <span class="n">ranked</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="o">-</span><span class="n">squared</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"stable"</span><span class="p">)</span>
         <span class="n">count</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">squared</span><span class="p">[</span><span class="n">ranked</span><span class="p">]),</span> <span class="n">fraction</span> <span class="o">*</span> <span class="n">total</span><span class="p">)</span>
         <span class="n">space</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">refine</span><span class="p">(</span><span class="n">marked</span><span class="o">=</span><span class="n">ranked</span><span class="p">[:</span><span class="n">count</span><span class="p">])</span>
         <span class="k">if</span> <span class="n">index</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">diffusion</span><span class="p">,</span> <span class="n">reaction</span><span class="p">,</span> <span class="n">source</span> <span class="o">=</span> <span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">space</span><span class="o">.</span><span class="n">parent_cells</span><span class="p">]</span> <span class="k">for</span> <span class="n">values</span> <span class="ow">in</span> <span class="p">(</span><span class="n">diffusion</span><span class="p">,</span> <span class="n">reaction</span><span class="p">,</span> <span class="n">source</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">detector</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">detector</span> <span class="o">=</span> <span class="n">detector</span><span class="p">[</span><span class="n">space</span><span class="o">.</span><span class="n">parent_facets</span><span class="p">]</span>
             <span class="n">leakage</span><span class="p">,</span> <span class="n">boundary</span> <span class="o">=</span> <span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">space</span><span class="o">.</span><span class="n">parent_facets</span><span class="p">]</span> <span class="k">for</span> <span class="n">values</span> <span class="ow">in</span> <span class="p">(</span><span class="n">leakage</span><span class="p">,</span> <span class="n">boundary</span><span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">index</span> <span class="o">=</span> <span class="n">index</span><span class="p">[</span><span class="n">space</span><span class="o">.</span><span class="n">parent_cells</span><span class="p">]</span>
@@ -887,7 +907,7 @@
 <span class="sd">        Nonnegative dimensionless Robin coefficient in boundary_facets order.</span>
 <span class="sd">    method : {"direct", "cg"}</span>
 <span class="sd">        Sparse LDLᵀ or conjugate gradients.</span>
-<span class="sd">    preconditioner : {"auto", "none", "jacobi", "incomplete_cholesky"}</span>
+<span class="sd">    preconditioner : {"auto", "none", "jacobi", "incomplete_cholesky", "amg"}</span>
 <span class="sd">        Auto chooses Jacobi for CG and no preconditioner for direct solves.</span>
 <span class="sd">    rtol : float</span>
 <span class="sd">        CG stopping tolerance on the relative Euclidean residual.</span>

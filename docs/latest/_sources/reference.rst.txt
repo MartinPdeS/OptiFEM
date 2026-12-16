@@ -11,6 +11,13 @@ Geometry and mesh data
 .. autoclass:: OptiFEM.Sample
    :members:
 
+.. autofunction:: OptiFEM.rectangle_mesh
+
+.. autoclass:: OptiFEM.Octree
+   :members:
+
+.. autofunction:: OptiFEM.delaunay_mesh
+
 .. autofunction:: OptiFEM.box_mesh
 
 .. autofunction:: OptiFEM.fiber_mesh
@@ -35,6 +42,15 @@ Waveguide modes
 
 .. autofunction:: OptiFEM.solve_mode_adaptive
 
+.. autofunction:: OptiFEM.solve_vector_modes
+
+.. autofunction:: OptiFEM.sweep_vector_modes
+
+.. autofunction:: OptiFEM.dispersion
+
+.. autoclass:: OptiFEM.VectorModes
+   :members:
+
 Results and operators
 ---------------------
 
@@ -44,6 +60,18 @@ Results and operators
    :members:
 
 .. autoclass:: OptiFEM.SparseLU
+   :members:
+
+.. autoclass:: OptiFEM.LinearSolver
+   :members:
+
+.. autoclass:: OptiFEM.AssemblyPlan
+   :members:
+
+.. autoclass:: OptiFEM.ElementOperator
+   :members:
+
+.. autoclass:: OptiFEM.AffineElements
    :members:
 
 Interactive figures

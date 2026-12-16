@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:01.204** total execution time for 4 files **from gallery/2D**:
+**00:00.914** total execution time for 6 files **from gallery/2D**:
 
 .. container::
 
@@ -33,14 +33,20 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_gallery_2D_core_confinement.py` (``core_confinement.py``)
-     - 00:00.326
-     - 0.0
-   * - :ref:`sphx_glr_gallery_2D_higher_modes.py` (``higher_modes.py``)
-     - 00:00.315
+     - 00:00.198
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_mode_convergence.py` (``mode_convergence.py``)
-     - 00:00.312
+     - 00:00.197
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_higher_modes.py` (``higher_modes.py``)
+     - 00:00.194
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_fiber_mode.py` (``fiber_mode.py``)
-     - 00:00.251
+     - 00:00.152
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_vector_fiber.py` (``vector_fiber.py``)
+     - 00:00.128
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_vector_waveguide.py` (``vector_waveguide.py``)
+     - 00:00.045
      - 0.0

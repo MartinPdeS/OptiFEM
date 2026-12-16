@@ -1,0 +1,105 @@
+:orphan:
+
+1D — Slab profiles
+==================
+
+Uniform illumination or generation and reflecting side walls make the
+exact field depend only on depth. These examples use OptiFEM's tetrahedral
+box meshes to solve that one-dimensional physical problem. Start with
+the slab balance, then change the material, source or modulation frequency.
+
+
+.. raw:: html
+
+  <div id='sg-tag-list' class='sphx-glr-tag-list'></div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbnails">
+
+.. thumbnail-parent-div-open
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="A uniform source illuminates the front of a slab. The side walls reflect light and both ends leak. With the positive exponential time convention, a negative phase means that the signal lags behind the source.">
+
+.. only:: html
+
+  .. image:: /gallery/1D/images/thumb/sphx_glr_harmonic_diffusion_thumb.png
+    :alt:
+
+  :doc:`/gallery/1D/harmonic_diffusion`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Measure phase lag in a modulated slab</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="A uniform volume source generates light throughout a tetrahedral box. The side walls reflect and both ends leak equally. Symmetry places the maximum halfway through the slab. Increasing leakage lowers the field.">
+
+.. only:: html
+
+  .. image:: /gallery/1D/images/thumb/sphx_glr_internal_source_thumb.png
+    :alt:
+
+  :doc:`/gallery/1D/internal_source`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Find the peak of an internally illuminated slab</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="A uniform input and reflecting side walls give a depth-only profile. The interface coincides with a plane of the tetrahedral mesh. A lower diffusion coefficient in the second layer steepens the fluence gradient while the normal current stays continuous.">
+
+.. only:: html
+
+  .. image:: /gallery/1D/images/thumb/sphx_glr_layered_slab_thumb.png
+    :alt:
+
+  :doc:`/gallery/1D/layered_slab`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Locate a change in scattering</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Check the integrated Robin equation and compare the center line against an independent one-dimensional solution.">
+
+.. only:: html
+
+  .. image:: /gallery/1D/images/thumb/sphx_glr_slab_balance_thumb.png
+    :alt:
+
+  :doc:`/gallery/1D/slab_balance`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Verify diffusion against a slab solution</div>
+    </div>
+
+
+.. thumbnail-parent-div-close
+
+.. raw:: html
+
+    </div>
+
+
+.. toctree::
+   :hidden:
+
+   /gallery/1D/harmonic_diffusion
+   /gallery/1D/internal_source
+   /gallery/1D/layered_slab
+   /gallery/1D/slab_balance
+
