@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Redesign the local browser Studio with project tabs, a resizable workspace and a searchable library of twelve examples.
+- Draw and combine regions, configure electrical, thermal and optical studies, and inspect mesh and field data.
+- Run cancellable studies and parameter sweeps, compare line profiles and export results as CSV.
+- Bundle the React interface with the Python package. Update the GUI dependencies with `python -m pip install --upgrade "OptiFEM[gui]"` to use the FastAPI server.
+
 ## [0.9.0] - 2026-12-16
 
 - Solve steady heat conduction, electrostatics and DC current with mixed boundaries on triangles and tetrahedra.

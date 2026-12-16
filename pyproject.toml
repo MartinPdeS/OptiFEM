@@ -35,7 +35,7 @@ Issues = "https://github.com/MartinPdeS/OptiFEM/issues"
 [project.optional-dependencies]
 scipy = ["scipy>=1.12"]
 preview = ["plotly>=5"]
-gui = ["dash>=4,<5", "plotly>=6,<8"]
+gui = ["fastapi>=0.115,<1", "uvicorn>=0.35,<1", "websockets>=14,<17", "plotly>=6,<8"]
 thumbnails = ["playwright>=1.45"]
 testing = ["martinpdes-maintenance[testing]==0.2.9", "scipy>=1.12"]
 documentation = ["MartinPdeS-docs>=0.11.0,<0.12", "matplotlib>=3.8", "plotly>=6,<8"]
@@ -71,3 +71,6 @@ archs = ["arm64"]
 
 [tool.cibuildwheel.windows]
 archs = ["AMD64"]
+
+[tool.setuptools.package-data]
+OptiFEM = ["assets/*.svg", "assets/index.html", "assets/app.js", "assets/app.css", "assets/NOTICE.txt"]

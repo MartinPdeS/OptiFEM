@@ -32,7 +32,7 @@ two or three dimensions. On a shared cross section, transfer Joule heating
 to the thermal solver and apply thermo-optic and Pockels shifts to modes.
 
 Use cyclic sectors on fitted fibers and bidirectional eigenmode expansion
-for lossless, piecewise uniform guides. For the local Plotly studio, install
+for lossless, piecewise uniform guides. For the local browser studio, install
 the checkout with ``python -m pip install -e ".[gui]"`` and run
 ``OptiFEM``. Open ``http://127.0.0.1:8050``.
 

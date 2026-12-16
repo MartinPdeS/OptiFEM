@@ -261,7 +261,7 @@ class Waveguide:
             raise ValueError("Expected a nondegenerate convex polygon in perimeter order")
         self._add(name=name, material=material, anchors=[*corners, corners.mean(axis=0)], level_set=lambda points: (points @ normals.T - offsets).max(axis=1))
 
-    def mesh(self, *, resolution: int | None = None, symmetry_x=None, symmetry_y=None) -> WaveguideMesh:
+    def mesh(self, *, resolution: int | None = None, symmetry_x=None, symmetry_y=None, region_operations=None) -> WaveguideMesh:
         """Mesh the domain and split cut triangles along interpolated interfaces.
 
         Parameters
@@ -271,6 +271,11 @@ class Waveguide:
         symmetry_x, symmetry_y : str, optional
             Retain the positive portion for an electric or magnetic mirror.
             The caller must ensure the material distribution has that symmetry.
+        region_operations : sequence of str, optional
+            One operation per shape in insertion order. Each "layer" starts
+            a new region. Subsequent "union", "subtract" and "intersect"
+            operations modify its area and retain its material. Later layers
+            take priority. At most 62 shapes can use this representation.
 
         Returns
         -------
@@ -281,6 +286,10 @@ class Waveguide:
         level = self.resolution if resolution is None else resolution
         if isinstance(level, bool) or not isinstance(level, (int, np.integer)) or level < 2:
             raise ValueError("Expected at least two subdivisions")
+        if region_operations is not None:
+            region_operations = tuple(region_operations)
+            if len(region_operations) != len(self._regions) or len(region_operations) > 62 or (region_operations and region_operations[0] != "layer") or any(op not in ("layer", "union", "subtract", "intersect") for op in region_operations):
+                raise ValueError("Supply one operation per shape, starting with a layer (up to 62 shapes).")
         mirrors = (symmetry_x, symmetry_y)
         if any(mirror not in (None, "electric", "magnetic") for mirror in mirrors):
             raise ValueError("Choose electric or magnetic symmetry")
@@ -302,21 +311,28 @@ class Waveguide:
         stride = len(axes[0])
         first = np.arange(x.size).reshape(x.shape)[:-1, :-1].ravel()
         cells = np.vstack([first[:, None] + offset for offset in ([0, 1, stride + 1], [0, stride + 1, stride])])
-        labels = np.zeros(len(cells), dtype=int)
+        labels = np.zeros(len(cells), dtype=np.int64)
         for label, (name, (_, _, level_set)) in enumerate(self._regions.items(), 1):
             values = level_set(points)
             values[abs(values) < 1e-12 * max(abs(values))] = 0
             samples = values[cells]
             cut = (samples.min(axis=1) < 0) & (samples.max(axis=1) > 0)
             inside = samples.max(axis=1) <= 0
-            labels[inside] = label
+            # For constructive geometry, inherit every membership bit on each
+            # split piece. Centroid retesting would move curved interfaces.
+            if region_operations is None:
+                labels[inside] = label
+            else:
+                bit = 1 << (label - 1)
+                labels[inside] |= bit
             # A shared edge must have exactly one intersection for both neighboring cells.
             intersections = {}
             extra = []
             pieces = []
             owners = []
             for triangle, previous in zip(cells[cut], labels[cut]):
-                for side, owner in ((1, label), (-1, previous)):
+                interior = label if region_operations is None else previous | bit
+                for side, owner in ((1, interior), (-1, previous)):
                     polygon = []
                     for a, b in zip(triangle, np.roll(triangle, -1)):
                         if side * values[a] <= 0:
@@ -334,8 +350,26 @@ class Waveguide:
                 points = np.vstack((points, extra))
                 cells = np.vstack((cells[~cut], pieces))
                 labels = np.concatenate((labels[~cut], owners))
-            if not np.any(labels == label):
+            if not np.any(labels == label if region_operations is None else labels & bit):
                 raise ValueError(f"Region {name} has no resolved area in the domain")
+        if region_operations:
+            membership = labels
+            labels = np.zeros_like(membership)
+            owner = 1
+            mask = (membership & 1) != 0
+            for index, operation in enumerate(region_operations[1:], start=1):
+                region = (membership & (1 << index)) != 0
+                if operation == "layer":
+                    labels[mask] = owner
+                    owner = index + 1
+                    mask = region
+                elif operation == "union":
+                    mask |= region
+                elif operation == "subtract":
+                    mask &= ~region
+                else:
+                    mask &= region
+            labels[mask] = owner
         for axis, mirror in enumerate(mirrors):
             if mirror is not None:
                 keep = points[cells, axis].mean(axis=1) >= 0

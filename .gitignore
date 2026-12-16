@@ -21,3 +21,5 @@ docs/source/sg_execution_times.rst
 docs/source/generated/
 docs/build/
 docs/source/_static/interactive/
+
+frontend/node_modules/

@@ -1,6 +1,8 @@
-"""Local Plotly Dash workspace. Launch with the OptiFEM command."""
+"""Local browser workspace. Launch with the OptiFEM command."""
 
 import argparse
+import base64
+import json
 from dataclasses import dataclass, replace
 from functools import lru_cache
 import numpy as np
@@ -20,8 +22,70 @@ _PRESETS = {
     "Pockels strip": (0.8, 0.4, 5, 2.2, 1.44, 1.95, 20, 1),
     "EME cavity": (2, 1.2, 3, 2, 1.45, 1.96, 12, 1),
 }
-_LABELS = ("Width · µm", "Height · µm", "Gap · µm", "Core index", "Cladding index", "Target index", "Resolution", "Modes")
+_LABELS = ("Width (µm)", "Height (µm)", "Gap (µm)", "Core index", "Cladding index", "Target index", "Resolution", "Modes")
 _FIELDS = ("Intensity", "Axial flux", "Ex", "Ey", "Ez", "Hx", "Hy", "Hz")
+
+
+_COEFFICIENTS = (
+    ("sigma", "Core σ (S/m)", 25),
+    ("kappa", "Core k (W/m/K)", 5),
+    ("dndt", "dn/dT (1/K)", 1.8e-4),
+    ("epsilon", "Static εᵣ", 28),
+    ("r11", "r₁₁ (pm/V)", 30),
+)
+
+
+_PARAMETERS = ("width", "height", "gap", "core", "cladding", "target", "resolution", "count")
+_SECTION_INPUTS = ("preset", *_PARAMETERS, "wavelength", "order", "symmetry")
+_INPUTS = (*_SECTION_INPUTS, *(key for key, _, _ in _COEFFICIENTS))
+
+
+def _symmetries(*, preset):
+    """Return the domain reductions available for a Studio preset."""
+    symmetries = ["Full domain"]
+    if preset in ("Step-index fiber", "Directional coupler", "Silicon strip"):
+        symmetries.extend(["Ex parity", "Ey parity"])
+    if preset == "Step-index fiber":
+        symmetries.append("C4 · m = 1")
+    return symmetries
+
+
+def _read_project(*, contents):
+    """Read versioned Studio input values without executing or solving a project.
+
+    Parameters
+    ----------
+    contents : str
+        Base64 upload URL for a JSON study, limited to 16 KiB.
+
+    Returns
+    -------
+    dict
+        Finite scalar inputs. The solver checks physical limits on Run.
+    """
+    if not isinstance(contents, str) or len(contents) > 22000:
+        raise ValueError("Invalid study size.")
+    payload = base64.b64decode(contents.partition(",")[2], validate=True)
+    if len(payload) > 16384:
+        raise ValueError("Invalid study size.")
+    data = json.loads(payload)
+    return _validate_project(data=data)
+
+
+def _validate_project(*, data):
+    """Validate a version 1 study for both file and browser requests."""
+    if not isinstance(data, dict) or data.get("optifem") != 1:
+        raise ValueError("Unsupported study format.")
+    values = data["settings"]
+    if not isinstance(values, dict) or set(values) != set(_INPUTS) or values["preset"] not in _PRESETS:
+        raise ValueError("Unknown study parameters.")
+    if values["symmetry"] not in _symmetries(preset=values["preset"]) or values["order"] not in (1, 2):
+        raise ValueError("Unknown solver selection.")
+    for key in set(_INPUTS) - {"preset", "symmetry"}:
+        value = values[key]
+        if type(value) not in (int, float) or not np.isfinite(float(value)):
+            raise ValueError("Expected finite numerical settings.")
+    return values
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -33,7 +97,7 @@ class _BiasStudy:
     metrics: tuple
 
     @classmethod
-    def solve(cls, *, preset, geometry, voltage, settings):
+    def solve(cls, *, preset, geometry, voltage, settings, sigma, kappa, dndt, epsilon, r11):
         """Compare a driven strip to the zero-bias mode on the same triangles."""
         if voltage is None or not np.isfinite(voltage) or abs(voltage) > 20:
             raise ValueError("Choose a bias between −20 and 20 V.")
@@ -42,20 +106,20 @@ class _BiasStudy:
         section = StripWaveguide(**geometry).mesh()
         # Illustrative isotropic media. The field is along x at parallel plate electrodes.
         thermal = preset == "Heated strip"
-        tensor = np.zeros((6, 3))
-        tensor[0, 0] = 30e-12
         if thermal:
-            electrical = CurrentSolver(mesh=section, conductivity={"background": 5, "strip": 25})
-            material = MultiphysicsMaterial(optical=geometry["core"], thermal=ThermalProperties(conductivity=5, thermo_optic_coefficient=1.8e-4))
+            electrical = CurrentSolver(mesh=section, conductivity={"background": 5, "strip": sigma})
+            material = MultiphysicsMaterial(optical=geometry["core"], thermal=ThermalProperties(conductivity=kappa, thermo_optic_coefficient=dndt))
         else:
-            electrical = ElectrostaticSolver(mesh=section, permittivity={"background": 3.9, "strip": 28})
+            tensor = np.zeros((6, 3))
+            tensor[0, 0] = r11 * 1e-12
+            electrical = ElectrostaticSolver(mesh=section, permittivity={"background": 3.9, "strip": epsilon})
             material = MultiphysicsMaterial(optical=geometry["core"], electrical=ElectricalProperties(pockels=tensor))
         electrical.set_voltage(boundary="x_min", voltage=voltage)
         electrical.set_voltage(boundary="x_max", voltage=0)
         bias = electrical.solve()
         maps = {"Potential": (bias.cell_values, "V"), "Electric field": (np.linalg.norm(bias.electric_field, axis=1), "V/m")}
         if thermal:
-            heat = ThermalSolver(mesh=section, conductivity={"background": 1.4, "strip": 5})
+            heat = ThermalSolver(mesh=section, conductivity={"background": 1.4, "strip": kappa})
             heat.set_temperature(boundary="y_min", temperature=293.15)
             heat.add_joule_heating(current=bias)
             temperature = heat.solve()
@@ -72,10 +136,14 @@ class _BiasStudy:
 
 
 @lru_cache(maxsize=4)
-def _simulate(*, preset, width, height, gap, core, cladding, target, resolution, count, wavelength, order, symmetry):
+def _simulate(*, preset, width, height, gap, core, cladding, target, resolution, count, wavelength, order, symmetry, sigma=25, kappa=5, dndt=1.8e-4, epsilon=28, r11=30):
     """Solve bounded local presets with lengths in µm and wavelength in nm."""
     if preset not in _PRESETS or any(value is None or not np.isfinite(value) or value <= 0 for value in (width, height, core, cladding, target, resolution, count, wavelength)):
         raise ValueError("Enter positive dimensions, indices and solver settings.")
+    if preset == "Heated strip" and (sigma is None or sigma <= 0 or kappa is None or kappa <= 0 or dndt is None):
+        raise ValueError("Check the thermal and electrical coefficients in Coupling.")
+    if preset == "Pockels strip" and (epsilon is None or epsilon <= 0 or r11 is None):
+        raise ValueError("Enter positive permittivity and a Pockels coefficient in Coupling.")
     if preset == "Step-index fiber" and height <= width:
         raise ValueError("Outer radius must exceed core radius.")
     if not 1 <= count <= 6 or int(count) != count or not 2 <= resolution <= (10 if preset == "Step-index fiber" else 48) or int(resolution) != resolution:
@@ -109,7 +177,7 @@ def _simulate(*, preset, width, height, gap, core, cladding, target, resolution,
         span = 2 * width + gap * 1e-6 if preset == "Directional coupler" else width
         geometry = dict(width=width, height=height, core=core, background=cladding, resolution=resolution, size=(span + 1.6e-6, height + 1.4e-6))
         if preset in ("Heated strip", "Pockels strip"):
-            return _BiasStudy.solve(preset=preset, geometry=geometry, voltage=gap, settings=settings)
+            return _BiasStudy.solve(preset=preset, geometry=geometry, voltage=gap, settings=settings, sigma=sigma, kappa=kappa, dndt=dndt, epsilon=epsilon, r11=r11)
         guide = StripWaveguide(**geometry) if preset == "Silicon strip" else DirectionalCoupler(gap=gap * 1e-6, **geometry)
     return guide.solve(**settings), None
 
@@ -140,8 +208,8 @@ def _raster(*, space):
     return x, y, owners
 
 
-def _figures(*, modes, cavity, number, quantity, part, overlays):
-    """Return a cell field map and a horizontal cut or EME length scan."""
+def _figures(*, modes, cavity, number, quantity, part, overlays, direction="Auto", probe=None, geometry=None):
+    """Return a cell field map and a probe cut or EME length scan."""
     import plotly.graph_objects as go
 
     electric = modes.electric[:, :, number]
@@ -164,227 +232,164 @@ def _figures(*, modes, cavity, number, quantity, part, overlays):
     x, y, owners = _raster(space=modes.space)
     image = np.where(owners >= 0, values[owners], np.nan)
     signed = values.min() < 0 and "Log" not in overlays
-    palette = ["#0c1330", "#282668", "#513ba0", "#ae4395", "#ed6f70", "#ffb65c", "#fff7b2"]
-    field = go.Figure(go.Heatmap(x=x, y=y, z=image, colorscale="RdBu_r" if signed else palette, zmid=0 if signed else None, colorbar=dict(title=unit, thickness=10, len=0.88, outlinewidth=0), hovertemplate="x %{x:.3f} µm · y %{y:.3f} µm<br>%{z:.4g} " + unit + "<extra></extra>"))
+    palette = ["#101930", "#233576", "#633a9b", "#af4086", "#ef6855", "#ffae49", "#fff4a8"]
+    if quantity in ("Potential", "Electric field"):
+        palette = "Viridis"
+    if signed:
+        palette = "RdBu_r"
+    phase = part == "Phase" and quantity in _FIELDS[2:] and "Log" not in overlays
+    if phase:
+        palette = "Twilight"
+    scale = dict(zmin=-np.pi, zmax=np.pi) if phase else dict(zmid=0 if signed else None)
+    if np.ptp(values) == 0:
+        scale = dict(zmin=min(0, values[0]), zmax=max(0, values[0]) or 1)
+    tick_format = ".4~s" if np.max(abs(values)) >= 1e4 else ".5~g"
+    field = go.Figure(
+        go.Heatmap(
+            x=x,
+            y=y,
+            z=image,
+            colorscale=palette,
+            **scale,
+            colorbar=dict(title=dict(text=unit, side="top"), thickness=11, len=0.88, outlinewidth=0, ticklen=4, tickcolor="#708193", tickformat=tick_format),
+            hoverongaps=False,
+            hovertemplate="x %{x:.3f} µm · y %{y:.3f} µm<br>%{z:.5g} " + unit + "<extra></extra>",
+        )
+    )
     if "Mesh" in overlays:
         ring = modes.space.cells[:, [0, 3, 1, 4, 2, 5, 0] if modes.space.order == 2 else [0, 1, 2, 0]]
         lines = np.full((len(ring), ring.shape[1] + 1, 2), np.nan)
         lines[:, :-1] = modes.space.points[ring] * 1e6
         u, v = lines.reshape(-1, 2).T
         field.add_scatter(x=u, y=v, mode="lines", line=dict(width=0.6, color="rgba(210,240,255,.48)"), hoverinfo="skip")
-    field.update_layout(paper_bgcolor="#0c1330", plot_bgcolor="#0c1330", margin=dict(t=14, l=54, r=14, b=44), font=dict(color="#c5cee9", size=11), showlegend=False, xaxis=dict(title="x (µm)", constrain="domain"), yaxis=dict(title="y (µm)", scaleanchor="x", constrain="domain"))
-    field.update_xaxes(showgrid=False, zeroline=False)
-    field.update_yaxes(showgrid=False, zeroline=False)
+    if geometry and "Core" in overlays:
+        preset = geometry["preset"]
+        radius = geometry["width"]
+        outline = dict(line=dict(color="white", width=1.5), opacity=0.85)
+        if preset == "Step-index fiber":
+            field.add_shape(type="circle", x0=-radius, x1=radius, y0=-radius, y1=radius, **outline)
+        elif preset != "EME cavity":
+            offset = (radius + geometry["gap"]) / 2 if preset == "Directional coupler" else 0
+            for center in [-offset, offset] if offset else [0]:
+                field.add_shape(type="rect", x0=center - radius / 2, x1=center + radius / 2, y0=-geometry["height"] / 2, y1=geometry["height"] / 2, **outline)
+    style = dict(template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font=dict(color="#c0c6ce", size=11, family="Arial, sans-serif"), hoverlabel=dict(bgcolor="#252a31", font_color="white"))
+    field.update_layout(**style, uirevision=str(geometry), margin=dict(t=12, l=51, r=6, b=47), showlegend=False, xaxis=dict(title="x (µm)", constrain="domain"), yaxis=dict(title="y (µm)", scaleanchor="x", constrain="domain"))
+    # Constrain the view to the mesh even when an outline crosses a symmetry plane.
+    bounds = modes.space.points * 1e6
+    field.update_xaxes(range=[bounds[:, 0].min(), bounds[:, 0].max()], domain=[0, 1], showgrid=False, zeroline=False, title_standoff=8)
+    field.update_yaxes(range=[bounds[:, 1].min(), bounds[:, 1].max()], domain=[0, 1], showgrid=False, zeroline=False, title_standoff=8)
     profile = go.Figure()
     if cavity is None or isinstance(cavity, _BiasStudy):
-        if quantity == "Temperature":
-            column = len(x) // 2
-            field.add_vline(x=x[column], line_dash="dot", line_color="#f0f7ff", line_width=1, opacity=0.55)
-            profile.add_scatter(x=y, y=image[:, column], mode="lines", line=dict(color="#5846cf", width=2))
-            profile.update_layout(xaxis_title="y (µm)", yaxis_title=unit)
-            title = f"Vertical cut   ·   x = {x[column]:.3g} µm"
-        else:
-            row = np.nanargmax(abs(image)) // len(x)
-            field.add_hline(y=y[row], line_dash="dot", line_color="#f0f7ff", line_width=1, opacity=0.55)
-            profile.add_scatter(x=x, y=image[row], mode="lines", line=dict(color="#5846cf", width=2), fill="tozeroy", fillcolor="rgba(95,75,220,.10)")
-            profile.update_layout(xaxis_title="x (µm)", yaxis_title=unit)
-            title = f"Horizontal cut   ·   y = {y[row]:.3g} µm"
+        vertical = direction == "Vertical" or (direction == "Auto" and quantity == "Temperature")
+        axis, samples, lines = ("x", x, image.T) if vertical else ("y", y, image)
+        index = len(x) // 2 if vertical else np.nanargmax(abs(image)) // len(x)
+        if probe:
+            index = np.argmin(abs(samples - probe[axis]))
+        coordinate = samples[index]
+        # Two strokes keep the probe legible over both ends of a color scale.
+        for color, width in (("rgba(10,22,32,.65)", 2.5), ("white", 1.4)):
+            stroke = dict(line_dash="dot", line_color=color, line_width=width)
+            if vertical:
+                field.add_vline(x=coordinate, **stroke)
+            else:
+                field.add_hline(y=coordinate, **stroke)
+        profile.add_scatter(x=y if vertical else x, y=lines[index], mode="lines", line=dict(color="#78bbf9", width=2), hovertemplate="%{x:.3f} µm<br>%{y:.5g} " + unit + "<extra></extra>")
+        profile.update_layout(xaxis_title="y (µm)" if vertical else "x (µm)", yaxis_title=unit)
+        title = f"{'Vertical' if vertical else 'Horizontal'} cut · {axis} = {coordinate:.3g} µm"
     else:
         lengths, transmission, reflection, mismatch = cavity
-        for trace, label, color in ((transmission, "Transmission", "#5643d6"), (reflection, "Reflection", "#098578")):
+        for trace, label, color in ((transmission, "Transmission", "#78bbf9"), (reflection, "Reflection", "#ffab68")):
             profile.add_scatter(x=lengths, y=trace[:, number], name=label, mode="lines", line=dict(color=color))
-        profile.update_layout(xaxis_title="Cavity length (µm)", yaxis_title="Power fraction", legend=dict(orientation="h", y=1.28))
-        title = f"Port mode {number + 1}   ·   EME mismatch {mismatch:.1e}"
-    profile.update_layout(template="plotly_white", margin=dict(t=10, l=58, r=18, b=44), font=dict(size=11, color="#56647e"))
+        profile.update_layout(xaxis_title="Cavity length (µm)", yaxis_title="Power fraction", legend=dict(orientation="h", y=1.3))
+        title = f"Port {number + 1} · mismatch {mismatch:.1e}"
+    profile.update_layout(**style, margin=dict(t=8, l=52, r=15, b=40))
+    profile.update_xaxes(title_standoff=5, gridcolor="#32373e", zeroline=False, nticks=5, automargin=True)
+    profile.update_yaxes(title_standoff=5, gridcolor="#32373e", zeroline=False, nticks=5, automargin=True, tickformat=tick_format if cavity is None or isinstance(cavity, _BiasStudy) else ".3~g")
     return field, profile, title
 
 
-def create_app():
-    """Create a Dash app for interactive local vector and cavity studies.
+def preset_view(*, request):
+    """Render a version 1 study with an optional probe and display settings.
+
+    Parameters
+    ----------
+    request : dict
+        Versioned settings plus mode number, field, representation and cuts.
 
     Returns
     -------
-    dash.Dash
-        Unstarted application. Requires the optional gui dependencies.
+    dict
+        Two Plotly figures, diagnostics, mode choices and CSV text.
     """
-    from dash import Dash, Input, Output, State, dcc, html, no_update
+    from plotly.io import to_json
 
-    app = Dash(__name__, title="OptiFEM · Mode studio", update_title=None)
-    app.index_string = app.index_string.replace(
-        "</head>",
-        """<style>
-    *{box-sizing:border-box}body{margin:0;background:#f2f5fa;color:#192443;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    header, .row, .tools, .brand{display:flex;align-items:center;gap:14px}header,.row{justify-content:space-between}
-    header{background:white;border-bottom:1px solid #dfe4ef;padding:16px 3%}.brand{font-weight:750;font-size:21px;letter-spacing:-.7px}.brand span{color:#66728b;font-size:15px;letter-spacing:0;font-weight:450;border-left:1px solid #dfe4ef;padding-left:16px}
-    .logo{width:34px;height:34px;border-radius:10px;background:repeating-radial-gradient(ellipse at 50% 77%,#6354dc 0 3px,#d1cdff 4px 5px);border:4px solid #6354dc}
-    button{font:inherit;font-weight:600;background:white;color:#4537ba;border:1px solid #d6daeb;border-radius:9px;padding:10px 16px;cursor:pointer}button:hover{background:#f2efff}button:disabled{opacity:.6;cursor:progress}
-    main{max-width:1550px;margin:24px auto;display:grid;grid-template-columns:282px minmax(0,1fr) 236px;gap:18px;padding:0 2.5%;align-items:start}
-    section,aside{background:white;border:1px solid #dde3ee;box-shadow:0 3px 8px #1f285805;border-radius:15px;min-width:0;padding:19px}
-    h2,h3,p{margin:0}h2{font-size:17px;letter-spacing:-.3px}h3{font-size:14px}p{line-height:1.55;color:#64718b;font-size:13px}
-    .caption{font-size:11px;text-transform:uppercase;letter-spacing:1.35px;font-weight:700;color:#687690;margin:21px 0 10px}
-    .params{display:grid;grid-template-columns:1fr 1fr;gap:13px 10px;margin:14px 0}label{color:#505e78;font-size:12px;font-weight:500;line-height:1.7}
-    .params .dash-input-stepper{display:none!important}.params .dash-input-container{display:flex!important;min-width:0;width:100%;margin-top:3px;border-radius:8px;background:#fafbfe}
-    .params input[type=number]{flex:1;min-width:0;text-align:left!important;padding:7px!important;font-variant-numeric:tabular-nums}
-    input[type=number]{display:block;width:100%;margin-top:3px;border:1px solid #d7ddeb;border-radius:8px;padding:9px;font:inherit;font-size:14px;color:#192443;background:#fafbfe}
-    input{accent-color:#5947d6}input:focus{outline:2px solid #a69af9}#run{margin-top:18px;background:#5745d5;border:0;color:white;width:100%;padding:13px}#run:hover{background:#4633bc}
-    #error{font-size:13px;color:#ac3333;line-height:1.5;margin-top:8px}.stage{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.tools{gap:9px;flex-wrap:wrap;margin:15px 0}
-    #field{height:clamp(310px,39vh,540px);overflow:hidden;border-radius:10px;background:#0c1330}#profile{height:200px;margin-top:8px}
-    #overlays{margin-left:auto;display:flex;gap:8px}#select-mode label{display:flex;align-items:center;padding:11px 8px;border:1px solid #e3e7f0;margin-bottom:8px;border-radius:9px;cursor:pointer;gap:7px;font-size:13px;font-variant-numeric:tabular-nums}
-    #select-mode label:has(input:checked){border-color:#978ae9;color:#4633bc;background:#f4f2ff;font-weight:650}
-    .metric{border-top:1px solid #edf0f6;padding:14px 0}.metric b{display:block;font-size:20px;letter-spacing:-.45px;margin-top:5px;font-weight:600;font-variant-numeric:tabular-nums}
-    .pill{color:#087364;background:#e6f7f2;border-radius:30px;font-size:12px;font-weight:600;padding:6px 10px}
-    @media(max-width:1100px){main{grid-template-columns:260px minmax(0,1fr)}aside{grid-column:1/-1}#metrics,#select-mode{display:flex;flex-wrap:wrap;gap:16px}.metric{flex:1;min-width:120px}}
-    @media(max-width:720px){main{display:flex;flex-direction:column;margin:12px auto;gap:12px}main>*{width:100%}section,aside{padding:14px}.params{grid-template-columns:repeat(3,minmax(0,1fr))}.brand span{display:none}.tools{gap:5px}#overlays{margin:0}#field{height:310px}#run{margin-top:12px}}
-    </style></head>""",
-    )
-    keys = ("width", "height", "gap", "core", "cladding", "target", "resolution", "count")
-    initial = next(iter(_PRESETS))
-    fields = [html.Label([html.Span(label, id=key + "-label"), dcc.Input(id=key, type="number", value=value, step="any")], id=key + "-box") for key, label, value in zip(keys, _LABELS, _PRESETS[initial])]
-    header = html.Header([html.Div([html.Div(className="logo"), "OptiFEM", html.Span("Mode studio")], className="brand"), html.Button("↓  Export CSV", id="export")])
-    controls = html.Section(
-        [
-            html.H2("Simulation"),
-            html.Div("Cross section", className="caption"),
-            dcc.Dropdown(list(_PRESETS), initial, id="preset", clearable=False, searchable=False),
-            html.Div(fields[:5] + [html.Label(["Wavelength · nm", dcc.Input(id="wavelength", type="number", value=1550)])], className="params"),
-            html.Div("Maxwell solver", className="caption"),
-            html.Div(fields[5:] + [html.Label(["Field order", dcc.Dropdown([1, 2], 2, id="order", clearable=False, searchable=False)])], className="params"),
-            html.Label("Symmetry", htmlFor="symmetry"),
-            dcc.Dropdown(["Full domain", "Ex parity", "Ey parity", "C4 · m = 1"], "Full domain", id="symmetry", clearable=False, searchable=False),
-            html.Button("▶　Solve modes", id="run"),
-            html.Div(id="error", role="alert"),
-            html.P("Dimensions in µm. Outer walls are perfect electric conductors.", style={"marginTop": "10px"}),
+    settings = _validate_project(data=request)
+    modes, cavity = _simulate(**settings)
+    number = request.get("mode", 0)
+    if type(number) is not int or not 0 <= number < len(modes.effective_indices):
+        raise ValueError("Select an available mode.")
+    quantities = list(_FIELDS)
+    if isinstance(cavity, _BiasStudy):
+        quantities = [*cavity.fields, *quantities]
+    quantity = request.get("quantity") or {"Heated strip": "Temperature", "Pockels strip": "Electric field"}.get(settings["preset"], "Intensity")
+    if quantity not in quantities:
+        raise ValueError("Select an available quantity.")
+    field, profile, title = _figures(modes=modes, cavity=cavity, number=number, quantity=quantity, part=request.get("part", "Magnitude"), overlays=request.get("overlays", ["Core"]), direction=request.get("direction", "Auto"), probe=request.get("probe"), geometry=settings)
+    if request.get("light"):
+        for figure in (field, profile):
+            figure.update_layout(template="plotly_white", font_color="#36485c")
+            figure.update_xaxes(gridcolor="#d9e0e8")
+            figure.update_yaxes(gridcolor="#d9e0e8")
+        profile.data[0].line.color = "#135ba8"
+    metrics = [("Effective area", f"{modes.effective_area[number] * 1e12:.5g} µm²"), ("Residual", f"{modes.residuals[number]:.2e}"), ("Triangles", f"{len(modes.space.cells):,}")]
+    if isinstance(cavity, _BiasStudy):
+        metrics[:0] = [*cavity.metrics, ("Δ effective index", f"{cavity.shift[number]:+.5g}")]
+    elif cavity is not None:
+        metrics.insert(0, ("Transmission", f"{cavity[1][-1, number]:.2%}"))
+    # Lists keep the pinned reference usable across Plotly's binary array versions.
+    curves = [dict(x=t.x.tolist(), y=t.y.tolist(), name=t.name or quantity) for t in profile.data]
+    if isinstance(cavity, _BiasStudy):
+        rows = ["mode,wavelength_m,bias_V,n_real,delta_n_real,effective_area_m2,residual"] + [
+            f"{i + 1},{modes.wavelength},{settings['gap']},{index.real},{cavity.shift[i]},{area},{residual}" for i, (index, area, residual) in enumerate(zip(modes.effective_indices, modes.effective_area, modes.residuals))
         ]
-    )
-    stage = html.Div(
-        [
-            html.Section(
-                [
-                    html.Div([html.H2(id="heading"), html.Span("Local FEM", className="pill")], className="row"),
-                    html.Div(
-                        [
-                            dcc.Dropdown(list(_FIELDS), "Intensity", clearable=False, searchable=False, id="quantity", style={"width": "156px"}),
-                            dcc.Dropdown(["Magnitude", "Real", "Imaginary", "Phase"], "Magnitude", id="part", clearable=False, searchable=False, style={"width": "135px"}),
-                            dcc.Checklist(["Mesh", "Log"], [], id="overlays", inline=True),
-                        ],
-                        className="tools",
-                    ),
-                    dcc.Loading(dcc.Graph(id="field", style={"height": "clamp(310px,42vh,540px)"}, responsive=True, config={"displaylogo": False, "responsive": True}), color="#8475ec"),
-                ]
-            ),
-            html.Section([html.H3(id="cut-title"), dcc.Graph(id="profile", style={"height": "200px"}, responsive=True, config={"displayModeBar": False, "responsive": True})]),
-        ],
-        className="stage",
-    )
-    results = html.Aside([html.H2("Mode explorer"), html.Div("Mode　 /　 Re(n eff)", className="caption"), dcc.RadioItems(id="select-mode"), html.Div("Selected mode", className="caption"), html.Div(id="metrics"), html.P(id="status")])
-    app.layout = html.Div([header, html.Main([controls, stage, results]), dcc.Store(id="case"), dcc.Download(id="download")])
+    elif cavity is not None:
+        lengths, transmission, reflection, _ = cavity
+        rows = ["length_um,port_mode,transmission,reflection"] + [f"{length},{i + 1},{t},{r}" for length, ts, rs in zip(lengths, transmission, reflection) for i, (t, r) in enumerate(zip(ts, rs))]
+    else:
+        rows = ["mode,wavelength_m,n_real,n_imag,effective_area_m2,residual"] + [f"{i + 1},{modes.wavelength},{index.real},{index.imag},{area},{residual}" for i, (index, area, residual) in enumerate(zip(modes.effective_indices, modes.effective_area, modes.residuals))]
+    return dict(field=json.loads(to_json(field)), profile=json.loads(to_json(profile)), curves=curves, title=title, quantity=quantity, quantities=quantities, metrics=metrics, indices=modes.effective_indices.real.tolist(), csv="\n".join(rows))
 
-    @app.callback([Output(key, "value") for key in keys] + [Output(key + "-label", "children") for key in keys[:5]] + [Output("gap-box", "style"), Output("symmetry", "value")], Input("preset", "value"), prevent_initial_call=True)
-    def preset_changed(preset):
-        """Load a geometry with suitable dimensions, units and shift."""
-        labels = list(_LABELS[:5])
-        if preset == "Step-index fiber":
-            labels[:2] = ["Core radius · µm", "Outer radius · µm"]
-        elif preset in ("Heated strip", "Pockels strip"):
-            labels[2] = "Bias · V"
-        elif preset == "EME cavity":
-            labels[2:] = ["Length · µm", "Cavity index", "Port index"]
-        return [*_PRESETS[preset], *labels, {"display": "none"} if preset in ("Step-index fiber", "Silicon strip") else {}, "Full domain"]
 
-    inputs = ("preset", *keys, "wavelength", "order", "symmetry")
+def create_app():
+    """Create the local browser application without starting the server.
 
-    @app.callback(
-        Output("case", "data"),
-        Output("select-mode", "options"),
-        Output("select-mode", "value"),
-        Output("error", "children"),
-        Output("quantity", "options"),
-        Output("quantity", "value"),
-        Input("run", "n_clicks"),
-        *[State(key, "value") for key in inputs],
-        running=[(Output("run", "disabled"), True, False), (Output("run", "children"), "Solving…", "▶　Solve modes")],
-    )
-    def solve(clicks, *values):
-        """Commit a successful solve and retain the last result after invalid edits."""
-        settings = dict(zip(inputs, values))
-        try:
-            modes, study = _simulate(**settings)
-            _raster(space=modes.space)
-        except (ValueError, TypeError, RuntimeError, ArithmeticError, np.linalg.LinAlgError) as error:
-            return no_update, no_update, no_update, f"{error} Showing the last successful solve.", no_update, no_update
-        quantities = list(_FIELDS)
-        if isinstance(study, _BiasStudy):
-            quantities = [*study.fields, *quantities]
-        initial_quantity = {"Heated strip": "Temperature", "Pockels strip": "Electric field"}.get(settings["preset"], "Intensity")
-        return settings, [{"label": f"{i + 1:02d}　　 {index.real:.7f}", "value": i} for i, index in enumerate(modes.effective_indices)], 0, "", quantities, initial_quantity
+    Returns
+    -------
+    fastapi.FastAPI
+        Offline editor, legacy examples, REST and WebSocket solver endpoints.
+        Install the optional GUI dependencies to use this factory.
+    """
+    from .server import application
 
-    @app.callback(
-        Output("field", "figure"),
-        Output("profile", "figure"),
-        Output("cut-title", "children"),
-        Output("metrics", "children"),
-        Output("heading", "children"),
-        Output("status", "children"),
-        Input("case", "data"),
-        Input("select-mode", "value"),
-        Input("quantity", "value"),
-        Input("part", "value"),
-        Input("overlays", "value"),
-    )
-    def inspect(settings, number, quantity, part, overlays):
-        """Render the selected solved mode and its physical diagnostics."""
-        if settings is None or number is None:
-            return (no_update,) * 6
-        modes, cavity = _simulate(**settings)
-        field, profile, title = _figures(modes=modes, cavity=cavity, number=number, quantity=quantity, part=part, overlays=overlays)
-        rows = [("Effective index", f"{modes.effective_indices[number].real:.7f}"), ("Effective area", f"{modes.effective_area[number] * 1e12:.4g} µm²"), ("Relative residual", f"{modes.residuals[number]:.2e}"), ("Triangles", f"{len(modes.space.cells):,}")]
-        if isinstance(cavity, _BiasStudy):
-            rows[1:1] = [("Δ effective index", f"{cavity.shift[number]:+.4g}"), *cavity.metrics]
-        elif cavity is not None:
-            rows.insert(1, ("EME transmission", f"{cavity[1][-1, number]:.2%}"))
-        metrics = [html.Div([html.P(name), html.B(value)], className="metric") for name, value in rows]
-        info = f"Illustrative material data · {settings['gap']} V bias" if isinstance(cavity, _BiasStudy) else settings["symmetry"] + " · Integrals cover the displayed domain."
-        return field, profile, title, metrics, settings["preset"] + f"  ·  {settings['wavelength']} nm", info
-
-    @app.callback(Output("part", "disabled"), Input("quantity", "value"))
-    def representation(quantity):
-        """Components have complex phase while intensity and flux are real."""
-        return quantity not in _FIELDS[2:]
-
-    @app.callback(Output("download", "data"), Input("export", "n_clicks"), State("case", "data"), prevent_initial_call=True)
-    def export(clicks, settings):
-        """Download numeric mode data or cavity spectra from the displayed solve."""
-        if not settings:
-            return no_update
-        modes, cavity = _simulate(**settings)
-        if isinstance(cavity, _BiasStudy):
-            rows = ["mode,wavelength_m,bias_V,n_real,delta_n_real,effective_area_m2,residual"] + [
-                f"{i + 1},{modes.wavelength},{settings['gap']},{index.real},{cavity.shift[i]},{area},{residual}" for i, (index, area, residual) in enumerate(zip(modes.effective_indices, modes.effective_area, modes.residuals))
-            ]
-        elif cavity is not None:
-            lengths, transmission, reflection, _ = cavity
-            rows = ["length_um,port_mode,transmission,reflection"] + [f"{length},{i + 1},{t},{r}" for length, ts, rs in zip(lengths, transmission, reflection) for i, (t, r) in enumerate(zip(ts, rs))]
-        else:
-            rows = ["mode,wavelength_m,n_real,n_imag,effective_area_m2,residual"] + [f"{i + 1},{modes.wavelength},{index.real},{index.imag},{area},{residual}" for i, (index, area, residual) in enumerate(zip(modes.effective_indices, modes.effective_area, modes.residuals))]
-        return dict(content="\n".join(rows), filename="optifem.csv")
-
-    return app
+    return application()
 
 
 def main() -> None:
-    """Launch the local mode studio using the installed command or module."""
-    parser = argparse.ArgumentParser(description="Launch the OptiFEM mode studio on localhost.")
+    """Launch the browser workspace on the loopback interface."""
+    parser = argparse.ArgumentParser(description="Launch OptiFEM Studio on localhost.")
     parser.add_argument("--port", type=int, default=8050, help="Local port (default 8050)")
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("Choose a port between 1 and 65535")
     try:
+        import uvicorn
+
         app = create_app()
     except ModuleNotFoundError as error:
-        if error.name not in ("dash", "plotly"):
+        if error.name not in ("uvicorn", "websockets", "fastapi", "starlette", "plotly"):
             raise
         parser.error('Install the GUI with python -m pip install "OptiFEM[gui]"')
-    app.run(host="127.0.0.1", port=args.port, debug=False)
+    uvicorn.run(app, host="127.0.0.1", port=args.port, ws="websockets-sansio", access_log=False)
 
 
 if __name__ == "__main__":

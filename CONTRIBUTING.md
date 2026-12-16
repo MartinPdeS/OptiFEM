@@ -82,3 +82,18 @@ doctor --strict` before a release. The versioned tag workflow uses the
 shared MPSActions release pipeline. Branch and pull request builds do not
 publish packages. Keep an Unreleased section and its link in CHANGELOG.md
 so the maintenance tool can roll entries into the next version.
+
+## Browser studio
+
+Install the Python GUI extra for local development. Use Node.js and npm only
+when changing the frontend. From `frontend/`, run `npm ci` and `npm run build`.
+Commit the generated files in `OptiFEM/assets` alongside the TypeScript sources.
+Start `OptiFEM` and check both the drawing editor and `/examples`. The FastAPI
+server streams drawing jobs over `/api/run` and serves preset studies through
+`/api/section/preset`. Run the optional API tests with the GUI extra and httpx.
+
+When changing gallery models, regenerate the field previews from the
+`frontend/` directory after `npm ci`. Run `python previews.py` with the
+OptiFEM checkout, Matplotlib and Pillow installed, then `npm run build`.
+The gallery loads the same inputs used to compute the previews. The
+generated `src/previews.ts` keeps those images available offline.
