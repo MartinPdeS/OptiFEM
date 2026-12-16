@@ -265,7 +265,6 @@ p {
   padding: 10px 8px;
 }
 .tree-row,
-.new-example,
 .library,
 .full,
 .outline,
@@ -296,11 +295,6 @@ hr {
   border: none;
   border-top: 1px solid var(--line);
   margin: 10px 7px;
-}
-.new-example {
-  border-top: 1px solid var(--line);
-  height: 45px;
-  color: var(--mute);
 }
 .stage {
   background: var(--area);
@@ -429,10 +423,6 @@ footer #state:before {
   content: "";
   background: #41c396;
   margin-right: 9px;
-}
-#next {
-  color: var(--blue);
-  font-size: 12px;
 }
 .group {
   padding: 16px;
@@ -601,7 +591,6 @@ dialog::backdrop {
   .panel-toggle,
   .steps svg,
   footer small,
-  .new-example,
   .empty,
   nav .dock-title,
   .tree small,
@@ -765,14 +754,6 @@ dialog::backdrop {
 }
 .tree-row.active small {
   color: var(--blue);
-}
-.new-example {
-  justify-content: start;
-  padding: 0 18px;
-  font-size: 12px;
-}
-.new-example svg:last-child {
-  margin-left: auto;
 }
 .group {
   padding: 17px;

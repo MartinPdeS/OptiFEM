@@ -42,6 +42,7 @@ struct Grid {
     std::vector<Tet> cells;
     std::vector<int> labels;
     int width;
+    size_t max_cells = cell_limit;
     Grid(const Points &x, const Cells &c);
     std::pair<Points, Cells> arrays() const;
     double determinant(const Tet &c) const;

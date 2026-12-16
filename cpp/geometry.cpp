@@ -12,6 +12,34 @@ static Sample::Position coords(const Point &p) {
     return {p.x(), p.y(), p.z()};
 }
 
+// Fit vertical sides through the lattice. Studio clips memberships at the
+// exact z planes after splitting all intersecting edges.
+void Sample::add_footprint(const std::string &name, Position lower, Position upper,
+                           const std::vector<std::array<double, 2>> &polygon) {
+    const double cx = (lower[0] + upper[0]) / 2, cy = (lower[1] + upper[1]) / 2;
+    const double radius = (upper[0] - lower[0]) / 2;
+    add_implicit(name, lower, upper, [=](const Eigen::Vector3d &point) {
+        const double x = point.x(), y = point.y();
+        if (polygon.empty())
+            return std::hypot(x - cx, y - cy) - radius;
+        bool inside = false;
+        double distance = std::numeric_limits<double>::infinity();
+        auto a = polygon.back();
+        for (auto b : polygon) {
+            const double dx = b[0] - a[0], dy = b[1] - a[1], u = x - a[0], v = y - a[1];
+            if ((b[1] > y) != (a[1] > y) && u < v * dx / dy)
+                inside = !inside;
+            const double length2 = dx * dx + dy * dy;
+            if (length2 > 0) {
+                const double t = std::clamp((u * dx + v * dy) / length2, 0., 1.);
+                distance = std::min(distance, std::hypot(u - t * dx, v - t * dy));
+            }
+            a = b;
+        }
+        return inside ? -distance : distance;
+    });
+}
+
 void Sample::add_solid(const std::string &name, const std::string &kind, Position center, Position radii,
                        Eigen::Matrix3d rotation) {
     Point c = point(center), r = point(radii);

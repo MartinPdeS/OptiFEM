@@ -35,6 +35,10 @@ class VectorModes:
         Region names in label order.
     iterations, recycled_vectors : int
         Subspace steps (None for Arnoldi) and previous vectors used as seeds.
+    residual_history : tuple of float
+        Maximum relative backward error per subspace step, final value only for Arnoldi.
+    system_size : int
+        Number of unknowns after applying boundary and symmetry constraints.
     cell_labels : ndarray of int, shape (T,)
         Material region index of each triangle.
     """
@@ -55,6 +59,8 @@ class VectorModes:
     recycled_vectors: int = 0
     _eme_compatible: bool = True
     _boundaries: tuple = ()
+    residual_history: tuple[float, ...] = ()
+    system_size: int = 0
 
     def __post_init__(self):
         """Use the native partition for solves without explicit waveguide regions."""
@@ -415,6 +421,7 @@ def solve_vector_modes(
     symmetry_x=None,
     symmetry_y=None,
     rotation: Rotation | None = None,
+    iteration_callback=None,
 ) -> VectorModes:
     """Find modes near a chosen effective index with matched Nédélec and nodal elements.
 
@@ -462,6 +469,10 @@ def solve_vector_modes(
     assembly_workers : int
         Upper bound on native threads per assembly, from 1 to 64.
         Independent of the number of concurrent sweep cases.
+    iteration_callback : callable, optional
+        Receive keyword arguments iteration (one-based) and residual
+        (maximum relative backward error) for each subspace step.
+        Arnoldi exposes only its final residual via the return value.
 
     Returns
     -------
@@ -484,6 +495,7 @@ def solve_vector_modes(
         eigensolver=eigensolver,
         subspace_size=subspace_size,
         assembly_workers=assembly_workers,
+        iteration_callback=iteration_callback,
     )
 
 
@@ -556,6 +568,7 @@ class MaxwellSolver:
         eigensolver: str = "subspace",
         subspace_size: int | None = None,
         assembly_workers: int = 1,
+        iteration_callback=None,
         _recycle=None,
     ) -> VectorModes:
         """Solve on the cached mesh with the material and iteration options of solve_vector_modes."""
@@ -674,6 +687,7 @@ class MaxwellSolver:
             return residual
 
         iterations = None
+        residual_history = []
         recycled = 0
         if _recycle:
             seed = _recycle[0]
@@ -706,6 +720,9 @@ class MaxwellSolver:
                 eigenvalues = shift + 1 / values[selected]
                 field = q @ vectors[:, selected]
                 residual = backward_error(field=field, eigenvalues=eigenvalues)
+                residual_history.append(float(residual.max()))
+                if iteration_callback is not None:
+                    iteration_callback(iteration=iterations, residual=residual_history[-1])
                 if np.all(residual <= rtol):
                     break
             else:
@@ -747,6 +764,8 @@ class MaxwellSolver:
             integration,
             _interpolation=self._plan.interpolation[1:],
             iterations=iterations,
+            residual_history=tuple(residual_history) or (float(residual.max()),),
+            system_size=int(size),
             recycled_vectors=recycled,
             _eme_compatible=bool(compatible),
             _boundaries=(self.symmetry_x, self.symmetry_y, self.rotation),

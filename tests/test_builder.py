@@ -83,3 +83,21 @@ def test_builder_routes(blank_project):
     assert client.post("/api/section/mesh", json=blank_project).status_code == 400
     blank_project["items"][0].update(x=0, op="union")
     assert client.post("/api/section/mesh", json=blank_project).status_code == 400
+
+
+def test_studio_field_samples(blank_project):
+    """Recover normalized centroid intensity from the exported E phasors."""
+    blank_project["physics"] = dict(optical=True, electric="off", heat=False)
+    blank_project["bg"]["tensor"] = np.diag([2.25, 2.24, 2.25]).tolist()
+    stages = []
+    out = calculate(project=blank_project, solve=True, progress=lambda *, stage: stages.append(stage))
+    assert len([stage for stage in stages if "residual" in stage]) == len(out["diagnostics"]["residuals"])
+    phasors = np.asarray(out["phasors"][0])
+    assert phasors.shape == (len(out["cells"]), 12)
+    np.testing.assert_allclose(np.sum(phasors[:, :6] ** 2, axis=1), out["fields"][0]["values"])
+    assert 0 < min(out["quality"]) <= max(out["quality"]) <= 1 + 1e-12
+    assert out["diagnostics"]["unknowns"] > 0
+    assert out["diagnostics"]["residuals"][-1] < 1e-6
+    blank_project["bg"]["tensor"][0][0] = -1
+    with pytest.raises(ValueError, match="positive definite"):
+        calculate(project=blank_project, solve=True)

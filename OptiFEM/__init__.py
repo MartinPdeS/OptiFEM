@@ -15,10 +15,16 @@ from .solvers import AdaptiveResult, solve_mode_adaptive, DiffusionSolver, solve
 from .design import sensitivity, SensitivityResult, PMLResult, optimize_pml
 from .symmetry import Rotation, sector_mesh
 from .eme import EMEResult, eigenmode_expansion
+from .scattering import FreeSpaceResult, solve_scattering_3d
+from .fullwave import Scattering3D, solve_maxwell_3d
 from . import geometries
 
 __all__ = [
     "geometries",
+    "FreeSpaceResult",
+    "solve_scattering_3d",
+    "Scattering3D",
+    "solve_maxwell_3d",
     "ThermalProperties",
     "ElectricalProperties",
     "MultiphysicsMaterial",

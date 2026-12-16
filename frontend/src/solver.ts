@@ -1,3 +1,4 @@
+import { resolve } from "./parameters";
 import { Project, Result } from "./model";
 
 export function run(
@@ -6,6 +7,16 @@ export function run(
   signal: AbortSignal,
   progress: (stage: string) => void,
 ): Promise<Result> {
+  project = resolve(structuredClone(project));
+  return runJob<Result>(project, action, signal, progress);
+}
+
+export function runJob<T>(
+  project: object,
+  action: "solve" | "mesh",
+  signal: AbortSignal,
+  progress: (stage: string) => void,
+): Promise<T> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) {
       reject(new Error("Cancelled"));
@@ -50,6 +61,7 @@ export function parameterList(p: Project) {
     });
   p.items.forEach((s, i) => {
     for (const k of ["w", "h"] as const) {
+      if (s.bind?.[k]) continue;
       if (k === "h" && s.kind === "circle") continue;
       variables.push({
         key: i + 1 + " · " + s.name + " " + (s.kind === "circle" ? "diameter" : k === "w" ? "width" : "height"),

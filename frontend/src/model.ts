@@ -1,10 +1,26 @@
+import { resolve } from "./parameters";
 export type Point = [number, number];
 export type Kind = "rectangle" | "ellipse" | "circle" | "polygon";
 export type Tool = Kind | "select" | "pan";
 export type View = "design" | "mesh" | "result";
 export type Selection = number | "domain" | "physics" | "boundary" | "study" | "mesh" | "result" | "sweep";
-export type Material = { n: number; k: number; dn: number; eps: number; sigma: number; r: number; q: number };
+export type Material = {
+  model?: string;
+  loss?: number;
+  tensor?: number[][];
+  n: number;
+  k: number;
+  dn: number;
+  eps: number;
+  sigma: number;
+  r: number;
+  q: number;
+};
 export type Shape = {
+  bind?: Partial<Record<"x" | "y" | "w" | "h", string>>;
+  locked?: boolean;
+  hidden?: boolean;
+  group?: string;
   kind: Kind;
   name: string;
   x: number;
@@ -18,6 +34,8 @@ export type Shape = {
 type Condition = { type: "fixed" | "flux" | "free" | "film"; value: number; ambient: number };
 export type Project = {
   name: string;
+  parameters?: string;
+  guides?: Point[];
   format: 2;
   w: number;
   h: number;
@@ -34,6 +52,10 @@ export type Result = {
   fields: { name: string; unit: string; values: number[] }[];
   metrics: [string, string][];
   observables: [string, number][];
+  quality: number[];
+  peakBytes?: number;
+  diagnostics?: { unknowns: number; residuals: number[] };
+  phasors?: number[][][];
   seconds: number;
 };
 export type Curve = { field: string; caption: string; segments: number[][]; length: number; vertical: boolean };
@@ -44,7 +66,17 @@ export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.mi
 export const title = (v: string) => v[0].toUpperCase() + v.slice(1);
 export function download(data: string, name: string) {
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([data], { type: name.endsWith(".json") ? "application/json" : "text/csv" }));
+  link.href = URL.createObjectURL(
+    new Blob([data], {
+      type: name.endsWith(".json")
+        ? "application/json"
+        : name.endsWith(".py")
+          ? "text/x-python"
+          : name.endsWith(".svg")
+            ? "image/svg+xml"
+            : "text/csv",
+    }),
+  );
   link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
@@ -148,7 +180,25 @@ function validate(obj: unknown, template: unknown) {
   }
 }
 export function parse(doc: Project) {
-  validate(doc, blank());
+  const scalar = (m: Material) => {
+    const { model, loss, tensor, ...plain } = m;
+    if (model !== undefined) validate(model, "");
+    if (loss !== undefined) validate(loss, 0);
+    if (tensor !== undefined)
+      validate(tensor, [
+        [0, 0, 0],
+        [0, 0, 0],
+        [0, 0, 0],
+      ]);
+    return plain;
+  };
+  const { parameters, guides, ...base } = doc;
+  if (parameters !== undefined && (typeof parameters !== "string" || parameters.length > 4096)) throw Error();
+  if (guides !== undefined) {
+    if (!Array.isArray(guides) || guides.length > 50) throw Error();
+    guides.forEach((v) => validate(v, [0, 0]));
+  }
+  validate({ ...base, bg: scalar(doc.bg) }, blank());
   if (
     doc.format !== 2 ||
     doc.w < 0.001 ||
@@ -160,7 +210,12 @@ export function parse(doc: Project) {
   )
     throw Error();
   doc.items.forEach((s, i) => {
-    validate(s, item(doc, "rectangle", 0, 0, 1, 1));
+    const { locked, hidden, bind, group, ...shape } = s;
+    if (locked !== undefined) validate(locked, false);
+    if (hidden !== undefined) validate(hidden, false);
+    if (group !== undefined) validate(group, "");
+    if (bind !== undefined) Object.values(bind).forEach((v) => validate(v, ""));
+    validate({ ...shape, mat: scalar(s.mat) }, item(doc, "rectangle", 0, 0, 1, 1));
     if (
       !["rectangle", "circle", "ellipse", "polygon"].includes(s.kind) ||
       !["layer", "union", "subtract", "intersect"].includes(s.op) ||
@@ -173,7 +228,7 @@ export function parse(doc: Project) {
     if (s.kind === "polygon" && s.points.length < 3) throw Error();
     s.points.forEach((v) => validate(v, [0, 0]));
   });
-  return doc;
+  return resolve(doc);
 }
 export function sample(modelData: Result, p: Project, fieldIndex: number, vertical: boolean, point: Point | null): Curve {
   const field = modelData.fields[fieldIndex],
@@ -191,7 +246,9 @@ export function sample(modelData: Result, p: Project, fieldIndex: number, vertic
       if (a[cross] > coordinate === b[cross] > coordinate) continue;
       positions.push(a[along] + ((coordinate - a[cross]) * (b[along] - a[along])) / (b[cross] - a[cross]));
     }
-    if (positions.length === 2) segments.push([Math.min(...positions), Math.max(...positions), field.values[index]]);
+    // A vertex touch has zero length and would introduce a vertical spike.
+    if (positions.length === 2 && Math.abs(positions[1] - positions[0]) > Number.EPSILON * length * 8)
+      segments.push([Math.min(...positions), Math.max(...positions), field.values[index]]);
   });
   segments.sort((a, b) => a[0] - b[0]);
   return { segments, field: field.name, vertical, length, caption: (vertical ? "x" : "y") + " = " + numeric(coordinate) + " µm" };

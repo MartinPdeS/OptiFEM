@@ -1,20 +1,31 @@
 import { useState } from "react";
 import { Search, ArrowUpRight, X } from "lucide-react";
-import { catalog, ExampleName } from "./catalog";
-import { previews } from "./previews";
+import { previews, captions } from "./previews";
 
-export function Gallery({ open }: { open: (name: ExampleName) => void }) {
+type Entry<Name extends string> = readonly [Name, string, string];
+export function Gallery<Name extends string>({
+  open,
+  catalog,
+  additions = [],
+  note,
+}: {
+  open: (name: Name) => void;
+  catalog: readonly Entry<Name>[];
+  additions?: readonly Entry<Name>[];
+  note: string;
+}) {
   const [category, filter] = useState("All"),
     [query, search] = useState("");
-  const visible = catalog.filter(
+  const visible = (category === "New" ? additions : catalog).filter(
     (entry) =>
-      (category === "All" || entry[1] === category) && entry.join(" ").toLowerCase().includes(query.toLowerCase().trim()),
+      (category === "All" || category === "New" || entry[1] === category) &&
+      [...entry, captions[entry[0]]].join(" ").toLowerCase().includes(query.toLowerCase().trim()),
   );
   return (
     <div className="gallery">
       <div className="filters">
         <div className="categories">
-          {["All", ...new Set(catalog.map((entry) => entry[1]))].map((group) => (
+          {["All", ...(additions.length ? ["New"] : []), ...new Set(catalog.map((entry) => entry[1]))].map((group) => (
             <button key={group} aria-pressed={category === group} onClick={() => filter(group)}>
               {group}
             </button>
@@ -31,19 +42,12 @@ export function Gallery({ open }: { open: (name: ExampleName) => void }) {
           />
         </div>
       </div>
-      <div className="models">
+      <div className="models" key={category + ":" + query}>
         {visible.map(([name, group, hint]) => (
           <button className="model" key={name} onClick={() => open(name)}>
             <img src={previews[name]} alt="" />
             <span className="caption">
-              {group} ·{" "}
-              {group === "Propagation"
-                ? "Port powers"
-                : group === "Thermal" || name === "Heated strip"
-                  ? "Temperature"
-                  : name === "Pockels strip" || group === "Electrical"
-                    ? "Electric field"
-                    : "Mode intensity"}
+              {group} · {captions[name]}
             </span>
             <strong>
               {name}
@@ -66,7 +70,9 @@ export function Gallery({ open }: { open: (name: ExampleName) => void }) {
           </div>
         )}
       </div>
-      <div className="gallery-note">Opens in a new tab · Field previews use individual scales</div>
+      <div className="gallery-note">
+        {visible.length} of {catalog.length} · {note} · Individual color scales
+      </div>
     </div>
   );
 }

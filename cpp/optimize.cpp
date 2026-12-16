@@ -99,7 +99,7 @@ void Grid::optimize(int passes) {
                     return;
                 if (q3 <= q2 + 1e-8 || edges.count(e) || !created.insert(e).second)
                     return;
-                if (cells.size() >= cell_limit)
+                if (cells.size() >= max_cells)
                     throw std::overflow_error("Too many cells");
                 cells[ts[0]] = triple[0];
                 cells[ts[1]] = triple[1];

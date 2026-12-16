@@ -253,7 +253,21 @@ class SteadySolver:
 
     def set_dirichlet(self, *, boundary, value):
         """Prescribe K or V as a scalar or vector in sorted boundary node order."""
-        nodes = np.unique(self.space.boundary_facets[self._facets(boundary=boundary)])
+        self.set_fixed_nodes(nodes=np.unique(self.space.boundary_facets[self._facets(boundary=boundary)]), value=value)
+
+    def set_fixed_nodes(self, *, nodes, value):
+        """Prescribe values on mesh nodes, including internal interfaces.
+
+        Parameters
+        ----------
+        nodes : array_like of int, shape (N,)
+            Distinct zero-based indices in the current mesh.
+        value : float or array_like of shape (N,)
+            Potential in V or temperature in K, in the supplied order.
+        """
+        nodes = np.asarray(nodes)
+        if nodes.ndim != 1 or not len(nodes) or nodes.dtype.kind not in "iu" or nodes.min() < 0 or nodes.max() >= len(self._fixed) or len(np.unique(nodes)) != len(nodes):
+            raise ValueError("Select distinct nodes in the current mesh.")
         values = _coefficient(values=value, name="value", count=len(nodes))
         if np.any((self._fixed[nodes] != 0) & (self._values[nodes] != values)):
             raise ValueError("Conflicting Dirichlet values on shared nodes")

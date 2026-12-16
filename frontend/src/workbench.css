@@ -1,0 +1,845 @@
+.work-modes {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 43px;
+  overflow-x: auto;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  padding: 0 12px;
+  scrollbar-width: none;
+  flex: none;
+}
+.work-modes button,
+.vol .work-modes button[aria-pressed] {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  border: 0;
+  border-radius: 0;
+  height: 100%;
+  min-height: 42px;
+  padding: 0 14px;
+  color: var(--mute);
+  background: transparent;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.work-modes button:hover {
+  color: var(--ink);
+  background: var(--raised);
+}
+.work-modes svg {
+  width: 16px;
+  height: 16px;
+}
+.work-modes button[aria-pressed="true"],
+.vol .work-modes button[aria-pressed="true"] {
+  color: var(--accent, var(--blue));
+  box-shadow: inset 0 -2px currentColor;
+}
+.vol.work3 .v-layout {
+  grid-template-columns: var(--panel3) 1px minmax(0, 1fr);
+}
+.vol.work3.no-model .v-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 801px) {
+  .work3.no-model .splitter {
+    display: none;
+  }
+}
+.work3 .cad {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.work3 .cad canvas {
+  display: block;
+}
+.work3 .v-left {
+  border: 0;
+  padding: 16px 18px;
+  font-size: 12px;
+  scrollbar-width: thin;
+}
+.work3 .bar input[aria-label="Volume name"] {
+  max-width: 215px;
+  width: 18vw;
+  background: transparent;
+  border-color: transparent;
+  font-size: 13px;
+}
+.work3 .bar input[aria-label="Volume name"]:hover {
+  border-color: var(--line);
+}
+.title3,
+.work3 .v-left label,
+.tree3 > div,
+.stale3,
+.coupling3,
+.valid3,
+.segments3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.work3 .v-left label {
+  min-height: 32px;
+  font-size: 12px;
+  margin: 6px 0;
+}
+.work3 .v-left label > span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.work3 .v-left select,
+.work3 .v-left label select,
+.work3 .v-left .number > div {
+  width: 52%;
+  min-width: 0;
+  max-width: 175px;
+}
+.work3 .v-left select[aria-label="Convergence quantity"],
+.work3 .v-left select[aria-label="3D physics"] {
+  max-width: none;
+  width: 100%;
+}
+.work3 .v-left .row input {
+  min-width: 0;
+}
+.work3 .v-left input[type="checkbox"] {
+  width: 15px;
+  accent-color: var(--accent);
+}
+.work3 .v-left input[type="search"] {
+  width: 100%;
+  margin: 8px 0;
+}
+.title3 {
+  height: 30px;
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+.title3 > div {
+  position: relative;
+}
+.title3 .add3,
+.valid3 {
+  color: var(--accent);
+  font-size: 12px;
+}
+.title3 .add3 {
+  background: var(--tint);
+  gap: 5px;
+  height: 28px;
+}
+.addlist3,
+.pop3 {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 12px 30px #0004;
+  z-index: 20;
+  padding: 5px;
+}
+.addlist3 {
+  position: absolute;
+  right: 0;
+  top: 31px;
+  width: 170px;
+}
+.pop3 {
+  position: fixed;
+  min-width: 170px;
+}
+.cover3 {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0006;
+  z-index: 19;
+}
+.cover3 .pop3 {
+  position: static;
+  width: min(380px, 93vw);
+  max-height: 80vh;
+  overflow: auto;
+}
+.addlist3 button,
+.pop3 button,
+.tree3 button,
+.rows3 button,
+.work3 .v-left .group > button.bc3 {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  font-size: 12px;
+  min-height: 34px;
+}
+.tree3 button span,
+.rows3 button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree3 > div > button + button {
+  flex: none;
+  width: 29px;
+  padding: 6px;
+  color: var(--mute);
+}
+.tree3 small,
+.rows3 small,
+.bc3 small {
+  margin-left: auto;
+  color: var(--mute);
+}
+.tree3 .operand3 {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+  margin-left: 14px;
+}
+.tree3,
+.rows3 {
+  max-height: 31vh;
+  overflow: auto;
+  margin-bottom: 12px;
+}
+.work3 .tree3 button[aria-pressed="true"],
+.work3 .v-left .group > button.bc3[aria-pressed="true"],
+.work3 .rows3 button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.work3 .group {
+  border-top: 1px solid var(--line);
+  padding: 10px 0 12px;
+}
+.work3 .group .group {
+  border: 0;
+}
+.work3 .group h3 {
+  margin: 5px 0 12px;
+}
+.work3 .group p,
+.work3 .v-left p {
+  line-height: 1.55;
+  font-size: 12px;
+  color: var(--mute);
+}
+.work3 .spark {
+  width: 100%;
+  color: var(--accent);
+  margin-top: 12px;
+  background: linear-gradient(transparent 96%, var(--line) 96%);
+  background-size: 100% 20px;
+}
+.work3 .segments3 button {
+  flex: 1;
+  font-size: 12px;
+  background: var(--raised);
+}
+.work3 .v-left details {
+  padding: 10px 0 16px;
+}
+.work3 .v-left summary {
+  cursor: pointer;
+  color: var(--mute);
+}
+.work3 .v-left .group .issue3,
+.work3 .v-left .warn,
+.stale3 {
+  color: #e9a754;
+  white-space: normal;
+  height: auto;
+}
+.work3 .valid3,
+.work3 .coupling3 {
+  justify-content: flex-start;
+}
+.work3 .v-tools {
+  padding: 5px 12px;
+  min-height: 41px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.work3 .v-tools svg {
+  width: 15px;
+}
+.work3 .v-tools button {
+  gap: 7px;
+  min-height: 28px;
+  display: inline-flex;
+}
+.work3 .v-controls {
+  font-size: 12px;
+  color: var(--mute);
+  min-height: 40px;
+}
+.work3 .v-left .row {
+  display: flex;
+  gap: 5px;
+}
+.work3 .v-left .row button {
+  flex: 1;
+}
+.work3 .v-left .number input {
+  width: 100%;
+  min-width: 0;
+  text-align: right;
+}
+.work3 .v-left .number small {
+  flex-shrink: 0;
+}
+.work3 .v-left .group .number > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.work3 .v-left .group .number small {
+  white-space: nowrap;
+}
+@media (max-width: 800px) {
+  .vol.work3 .v-layout,
+  .vol.work3.no-model .v-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .work3 .splitter,
+  .work3 .bar input[aria-label="Volume name"],
+  .work3 .bar button[title^="Commands"] {
+    display: none;
+  }
+  .work3 .bar {
+    position: static;
+    flex-wrap: wrap;
+  }
+  .work3 .v-left {
+    visibility: visible;
+    grid-row: 2;
+    padding: 14px 18px;
+  }
+  .work3 .v-center {
+    height: 54dvh;
+    min-height: 405px;
+  }
+  .work3 .v-tools {
+    gap: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 3px;
+    scrollbar-width: none;
+  }
+  .work3 .v-tools button {
+    flex-shrink: 0;
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+  .work-modes {
+    padding: 0;
+    gap: 0;
+    position: sticky;
+    top: 0;
+    z-index: 6;
+  }
+  .work-modes button,
+  .vol .work-modes button[aria-pressed] {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    font-size: 10px;
+    flex: 1;
+    padding: 5px 3px;
+    min-height: 46px;
+  }
+  .work3 footer {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+.workspace.work2 .workflow {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  gap: 7px;
+  min-height: 44px;
+  background: var(--panel);
+}
+.workspace.work2 .workflow .work-modes {
+  padding: 0 4px;
+  gap: 1px;
+  border: 0;
+}
+.work2 .work-modes button {
+  padding: 0 10px;
+}
+.work2 .command-strip {
+  order: 1;
+}
+.work2 .menu-strip {
+  margin-left: auto;
+}
+.work2 .workflow #solve,
+.work2 .workflow .stop {
+  order: 2;
+}
+.work2 main .model2 {
+  background: var(--panel);
+  overflow-y: auto;
+  min-width: 0;
+  padding: 0;
+  scrollbar-width: thin;
+}
+.work2 .model2 aside {
+  display: block;
+  position: static;
+  background: var(--panel);
+  width: auto;
+  overflow: visible;
+}
+.work2 .model2 .tree {
+  max-height: 30vh;
+  overflow: auto;
+}
+.work2 .model2 .dock-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.work2 .model2 .inspector {
+  min-width: 0;
+}
+@media (min-width: 901px) {
+  .workspace.work2 main {
+    grid-template-columns: clamp(280px, var(--left), 36vw) 1px minmax(0, 1fr);
+  }
+  .workspace.work2.swapped main {
+    grid-template-columns: minmax(0, 1fr) 1px clamp(280px, var(--left), 36vw);
+  }
+  .workspace.work2.swapped .model2 {
+    order: 5;
+  }
+  .workspace.work2.left-off main {
+    display: block;
+    overflow: hidden;
+  }
+  .workspace.work2.left-off main .stage {
+    height: 100%;
+  }
+  .work2.left-off .model2,
+  .work2.left-off .splitter {
+    display: none;
+  }
+  .workspace.work2:has(.paired) .model2 nav {
+    display: block;
+  }
+}
+@media (max-width: 1470px) {
+  .workspace.work2 .command-strip button {
+    font-size: 0;
+    gap: 0;
+  }
+  .workspace.work2 .command-strip button:last-child {
+    display: none;
+  }
+}
+@media (max-width: 1070px) {
+  .workspace.work2 .work-modes button {
+    font-size: 11px;
+    padding: 0 6px;
+  }
+}
+@media (max-width: 900px) {
+  .workspace.work2 .workflow {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    height: auto;
+    padding: 3px;
+  }
+  .work2 .workflow .work-modes {
+    width: 100%;
+    order: 4;
+    justify-content: space-around;
+  }
+  .work2 .model2 {
+    order: 2;
+  }
+  .work2 .model2 nav .dock-title {
+    display: none;
+  }
+  .work2 .model2 .tree:empty {
+    display: none;
+  }
+  .work2 .workflow .menu-strip {
+    display: none;
+  }
+}
+.number input[type="text"] {
+  min-width: 0;
+  width: 100%;
+  height: 26px;
+  border: 0;
+  background: transparent;
+}
+.plots3 {
+  display: flex;
+  position: absolute;
+  inset: 0;
+}
+.plots3 > div {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+}
+.plots3 > div + div {
+  border-left: 1px solid var(--line);
+}
+.plots3 strong {
+  position: absolute;
+  z-index: 2;
+  bottom: 18px;
+  left: 15px;
+  color: var(--mute);
+}
+@media (max-width: 800px) {
+  .plots3.twin {
+    flex-direction: column;
+  }
+  .work3 .v-center:has(.twin) {
+    height: 90vh;
+  }
+}
+.vol .model-warning {
+  color: #eba955;
+  background: var(--panel);
+  height: auto;
+  padding: 10px;
+  justify-content: center;
+  white-space: normal;
+}
+.work2 .model2 nav:has(.tree:empty) .tree {
+  display: none;
+}
+.work3 .v-left .group .segments3 button {
+  text-transform: capitalize;
+}
+
+.config3 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 5px;
+}
+.config3 button:first-child {
+  flex: 1;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  height: auto;
+  padding: 7px;
+  min-width: 0;
+}
+.config3 small {
+  color: var(--mute);
+}
+
+.material-values {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.material-values:disabled .number input {
+  color: var(--mute);
+  opacity: 0.8;
+  cursor: default;
+  background: transparent;
+}
+.vol .fit-mesh {
+  display: inline-flex;
+  margin-left: 12px;
+}
+
+.work3 .convergence3 {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.work3 .convergence3 th {
+  font-weight: 500;
+  color: var(--mute);
+}
+.work3 .convergence3 :is(th, td) {
+  padding: 5px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.work3 .convergence3 tr[aria-current="true"] {
+  color: var(--accent);
+}
+.work3 .segments3 button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+
+/* Workspace accents never feed the field palettes or the material color map. */
+[data-physics="scattering"],
+[data-physics="wave"] {
+  --tone: #a78bfa;
+  --tone-dark: #6741bc;
+}
+[data-physics="static"] {
+  --tone: #60a5fa;
+  --tone-dark: #185eb3;
+}
+[data-physics="current"] {
+  --tone: #fbbf24;
+  --tone-dark: #895700;
+}
+[data-physics="heat"] {
+  --tone: #fb8065;
+  --tone-dark: #b63724;
+}
+[data-physics="joule"] {
+  --tone: #f59e6b;
+  --tone-dark: #9b480e;
+}
+[data-physics="coupled"] {
+  --tone: #2dd4bf;
+  --tone-dark: #007568;
+}
+[data-physics="off"] {
+  --tone: #a4b7ce;
+  --tone-dark: #526277;
+}
+[data-physics]:is(.work2, .work3, .tabs > div) {
+  --accent: var(--tone);
+  --blue: var(--accent);
+  --tint: color-mix(in srgb, var(--accent) 15%, var(--panel));
+  --on-accent: #101723;
+  accent-color: var(--accent);
+}
+.light [data-physics]:is(.work2, .work3, .tabs > div) {
+  --accent: var(--tone-dark);
+  --on-accent: #fff;
+  --tint: color-mix(in srgb, var(--accent) 11%, var(--panel));
+}
+.physics-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  color: var(--accent);
+  font-size: 12px;
+}
+.physics-mark svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+.tabs .physics-mark {
+  margin-left: 4px;
+}
+.work3 .bar .physics-mark {
+  margin-left: 7px;
+}
+.work2 input:is([type="checkbox"], [type="range"]) {
+  accent-color: var(--accent);
+}
+.work3 .bar button.primary,
+.work2 .workflow button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.work3 .bar button.primary:hover:not(:disabled),
+.work2 .workflow button.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, var(--ink));
+}
+.work3 .v-canvas {
+  background: radial-gradient(ellipse at 48% 42%, color-mix(in srgb, var(--accent) 5%, var(--glow)), var(--stage) 77%);
+}
+.work2 .viewport canvas {
+  background-color: color-mix(in srgb, var(--accent) 3%, var(--area));
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-physics] :is(.physics-mark, .work-modes button, button.primary, button[aria-pressed], .tree-row, .spark) {
+    transition:
+      color 0.2s,
+      background-color 0.2s,
+      box-shadow 0.2s;
+  }
+}
+.work3 .v-tools .plot-trigger {
+  anchor-name: --plot-trigger;
+  color: var(--ink);
+  gap: 6px;
+  border: 1px solid var(--line);
+  margin-right: 6px;
+}
+.work3 .v-center:has(#plot-settings:popover-open) .plot-trigger {
+  background: var(--tint);
+  color: var(--accent);
+}
+#plot-settings {
+  position: fixed;
+  inset: 132px 16px auto auto;
+  margin: 0;
+  width: min(300px, calc(100vw - 20px));
+  max-height: calc(100dvh - 154px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow:
+    0 12px 36px #0004,
+    0 2px 6px #0002;
+  padding: 8px 15px 12px;
+  font-size: 12px;
+}
+@supports (position-area: bottom span-left) {
+  #plot-settings {
+    position-anchor: --plot-trigger;
+    position-area: bottom span-left;
+    inset: auto;
+    justify-self: end;
+    margin-top: 7px;
+    max-height: min(65dvh, calc(100% - 14px));
+  }
+}
+#plot-settings .spread {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 7px;
+}
+#plot-settings .group {
+  border: 0;
+  padding: 4px 0 0;
+}
+#plot-settings label {
+  margin: 5px 0;
+  gap: 8px;
+}
+#plot-settings select,
+#plot-settings .number > div {
+  width: 55%;
+  min-width: 0;
+}
+#plot-settings .number input {
+  width: 100%;
+  text-align: right;
+}
+#plot-settings input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+}
+#plot-settings .group button {
+  background: var(--base);
+  padding: 0 8px;
+  display: inline-flex;
+  gap: 6px;
+}
+#plot-settings .group button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+#plot-settings p {
+  color: var(--mute);
+  line-height: 1.5;
+}
+.work3 .run-heading {
+  color: var(--mute);
+  padding-bottom: 8px;
+}
+.work3 .run-heading b {
+  color: var(--ink);
+}
+.work3 .run-heading p {
+  margin: 5px 0;
+}
+.work3 .reading3 {
+  padding: 14px 0 10px;
+  border-block: 1px solid var(--line);
+}
+.work2 .reading2 {
+  padding: 14px 16px 0;
+}
+:is(.reading2, .reading3) .v-field {
+  margin: 0 0 10px;
+}
+:is(.reading2, .reading3) .v-field > div {
+  grid-template-rows: auto;
+  gap: 8px;
+  margin-top: 12px;
+}
+.v-field .extreme {
+  display: grid;
+  gap: 3px;
+}
+.v-field .extreme strong {
+  color: var(--accent);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.work3 .reading3 .metric {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 26px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.work3 .reading3 .metric b {
+  font-weight: 550;
+  color: var(--ink);
+}
+.work3 .measure3 {
+  padding: 8px 0;
+}
+.work3 .measure3 .fields-export {
+  display: flex;
+  gap: 7px;
+  width: 100%;
+  justify-content: center;
+  background: var(--raised);
+  margin-top: 14px;
+}
+@media (max-width: 900px) {
+  .work3 .v-tools .plot-trigger {
+    position: sticky;
+    right: 0;
+    background: var(--panel);
+    margin: 0 7px 0 4px;
+    box-shadow: -6px 0 6px var(--panel);
+  }
+  .work3 .v-tools .plot-trigger span,
+  .work2 footer .physics-mark {
+    display: none;
+  }
+}
+.work3 .gallery .models {
+  height: auto;
+  max-height: calc(89dvh - 213px);
+}
+@media (min-width: 940px) {
+  .work3 .gallery .models {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-height: calc(90dvh - 154px);
+  }
+}

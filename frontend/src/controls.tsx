@@ -1,6 +1,17 @@
-import { ReactNode, useState, useEffect, useRef } from "react";
-import { Copy, Trash2, Pin, CornerDownLeft, Search, ArrowRight, ChevronDown, X } from "lucide-react";
-import { Project, Selection, Result, Material, Point, Curve, faces, title, sample, numeric } from "./model";
+import { expressions, solids } from "./parameters";
+import { ReactNode, useEffect, useRef } from "react";
+import {
+  Copy,
+  Trash2,
+  FlipHorizontal2,
+  FlipVertical2,
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  RotateCw,
+  CornerDownLeft,
+  X,
+} from "lucide-react";
+import { Project, Selection, Result, Material, faces, title, numeric } from "./model";
 
 export function NumberBox({
   label,
@@ -30,7 +41,8 @@ export function NumberBox({
         <input
           ref={ref}
           aria-label={label}
-          type="number"
+          type={unit === "µm" ? "text" : "number"}
+          title={unit === "µm" ? "Length in µm, e.g. 500 nm or 1 µm / 2" : undefined}
           step={integer ? 1 : "any"}
           min={min}
           max={max}
@@ -40,12 +52,21 @@ export function NumberBox({
             if (["Enter", "Escape"].includes(e.key)) e.currentTarget.blur();
           }}
           onBlur={(e) => {
-            const el = e.currentTarget,
-              n = el.valueAsNumber;
-            if (!Number.isFinite(n) || !el.checkValidity()) {
+            const el = e.currentTarget;
+            let n = el.valueAsNumber;
+            if (unit === "µm") {
+              try {
+                const raw = el.value.trim().replace(",", ".");
+                n = raw && Number.isFinite(Number(raw)) ? Number(raw) : expressions("").length(raw);
+              } catch {
+                n = NaN;
+              }
+            }
+            if (!Number.isFinite(n) || n < min || n > max || !el.checkValidity()) {
               el.value = String(value);
               return;
             }
+            el.value = String(value);
             if (value !== n) onChange(n);
           }}
         />
@@ -68,7 +89,7 @@ export function Choice({
   return (
     <label>
       <span>{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
         {Object.entries(choices).map(([v, n]) => (
           <option key={v} value={v}>
             {n}
@@ -119,32 +140,49 @@ export function Modal({ close, heading, children }: { close: () => void; heading
     </dialog>
   );
 }
-const media: Record<string, number> = {
-  Air: 1,
-  "Fused silica": 1.444,
-  Silicon: 3.48,
-  "Silicon nitride": 2,
-  Water: 1.318,
-  "Lithium niobate (extraordinary)": 2.14,
-  Polymer: 1.5,
-};
-function Medium({ mat, project, change }: { mat: Material; project: Project; change: (k: keyof Material, v: number) => void }) {
-  const [library, setLibrary] = useState(false),
-    [search, setSearch] = useState("");
+type Scalar = Exclude<keyof Material, "tensor" | "model">;
+function Medium({
+  mat,
+  project,
+  change,
+  setModel,
+}: {
+  setModel: (model: string) => void;
+  mat: Material;
+  project: Project;
+  change: (k: Scalar, v: number) => void;
+}) {
   const { electric, heat, optical } = project.physics;
-  function value(k: keyof Material, label: string, unit: string, min?: number) {
-    return <NumberBox label={label} unit={unit} value={mat[k]} onChange={(v) => change(k, v)} min={min} />;
+  function value(k: Scalar, label: string, unit: string, min?: number) {
+    return (
+      <NumberBox
+        label={label}
+        unit={unit}
+        value={k === "n" && mat.model ? +mat.n.toPrecision(8) : (mat[k] ?? 0)}
+        onChange={(v) => change(k, v)}
+        min={min}
+      />
+    );
   }
   return (
     <Group name="Material">
       {optical && (
         <>
-          <button className="library" onClick={() => setLibrary(true)}>
-            <Search />
-            Find optical index
-            <ChevronDown />
-          </button>
-          {value("n", "Refractive index", "", 0.0001)}
+          {mat.tensor ? (
+            <p>Tensor εᵣ</p>
+          ) : (
+            <>
+              <Choice
+                label="Optical model"
+                value={mat.model ?? ""}
+                choices={{ "": "Custom values", ...Object.fromEntries(Object.entries(solids).map(([id, m]) => [id, m[0]])) }}
+                onChange={setModel}
+              />
+              <fieldset className="material-values" disabled={!!mat.model}>
+                {value("n", "Refractive index", "", 0.0001)}
+              </fieldset>
+            </>
+          )}
         </>
       )}
       {electric === "static" && value("eps", "Permittivity", "εᵣ", 1e-12)}
@@ -158,102 +196,46 @@ function Medium({ mat, project, change }: { mat: Material; project: Project; cha
       )}
       {optical && electric !== "off" && value("r", "Pockels r₁₁", "pm/V")}
       <p>Illustrative constants. Set properties for your material and wavelength.</p>
-      {library && (
-        <Modal heading="Optical index" close={() => setLibrary(false)}>
-          <input
-            autoFocus
-            aria-label="Search materials"
-            placeholder="Search materials…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <p>Approximate values at 1550 nm. Changes the scalar index only.</p>
-          {Object.entries(media)
-            .filter(([n]) => n.toLowerCase().includes(search.toLowerCase()))
-            .map(([n, v]) => (
-              <button
-                className="example"
-                key={n}
-                onClick={() => {
-                  change("n", v);
-                  setLibrary(false);
-                }}
-              >
-                {n}
-                <b>n = {v}</b>
-              </button>
-            ))}
-        </Modal>
-      )}
     </Group>
-  );
-}
-export function Plot({ curve, pinned }: { curve: Curve; pinned?: Curve | null }) {
-  const both = [...curve.segments, ...(pinned?.segments || [])];
-  let low = Infinity,
-    high = -Infinity;
-  for (const [, , v] of both) {
-    low = Math.min(low, v);
-    high = Math.max(high, v);
-  }
-  const path = (c: Curve) =>
-    c.segments
-      .map(([a, b, v], i) => {
-        const y = high === low ? 56 : 105 - (98 * (v - low)) / (high - low);
-        return (i ? "L" : "M") + (6 + (a / c.length + 0.5) * 238) + " " + y + " H" + (6 + (b / c.length + 0.5) * 238);
-      })
-      .join(" ");
-  return (
-    <div className="plot">
-      <small>{numeric(high)}</small>
-      <svg viewBox="0 0 250 112" fill="none" strokeWidth="1.7" aria-label="Line profile">
-        <path stroke="var(--blue)" d={path(curve)} />
-        {pinned && <path stroke="#e99646" strokeDasharray="4 3" d={path(pinned)} />}
-      </svg>
-      <small>{numeric(low)}</small>
-      <div className="spread">
-        <small>{-curve.length / 2}</small>
-        <small>{curve.vertical ? "y" : "x"} (µm)</small>
-        <small>{curve.length / 2}</small>
-      </div>
-    </div>
   );
 }
 type Edit = (fn: (p: Project) => void) => void;
 type Props = {
+  materialsOnly?: boolean;
+  edge: number;
   p: Project;
   node: Selection;
   edit: Edit;
-  choose: (n: Selection) => void;
   remove: () => void;
   duplicate: () => void;
   mesh: () => void;
   result: Result | null;
-  point: Point | null;
-  field: number;
-  vertical: boolean;
-  direction: (v: boolean) => void;
-  pin: Curve | null;
-  setPin: (c: Curve | null) => void;
 };
-export function Properties({
-  p,
-  node,
-  edit,
-  choose,
-  remove,
-  duplicate,
-  mesh,
-  result,
-  point,
-  field,
-  vertical,
-  direction,
-  pin,
-  setPin,
-}: Props) {
+export function Properties({ materialsOnly, edge, p, node, edit, remove, duplicate, mesh, result }: Props) {
   const physics = p.physics,
     study = p.study;
+  let material = null;
+  if (typeof node === "number" || node === "domain") {
+    const region = typeof node === "number" ? p.items[node] : null;
+    if (!region || region.op === "layer")
+      material = (
+        <Medium
+          project={p}
+          mat={region?.mat ?? p.bg}
+          setModel={(model) =>
+            edit((d) => {
+              (typeof node === "number" ? d.items[node].mat : d.bg).model = model || undefined;
+            })
+          }
+          change={(k, v) =>
+            edit((d) => {
+              (typeof node === "number" ? d.items[node].mat : d.bg)[k] = v;
+            })
+          }
+        />
+      );
+  }
+  if (materialsOnly) return material ?? <p>Choose the base layer to edit this material.</p>;
   if (node === "domain")
     return (
       <>
@@ -271,7 +253,7 @@ export function Properties({
           ))}
           <p>Centered at (0, 0). The background fills the entire domain.</p>
         </Group>
-        <Medium project={p} mat={p.bg} change={(k, v) => edit((d) => (d.bg[k] = v))} />
+        {material}
       </>
     );
   if (typeof node === "number") {
@@ -294,22 +276,74 @@ export function Properties({
               if (value && value !== s.name) edit((d) => (d.items[node].name = value));
             }}
           />
-          {keys.map((k) => (
-            <NumberBox
-              key={k}
-              label={{ x: "Center x", y: "Center y", w: s.kind === "circle" ? "Diameter" : "Width", h: "Height" }[k]}
-              value={s[k]}
-              unit="µm"
-              min={k === "w" || k === "h" ? 0.000001 : -1e5}
-              max={1e5}
-              onChange={(v) =>
+          <div className="arrange">
+            <button title="Center horizontally" onClick={() => edit((d) => (d.items[node].x = 0))}>
+              <AlignCenterHorizontal />
+            </button>
+            <button title="Center vertically" onClick={() => edit((d) => (d.items[node].y = 0))}>
+              <AlignCenterVertical />
+            </button>
+            <button
+              title="Reflect across y axis"
+              onClick={() =>
                 edit((d) => {
-                  d.items[node][k] = v;
-                  if (k === "w" && s.kind === "circle") d.items[node].h = v;
+                  const a = d.items[node];
+                  a.x = -a.x;
+                  a.points = a.points.map(([x, y]) => [-x, y]);
                 })
               }
-            />
-          ))}
+            >
+              <FlipHorizontal2 />
+            </button>
+            <button
+              title="Reflect across x axis"
+              onClick={() =>
+                edit((d) => {
+                  const a = d.items[node];
+                  a.y = -a.y;
+                  a.points = a.points.map(([x, y]) => [x, -y]);
+                })
+              }
+            >
+              <FlipVertical2 />
+            </button>
+            <button
+              title="Rotate 90° clockwise"
+              disabled={s.h + 2 * Math.abs(s.x) > p.w || s.w + 2 * Math.abs(s.y) > p.h || s.kind === "circle"}
+              onClick={() =>
+                edit((d) => {
+                  const a = d.items[node];
+                  [a.w, a.h] = [a.h, a.w];
+                  a.points = a.points.map(([x, y]) => [y, -x]);
+                })
+              }
+            >
+              <RotateCw />
+            </button>
+          </div>
+          {keys.map((k) =>
+            s.bind?.[k] ? (
+              <div key={k} className="metric">
+                {k} = {s.bind[k]}
+                <b>{s[k]} µm</b>
+              </div>
+            ) : (
+              <NumberBox
+                key={k}
+                label={{ x: "Center x", y: "Center y", w: s.kind === "circle" ? "Diameter" : "Width", h: "Height" }[k]}
+                value={s[k]}
+                unit="µm"
+                min={k === "w" || k === "h" ? 0.000001 : -1e5}
+                max={1e5}
+                onChange={(v) =>
+                  edit((d) => {
+                    d.items[node][k] = v;
+                    if (k === "w" && s.kind === "circle") d.items[node].h = v;
+                  })
+                }
+              />
+            ),
+          )}
           {node > 0 && (
             <Choice
               label="Combine"
@@ -329,9 +363,8 @@ export function Properties({
             </button>
           </div>
         </Group>
-        {s.op === "layer" ? (
-          <Medium project={p} mat={s.mat} change={(k, v) => edit((d) => (d.items[node].mat[k] = v))} />
-        ) : (
+        {material}
+        {s.op !== "layer" && (
           <Group name="Combined region">
             <p>This shape modifies the preceding layer and shares its material.</p>
           </Group>
@@ -352,15 +385,14 @@ export function Properties({
             onChange={(v) => edit((d) => (d.physics.electric = v as typeof physics.electric))}
           />
         </Group>
-        <Group name="Coupling">
-          {physics.heat && physics.electric === "current" && <p>Current → Joule heating</p>}
-          {physics.heat && physics.optical && <p>Temperature → Optical index</p>}
-          {physics.optical && physics.electric !== "off" && <p>Electric field → Pockels effect</p>}
-          <p>Select a layer or the domain to edit its active material properties.</p>
-          <button className="outline" onClick={() => choose("boundary")}>
-            Set boundaries <ArrowRight />
-          </button>
-        </Group>
+        {((physics.heat && physics.electric === "current") ||
+          (physics.optical && (physics.heat || physics.electric !== "off"))) && (
+          <Group name="Coupling">
+            {physics.heat && physics.electric === "current" && <p>Current → Joule heating</p>}
+            {physics.heat && physics.optical && <p>Temperature → Optical index</p>}
+            {physics.optical && physics.electric !== "off" && <p>Electric field → Pockels effect</p>}
+          </Group>
+        )}
       </>
     );
   if (node === "boundary")
@@ -372,7 +404,7 @@ export function Properties({
           return (
             <Group key={key} name={heat ? "Heat transfer" : "Electrical"}>
               {p.bc[key].map((c, i) => (
-                <div className="face" key={i}>
+                <div className={edge === i ? "face selected-face" : "face"} key={i} hidden={edge >= 0 && edge !== i}>
                   <Choice
                     label={faces[i]}
                     choices={{
@@ -503,64 +535,23 @@ export function Properties({
         )}
       </Group>
     );
-  if (!result?.fields.length) return null;
-  const f = result.fields[field],
-    curve = sample(result, p, field, vertical, point);
-  const match = pin && pin.vertical === vertical && pin.field === curve.field && pin.length === curve.length ? pin : null;
-  const idx = point
-    ? result.cells.findIndex((cell) => {
-        const [x, y] = point;
-        const cross = (a: Point, b: Point) => (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
-        const [a, b, c] = cell.map((i) => result.points[i]),
-          v = [cross(a, b), cross(b, c), cross(c, a)];
-        return Math.min(...v) >= -1e-14 || Math.max(...v) <= 1e-14;
-      })
-    : -1;
+  return null;
+}
+
+export function FieldSummary({ field, min, max }: { field: { name: string; unit: string }; min: number; max: number }) {
   return (
-    <>
-      <Group name="Solution">
-        {result.metrics.map(([name, v]) => (
-          <div className="metric" key={name}>
-            {name}
-            <b>{v}</b>
-          </div>
+    <div className="v-field">
+      <b>{field.name}</b> <span>{field.unit}</span>
+      <div>
+        {[min, max].map((value, index) => (
+          <span className="extreme" key={index}>
+            {index ? "Domain max" : "Domain min"}
+            <strong title={String(value)}>
+              {Math.abs(value) >= 1e6 || (value !== 0 && Math.abs(value) < 1e-3) ? value.toExponential(4) : numeric(value)}
+            </strong>
+          </span>
         ))}
-      </Group>
-      <Group name="Line profile">
-        <div className="spread">
-          <button onClick={() => direction(!vertical)}>{vertical ? "Vertical" : "Horizontal"} ↔</button>
-          <button onClick={() => setPin(pin ? null : curve)}>
-            <Pin />
-            {pin ? "Unpin" : "Pin profile"}
-          </button>
-        </div>
-        <p>
-          {curve.caption} · {f.unit}
-        </p>
-        <Plot curve={curve} pinned={match} />
-        {pin && (
-          <p>
-            {match ? "Dashed" : "Hidden"} · {pin.field} · {pin.caption}
-          </p>
-        )}
-      </Group>
-      <Group name="Probe">
-        {idx < 0 || !point ? (
-          <p>Click a triangle to read its field.</p>
-        ) : (
-          <>
-            <p>
-              {p.items[result.labels[idx] - 1]?.name ?? "Background"} · ({point.map((v) => numeric(v)).join(", ")}) µm
-            </p>
-            <div className="metric">
-              {f.name}
-              <b>
-                {numeric(f.values[idx], 7)} {f.unit}
-              </b>
-            </div>
-          </>
-        )}
-      </Group>
-    </>
+      </div>
+    </div>
   );
 }

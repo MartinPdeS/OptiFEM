@@ -16,7 +16,8 @@ void positive(double value) {
 // Split all cells incident on an intersected edge at the same point. Every
 // tetrahedron uses the same global edge order, so shared faces get the same
 // diagonals even when the cells have different local vertex orderings.
-void fit_surface(Grid &grid, const Sample::Distance &distance, double scale, int label, int workers) {
+void fit_surface(Grid &grid, const Sample::Distance &distance, double scale, int label, int workers,
+                 bool accumulate) {
     auto &points = grid.points;
     auto &cells = grid.cells;
     auto &labels = grid.labels;
@@ -39,7 +40,7 @@ void fit_surface(Grid &grid, const Sample::Distance &distance, double scale, int
             }
             if (inside < 0 || outside < 0) {
                 if (inside >= 0)
-                    labels[t] = label;
+                    labels[t] = accumulate ? labels[t] | label : label;
                 break;
             }
             const int a = tet[inside], b = tet[outside];
@@ -60,7 +61,7 @@ void fit_surface(Grid &grid, const Sample::Distance &distance, double scale, int
                 points.push_back(crossing);
                 side.push_back(0);
             }
-            if (cells.size() >= cell_limit)
+            if (cells.size() >= grid.max_cells)
                 throw std::overflow_error("Too many tetrahedra");
             Tet other = tet;
             cells[t][outside] = entry->second;
@@ -196,7 +197,12 @@ void Sample::set_spacing(const std::string &name, Position spacing) {
     spacing_.emplace_back(name, spacing);
 }
 
-Space Sample::mesh(Position base, int workers, int optimize) const {
+Space Sample::mesh(Position base, int workers, int optimize, int budget,
+                   std::vector<int> *memberships, const std::vector<double> &planes) const {
+    if (budget < 0 || (memberships && regions_.size() > 30))
+        throw std::invalid_argument("Invalid mesh budget or region count");
+    const int limit = budget ? std::min(budget, cell_limit) : cell_limit;
+    int remaining = limit / 6;
     for (double step : base)
         positive(step);
     const double resolution = *std::max_element(base.begin(), base.end());
@@ -208,6 +214,18 @@ Space Sample::mesh(Position base, int workers, int optimize) const {
         if (!r.radius && !r.fitted)
             continue;
         callbacks |= r.callback;
+        // Studio supplies explicit sizing fields and needs every operand
+        // separately, including the volume removed by a Boolean difference.
+        if (memberships) {
+            // The footprint cuts extend through the grid for conformity.
+            // Restrict sizing to the part between the end caps.
+            for (auto &field : fields)
+                if (field.region == r.name && r.callback)
+                    field.distance = [d = field.distance, lo = r.lower[2], hi = r.upper[2]](const Point &p) {
+                        return std::max({d(p), lo - p.z(), p.z() - hi});
+                    };
+            continue;
+        }
         const double half =
             0.5 *
             (Eigen::Map<const Point>(r.upper.data()) - Eigen::Map<const Point>(r.lower.data())).minCoeff();
@@ -223,6 +241,12 @@ Space Sample::mesh(Position base, int workers, int optimize) const {
             cuts.push_back(region.lower[a]);
             cuts.push_back(region.upper[a]);
         }
+        if (a == 2)
+            for (double z : planes) {
+                if (!(z >= lower_[2] && z <= upper_[2]))
+                    throw std::invalid_argument("Plane outside sample");
+                cuts.push_back(z);
+            }
         std::sort(cuts.begin(), cuts.end());
         auto &axis = axes[a];
         axis.push_back(lower_[a]);
@@ -242,19 +266,23 @@ Space Sample::mesh(Position base, int workers, int optimize) const {
                     spacing = std::min(spacing, item.second[a]);
             }
             const double intervals = std::max(1.0, std::ceil((end - start) / spacing - 1e-12));
-            if (intervals + axis.size() > cell_limit / 6)
+            if (intervals + axis.size() - 1 > remaining)
                 throw std::overflow_error("Mesh resolution is too fine");
             for (int i = 1; i < intervals; ++i)
                 axis.push_back(start + (end - start) * (i / intervals));
             axis.push_back(end);
         }
+        if (axis.size() < 2)
+            throw std::invalid_argument("Sample extent is below coordinate precision");
         shape[a] = static_cast<int>(axis.size());
+        remaining /= shape[a] - 1;
     }
     auto [grid, connectivity] = Space::lattice(shape);
     for (int i = 0; i < grid.rows(); ++i)
         for (int a = 0; a < 3; ++a)
             grid(i, a) = axes[a][int(grid(i, a))];
     Grid work(grid, connectivity);
+    work.max_cells = limit;
     grid.resize(0, 3);
     connectivity.resize(0, 4);
     auto &points = work.points;
@@ -300,6 +328,8 @@ Space Sample::mesh(Position base, int workers, int optimize) const {
     for (size_t i = 0; i < points.size(); ++i)
         for (int a = 0; a < 3; ++a) {
             fixed[i] = fixed[i] || points[i][a] == lower_[a] || points[i][a] == upper_[a];
+            if (a == 2)
+                fixed[i] = fixed[i] || std::find(planes.begin(), planes.end(), points[i][2]) != planes.end();
             for (auto &r : regions_)
                 if (!r.radius && !r.fitted)
                     fixed[i] = fixed[i] || points[i][a] == r.lower[a] || points[i][a] == r.upper[a];
@@ -307,6 +337,7 @@ Space Sample::mesh(Position base, int workers, int optimize) const {
     int number = 0;
     for (const auto &region : regions_) {
         ++number;
+        const int label = memberships ? (1 << (number - 1)) : number;
         const Point low = Eigen::Map<const Point>(region.lower.data());
         const Point high = Eigen::Map<const Point>(region.upper.data());
         if (region.radius || region.fitted) {
@@ -372,8 +403,8 @@ Space Sample::mesh(Position base, int workers, int optimize) const {
                         points[i] = proposed;
                 }
             }
-            fit_surface(work, region.distance, (high - low).minCoeff() / 2, number,
-                        region.callback ? 1 : workers);
+            fit_surface(work, region.distance, (high - low).minCoeff() / 2, label,
+                        region.callback ? 1 : workers, memberships != nullptr);
             fixed.resize(points.size(), true);
             for (size_t i = 0; i < points.size(); ++i)
                 if (std::abs(region.distance(points[i])) < 1e-8 * (high - low).minCoeff())
@@ -385,14 +416,17 @@ Space Sample::mesh(Position base, int workers, int optimize) const {
                 for (int vertex : cells[t])
                     center += 0.25 * points[vertex];
                 if ((center.array() >= low.array()).all() && (center.array() <= high.array()).all())
-                    labels[t] = number;
+                    labels[t] = memberships ? labels[t] | label : label;
             }
         }
     }
     work.optimize(optimize);
     auto [x, c] = work.arrays();
     Space space(std::move(x), std::move(c));
-    space.labels_ = Eigen::Map<const Eigen::VectorXi>(labels.data(), labels.size());
+    if (memberships)
+        *memberships = std::move(labels);
+    else
+        space.labels_ = Eigen::Map<const Eigen::VectorXi>(labels.data(), labels.size());
     for (const auto &region : regions_)
         space.names_.push_back(region.name);
     return space;

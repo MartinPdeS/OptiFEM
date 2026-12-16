@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- Solve free-space scattering with six-sided PML, adjustable plane-wave polarization and first- or second-order Nédélec elements.
+- Inspect incident, scattered and total fields, export angular scattering data and compare cross sections with a Mie sphere reference.
+- Add broadside cylinder and absorbing sphere examples alongside the guided TEM fixture.
+- Organize the 2D and 3D editors around six workspaces with one contextual model panel.
+- Add a Three.js solid editor, shared 3D materials, fitted electrical and thermal contacts, study series and saved-solution comparisons.
+- Fit 3D Studio tetrahedra to solid boundaries, control spacing per solid, inspect mesh quality and probe fields on the fitted mesh.
+- Add 3D Studio for editing solids and solving electrostatic, conductive, thermal and Joule heating problems on tetrahedral meshes.
+- Add a driven 3D Maxwell solver for a two-port TEM fixture with an optional output PML. The GUI extra now includes SciPy.
+- Inspect volumetric results with slices, clipping, isosurfaces and streamlines. Export fields and extrude existing drawings.
+- Add 24 editable Studio examples with computed field previews and a New filter for photonics, fiber, thermal, electrical and coupled experiments.
+
 ## [0.10.0] - 2026-12-16
 
 - Redesign the local browser Studio with project tabs, a resizable workspace and a searchable library of twelve examples.

@@ -137,6 +137,8 @@ class Sample {
     void add_box(const std::string &name, Position origin, Position size);
     void add_sphere(const std::string &name, Position center, double radius);
     using Distance = std::function<double(const Eigen::Vector3d &)>;
+    void add_footprint(const std::string &name, Position lower, Position upper,
+                       const std::vector<std::array<double, 2>> &polygon);
     void add_solid(const std::string &name, const std::string &kind, Position center, Position radii,
                    Eigen::Matrix3d rotation);
     void add_implicit(const std::string &name, Position lower, Position upper, Distance distance);
@@ -147,7 +149,8 @@ class Sample {
     void refine_interface(const std::string &name, double resolution, double distance, double transition = 0);
     void refine_point(Position position, double resolution, double radius, double transition = 0);
     void set_spacing(const std::string &name, Position spacing);
-    Space mesh(Position spacing, int workers, int optimize) const;
+    Space mesh(Position spacing, int workers, int optimize, int budget = 0,
+               std::vector<int> *memberships = nullptr, const std::vector<double> &planes = {}) const;
     Space mesh(double resolution, int workers = 1, int optimize = 0) const;
 
   private:

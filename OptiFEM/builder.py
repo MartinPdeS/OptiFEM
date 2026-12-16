@@ -2,6 +2,7 @@
 
 from time import perf_counter
 import numpy as np
+from .materials import AnisotropicMaterial
 from .waveguide import Waveguide
 from .multiphysics import CurrentSolver, ElectricalProperties, ElectrostaticSolver, MultiphysicsMaterial, ThermalProperties, ThermalSolver
 
@@ -17,8 +18,18 @@ def _medium(*, data):
     """Convert one object's display units to a material in SI units."""
     tensor = np.zeros((6, 3))
     tensor[0, 0] = _number(value=data["r"]) * 1e-12
+    index = _number(value=data["n"], low=1e-4, high=100)
+    loss = _number(value=data.get("loss", 0), low=0, high=100)
+    optical = complex(index, loss) if loss else index
+    if "tensor" in data:
+        if loss:
+            raise ValueError("Choose either scalar loss or a real permittivity tensor.")
+        values = np.asarray(data["tensor"], dtype=float)
+        if values.shape != (3, 3) or not np.isfinite(values).all() or not np.array_equal(values, values.T) or np.linalg.eigvalsh(values).min() <= 0:
+            raise ValueError("Use a symmetric positive definite 3 × 3 relative permittivity tensor.")
+        optical = AnisotropicMaterial(permittivity=values)
     return MultiphysicsMaterial(
-        optical=_number(value=data["n"], low=1e-4, high=100),
+        optical=optical,
         thermal=ThermalProperties(conductivity=_number(value=data["k"], low=1e-12), thermo_optic_coefficient=_number(value=data["dn"])),
         electrical=ElectricalProperties(relative_permittivity=_number(value=data["eps"], low=1e-12), conductivity=_number(value=data["sigma"], low=1e-18), pockels=tensor if tensor.any() else None),
     )
@@ -47,8 +58,9 @@ def calculate(*, project, solve, progress=None):
     Parameters
     ----------
     project : dict
-        Version 2 document. Coordinates in µm, wavelength in nm, Pockels
+        Version 2 section. Coordinates in µm, wavelength in nm, Pockels
         coefficient in pm/V and other material and boundary data in SI.
+        Version 3 volumes use µm for both coordinates and wavelength.
     solve : bool
         Run the enabled physics in electrical, thermal, optical order.
 
@@ -58,9 +70,17 @@ def calculate(*, project, solve, progress=None):
     Returns
     -------
     dict
-        Coordinates in µm, zero-based triangles, region indices, scalar
+        For sections, coordinates in µm, zero-based triangles, region indices, scalar
         samples in triangle order, mode diagnostics and field units.
+        Quality is 4√3 times area divided by the sum of squared side lengths.
+        Each optical mode has a (cells, 12) array of xyz triples for real
+        and imaginary E (V/m), then real and imaginary H (A/m).
+        Volumes return tetrahedra, nodal fields and study metrics.
     """
+    if isinstance(project, dict) and project.get("format") == 3:
+        from .volume import calculate_volume
+
+        return calculate_volume(project=project, solve=solve, progress=progress)
     start = perf_counter()
     if project["format"] != 2 or not isinstance(project["items"], list) or len(project["items"]) > 24:
         raise ValueError("Choose an OptiFEM project with at most 24 shapes.")
@@ -108,6 +128,11 @@ def calculate(*, project, solve, progress=None):
     metrics = []
     observables = []
     result = dict(points=(space.points * 1e6).tolist(), cells=space.cells.tolist(), labels=section.labels.tolist(), fields=fields, metrics=metrics, observables=observables)
+    triangles = space.points[space.cells]
+    sides = np.roll(triangles, -1, axis=1) - triangles
+    twice_area = np.abs(sides[:, 0, 0] * sides[:, 1, 1] - sides[:, 0, 1] * sides[:, 1, 0])
+    result["quality"] = (2 * np.sqrt(3) * twice_area / np.sum(sides**2, axis=(1, 2))).tolist()
+    result["seconds"] = perf_counter() - start
     if not solve:
         return result
     physics = project["physics"]
@@ -154,10 +179,30 @@ def calculate(*, project, solve, progress=None):
         has_response = any(sources[i]["r"] != 0 for i in np.unique(section.labels))
         if progress is not None:
             progress(stage="Optical modes")
-        modes = section.solve(wavelength=_number(value=study["wavelength"], low=1, high=1e8) * 1e-9, target_index=target, order=order, count=count, temperature=temperature, electric_field=bias if has_response else None, symmetry_x=boundaries["left"], symmetry_y=boundaries["bottom"])
+
+        def report_iteration(*, iteration, residual):
+            """Send subspace residuals through the existing stage channel."""
+            progress(stage=f"Optical modes · step {iteration} · residual {residual:.3e}")
+
+        modes = section.solve(
+            iteration_callback=report_iteration if progress is not None else None,
+            wavelength=_number(value=study["wavelength"], low=1, high=1e8) * 1e-9,
+            target_index=target,
+            order=order,
+            count=count,
+            temperature=temperature,
+            electric_field=bias if has_response else None,
+            symmetry_x=boundaries["left"],
+            symmetry_y=boundaries["bottom"],
+        )
+        result["diagnostics"] = dict(unknowns=modes.system_size, residuals=modes.residual_history)
+        result["phasors"] = []
         for index, neff in enumerate(modes.effective_indices):
             label = f"Mode {index + 1}"
             electric = modes.electric[:, :, index]
+            magnetic = modes.magnetic[:, :, index]
+            result["phasors"].append(np.column_stack((electric.real, electric.imag, magnetic.real, magnetic.imag)).tolist())
+            metrics.append([label + " · Im(nₑff)", f"{neff.imag:.5g}"])
             observables[2 * index : 2 * index] = [(label + " Re(neff)", float(neff.real)), (label + " area (µm²)", float(modes.effective_area[index] * 1e12))]
             metrics.extend([[label + " · Re(nₑff)", f"{neff.real:.8f}"], [label + " · area", f"{modes.effective_area[index] * 1e12:.5g} µm²"], [label + " · residual", f"{modes.residuals[index]:.2e}"]])
             fields.append(dict(name=label + " · |E|²", unit="V²/m²", values=np.sum(abs(electric) ** 2, axis=1).tolist()))

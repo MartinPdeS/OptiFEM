@@ -3,17 +3,20 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "tsc --noEmit && node check.mjs",
     "build": "tsc --noEmit && node build.mjs"
   },
   "dependencies": {
+    "lucide-react": "0.563.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "lucide-react": "0.563.0"
+    "three": "0.180.0"
   },
   "devDependencies": {
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
-    "typescript": "5.9.3",
-    "esbuild": "0.27.3"
+    "@types/three": "0.180.0",
+    "esbuild": "0.27.3",
+    "typescript": "5.9.3"
   }
 }

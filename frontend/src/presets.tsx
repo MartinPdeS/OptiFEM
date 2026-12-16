@@ -16,8 +16,10 @@ type Output = {
   indices: number[];
   csv: string;
 };
-type Position = { x: number; y: number };
+type Position = { x: number; y: number; z?: number; data?: { meta?: number; type?: string } };
 type PlotAPI = {
+  toImage: (el: Element, options: object) => Promise<string>;
+  downloadImage: (el: Element, options: object) => Promise<void>;
   react: (el: HTMLElement, data: object[], layout: object, config: object) => Promise<void>;
   purge: (el: HTMLElement) => void;
   Plots: { resize: (el: HTMLElement) => void };
@@ -28,11 +30,31 @@ declare global {
   }
 }
 let script: Promise<PlotAPI> | undefined;
-function Chart({ fig, click }: { fig: Figure; click?: (p: Position) => void }) {
+export function Chart({
+  fig,
+  click,
+  interactive = false,
+}: {
+  fig: Figure;
+  interactive?: boolean;
+  click?: (p: Position) => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
+  const camera = useRef<object | null>(null);
+  const onPoint = useRef(click);
+  onPoint.current = click;
+  useEffect(() => {
+    const el = ref.current!;
+    return () => {
+      if (interactive) window.Plotly?.purge(el);
+    };
+  }, [interactive]);
   useEffect(() => {
     const el = ref.current! as HTMLDivElement & { on: (key: string, fn: (event: { points: Position[] }) => void) => void };
     let disposed = false;
+    const handlePoint = ({ points }: { points: Position[] }) => {
+      if (points[0]) onPoint.current?.(points[0]);
+    };
     const obs = new ResizeObserver(() => {
       if (el.clientWidth) window.Plotly.Plots.resize(el);
     });
@@ -42,21 +64,36 @@ function Chart({ fig, click }: { fig: Figure; click?: (p: Position) => void }) {
       s.onload = () => resolve(window.Plotly);
       document.head.appendChild(s);
     });
-    script.then(async (api) => {
-      if (disposed) return;
-      await api.react(
-        el,
-        fig.data,
-        { ...fig.layout, autosize: true, height: undefined, width: undefined },
-        { displaylogo: false, scrollZoom: true },
-      );
-      if (disposed) return;
-      obs.observe(el);
-      if (click) el.on("plotly_click", ({ points: [{ x, y }] }) => click({ x, y }));
-    });
+    script
+      .then(async (api) => {
+        if (disposed) return;
+        const layout = fig.layout as { scene?: object };
+        const current =
+          layout.scene && camera.current ? { ...layout, scene: { ...layout.scene, camera: camera.current } } : layout;
+        await api.react(
+          el,
+          fig.data,
+          { ...current, autosize: true, height: undefined, width: undefined },
+          { displaylogo: false, scrollZoom: true, ...(interactive ? { displayModeBar: false } : {}) },
+        );
+        if (disposed) return;
+        obs.observe(el);
+        if (click) el.on("plotly_click", handlePoint);
+      })
+      .catch(() => {
+        if (!disposed) el.textContent = "Plot unavailable. Select Map or check WebGL support.";
+      });
     return () => {
       disposed = true;
       obs.disconnect();
+      if (interactive) {
+        (el as HTMLElement & { removeListener?: (key: string, fn: typeof handlePoint) => void }).removeListener?.(
+          "plotly_click",
+          handlePoint,
+        );
+        return;
+      }
+      camera.current = (el as HTMLElement & { layout?: { scene?: { camera?: object } } }).layout?.scene?.camera ?? null;
       window.Plotly?.purge(el);
     };
   }, [fig]);

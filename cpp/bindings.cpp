@@ -301,6 +301,15 @@ PYBIND11_MODULE(_native, module) {
         .def("refine_interface", &Sample::refine_interface)
         .def("refine_region", &Sample::refine_region)
         .def("set_spacing", &Sample::set_spacing)
+        .def("add_footprint", &Sample::add_footprint)
+        .def("mesh_memberships", [](const Sample &source, Sample::Position resolution, int budget,
+                                     const std::vector<double> &planes) {
+            Sample snapshot(source);
+            std::vector<int> masks;
+            py::gil_scoped_release release;
+            auto space = snapshot.mesh(resolution, 1, 0, budget, &masks, planes);
+            return std::make_pair(std::move(space), std::move(masks));
+        })
         .def("mesh", [](const Sample &source, Sample::Position resolution, int workers, int optimize) {
             // Snapshot while holding the GIL so edits cannot race a long mesh build.
             Sample snapshot(source);
