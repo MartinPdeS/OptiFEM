@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-16
+
 - Add reusable sparse assembly plans, LDLT refactorization, warm starts, aggregation multigrid, GMRES, BiCGSTAB and block Jacobi.
 - Pack symmetric element matrices, support matrix-free products and parallelize geometry and grid evaluation.
 - Add directional layer spacing, sphere chord targets, octree refinement and coarsening, optional Delaunay meshes and detector-weighted adaptation.
@@ -31,7 +33,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.4.0
 [0.3.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.3.1
 [0.3.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.3.0
 [0.2.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.2.0
