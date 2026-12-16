@@ -53,15 +53,37 @@ amplitude along positive z. Power decays at twice the amplitude rate.
 
 * ``mode.electric[t, :, m]`` gives the three electric components in V/m
   at the centroid of triangle t for mode m. Magnetic components use A/m.
-* Each mode has peak sampled electric magnitude 1 V/m. The sign of
-  ``mode.power`` follows the axial Poynting flux. The integral uses
-  centroid quadrature. For a forward lossless mode with positive power,
-  divide both fields by the square root of that power to obtain a 1 W
-  normalization under the same quadrature.
+* The solver sets the peak centroid electric magnitude to 1 V/m.
+  ``mode.power`` integrates axial flux over the entire mesh. The solver
+  now retains quadrature samples for integration, so power can differ
+  from earlier centroid estimates. Treat the field arrays as read-only.
 * For anisotropy, pass ``permittivity=(eps_x, eps_y, eps_z)`` in place
   of ``refractive_index``. Values are relative permittivities in the mesh
   axes. A table of shape (triangles, 3) assigns a different diagonal to
   each element.
+
+Normalize and project modes
+---------------------------
+
+.. code-block:: python
+
+   unit = mode.normalized(power=1.0)  # W per forward mode
+   print(unit.physical_power, unit.effective_area, unit.loss_db_per_m)
+   amplitudes = unit.coupling(other=mode)
+   print(abs(amplitudes) ** 2)
+
+Power normalization, effective area and coupling exclude cells with
+centroids in the absorber. Align strip edges to the mesh. Effective area
+in m² is the squared integral of electric intensity divided by the integral
+of intensity squared. This unweighted estimate uses all components and
+requires mesh refinement to resolve the fourth moment.
+
+Coupling uses the symmetric electric and magnetic flux overlap on a common
+mesh at one wavelength and element order. Squared magnitudes describe
+matched lossless mode projections. They do not include interface reflection
+or describe distributed coupling per meter. Use adjoint analysis for
+nonorthogonal lossy modes. Attenuation in dB/m includes material absorption.
+Only attribute it to leakage after ruling out material and numerical loss.
 
 Track a wavelength sweep
 ------------------------
@@ -76,6 +98,8 @@ Track a wavelength sweep
    indices = np.stack([result.effective_indices for result in sweep])
    overlaps = [abs(a.overlap(other=b)[0, 0]) for a, b in zip(sweep, sweep[1:])]
    velocity, beta2 = fem.dispersion(wavelengths=wavelengths, effective_indices=indices)
+   groups = fem.group_index(wavelengths=wavelengths, effective_indices=indices)
+   print(groups[5, 0])
    print(min(overlaps), velocity[5, 0], beta2[5, 0])  # dimensionless, m/s, s²/m
 
 Pairing uses the largest remaining electric overlap, then aligns phase.
@@ -91,7 +115,8 @@ Open boundaries and loss
 On a rectangular mesh, ``pml_thickness`` sets the width in meters of a
 perfectly matched layer **inside** each wall. A quadratic coordinate
 stretch reaches ``pml_strength`` at the exterior. Leave a physical buffer
-between the waveguide and absorber. Resolve the strip with several cells.
+between the waveguide and absorber. Use a pair such as
+``pml_thickness=(600e-9, 0)`` for x strips only. Resolve the strip with several cells.
 
 Vary the buffer, strip thickness, strength and mesh independently.
 A mode concentrated in the strip or moving strongly under these changes
@@ -102,9 +127,12 @@ residual alone cannot establish radiation loss.
 Discretization
 --------------
 
-The transverse unknown uses lowest-order Nédélec edge elements with
-one orientation per shared edge. The longitudinal unknown is
-:math:`E_z/(i n_\mathrm{eff})` on linear nodes. This scaling assumes
+The default uses one transverse unknown per edge. Pass ``order=2`` to
+``solve_vector_modes`` on the same straight-sided triangle mesh for two
+oriented traces per edge, two interior functions and quadratic longitudinal
+nodes. The six-point rule integrates degree-four products exactly for
+cellwise constant tensors. The longitudinal unknown is
+:math:`E_z/(i n_\mathrm{eff})` on matching nodal elements. This scaling assumes
 nonzero propagation constant. A complex shift-invert subspace iteration
 solves for squared effective index. For related weak-form derivations see
 the `DOLFINx waveguide example <https://docs.fenicsproject.org/dolfinx/v0.7.2/python/demos/demo_half_loaded_waveguide.html>`_.

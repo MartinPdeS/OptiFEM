@@ -134,3 +134,50 @@ At t = 0.25 µm and s = 1.2 the expected index is 0.92440681 + 0.01592346i.
 The absolute error falls from 0.00226 to 0.000116 over the same three
 meshes. This test checks the coordinate transformation. An open guide
 still requires the :doc:`absorber convergence checks <vector>`.
+
+Vector accuracy and cost
+------------------------
+
+Run ``python validation/vector_scaling.py`` with PyFiberModes installed
+on macOS or Linux. Set OMP_NUM_THREADS, OPENBLAS_NUM_THREADS and
+VECLIB_MAXIMUM_THREADS to one. Each row runs in a fresh process.
+Times are medians of three calls after mesh or fiber setup, including
+FEM assembly and factorization. Peak resident memory includes imports
+and setup. These macOS arm64 results use CPython 3.13.7.
+
+================= ========= ========== ========== ==============
+Solver            Triangles Seconds    Peak MiB   Max HE11 error
+================= ========= ========== ========== ==============
+PyFiberModes      —         0.0000165  93.6       reference
+OptiFEM order 1   408       0.0219     43.1       4.81e-5
+OptiFEM order 1   1080      0.0904     54.8       1.82e-5
+OptiFEM order 1   2072      0.171      68.7       9.49e-6
+OptiFEM order 2   408       0.156      69.3       2.35e-5
+OptiFEM order 2   1080      0.690      139.4      8.44e-6
+OptiFEM order 2   2072      1.981      268.1      4.31e-6
+================= ========= ========== ========== ==============
+
+The reference repeats a single radial index query and may reuse cached
+results. FEM computes both polarizations and their fields. The comparison
+measures the cost of those different tasks. Straight edges still approximate
+the circular interface at both orders. For the straight TE10 guide, order
+two reduces absolute index error from 1.73e-6 to 1.18e-7 to 7.45e-9 on
+4 × 2, 8 × 4 and 16 × 8 grids.
+
+Leakage and polarization
+------------------------
+
+At 1550 nm the even TE slab test uses a 400 nm core of index 3.48,
+two 200 nm barriers of index 1.44 and exterior index 3.48. Propagating
+the even cosine solution across each barrier and matching the outgoing
+logarithmic derivative gives an index of 3.1959995194 + 0.0022389743i.
+The expected attenuation is 78833.64 dB/m. In
+``tests/test_vector_accuracy.py``, varying x spacing, physical buffer,
+absorber width and strength independently keeps the loss within 0.3%
+for the tested settings. This tolerance applies to this strongly leaking
+slab. Weak losses need separate convergence checks.
+
+A second test splits the orthogonal TE10 and TE01 modes in a 2 µm
+square guide with principal indices 1.50, 1.51 and 1.50. It checks both
+indices against the conducting-wall formula, the dominant electric
+components and the off-diagonal power overlap.

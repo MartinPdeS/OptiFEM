@@ -20,9 +20,12 @@ diffusion and guided-mode systems using Eigen and Spectra. NumPy is the
 only required Python runtime dependency. The build includes both header
 libraries and requires no system Eigen or Spectra installation.
 
-Use SI magnitudes throughout. The current mode solver assumes weak guidance
-and a zero field at the computational boundary. It does not model vector
-polarization, leaky modes or an infinite cladding.
+Use SI magnitudes throughout. The scalar mode solver assumes weak guidance
+and a zero field at the computational boundary. For polarization and loss,
+the experimental vector solver pairs first- or second-order Nédélec elements
+with nodal elements. It supports diagonal permittivity and rectangular
+absorbing layers. Check mesh, domain and absorber convergence before
+interpreting attenuation.
 
 |mps-docs|
 
