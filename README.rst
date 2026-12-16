@@ -27,6 +27,10 @@ with nodal elements. It supports curved triangles, constant-radius bends,
 full permittivity tensors, mirror symmetry and rectangular absorbing layers. Check mesh, domain and absorber convergence before
 interpreting attenuation.
 
+Compute steady heat conduction, electrostatic fields and DC current in
+two or three dimensions. On a shared cross section, transfer Joule heating
+to the thermal solver and apply thermo-optic and Pockels shifts to modes.
+
 Use cyclic sectors on fitted fibers and bidirectional eigenmode expansion
 for lossless, piecewise uniform guides. For the local Plotly studio, install
 the checkout with ``python -m pip install -e ".[gui]"`` and run

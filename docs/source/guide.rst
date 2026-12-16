@@ -9,6 +9,7 @@ positions follow the mesh ordering.
    :maxdepth: 2
 
    studio
+   multiphysics
    modes
    vector
    waveguides

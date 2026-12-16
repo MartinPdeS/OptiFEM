@@ -20,6 +20,25 @@ int main() {
         throw std::runtime_error("Incorrect surface area");
 
     const auto quadratic = box.quadratic();
+    {
+        const auto nodes = quadratic.points().rows();
+        Eigen::VectorXi fixed = Eigen::VectorXi::Zero(nodes);
+        Vector expected = quadratic.points().col(0) * 500;
+        for (int i = 0; i < nodes; ++i)
+            fixed[i] = expected[i] == 0 || expected[i] == 1;
+        auto [values, reactions, gradient, mean, energy] =
+            Space(quadratic).steady(Vector::Ones(cells), Vector::Zero(cells), Vector::Zero(faces),
+                                    Vector::Zero(faces), fixed, expected, 2);
+        if (!values.isApprox(expected, 1e-11) || (gradient.col(0).array() - 500).abs().maxCoeff() > 1e-7 ||
+            (energy.array() - 250000).abs().maxCoeff() > 1e-4 || std::abs(reactions.sum()) > 1e-12)
+            throw std::runtime_error("Incorrect DC potential or dissipation");
+        try {
+            quadratic.steady(Vector(), Vector::Zero(cells), Vector::Zero(faces), Vector::Zero(faces),
+                             fixed, expected);
+            throw std::runtime_error("Accepted missing conductivity");
+        } catch (const std::invalid_argument &) {
+        }
+    }
     for (const auto &preconditioner : {"jacobi", "incomplete_cholesky", "amg"}) {
         DiffusionSolver iterative(quadratic, Vector::Constant(cells, 0.0004), Vector::Constant(cells, 20),
                                   Vector::Zero(faces), "cg", preconditioner, 1e-11, 500);

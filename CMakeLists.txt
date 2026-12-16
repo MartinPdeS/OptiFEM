@@ -4,7 +4,7 @@ foreach(archive eigen-3.4.0 spectra-1.1.0)
   file(ARCHIVE_EXTRACT INPUT "${CMAKE_CURRENT_SOURCE_DIR}/third_party/${archive}.zip"
        DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/headers")
 endforeach()
-add_library(optifem STATIC cpp/maxwell.cpp cpp/assembly.cpp cpp/operators.cpp cpp/iterative.cpp cpp/lu.cpp cpp/mesh.cpp cpp/sample.cpp cpp/adapt.cpp cpp/optimize.cpp cpp/geometry.cpp cpp/indicators.cpp cpp/solvers.cpp)
+add_library(optifem STATIC cpp/steady.cpp cpp/maxwell.cpp cpp/assembly.cpp cpp/operators.cpp cpp/iterative.cpp cpp/lu.cpp cpp/mesh.cpp cpp/sample.cpp cpp/adapt.cpp cpp/optimize.cpp cpp/geometry.cpp cpp/indicators.cpp cpp/solvers.cpp)
 find_package(Threads REQUIRED)
 target_link_libraries(optifem PUBLIC Threads::Threads)
 add_library(OptiFEM::optifem ALIAS optifem)

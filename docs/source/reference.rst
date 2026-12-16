@@ -186,3 +186,27 @@ Symmetry and propagation
    :members:
 
 .. autofunction:: OptiFEM.studio.create_app
+
+Steady multiphysics
+--------------------
+
+.. autoclass:: OptiFEM.MultiphysicsMaterial
+
+.. autoclass:: OptiFEM.ThermalProperties
+
+.. autoclass:: OptiFEM.ElectricalProperties
+
+.. autoclass:: OptiFEM.multiphysics.SteadySolver
+   :members:
+
+.. autoclass:: OptiFEM.ThermalSolver
+   :members:
+
+.. autoclass:: OptiFEM.CurrentSolver
+   :members:
+
+.. autoclass:: OptiFEM.ElectrostaticSolver
+   :members:
+
+.. autoclass:: OptiFEM.StaticField
+   :members:

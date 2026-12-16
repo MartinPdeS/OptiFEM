@@ -25,7 +25,7 @@ setup(
     ext_modules=[
         Pybind11Extension(
             "OptiFEM._native",
-            ["cpp/maxwell.cpp", "cpp/assembly.cpp", "cpp/operators.cpp", "cpp/iterative.cpp", "cpp/lu.cpp", "cpp/bindings.cpp", "cpp/mesh.cpp", "cpp/sample.cpp", "cpp/adapt.cpp", "cpp/optimize.cpp", "cpp/geometry.cpp", "cpp/indicators.cpp", "cpp/solvers.cpp"],
+            ["cpp/steady.cpp", "cpp/maxwell.cpp", "cpp/assembly.cpp", "cpp/operators.cpp", "cpp/iterative.cpp", "cpp/lu.cpp", "cpp/bindings.cpp", "cpp/mesh.cpp", "cpp/sample.cpp", "cpp/adapt.cpp", "cpp/optimize.cpp", "cpp/geometry.cpp", "cpp/indicators.cpp", "cpp/solvers.cpp"],
             depends=["cpp/optifem.hpp", "cpp/adapt.hpp", "cpp/maxwell.hpp"],
             define_macros=[("EIGEN_MPL2_ONLY", "1")],
             cxx_std=17,

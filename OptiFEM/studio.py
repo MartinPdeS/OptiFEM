@@ -1,6 +1,7 @@
 """Local Plotly Dash workspace. Launch with the OptiFEM command."""
 
 import argparse
+from dataclasses import dataclass, replace
 from functools import lru_cache
 import numpy as np
 from .eme import eigenmode_expansion
@@ -8,15 +9,66 @@ from .geometries import DirectionalCoupler, StepIndexFiber, StripWaveguide
 from .maxwell import MaxwellSolver
 from .meshes import rectangle_mesh
 from .symmetry import Rotation
+from .tracking import track_modes
+from .multiphysics import CurrentSolver, ThermalSolver, ElectrostaticSolver, ThermalProperties, ElectricalProperties, MultiphysicsMaterial
 
 _PRESETS = {
     "Directional coupler": (0.5, 0.22, 0.2, 3.48, 1.44, 2.5, 30, 2),
     "Silicon strip": (0.5, 0.22, 0, 3.48, 1.44, 2.5, 30, 2),
     "Step-index fiber": (4.1, 25, 0, 1.4507, 1.444, 1.4475, 5, 1),
+    "Heated strip": (0.5, 0.22, 2, 3.48, 1.44, 2.5, 24, 1),
+    "Pockels strip": (0.8, 0.4, 5, 2.2, 1.44, 1.95, 20, 1),
     "EME cavity": (2, 1.2, 3, 2, 1.45, 1.96, 12, 1),
 }
 _LABELS = ("Width · µm", "Height · µm", "Gap · µm", "Core index", "Cladding index", "Target index", "Resolution", "Modes")
 _FIELDS = ("Intensity", "Axial flux", "Ex", "Ey", "Ez", "Hx", "Hy", "Hz")
+
+
+@dataclass(frozen=True, kw_only=True)
+class _BiasStudy:
+    """Static maps in SI units and tracked optical shifts for a strip."""
+
+    fields: dict
+    shift: np.ndarray
+    metrics: tuple
+
+    @classmethod
+    def solve(cls, *, preset, geometry, voltage, settings):
+        """Compare a driven strip to the zero-bias mode on the same triangles."""
+        if voltage is None or not np.isfinite(voltage) or abs(voltage) > 20:
+            raise ValueError("Choose a bias between −20 and 20 V.")
+        if settings.keys() & {"symmetry_x", "symmetry_y", "rotation"}:
+            raise ValueError("Use the full domain for the biased strip.")
+        section = StripWaveguide(**geometry).mesh()
+        # Illustrative isotropic media. The field is along x at parallel plate electrodes.
+        thermal = preset == "Heated strip"
+        tensor = np.zeros((6, 3))
+        tensor[0, 0] = 30e-12
+        if thermal:
+            electrical = CurrentSolver(mesh=section, conductivity={"background": 5, "strip": 25})
+            material = MultiphysicsMaterial(optical=geometry["core"], thermal=ThermalProperties(conductivity=5, thermo_optic_coefficient=1.8e-4))
+        else:
+            electrical = ElectrostaticSolver(mesh=section, permittivity={"background": 3.9, "strip": 28})
+            material = MultiphysicsMaterial(optical=geometry["core"], electrical=ElectricalProperties(pockels=tensor))
+        electrical.set_voltage(boundary="x_min", voltage=voltage)
+        electrical.set_voltage(boundary="x_max", voltage=0)
+        bias = electrical.solve()
+        maps = {"Potential": (bias.cell_values, "V"), "Electric field": (np.linalg.norm(bias.electric_field, axis=1), "V/m")}
+        if thermal:
+            heat = ThermalSolver(mesh=section, conductivity={"background": 1.4, "strip": 5})
+            heat.set_temperature(boundary="y_min", temperature=293.15)
+            heat.add_joule_heating(current=bias)
+            temperature = heat.solve()
+            maps.update({"Temperature": (temperature.cell_values, "K"), "Joule heating": (bias.joule_heating, "W/m³")})
+            metrics = (("Peak temperature", f"{temperature.values.max():.2f} K"), ("Joule power", f"{bias.dissipated_power:.4g} W/m"))
+            options = dict(temperature=temperature)
+        else:
+            metrics = (("Peak electric field", f"{maps['Electric field'][0].max():.3g} V/m"),)
+            options = dict(electric_field=bias)
+        driven = replace(section, models=(section.models[0], material))
+        reference = section.solve(**settings)
+        modes = track_modes(results=[reference, driven.solve(**settings, **options)], minimum_overlap=0.8)[-1]
+        return modes, cls(fields=maps, shift=(modes.effective_indices - reference.effective_indices).real, metrics=metrics)
 
 
 @lru_cache(maxsize=4)
@@ -54,8 +106,10 @@ def _simulate(*, preset, width, height, gap, core, cladding, target, resolution,
             raise ValueError("Outer radius must be at most 100 core radii in the studio.")
         guide = StepIndexFiber(core_radius=width, outer_radius=height, core=core, cladding=cladding, resolution=resolution)
     else:
-        span = width if preset == "Silicon strip" else 2 * width + gap * 1e-6
+        span = 2 * width + gap * 1e-6 if preset == "Directional coupler" else width
         geometry = dict(width=width, height=height, core=core, background=cladding, resolution=resolution, size=(span + 1.6e-6, height + 1.4e-6))
+        if preset in ("Heated strip", "Pockels strip"):
+            return _BiasStudy.solve(preset=preset, geometry=geometry, voltage=gap, settings=settings)
         guide = StripWaveguide(**geometry) if preset == "Silicon strip" else DirectionalCoupler(gap=gap * 1e-6, **geometry)
     return guide.solve(**settings), None
 
@@ -92,7 +146,9 @@ def _figures(*, modes, cavity, number, quantity, part, overlays):
 
     electric = modes.electric[:, :, number]
     magnetic = modes.magnetic[:, :, number]
-    if quantity == "Intensity":
+    if isinstance(cavity, _BiasStudy) and quantity in cavity.fields:
+        values, unit = cavity.fields[quantity]
+    elif quantity == "Intensity":
         values = np.sum(abs(electric) ** 2, axis=1)
         unit = "V²/m²"
     elif quantity == "Axial flux":
@@ -120,12 +176,19 @@ def _figures(*, modes, cavity, number, quantity, part, overlays):
     field.update_xaxes(showgrid=False, zeroline=False)
     field.update_yaxes(showgrid=False, zeroline=False)
     profile = go.Figure()
-    if cavity is None:
-        row = np.nanargmax(abs(image)) // len(x)
-        field.add_hline(y=y[row], line_dash="dot", line_color="#f0f7ff", line_width=1, opacity=0.55)
-        profile.add_scatter(x=x, y=image[row], mode="lines", line=dict(color="#5846cf", width=2), fill="tozeroy", fillcolor="rgba(95,75,220,.10)")
-        profile.update_layout(xaxis_title="x (µm)", yaxis_title=unit)
-        title = f"Horizontal cut   ·   y = {y[row]:.3g} µm"
+    if cavity is None or isinstance(cavity, _BiasStudy):
+        if quantity == "Temperature":
+            column = len(x) // 2
+            field.add_vline(x=x[column], line_dash="dot", line_color="#f0f7ff", line_width=1, opacity=0.55)
+            profile.add_scatter(x=y, y=image[:, column], mode="lines", line=dict(color="#5846cf", width=2))
+            profile.update_layout(xaxis_title="y (µm)", yaxis_title=unit)
+            title = f"Vertical cut   ·   x = {x[column]:.3g} µm"
+        else:
+            row = np.nanargmax(abs(image)) // len(x)
+            field.add_hline(y=y[row], line_dash="dot", line_color="#f0f7ff", line_width=1, opacity=0.55)
+            profile.add_scatter(x=x, y=image[row], mode="lines", line=dict(color="#5846cf", width=2), fill="tozeroy", fillcolor="rgba(95,75,220,.10)")
+            profile.update_layout(xaxis_title="x (µm)", yaxis_title=unit)
+            title = f"Horizontal cut   ·   y = {y[row]:.3g} µm"
     else:
         lengths, transmission, reflection, mismatch = cavity
         for trace, label, color in ((transmission, "Transmission", "#5643d6"), (reflection, "Reflection", "#098578")):
@@ -200,7 +263,7 @@ def create_app():
                     html.Div([html.H2(id="heading"), html.Span("Local FEM", className="pill")], className="row"),
                     html.Div(
                         [
-                            dcc.Dropdown(list(_FIELDS), "Intensity", clearable=False, searchable=False, id="quantity", style={"width": "132px"}),
+                            dcc.Dropdown(list(_FIELDS), "Intensity", clearable=False, searchable=False, id="quantity", style={"width": "156px"}),
                             dcc.Dropdown(["Magnitude", "Real", "Imaginary", "Phase"], "Magnitude", id="part", clearable=False, searchable=False, style={"width": "135px"}),
                             dcc.Checklist(["Mesh", "Log"], [], id="overlays", inline=True),
                         ],
@@ -222,6 +285,8 @@ def create_app():
         labels = list(_LABELS[:5])
         if preset == "Step-index fiber":
             labels[:2] = ["Core radius · µm", "Outer radius · µm"]
+        elif preset in ("Heated strip", "Pockels strip"):
+            labels[2] = "Bias · V"
         elif preset == "EME cavity":
             labels[2:] = ["Length · µm", "Cavity index", "Port index"]
         return [*_PRESETS[preset], *labels, {"display": "none"} if preset in ("Step-index fiber", "Silicon strip") else {}, "Full domain"]
@@ -233,6 +298,8 @@ def create_app():
         Output("select-mode", "options"),
         Output("select-mode", "value"),
         Output("error", "children"),
+        Output("quantity", "options"),
+        Output("quantity", "value"),
         Input("run", "n_clicks"),
         *[State(key, "value") for key in inputs],
         running=[(Output("run", "disabled"), True, False), (Output("run", "children"), "Solving…", "▶　Solve modes")],
@@ -241,11 +308,15 @@ def create_app():
         """Commit a successful solve and retain the last result after invalid edits."""
         settings = dict(zip(inputs, values))
         try:
-            modes, _ = _simulate(**settings)
+            modes, study = _simulate(**settings)
             _raster(space=modes.space)
         except (ValueError, TypeError, RuntimeError, ArithmeticError, np.linalg.LinAlgError) as error:
-            return no_update, no_update, no_update, f"{error} Showing the last successful solve."
-        return settings, [{"label": f"{i + 1:02d}　　 {index.real:.7f}", "value": i} for i, index in enumerate(modes.effective_indices)], 0, ""
+            return no_update, no_update, no_update, f"{error} Showing the last successful solve.", no_update, no_update
+        quantities = list(_FIELDS)
+        if isinstance(study, _BiasStudy):
+            quantities = [*study.fields, *quantities]
+        initial_quantity = {"Heated strip": "Temperature", "Pockels strip": "Electric field"}.get(settings["preset"], "Intensity")
+        return settings, [{"label": f"{i + 1:02d}　　 {index.real:.7f}", "value": i} for i, index in enumerate(modes.effective_indices)], 0, "", quantities, initial_quantity
 
     @app.callback(
         Output("field", "figure"),
@@ -267,15 +338,18 @@ def create_app():
         modes, cavity = _simulate(**settings)
         field, profile, title = _figures(modes=modes, cavity=cavity, number=number, quantity=quantity, part=part, overlays=overlays)
         rows = [("Effective index", f"{modes.effective_indices[number].real:.7f}"), ("Effective area", f"{modes.effective_area[number] * 1e12:.4g} µm²"), ("Relative residual", f"{modes.residuals[number]:.2e}"), ("Triangles", f"{len(modes.space.cells):,}")]
-        if cavity is not None:
+        if isinstance(cavity, _BiasStudy):
+            rows[1:1] = [("Δ effective index", f"{cavity.shift[number]:+.4g}"), *cavity.metrics]
+        elif cavity is not None:
             rows.insert(1, ("EME transmission", f"{cavity[1][-1, number]:.2%}"))
         metrics = [html.Div([html.P(name), html.B(value)], className="metric") for name, value in rows]
-        return field, profile, title, metrics, settings["preset"] + f"  ·  {settings['wavelength']} nm", settings["symmetry"] + " · Integrals cover the displayed domain."
+        info = f"Illustrative material data · {settings['gap']} V bias" if isinstance(cavity, _BiasStudy) else settings["symmetry"] + " · Integrals cover the displayed domain."
+        return field, profile, title, metrics, settings["preset"] + f"  ·  {settings['wavelength']} nm", info
 
     @app.callback(Output("part", "disabled"), Input("quantity", "value"))
     def representation(quantity):
         """Components have complex phase while intensity and flux are real."""
-        return quantity in ("Intensity", "Axial flux")
+        return quantity not in _FIELDS[2:]
 
     @app.callback(Output("download", "data"), Input("export", "n_clicks"), State("case", "data"), prevent_initial_call=True)
     def export(clicks, settings):
@@ -283,7 +357,11 @@ def create_app():
         if not settings:
             return no_update
         modes, cavity = _simulate(**settings)
-        if cavity is not None:
+        if isinstance(cavity, _BiasStudy):
+            rows = ["mode,wavelength_m,bias_V,n_real,delta_n_real,effective_area_m2,residual"] + [
+                f"{i + 1},{modes.wavelength},{settings['gap']},{index.real},{cavity.shift[i]},{area},{residual}" for i, (index, area, residual) in enumerate(zip(modes.effective_indices, modes.effective_area, modes.residuals))
+            ]
+        elif cavity is not None:
             lengths, transmission, reflection, _ = cavity
             rows = ["length_um,port_mode,transmission,reflection"] + [f"{length},{i + 1},{t},{r}" for length, ts, rs in zip(lengths, transmission, reflection) for i, (t, r) in enumerate(zip(ts, rs))]
         else:

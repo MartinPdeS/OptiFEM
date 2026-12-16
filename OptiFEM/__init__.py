@@ -7,6 +7,7 @@ from .refinement import Octree, delaunay_mesh
 from .tracking import track_modes
 from .verification import VerificationResult, VerificationCheck, verify_modes
 from .materials import AnisotropicMaterial, Material, material_library
+from .multiphysics import ThermalProperties, ElectricalProperties, MultiphysicsMaterial, ThermalSolver, ElectrostaticSolver, CurrentSolver, StaticField
 from .waveguide import Waveguide, WaveguideMesh, ConvergenceStudy, parameter_sweep
 from .maxwell import MaxwellSolver, sweep_vector_modes, VectorModes, solve_vector_modes, dispersion, group_index, chromatic_dispersion, dispersion_slope
 from .meshes import rectangle_mesh, Sample, box_mesh, fiber_mesh, from_gmsh
@@ -18,6 +19,13 @@ from . import geometries
 
 __all__ = [
     "geometries",
+    "ThermalProperties",
+    "ElectricalProperties",
+    "MultiphysicsMaterial",
+    "ThermalSolver",
+    "ElectrostaticSolver",
+    "CurrentSolver",
+    "StaticField",
     "EMEResult",
     "eigenmode_expansion",
     "Rotation",

@@ -142,3 +142,14 @@ Workers  Q1     Median Q3
 4        24.02  24.32  25.24
 8        20.98  21.71  22.91
 ======== ====== ====== ======
+
+Steady scalar fields
+--------------------
+
+``Space::steady`` assembles scalar stiffness and Robin terms, integrates
+volume and exterior loads with local mass row sums, eliminates prescribed
+degrees of freedom and solves with sparse LU. The call borrows the mesh
+for its duration. It returns independent nodal solutions, unconstrained
+equation imbalances, physical cell gradients at reference barycenters,
+cell means and mean squared gradients. The Python binding releases the
+GIL during this calculation. Keep inputs fixed while solves are running.

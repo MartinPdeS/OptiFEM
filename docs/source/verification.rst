@@ -220,3 +220,34 @@ The second-order errors on 8 × 4, 16 × 8 and 32 × 16 grids were
 9.98e-6, 6.41e-7 and 4.03e-8. This independent test checks the real
 propagation constant for a metal guide. It does not validate weak
 radiation losses of open bends.
+
+Static and coupled references
+-----------------------------
+
+The :doc:`resistor <gallery/2D/joule_heat>` dissipates 50 W/m with
+4 S/m conductivity and a 5 V drop across 2 µm. With 2 W/(m K) thermal
+conductivity and a 1 µm path to the heat sink, the insulated face reaches
+306.25 K. For a 300 K sink the maximum nodal values were
+
+.. list-table::
+   :header-rows: 1
+
+   * - Rectangles
+     - Linear triangles (K)
+     - Quadratic triangles (K)
+   * - 10 × 5
+     - 306.337479
+     - 306.250000
+   * - 20 × 10
+     - 306.276488
+     - 306.250000
+   * - 40 × 20
+     - 306.257772
+     - 306.250000
+
+The sink power balances the source even on the coarsest grid. The
+quadratic solution represents the exact parabola. The
+:doc:`Pockels example <gallery/2D/pockels_sweep>` uses the perturbed yy
+permittivity in the conducting TE10 dispersion law. On its 10 by 5 grid,
+second-order vector modes agreed within 3.2 × 10⁻⁸ in effective index
+over eleven voltages. These checks cover illustrative uniform media.

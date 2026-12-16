@@ -271,6 +271,7 @@ PYBIND11_MODULE(_native, module) {
                 return SparseOperator<Complex>(s.complex_boundary_mass(v, workers));
             },
             py::arg("coefficient"), py::arg("workers") = 1, Release())
+        .def("steady", &Space::steady, Release())
         .def("sample_grid", &Space::sample_grid, py::arg("values"), py::arg("x"), py::arg("y"),
              py::arg("workers") = 1, Release())
         .def("modes", &Space::modes, py::arg("wavelength"), py::arg("index"), py::arg("count"),

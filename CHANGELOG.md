@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Solve steady heat conduction, electrostatics and DC current with mixed boundaries on triangles and tetrahedra.
+- Couple Joule heating, thermo-optic index shifts and Pockels tensors to vector modes on a shared mesh.
+- Add heated and electro-optic strip presets, field maps and six executable multiphysics examples.
+
 ## [0.8.0] - 2026-12-16
 
 - Add the optional Plotly Dash mode studio, local field probes and CSV export.

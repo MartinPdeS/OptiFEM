@@ -6,20 +6,21 @@ from time import perf_counter
 from collections.abc import Callable, Iterable
 import numpy as np
 from numpy.typing import ArrayLike
+from .multiphysics import MultiphysicsMaterial, StaticField
 from .materials import AnisotropicMaterial, Material, material_library
 from .design import sensitivity, optimize_pml, PMLResult, SensitivityResult
 from .symmetry import Rotation
 from .tracking import track_modes
 from .verification import VerificationResult, verify_modes
 from .maxwell import MaxwellSolver, VectorModes, solve_vector_modes, sweep_vector_modes
-from .space import FunctionSpace, _real, _workers
+from .space import FunctionSpace, _coefficient, _real, _workers
 
 
-def _material(*, value) -> Material | AnisotropicMaterial:
+def _material(*, value) -> Material | AnisotropicMaterial | MultiphysicsMaterial:
     """Resolve a library name, scalar, external material or index function."""
     if isinstance(value, str):
         return material_library[value]
-    return value if isinstance(value, (Material, AnisotropicMaterial)) else Material(index=value)
+    return value if isinstance(value, (Material, AnisotropicMaterial, MultiphysicsMaterial)) else Material(index=value)
 
 
 @dataclass(frozen=True)
@@ -29,24 +30,115 @@ class WaveguideMesh:
     space: FunctionSpace
     labels: np.ndarray
     names: tuple[str, ...]
-    models: tuple[Material | AnisotropicMaterial, ...]
+    models: tuple[Material | AnisotropicMaterial | MultiphysicsMaterial, ...]
 
     def _annotate(self, *, modes: VectorModes) -> VectorModes:
         """Preserve the region partition when returning solver results."""
         return replace(modes, region_names=self.names, cell_labels=self.labels)
 
-    def refractive_index(self, *, wavelength: float) -> np.ndarray:
-        """Return the complex index for every triangle at a vacuum wavelength in m."""
-        if any(isinstance(model, AnisotropicMaterial) for model in self.models):
+    def refractive_index(self, *, wavelength: float, temperature=None) -> np.ndarray:
+        """Return cell indices at a vacuum wavelength in m and optional temperature in K."""
+        if any(isinstance(getattr(model, "optical", model), AnisotropicMaterial) for model in self.models):
             raise ValueError("Tensor materials have no scalar index")
-        return np.array([model(wavelength=wavelength) for model in self.models])[self.labels]
+        base = np.array([model(wavelength=wavelength) for model in self.models])[self.labels]
+        if temperature is not None:
+            base = base + self._index_shift(temperature=temperature)
+        return base
 
-    def _coefficients(self, *, wavelength):
-        """Promote scalar indices to isotropic tensors in mixed sections."""
-        if not any(isinstance(model, AnisotropicMaterial) for model in self.models):
-            return dict(refractive_index=self.refractive_index(wavelength=wavelength))
-        tensors = [model(wavelength=wavelength) if isinstance(model, AnisotropicMaterial) else np.eye(3) * model(wavelength=wavelength) ** 2 for model in self.models]
-        return dict(permittivity=np.array(tensors)[self.labels])
+    def _index_shift(self, *, temperature):
+        """Apply each region's index derivative relative to its reference temperature."""
+        if isinstance(temperature, StaticField):
+            temperature.check_mesh(space=self.space)
+            if temperature.kind != "thermal":
+                raise ValueError("Expected a thermal field")
+            temperature = temperature.cell_values
+        data = _coefficient(values=temperature, name="temperature", count=len(self.labels))
+        if np.any(data < 0):
+            raise ValueError("Temperature must be in kelvin")
+        shift = np.zeros(len(self.labels))
+        active = False
+        for label, model in enumerate(self.models):
+            properties = getattr(model, "thermal", None)
+            mask = self.labels == label
+            if properties is not None and np.any(mask):
+                active = True
+                shift[mask] = properties.thermo_optic_coefficient * (data[mask] - properties.reference_temperature)
+        if not active:
+            raise ValueError("No thermal material defined for this section")
+        return shift
+
+    def permittivity(self, *, wavelength: float, temperature=None, electric_field=None) -> np.ndarray:
+        """Evaluate biased relative optical permittivity in the mesh frame.
+
+        Parameters
+        ----------
+        wavelength : float
+            Vacuum wavelength in m.
+        temperature : StaticField or array_like, optional
+            Thermal solution, uniform K or (T,) cell temperatures.
+        electric_field : StaticField or array_like, optional
+            Electrical solution or (2,), (3,), (T,2) or (T,3) field in V/m.
+            Two-component data have zero longitudinal field.
+
+        Returns
+        -------
+        ndarray, shape (T,3,3)
+            Apply temperature to indices first, then the Pockels perturbation
+            to inverse permittivity. All tensor axes are Cartesian lab axes.
+        """
+        count = len(self.labels)
+        shift = self._index_shift(temperature=temperature) if temperature is not None else np.zeros(count)
+        if isinstance(electric_field, StaticField):
+            electric_field.check_mesh(space=self.space)
+            electric_field = electric_field.electric_field
+        if electric_field is not None:
+            field = _real(values=electric_field, name="electric_field")
+            if field.shape not in ((2,), (3,), (count, 2), (count, 3)):
+                raise ValueError("Expected an xy or xyz field globally or per cell")
+            bias = np.zeros((count, 3))
+            bias[:, : field.shape[-1]] = field
+        tensors = np.empty((count, 3, 3), complex)
+        active = False
+        for label, model in enumerate(self.models):
+            mask = self.labels == label
+            if not np.any(mask):
+                continue
+            base = model(wavelength=wavelength)
+            if np.ndim(base) == 0:
+                tensor = (base + shift[mask, None, None]) ** 2 * np.eye(3)
+            else:
+                tensor = np.broadcast_to(base, (mask.sum(), 3, 3))
+                if np.any(shift[mask]):
+                    if np.iscomplexobj(base) and np.any(base.imag) or not np.allclose(base, base.T, atol=1e-14, rtol=0):
+                        raise ValueError("Thermal tensor shifts require real symmetric permittivity")
+                    values, axes = np.linalg.eigh(base.real)
+                    if np.any(values <= 0):
+                        raise ValueError("Thermal tensor shifts require positive principal permittivities")
+                    tensor = (axes * (np.sqrt(values) + shift[mask, None])[:, None, :] ** 2) @ axes.T
+            response = getattr(getattr(model, "electrical", None), "pockels", None)
+            if electric_field is not None and response is not None:
+                active = True
+                perturbation = np.einsum("ijk,tk->tij", response, bias[mask])
+                tensor = np.linalg.inv(np.linalg.inv(tensor) + perturbation)
+            tensors[mask] = tensor
+        if electric_field is not None and not active:
+            raise ValueError("No Pockels tensor defined for this section")
+        return tensors
+
+    def _coefficients(self, *, wavelength, temperature=None, electric_field=None):
+        """Keep the scalar eigenproblem for isotropic thermal shifts."""
+        if electric_field is None and not any(isinstance(getattr(model, "optical", model), AnisotropicMaterial) for model in self.models):
+            return dict(refractive_index=self.refractive_index(wavelength=wavelength, temperature=temperature))
+        return dict(permittivity=self.permittivity(wavelength=wavelength, temperature=temperature, electric_field=electric_field))
+
+    def solve(self, *, wavelength: float, target_index: complex, temperature=None, electric_field=None, **options) -> VectorModes:
+        """Solve optical modes at a wavelength in m on this exact static mesh.
+
+        Accepts the bias inputs of permittivity and solve_vector_modes controls.
+        """
+        coefficients = self._coefficients(wavelength=wavelength, temperature=temperature, electric_field=electric_field)
+        result = solve_vector_modes(space=self.space, wavelength=wavelength, target_index=target_index, **coefficients, **options)
+        return self._annotate(modes=result)
 
 
 @dataclass(frozen=True)
@@ -292,8 +384,7 @@ class Waveguide:
                 raise RuntimeError("PML stability unresolved. Inspect optimize_pml() diagnostics")
             return search.verification.modes
         section = self._section(options=options, resolution=resolution)
-        result = solve_vector_modes(space=section.space, wavelength=wavelength, target_index=target_index, **section._coefficients(wavelength=wavelength), **options)
-        return section._annotate(modes=result)
+        return section.solve(wavelength=wavelength, target_index=target_index, **options)
 
     def sweep(self, *, wavelengths: ArrayLike, target_index: complex, workers: int = 1, **options) -> list[VectorModes]:
         """Track branches on one mesh over increasing vacuum wavelengths (m)."""
@@ -301,7 +392,8 @@ class Waveguide:
         if grid.ndim != 1 or not grid.size:
             raise ValueError("Expected a wavelength vector")
         section = self._section(options=options)
-        rows = [section._coefficients(wavelength=wave) for wave in grid]
+        bias = {key: options.pop(key) for key in ("temperature", "electric_field") if key in options}
+        rows = [section._coefficients(wavelength=wave, **bias) for wave in grid]
         key = next(iter(rows[0]))
         table = np.stack([row[key] for row in rows])
         result = sweep_vector_modes(space=section.space, wavelengths=grid, **{key: table}, target_index=target_index, workers=workers, **options)
@@ -318,7 +410,8 @@ class Waveguide:
             raise ValueError("Expected a nonempty vector of positive radii")
         section = self._section(options=options)
         solver = MaxwellSolver(space=section.space, order=options.pop("order", 1), symmetry_x=options.pop("symmetry_x", None), symmetry_y=options.pop("symmetry_y", None), rotation=options.pop("rotation", None))
-        coefficients = section._coefficients(wavelength=wavelength)
+        bias = {key: options.pop(key) for key in ("temperature", "electric_field") if key in options}
+        coefficients = section._coefficients(wavelength=wavelength, **bias)
         cases = [dict(wavelength=wavelength, target_index=target_index, **coefficients, bend_radius=radius, bend_angle=bend_angle, **options) for radius in grid]
         result = track_modes(results=solver._sequence(cases=cases, workers=workers, warm_start=warm_start), minimum_overlap=minimum_overlap)
         return [section._annotate(modes=mode) for mode in result]

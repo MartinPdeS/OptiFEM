@@ -82,6 +82,9 @@ class Space {
     int order() const { return cells_.cols() == points_.cols() + 1 ? 1 : 2; }
 
     Matrix sample_grid(const Vector &values, const Vector &x, const Vector &y, int workers = 1) const;
+    std::tuple<Vector, Vector, Matrix, Vector, Vector>
+    steady(const Vector &coefficient, const Vector &source, const Vector &inward, const Vector &robin,
+           const Eigen::VectorXi &fixed, const Vector &prescribed, int workers = 1) const;
     Sparse stiffness(const Vector &coefficient, int workers = 1) const;
     ComplexSparse complex_stiffness(const ComplexVector &coefficient, int workers = 1) const;
     Sparse mass(const Vector &coefficient, int workers = 1) const;
