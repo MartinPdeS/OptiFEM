@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-16
+
 - Add second-order Nédélec waveguide elements and independent absorbing layer widths along each axis.
 - Integrate vector power using element quadrature and add power normalization, effective area, modal projections, attenuation and group index.
 - Validate polarization splitting and slab leakage and document accuracy, runtime and memory against PyFiberModes.
@@ -37,7 +39,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.5.0
 [0.4.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.4.0
 [0.3.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.3.1
 [0.3.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.3.0
