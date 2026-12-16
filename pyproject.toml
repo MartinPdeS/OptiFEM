@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "OptiFEM"
-version = "0.10.0"
+version = "0.11.0"
 description = "Finite element methods for optical transport and waveguide mode analysis."
 readme = "README.rst"
 requires-python = ">=3.12"
