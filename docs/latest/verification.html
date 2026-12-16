@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Numerical verification &#8212; OptiFEM 0.5.0 documentation</title>
+    <title>Numerical verification &#8212; OptiFEM 0.6.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=70f82a29"></script>
+    <script src="_static/documentation_options.js?v=dda85ae5"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.5.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.6.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.5.0" />
+  <meta name="docsearch:version" content="0.6.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -516,6 +516,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="guide.html">Guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="waveguides.html">Build and compare waveguides</a></li>
 <li class="toctree-l2"><a class="reference internal" href="diffusion.html">Steady diffusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="meshes.html">Layered samples</a></li>
 <li class="toctree-l2"><a class="reference internal" href="adaptation.html">Adaptive optical solves</a></li>
@@ -776,49 +777,54 @@ and setup. These macOS arm64 results use CPython 3.13.7.</p>
 <tbody>
 <tr class="row-even"><td><p>PyFiberModes</p></td>
 <td><p>—</p></td>
-<td><p>0.0000165</p></td>
-<td><p>93.6</p></td>
+<td><p>0.00000971</p></td>
+<td><p>93.7</p></td>
 <td><p>reference</p></td>
 </tr>
 <tr class="row-odd"><td><p>OptiFEM order 1</p></td>
 <td><p>408</p></td>
-<td><p>0.0219</p></td>
-<td><p>43.1</p></td>
+<td><p>0.0118</p></td>
+<td><p>41.5</p></td>
 <td><p>4.81e-5</p></td>
 </tr>
 <tr class="row-even"><td><p>OptiFEM order 1</p></td>
 <td><p>1080</p></td>
-<td><p>0.0904</p></td>
-<td><p>54.8</p></td>
+<td><p>0.0388</p></td>
+<td><p>49.5</p></td>
 <td><p>1.82e-5</p></td>
 </tr>
 <tr class="row-odd"><td><p>OptiFEM order 1</p></td>
 <td><p>2072</p></td>
-<td><p>0.171</p></td>
-<td><p>68.7</p></td>
+<td><p>0.102</p></td>
+<td><p>63.0</p></td>
 <td><p>9.49e-6</p></td>
 </tr>
 <tr class="row-even"><td><p>OptiFEM order 2</p></td>
 <td><p>408</p></td>
-<td><p>0.156</p></td>
-<td><p>69.3</p></td>
+<td><p>0.0904</p></td>
+<td><p>64.1</p></td>
 <td><p>2.35e-5</p></td>
 </tr>
 <tr class="row-odd"><td><p>OptiFEM order 2</p></td>
 <td><p>1080</p></td>
-<td><p>0.690</p></td>
-<td><p>139.4</p></td>
+<td><p>0.396</p></td>
+<td><p>123.9</p></td>
 <td><p>8.44e-6</p></td>
 </tr>
 <tr class="row-even"><td><p>OptiFEM order 2</p></td>
 <td><p>2072</p></td>
-<td><p>1.981</p></td>
-<td><p>268.1</p></td>
+<td><p>1.032</p></td>
+<td><p>232.9</p></td>
 <td><p>4.31e-6</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<p>The table uses the native Maxwell plan. The earlier Python assembly run
+on the same 2072-triangle second-order case took 1.981 seconds and
+268.1 MiB with the same index error to three significant figures.
+These measurements describe complete solves on one host. The scripts
+do not isolate assembly time or control other system load.</p>
 <p>The reference repeats a single radial index query and may reuse cached
 results. FEM computes both polarizations and their fields. The comparison
 measures the cost of those different tasks. Straight edges still approximate

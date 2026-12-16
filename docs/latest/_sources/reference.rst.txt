@@ -38,6 +38,24 @@ Diffusion
 Waveguide modes
 ---------------
 
+.. autoclass:: OptiFEM.Material
+   :members:
+   :special-members: __call__
+
+.. autoclass:: OptiFEM.Waveguide
+   :members:
+
+.. autoclass:: OptiFEM.WaveguideMesh
+   :members:
+
+.. autoclass:: OptiFEM.MaxwellSolver
+   :members:
+
+.. autoclass:: OptiFEM.ConvergenceStudy
+   :members:
+
+.. autofunction:: OptiFEM.parameter_sweep
+
 .. autofunction:: OptiFEM.solve_modes
 
 .. autofunction:: OptiFEM.solve_mode_adaptive

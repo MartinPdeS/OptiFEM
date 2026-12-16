@@ -130,7 +130,7 @@ Inspect the normalized intensity on the final adaptive grid.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.169 seconds)
+   **Total running time of the script:** (0 minutes 0.201 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_mode_convergence.py:
