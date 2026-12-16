@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-16
+
 - Add mode diameters, divergence estimates, regional power and confinement fractions, Gaussian launch overlap, scalar Kerr coefficients, pair lengths and wavelength dispersion derivatives.
 - Parallelize Maxwell element integration and deterministic sparse reduction with an independent assembly worker setting.
 
@@ -53,7 +55,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.7.0
 [0.6.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.6.0
 [0.5.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.5.0
 [0.4.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.4.0
