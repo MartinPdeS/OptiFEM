@@ -38,7 +38,7 @@ classes. Opposite helical orders form pairs in this reciprocal fiber.
 
  .. code-block:: none
 
-    [np.float64(1.4439285436370628), np.float64(1.447482896189436), np.float64(1.443963663120919), np.float64(1.4474828961894528), np.float64(1.4439285433751068)]
+    [np.float64(1.4439285436370628), np.float64(1.447482896189436), np.float64(1.443963663120919), np.float64(1.4474828961894528), np.float64(1.443928543375107)]
 
 
 
@@ -71,7 +71,7 @@ classes. Opposite helical orders form pairs in this reciprocal fiber.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.497 seconds)
+   **Total running time of the script:** (0 minutes 0.313 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_angular_classes.py:

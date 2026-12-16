@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>API &#8212; OptiFEM 0.9.0 documentation</title>
+    <title>API &#8212; OptiFEM 0.10.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=a82ae3da"></script>
+    <script src="_static/documentation_options.js?v=7e54ce6f"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.9.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.10.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.9.0" />
+  <meta name="docsearch:version" content="0.10.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -512,7 +512,7 @@
   <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="getting_started.html">Start</a></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="guide.html">Guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="studio.html">Plotly mode studio</a></li>
+<li class="toctree-l2"><a class="reference internal" href="studio.html">Multiphysics Studio</a></li>
 <li class="toctree-l2"><a class="reference internal" href="multiphysics.html">Steady multiphysics</a></li>
 <li class="toctree-l2"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
@@ -2436,7 +2436,7 @@ exposing compute_refractive_index. Positive imaginary part denotes loss.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.Waveguide.mesh">
-<span class="sig-name descname"><span class="pre">mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">resolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetry_x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetry_y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/waveguide.html#Waveguide.mesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.Waveguide.mesh" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">resolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetry_x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetry_y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_operations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/waveguide.html#Waveguide.mesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.Waveguide.mesh" title="Link to this definition">#</a></dt>
 <dd><p>Mesh the domain and split cut triangles along interpolated interfaces.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -2457,6 +2457,12 @@ The caller must ensure the material distribution has that symmetry.</p></td>
 <tr class="row-even"><td><p><strong>symmetry_y</strong> (<em>str</em><em>, </em><em>optional</em>)</p></td>
 <td><p>Retain the positive portion for an electric or magnetic mirror.
 The caller must ensure the material distribution has that symmetry.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>region_operations</strong> (<em>sequence</em><em> of </em><em>str</em><em>, </em><em>optional</em>)</p></td>
+<td><p>One operation per shape in insertion order. Each “layer” starts
+a new region. Subsequent “union”, “subtract” and “intersect”
+operations modify its area and retain its material. Later layers
+take priority. At most 62 shapes can use this representation.</p></td>
 </tr>
 </tbody>
 </table>
@@ -5335,13 +5341,14 @@ inputs per interface. Compare at increased mode count.</p></li>
 <dl class="py function">
 <dt class="sig sig-object py" id="OptiFEM.studio.create_app">
 <span class="sig-name descname"><span class="pre">create_app</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/studio.html#create_app"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.studio.create_app" title="Link to this definition">#</a></dt>
-<dd><p>Create a Dash app for interactive local vector and cavity studies.</p>
+<dd><p>Create the local browser application without starting the server.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>Unstarted application. Requires the optional gui dependencies.</p>
+<dd class="field-odd"><p>Offline editor, legacy examples, REST and WebSocket solver endpoints.
+Install the optional GUI dependencies to use this factory.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p>dash.Dash</p>
+<dd class="field-even"><p>fastapi.FastAPI</p>
 </dd>
 </dl>
 </dd></dl>

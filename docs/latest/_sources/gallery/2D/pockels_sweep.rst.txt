@@ -79,7 +79,7 @@ an x-directed field. Compare the signed index change with the TE10 formula.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.291 seconds)
+   **Total running time of the script:** (0 minutes 0.175 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_pockels_sweep.py:

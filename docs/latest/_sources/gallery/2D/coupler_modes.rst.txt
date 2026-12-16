@@ -30,7 +30,7 @@ field. Estimate the first complete transfer length for identical rails.
 
 .. raw:: html
 
-   <iframe src="../../_static/interactive/gallery/2D/coupler_modes-1.html" title="Mode 1 · Ex real · n_eff = 2.459758-7.240344e-15j" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe>
+   <iframe src="../../_static/interactive/gallery/2D/coupler_modes-1.html" title="Mode 1 · Ex real · n_eff = 2.459758-7.237752e-15j" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe>
 
 
 
@@ -38,7 +38,7 @@ field. Estimate the first complete transfer length for identical rails.
 
  .. code-block:: none
 
-    Effective indices [2.45975817-7.24034374e-15j 2.4392916 -3.04199259e-13j]
+    Effective indices [2.45975817-7.23775162e-15j 2.4392916 -3.04174676e-13j]
     Transfer length (µm) 37.866620294511826
 
 
@@ -64,7 +64,7 @@ field. Estimate the first complete transfer length for identical rails.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.663 seconds)
+   **Total running time of the script:** (0 minutes 0.458 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_coupler_modes.py:

@@ -72,7 +72,7 @@ on the same mesh using illustrative material coefficients.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.814 seconds)
+   **Total running time of the script:** (0 minutes 0.540 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_thermo_optic.py:

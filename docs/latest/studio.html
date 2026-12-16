@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Plotly mode studio &#8212; OptiFEM 0.9.0 documentation</title>
+    <title>Multiphysics Studio &#8212; OptiFEM 0.10.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=a82ae3da"></script>
+    <script src="_static/documentation_options.js?v=7e54ce6f"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.9.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.10.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.9.0" />
+  <meta name="docsearch:version" content="0.10.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -509,7 +509,7 @@
     
   </p>
   <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
-<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Plotly mode studio</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Multiphysics Studio</a></li>
 <li class="toctree-l1"><a class="reference internal" href="multiphysics.html">Steady multiphysics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
@@ -567,7 +567,7 @@
     
     <li class="breadcrumb-item"><a href="guide.html" class="nav-link">Modeling guide</a></li>
     
-    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Plotly mode studio</span></li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Multiphysics Studio</span></li>
   </ul>
 </nav>
 </div>
@@ -587,8 +587,8 @@
   
   
   
-  <section id="plotly-mode-studio">
-<h1>Plotly mode studio<a class="headerlink" href="#plotly-mode-studio" title="Link to this heading">#</a></h1>
+  <section id="multiphysics-studio">
+<h1>Multiphysics Studio<a class="headerlink" href="#multiphysics-studio" title="Link to this heading">#</a></h1>
 <p>Install the optional graphical interface from the checkout and launch it
 with the same interpreter.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">python -m pip install -e ".[gui]"</span>
@@ -600,17 +600,131 @@ in the browser. The module command <code class="docutils literal notranslate"><s
 <p>Open <code class="docutils literal notranslate"><span class="pre">http://127.0.0.1:8050</span></code> on the same machine. The server runs
 locally until you stop it with Ctrl+C. Leave the loopback binding in
 place. The app is designed for a single researcher.</p>
-<section id="inspect-a-cross-section">
-<h2>Inspect a cross section<a class="headerlink" href="#inspect-a-cross-section" title="Link to this heading">#</a></h2>
+<section id="draw-a-project-from-scratch">
+<h2>Draw a project from scratch<a class="headerlink" href="#draw-a-project-from-scratch" title="Link to this heading">#</a></h2>
+<p>The editor opens with an empty 4 µm by 3 µm domain. The optical model
+is enabled and the first solve waits for <strong>Run study</strong>. For a first
+calculation, click <strong>Add rectangle</strong>, then <strong>Run study</strong>.</p>
 <ol class="arabic simple">
-<li><p>Start with <strong>Directional coupler</strong>. The first calculation runs on load.
+<li><p>In <strong>Domain</strong>, set the dimensions and background index. The origin
+is at the center with positive y upwards.</p></li>
+<li><p>Choose <strong>Rectangle</strong>, <strong>Circle</strong> or <strong>Ellipse</strong> and drag on the grid.
+Click once for a default size. For <strong>Polygon</strong>, click 3–16 vertices
+in perimeter order and click the first again to close. Polygons must
+be convex. Escape cancels a drawing. Hold Alt to bypass grid snapping.</p></li>
+<li><p>Select an object on the canvas or in the tree. Drag it to move, use
+a corner to resize or enter exact values in the properties panel.
+<strong>Duplicate</strong> creates a copy and Ctrl/Cmd+Z undoes an edit.</p></li>
+<li><p>Each new layer replaces earlier materials where they overlap.
+To cut a hole, draw a circle after the layer and choose <strong>Subtract</strong>
+under <strong>Combine</strong>. <strong>Union</strong> and <strong>Intersect</strong> also modify the
+preceding layer and use its material. Operations apply in order.</p></li>
+<li><p>Select <strong>Physics</strong>, then select each shape and the domain again to
+set the active material coefficients. Values are illustrative constants.
+In <strong>Boundaries</strong>, set the conditions on the four outer sides.</p></li>
+<li><p>Choose <strong>Mesh</strong> to inspect fitted triangles. Refine the resolution
+until curved interfaces and gaps are resolved. <strong>Study</strong> sets the
+optical wavelength, number of modes, target index and field order.</p></li>
+<li><p>Choose <strong>Run study</strong>. Switch quantities in <strong>Results</strong> and click a
+triangle to inspect its cell value. <strong>Pin profile</strong> retains a comparison
+curve while you edit and solve again. Its dashed line is visible when
+the field, direction and axis length match. <strong>CSV</strong> writes
+centroid coordinates in µm and field samples for each triangle.</p></li>
+</ol>
+<p><strong>Save</strong> stores geometry, coefficients, boundaries and study settings
+as JSON. <strong>Open</strong> restores the drawing. Recompute to see results.
+The file excludes meshes and pinned profiles. <strong>New</strong> starts an empty
+project.</p>
+<section id="explore-the-example-library">
+<h3>Explore the example library<a class="headerlink" href="#explore-the-example-library" title="Link to this heading">#</a></h3>
+<p>Choose <strong>Examples</strong> in the top bar. Filter by physics or search a name
+or description. Each selection opens in a new tab. Eleven models open
+as editable drawings. <strong>EME cavity</strong> opens the preset studio. Select
+<strong>Run study</strong> to compute the fields for the current inputs.</p>
+<ul class="simple">
+<li><p><strong>Photonics</strong> — Compare the silicon strip with a 100 nm slot or
+switch between the two modes of the directional coupler.</p></li>
+<li><p><strong>Fibers</strong> — Move the cores in the twin-core fiber and compare
+the two effective indices. Inspect the radial confinement of the
+ring-core and step-index examples.</p></li>
+<li><p><strong>Coupled</strong> — Change the voltage on the heated or Pockels strip.
+Compare temperature, electric field and mode index as applicable.</p></li>
+<li><p><strong>Thermal</strong> — Change the volume heat source in the buried heater
+or one of the twin heaters and probe the temperature.</p></li>
+<li><p><strong>Electrical</strong> — Change the relative permittivity of the dielectric
+inclusion and inspect the electric field at the interface.</p></li>
+<li><p><strong>Propagation</strong> — Inspect the port powers of an EME cavity as its
+length changes.</p></li>
+</ul>
+<p>The library images are cropped previews of the default solutions.
+Each field uses its own linear color range. Use the result color bar
+and probe for quantitative comparisons. The editor uses version 2
+files. The preset studio at <code class="docutils literal notranslate"><span class="pre">/examples</span></code> retains the six original
+studies and their version 1 files.</p>
+</section>
+<section id="working-with-projects">
+<h3>Working with projects<a class="headerlink" href="#working-with-projects" title="Link to this heading">#</a></h3>
+<p>Open projects side by side in separate tabs. Edit the active drawing’s
+name in its tab. Drag a divider to resize a panel. The keyboard button
+lists shortcuts. Save each project before refreshing the page.
+Studio serves the compiled React application and plots locally. Node.js
+is only needed to rebuild the frontend.</p>
+<p>Select <strong>Sweep</strong>, choose a variable, start, stop and sample count, then
+click <strong>Run sweep</strong>. Each sample solves a copy of the drawing. Compare
+modes by field shape because the plotted mode numbers follow solver rank.
+Use <strong>Stop</strong> to interrupt an editor calculation. Completed sweep samples
+remain available for CSV export until the next edit or sweep.</p>
+</section>
+<section id="coupling-and-limits">
+<h3>Coupling and limits<a class="headerlink" href="#coupling-and-limits" title="Link to this heading">#</a></h3>
+<p>Electrostatics and DC conduction are alternative steady models. Choose
+DC current and heat transfer for Joule heating. Conductivity must be
+positive in every conducting-model region. Volume heating in W/m³ adds
+to the DC source. Insulated faces have zero flux. A prescribed flux is
+positive inward. Convection uses the specified ambient temperature.
+Each static field needs a fixed value or a positive convection term.
+Adjacent fixed faces must agree at shared corners.</p>
+<p>Optical modes use the same mesh with thermal shifts relative to 293.15 K
+and an optional lab-frame r₁₁ in pm/V. All other Pockels components are
+zero. Left and bottom optical walls can be electric or magnetic. The
+right and top walls are electric. Effects are steady and one-way.
+The editor supports up to 24 shapes and 4–64 long-axis subdivisions.
+The optical solver limits the triangle count times the squared order to
+26,000. The solver uses straight segments for curved interfaces.</p>
+</section>
+</section>
+<section id="preset-studio">
+<h2>Preset studio<a class="headerlink" href="#preset-studio" title="Link to this heading">#</a></h2>
+<p>Open <strong>Examples</strong> and choose <strong>EME cavity</strong> for the workflows below.</p>
+<section id="build-and-compare-a-study">
+<h3>Build and compare a study<a class="headerlink" href="#build-and-compare-a-study" title="Link to this heading">#</a></h3>
+<p>Choose a preset under <strong>Model</strong> and set its dimensions and indices.
+<strong>Coupling</strong> sets the core response. <strong>Study</strong> controls wavelength,
+target index, mode count, resolution, field order and symmetry.</p>
+<p>Run the heated strip at 2 V. Choose <strong>Pin profile</strong>, change the bias to
+3 V and press <strong>Run study</strong>. The dashed curve keeps the original sample
+coordinates and values. <strong>Unpin</strong> removes it. Mode numbers refer to each
+solve independently. Check mode identity before comparing branches.</p>
+<p><strong>Save</strong> downloads the current inputs as JSON. <strong>Open</strong> restores them.
+Run the study to recompute the solution after editing.</p>
+</section>
+<section id="inspect-a-cross-section">
+<h3>Inspect a cross section<a class="headerlink" href="#inspect-a-cross-section" title="Link to this heading">#</a></h3>
+<ol class="arabic simple">
+<li><p>Run <strong>Heated strip</strong>. Select a field in <strong>Results</strong> to inspect
+electrical, thermal and optical quantities.</p></li>
+<li><p>Choose <strong>Directional coupler</strong> and click <strong>Run study</strong>.
 Choose the second mode, then <strong>Ex</strong> and <strong>Real</strong> to compare the signs on
 the two rails. The overall complex phase is arbitrary.</p></li>
 <li><p>Select <strong>Mesh</strong> to inspect cell boundaries. Each pixel uses the
 corresponding triangle’s centroid value. Quadratic triangles are drawn
-as four straight subtriangles. The dotted probe passes through the
-largest sampled absolute value of the displayed quantity.</p></li>
-<li><p>Edit the gap in µm and click <strong>Solve modes</strong>. The results and CSV
+as four straight subtriangles. Toggle <strong>Core</strong> to display the nominal core outline.</p></li>
+<li><p>Click the map to move the dotted probe. <strong>Auto</strong> starts with a vertical
+cut near the center for temperature and a horizontal cut at the
+largest sampled absolute value for other fields. Choose <strong>Horizontal</strong>
+or <strong>Vertical</strong> to change direction. The probe stays at the selected
+point when switching physics and resets on the next successful run.</p></li>
+<li><p>Edit the gap in µm and click <strong>Run study</strong>. The results and CSV
 correspond to the last successful solve. Check the residual and repeat
 at higher resolution before using a splitting or coupling length.</p></li>
 <li><p>Try <strong>Silicon strip</strong> with <strong>Ex parity</strong>. This applies an electric
@@ -628,9 +742,9 @@ to 1 V/m. <strong>Log</strong> uses base ten of absolute values with a relative 
 of ten decades. Choose linear scaling to inspect field signs.</p>
 </section>
 <section id="explore-a-cavity">
-<h2>Explore a cavity<a class="headerlink" href="#explore-a-cavity" title="Link to this heading">#</a></h2>
+<h3>Explore a cavity<a class="headerlink" href="#explore-a-cavity" title="Link to this heading">#</a></h3>
 <p>Choose <strong>EME cavity</strong> with <strong>Full domain</strong>, then solve. The map shows
-a mode of the uniform middle section. The lower graph shows reflected
+a mode of the uniform middle section. The <strong>Port response</strong> graph shows reflected
 and transmitted fractions for excitation by the corresponding numbered
 port mode, summed over all output modes. The last point uses the entered
 length. Export the 101-point sweep as CSV. Use lengths short enough to
@@ -640,16 +754,16 @@ shift. Compare field shapes before interpreting corresponding ranks.</p>
 propagating-mode approximation, see <a class="reference internal" href="eme.html"><span class="doc">Eigenmode expansion</span></a>.</p>
 </section>
 <section id="bias-a-strip">
-<h2>Bias a strip<a class="headerlink" href="#bias-a-strip" title="Link to this heading">#</a></h2>
+<h3>Bias a strip<a class="headerlink" href="#bias-a-strip" title="Link to this heading">#</a></h3>
 <p>Select <strong>Heated strip</strong> or <strong>Pockels strip</strong>, choose <strong>Full domain</strong>, enter
-the bias in volts and solve. Switch from the static map to <strong>Intensity</strong>
+the bias in volts and solve. Select <strong>Intensity</strong>
 to inspect the tracked optical mode. CSV export includes the bias and
 the real effective-index shift relative to zero bias. The accepted bias
 range is −20 to 20 V. These presets illustrate the coupling methods with
-synthetic parameters.</p>
+synthetic default parameters.</p>
 <ul class="simple">
 <li><p><strong>Heated strip</strong> applies voltage across the x faces. DC conductivities
-in core and background are 25 and 5 S/m. The thermal conductivities
+in core and background default to 25 and 5 S/m. The thermal conductivities
 are 5 and 1.4 W/(m K). The bottom is fixed at 293.15 K and all other
 surfaces are insulated. The core dn/dT is 0.00018 per K. Compare the
 vertical temperature cut at positive and negative bias.</p></li>
@@ -661,6 +775,7 @@ to the index shift.</p></li>
 <p>Here the static raster displays cell averages of potential or temperature
 and barycenter samples of field magnitude. See <a class="reference internal" href="multiphysics.html"><span class="doc">Steady multiphysics</span></a> to
 choose your own coefficients, boundary conditions and mesh.</p>
+</section>
 </section>
 </section>
 
@@ -689,9 +804,19 @@ choose your own coefficients, boundary conditions and mesh.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inspect-a-cross-section">Inspect a cross section</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#explore-a-cavity">Explore a cavity</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bias-a-strip">Bias a strip</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#draw-a-project-from-scratch">Draw a project from scratch</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#explore-the-example-library">Explore the example library</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#working-with-projects">Working with projects</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#coupling-and-limits">Coupling and limits</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#preset-studio">Preset studio</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#build-and-compare-a-study">Build and compare a study</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#inspect-a-cross-section">Inspect a cross section</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#explore-a-cavity">Explore a cavity</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bias-a-strip">Bias a strip</a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 
