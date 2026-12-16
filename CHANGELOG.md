@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-16
+
 - Redesign the local browser Studio with project tabs, a resizable workspace and a searchable library of twelve examples.
 - Draw and combine regions, configure electrical, thermal and optical studies, and inspect mesh and field data.
 - Run cancellable studies and parameter sweeps, compare line profiles and export results as CSV.
@@ -76,7 +78,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.10.0
 [0.9.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.9.0
 [0.8.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.8.0
 [0.7.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.7.0
