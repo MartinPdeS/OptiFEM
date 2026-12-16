@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Vector waveguide modes &#8212; OptiFEM 0.4.0 documentation</title>
+    <title>Vector waveguide modes &#8212; OptiFEM 0.5.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=1437fa6d"></script>
+    <script src="_static/documentation_options.js?v=70f82a29"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.4.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.5.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.4.0" />
+  <meta name="docsearch:version" content="0.5.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -628,16 +628,35 @@ amplitude along positive z. Power decays at twice the amplitude rate.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">mode.electric[t,</span> <span class="pre">:,</span> <span class="pre">m]</span></code> gives the three electric components in V/m
 at the centroid of triangle t for mode m. Magnetic components use A/m.</p></li>
-<li><p>Each mode has peak sampled electric magnitude 1 V/m. The sign of
-<code class="docutils literal notranslate"><span class="pre">mode.power</span></code> follows the axial Poynting flux. The integral uses
-centroid quadrature. For a forward lossless mode with positive power,
-divide both fields by the square root of that power to obtain a 1 W
-normalization under the same quadrature.</p></li>
+<li><p>The solver sets the peak centroid electric magnitude to 1 V/m.
+<code class="docutils literal notranslate"><span class="pre">mode.power</span></code> integrates axial flux over the entire mesh. The solver
+now retains quadrature samples for integration, so power can differ
+from earlier centroid estimates. Treat the field arrays as read-only.</p></li>
 <li><p>For anisotropy, pass <code class="docutils literal notranslate"><span class="pre">permittivity=(eps_x,</span> <span class="pre">eps_y,</span> <span class="pre">eps_z)</span></code> in place
 of <code class="docutils literal notranslate"><span class="pre">refractive_index</span></code>. Values are relative permittivities in the mesh
 axes. A table of shape (triangles, 3) assigns a different diagonal to
 each element.</p></li>
 </ul>
+</section>
+<section id="normalize-and-project-modes">
+<h2>Normalize and project modes<a class="headerlink" href="#normalize-and-project-modes" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">unit</span> <span class="o">=</span> <span class="n">mode</span><span class="o">.</span><span class="n">normalized</span><span class="p">(</span><span class="n">power</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>  <span class="c1"># W per forward mode</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">unit</span><span class="o">.</span><span class="n">physical_power</span><span class="p">,</span> <span class="n">unit</span><span class="o">.</span><span class="n">effective_area</span><span class="p">,</span> <span class="n">unit</span><span class="o">.</span><span class="n">loss_db_per_m</span><span class="p">)</span>
+<span class="n">amplitudes</span> <span class="o">=</span> <span class="n">unit</span><span class="o">.</span><span class="n">coupling</span><span class="p">(</span><span class="n">other</span><span class="o">=</span><span class="n">mode</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">amplitudes</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Power normalization, effective area and coupling exclude cells with
+centroids in the absorber. Align strip edges to the mesh. Effective area
+in m² is the squared integral of electric intensity divided by the integral
+of intensity squared. This unweighted estimate uses all components and
+requires mesh refinement to resolve the fourth moment.</p>
+<p>Coupling uses the symmetric electric and magnetic flux overlap on a common
+mesh at one wavelength and element order. Squared magnitudes describe
+matched lossless mode projections. They do not include interface reflection
+or describe distributed coupling per meter. Use adjoint analysis for
+nonorthogonal lossy modes. Attenuation in dB/m includes material absorption.
+Only attribute it to leakage after ruling out material and numerical loss.</p>
 </section>
 <section id="track-a-wavelength-sweep">
 <h2>Track a wavelength sweep<a class="headerlink" href="#track-a-wavelength-sweep" title="Link to this heading">#</a></h2>
@@ -649,6 +668,8 @@ each element.</p></li>
 <span class="n">indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">result</span><span class="o">.</span><span class="n">effective_indices</span> <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">sweep</span><span class="p">])</span>
 <span class="n">overlaps</span> <span class="o">=</span> <span class="p">[</span><span class="nb">abs</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">overlap</span><span class="p">(</span><span class="n">other</span><span class="o">=</span><span class="n">b</span><span class="p">)[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">sweep</span><span class="p">,</span> <span class="n">sweep</span><span class="p">[</span><span class="mi">1</span><span class="p">:])]</span>
 <span class="n">velocity</span><span class="p">,</span> <span class="n">beta2</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">dispersion</span><span class="p">(</span><span class="n">wavelengths</span><span class="o">=</span><span class="n">wavelengths</span><span class="p">,</span> <span class="n">effective_indices</span><span class="o">=</span><span class="n">indices</span><span class="p">)</span>
+<span class="n">groups</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">group_index</span><span class="p">(</span><span class="n">wavelengths</span><span class="o">=</span><span class="n">wavelengths</span><span class="p">,</span> <span class="n">effective_indices</span><span class="o">=</span><span class="n">indices</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">groups</span><span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
 <span class="nb">print</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">overlaps</span><span class="p">),</span> <span class="n">velocity</span><span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">beta2</span><span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>  <span class="c1"># dimensionless, m/s, s²/m</span>
 </pre></div>
 </div>
@@ -664,7 +685,8 @@ spatial and wavelength grids, especially for second derivatives.</p>
 <p>On a rectangular mesh, <code class="docutils literal notranslate"><span class="pre">pml_thickness</span></code> sets the width in meters of a
 perfectly matched layer <strong>inside</strong> each wall. A quadratic coordinate
 stretch reaches <code class="docutils literal notranslate"><span class="pre">pml_strength</span></code> at the exterior. Leave a physical buffer
-between the waveguide and absorber. Resolve the strip with several cells.</p>
+between the waveguide and absorber. Use a pair such as
+<code class="docutils literal notranslate"><span class="pre">pml_thickness=(600e-9,</span> <span class="pre">0)</span></code> for x strips only. Resolve the strip with several cells.</p>
 <p>Vary the buffer, strip thickness, strength and mesh independently.
 A mode concentrated in the strip or moving strongly under these changes
 may be a box or absorber mode. Fields in stretched coordinates are
@@ -673,9 +695,12 @@ residual alone cannot establish radiation loss.</p>
 </section>
 <section id="discretization">
 <h2>Discretization<a class="headerlink" href="#discretization" title="Link to this heading">#</a></h2>
-<p>The transverse unknown uses lowest-order Nédélec edge elements with
-one orientation per shared edge. The longitudinal unknown is
-<span class="math notranslate nohighlight">\(E_z/(i n_\mathrm{eff})\)</span> on linear nodes. This scaling assumes
+<p>The default uses one transverse unknown per edge. Pass <code class="docutils literal notranslate"><span class="pre">order=2</span></code> to
+<code class="docutils literal notranslate"><span class="pre">solve_vector_modes</span></code> on the same straight-sided triangle mesh for two
+oriented traces per edge, two interior functions and quadratic longitudinal
+nodes. The six-point rule integrates degree-four products exactly for
+cellwise constant tensors. The longitudinal unknown is
+<span class="math notranslate nohighlight">\(E_z/(i n_\mathrm{eff})\)</span> on matching nodal elements. This scaling assumes
 nonzero propagation constant. A complex shift-invert subspace iteration
 solves for squared effective index. For related weak-form derivations see
 the <a class="reference external" href="https://docs.fenicsproject.org/dolfinx/v0.7.2/python/demos/demo_half_loaded_waveguide.html">DOLFINx waveguide example</a>.</p>
@@ -710,6 +735,7 @@ the <a class="reference external" href="https://docs.fenicsproject.org/dolfinx/v
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#check-one-mode">Check one mode</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-fiber-with-two-polarizations">A fiber with two polarizations</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#interpret-the-arrays">Interpret the arrays</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#normalize-and-project-modes">Normalize and project modes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#track-a-wavelength-sweep">Track a wavelength sweep</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#open-boundaries-and-loss">Open boundaries and loss</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discretization">Discretization</a></li>

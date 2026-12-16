@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Index &#8212; OptiFEM 0.4.0 documentation</title>
+    <title>Index &#8212; OptiFEM 0.5.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=1437fa6d"></script>
+    <script src="_static/documentation_options.js?v=70f82a29"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.4.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.5.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.4.0" />
+  <meta name="docsearch:version" content="0.5.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -602,15 +602,17 @@
 </li>
       <li><a href="reference.html#OptiFEM.FunctionSpace.cells">cells (FunctionSpace property)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference.html#OptiFEM.Octree.centers">centers (Octree property)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference.html#OptiFEM.Octree.coarsen">coarsen() (Octree method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.Sample.combine">combine() (Sample method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.AdaptiveResult.converged">converged (AdaptiveResult attribute)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.VectorModes.coupling">coupling() (VectorModes method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.AffineElements.curl">curl() (AffineElements method)</a>
 </li>
@@ -638,16 +640,18 @@
 <h2 id="E">E</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference.html#OptiFEM.VectorModes.effective_area">effective_area (VectorModes property)</a>
+</li>
       <li><a href="reference.html#OptiFEM.AdaptiveResult.effective_indices">effective_indices (AdaptiveResult attribute)</a>
 
       <ul>
         <li><a href="reference.html#OptiFEM.VectorModes.effective_indices">(VectorModes attribute)</a>
 </li>
       </ul></li>
-      <li><a href="reference.html#OptiFEM.VectorModes.electric">electric (VectorModes attribute)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference.html#OptiFEM.VectorModes.electric">electric (VectorModes attribute)</a>
+</li>
       <li><a href="reference.html#OptiFEM.FunctionSpace.element_bytes">element_bytes (FunctionSpace property)</a>
 </li>
       <li><a href="reference.html#OptiFEM.ElementOperator">ElementOperator (class in OptiFEM)</a>
@@ -687,6 +691,10 @@
       <li><a href="reference.html#OptiFEM.AffineElements.gradient">gradient() (AffineElements method)</a>
 </li>
   </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference.html#OptiFEM.group_index">group_index() (in module OptiFEM)</a>
+</li>
+  </ul></td>
 </tr></table>
 
 <h2 id="I">I</h2>
@@ -705,6 +713,10 @@
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference.html#OptiFEM.LinearSolver">LinearSolver (class in OptiFEM)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference.html#OptiFEM.VectorModes.loss_db_per_m">loss_db_per_m (VectorModes property)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -741,6 +753,10 @@
       <li><a href="reference.html#OptiFEM.SparseMatrix.nnz">nnz (SparseMatrix property)</a>
 </li>
   </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference.html#OptiFEM.VectorModes.normalized">normalized() (VectorModes method)</a>
+</li>
+  </ul></td>
 </tr></table>
 
 <h2 id="O">O</h2>
@@ -766,8 +782,14 @@
 </li>
       <li><a href="reference.html#OptiFEM.FunctionSpace.parent_facets">parent_facets (FunctionSpace property)</a>
 </li>
+      <li><a href="reference.html#OptiFEM.VectorModes.physical_cells">physical_cells (VectorModes attribute)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference.html#OptiFEM.VectorModes.physical_power">physical_power (VectorModes property)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.VectorModes.physical_weights">physical_weights (VectorModes property)</a>
+</li>
       <li><a href="reference.html#OptiFEM.FunctionSpace.points">points (FunctionSpace property)</a>
 </li>
       <li><a href="reference.html#OptiFEM.VectorModes.power">power (VectorModes property)</a>

@@ -46,6 +46,8 @@ Waveguide modes
 
 .. autofunction:: OptiFEM.sweep_vector_modes
 
+.. autofunction:: OptiFEM.group_index
+
 .. autofunction:: OptiFEM.dispersion
 
 .. autoclass:: OptiFEM.VectorModes

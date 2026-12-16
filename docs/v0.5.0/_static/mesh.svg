@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>OptiFEM</title>
+  <path fill="#0862cf" d="M32 1 59 16V48L32 63 5 48V16Z"/>
+  <path fill="#0acbc7" d="M32 1 59 16V48L32 32Z"/>
+  <path fill="#123793" d="M5 16 32 32V63L5 48Z"/>
+  <path fill="none" stroke="#abf8ff" stroke-width="2.6" d="M5 16 59 48M5 48 59 16M32 1V63"/>
+  <circle cx="32" cy="32" r="7" fill="#ffb63f" stroke="#fff9dd" stroke-width="2"/>
+</svg>
