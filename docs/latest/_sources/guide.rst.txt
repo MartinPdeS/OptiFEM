@@ -11,6 +11,8 @@ positions follow the mesh ordering.
    modes
    vector
    waveguides
+   optical_design
+   observables
    diffusion
    meshes
    adaptation

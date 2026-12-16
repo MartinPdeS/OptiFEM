@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:01.611** total execution time for 5 files **from gallery/3D**:
+**00:01.762** total execution time for 5 files **from gallery/3D**:
 
 .. container::
 
@@ -33,17 +33,17 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_gallery_3D_adaptive_source.py` (``adaptive_source.py``)
-     - 00:00.577
+     - 00:00.628
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_absorber_shadow.py` (``absorber_shadow.py``)
-     - 00:00.575
+     - 00:00.615
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_local_mesh.py` (``local_mesh.py``)
-     - 00:00.344
+     - 00:00.377
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_source_scan.py` (``source_scan.py``)
-     - 00:00.093
+     - 00:00.116
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_octree_corner.py` (``octree_corner.py``)
-     - 00:00.021
+     - 00:00.026
      - 0.0

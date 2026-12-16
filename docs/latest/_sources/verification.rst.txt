@@ -131,7 +131,7 @@ Each strip of thickness t and strength s adds an imaginary length
 :math:`i s t/3`. Replacing the width in the TE10 formula with
 :math:`a + 2 i s t/3` checks the sign and magnitude of the complex index.
 At t = 0.25 µm and s = 1.2 the expected index is 0.92440681 + 0.01592346i.
-The absolute error falls from 0.00226 to 0.000116 over the same three
+The absolute error falls from 0.00223 to 0.000118 over the same three
 meshes. This test checks the coordinate transformation. An open guide
 still requires the :doc:`absorber convergence checks <vector>`.
 
@@ -187,3 +187,36 @@ A second test splits the orthogonal TE10 and TE01 modes in a 2 µm
 square guide with principal indices 1.50, 1.51 and 1.50. It checks both
 indices against the conducting-wall formula, the dominant electric
 components and the off-diagonal power overlap.
+
+Curved HE11 elements
+--------------------
+
+The final section of ``validation/compare.py`` keeps field order two,
+the same corner nodes and the same outer radius for each pair of meshes.
+It compares the largest absolute effective index error across the two
+polarizations with the PyFiberModes HE11 root 1.447483006982195.
+
+========= ================ =================
+Triangles Straight edges   Quadratic geometry
+========= ================ =================
+408       2.346e-5         2.290e-9
+1080      8.441e-6         1.002e-8
+2072      4.308e-6         4.191e-9
+========= ================ =================
+
+The curved errors are nonmonotone. The calculation changes both fitted
+circles and retains a finite conducting wall. These values do not imply a
+universal convergence order or accuracy guarantee.
+
+Constant-curvature reference
+----------------------------
+
+For a vacuum guide 2 µm wide and 1 µm tall at 1550 nm with a 3 µm bend
+radius and outward direction +x, the y-polarized field vanishes on the
+two radial walls. The determinant of the cylindrical Bessel solutions
+of order :math:`\nu` at 2 µm and 4 µm vanishes when
+:math:`n_\mathrm{eff}=\nu/(k_0R)=0.9500727833169121`.
+The second-order errors on 8 × 4, 16 × 8 and 32 × 16 grids were
+9.98e-6, 6.41e-7 and 4.03e-8. This independent test checks the real
+propagation constant for a metal guide. It does not validate weak
+radiation losses of open bends.

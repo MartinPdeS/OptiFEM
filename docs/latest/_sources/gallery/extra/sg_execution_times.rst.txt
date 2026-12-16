@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:00.954** total execution time for 5 files **from gallery/extra**:
+**00:01.137** total execution time for 5 files **from gallery/extra**:
 
 .. container::
 
@@ -33,17 +33,17 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_gallery_extra_parallel_assembly.py` (``parallel_assembly.py``)
-     - 00:00.360
-     - 0.0
-   * - :ref:`sphx_glr_gallery_extra_preconditioned_diffusion.py` (``preconditioned_diffusion.py``)
-     - 00:00.234
+     - 00:00.425
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_quadratic_tetrahedra.py` (``quadratic_tetrahedra.py``)
-     - 00:00.231
+     - 00:00.279
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_preconditioned_diffusion.py` (``preconditioned_diffusion.py``)
+     - 00:00.277
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_sparsity.py` (``sparsity.py``)
-     - 00:00.112
+     - 00:00.136
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_repeated_systems.py` (``repeated_systems.py``)
-     - 00:00.017
+     - 00:00.020
      - 0.0

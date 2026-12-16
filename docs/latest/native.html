@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Native engine &#8212; OptiFEM 0.6.0 documentation</title>
+    <title>Native engine &#8212; OptiFEM 0.7.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=dda85ae5"></script>
+    <script src="_static/documentation_options.js?v=b9678aa1"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.6.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.7.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.6.0" />
+  <meta name="docsearch:version" content="0.7.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -516,6 +516,8 @@
 <li class="toctree-l2"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="waveguides.html">Build and compare waveguides</a></li>
+<li class="toctree-l2"><a class="reference internal" href="optical_design.html">Fitted fibers, bends and numerical checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="observables.html">Measure optical modes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="diffusion.html">Steady diffusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="meshes.html">Layered samples</a></li>
 <li class="toctree-l2"><a class="reference internal" href="adaptation.html">Adaptive optical solves</a></li>
@@ -769,6 +771,25 @@ old solver still acts on the old geometry.</p>
 <span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="p">}</span>
 <span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">curved</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Space</span><span class="o">::</span><span class="n">fiber</span><span class="p">(</span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">MaxwellPlan</span><span class="w"> </span><span class="n">fitted</span><span class="p">(</span><span class="n">curved</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">weights</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fitted</span><span class="p">.</span><span class="n">cell_weights</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">weights</span><span class="p">.</span><span class="n">rows</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">12</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">weights</span><span class="p">.</span><span class="n">cols</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">curved</span><span class="p">.</span><span class="n">cells</span><span class="p">().</span><span class="n">rows</span><span class="p">()</span><span class="w"> </span><span class="o">||</span>
+<span class="w">            </span><span class="p">(</span><span class="n">weights</span><span class="p">.</span><span class="n">colwise</span><span class="p">().</span><span class="n">sum</span><span class="p">().</span><span class="n">array</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">).</span><span class="n">abs</span><span class="p">().</span><span class="n">maxCoeff</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-12</span><span class="w"> </span><span class="o">||</span>
+<span class="w">            </span><span class="p">(</span><span class="n">fitted</span><span class="p">.</span><span class="n">interpolation</span><span class="p">().</span><span class="n">rowwise</span><span class="p">().</span><span class="n">sum</span><span class="p">().</span><span class="n">array</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">).</span><span class="n">abs</span><span class="p">().</span><span class="n">maxCoeff</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">)</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Invalid curved quadrature"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">sample_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">curved</span><span class="p">.</span><span class="n">cells</span><span class="p">().</span><span class="n">rows</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">weights</span><span class="p">.</span><span class="n">rows</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="n">ComplexMatrix</span><span class="w"> </span><span class="n">tensor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ComplexMatrix</span><span class="o">::</span><span class="n">Ones</span><span class="p">(</span><span class="n">sample_count</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+<span class="w">        </span><span class="n">tensor</span><span class="p">.</span><span class="n">col</span><span class="p">(</span><span class="mi">2</span><span class="p">).</span><span class="n">setConstant</span><span class="p">(</span><span class="n">Complex</span><span class="p">(</span><span class="mf">1.</span><span class="p">,</span><span class="w"> </span><span class="mf">0.001</span><span class="p">));</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">operators</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fitted</span><span class="p">.</span><span class="n">assemble</span><span class="p">(</span><span class="mf">4e6</span><span class="p">,</span><span class="w"> </span><span class="n">tensor</span><span class="p">,</span><span class="w"> </span><span class="n">tensor</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">threaded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fitted</span><span class="p">.</span><span class="n">assemble</span><span class="p">(</span><span class="mf">4e6</span><span class="p">,</span><span class="w"> </span><span class="n">tensor</span><span class="p">,</span><span class="w"> </span><span class="n">tensor</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">operators</span><span class="p">.</span><span class="n">first</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">threaded</span><span class="p">.</span><span class="n">first</span><span class="p">).</span><span class="n">norm</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span>
+<span class="w">            </span><span class="p">(</span><span class="n">operators</span><span class="p">.</span><span class="n">second</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">threaded</span><span class="p">.</span><span class="n">second</span><span class="p">).</span><span class="n">norm</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Threaded vector assembly changed a matrix entry"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">operators</span><span class="p">.</span><span class="n">first</span><span class="p">.</span><span class="n">coeffs</span><span class="p">().</span><span class="n">allFinite</span><span class="p">()</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">operators</span><span class="p">.</span><span class="n">second</span><span class="p">.</span><span class="n">coeffs</span><span class="p">().</span><span class="n">allFinite</span><span class="p">())</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Nonfinite curved assembly"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">mesh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Space</span><span class="o">::</span><span class="n">fiber</span><span class="p">(</span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
 <span class="w">    </span><span class="n">Vector</span><span class="w"> </span><span class="n">index</span><span class="p">(</span><span class="n">mesh</span><span class="p">.</span><span class="n">cells</span><span class="p">().</span><span class="n">rows</span><span class="p">());</span>
 <span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">index</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
@@ -822,6 +843,60 @@ automatically. Each returned sparse matrix owns its own storage.</p>
 When running several solves concurrently, account for the workers used
 by each call.</p>
 </section>
+<section id="parallel-maxwell-assembly">
+<h2>Parallel Maxwell assembly<a class="headerlink" href="#parallel-maxwell-assembly" title="Link to this heading">#</a></h2>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">assembly_workers=4</span></code> to a vector solve or sweep to request up to
+four native threads per assembly. The default is one. Sweep <code class="docutils literal notranslate"><span class="pre">workers</span></code>
+controls independent solves, each with its own local matrices and factors.
+For example, two simultaneous solves with four assembly workers each can
+use eight assembly threads. Small jobs use fewer threads. This setting
+does not parallelize sparse factorization or the eigensolver.</p>
+<p>The native plan precomputes the sparse structure and the ordered local
+contributions to each global entry. Each assembly owns its packed element
+matrices. Workers first evaluate disjoint cells and then reduce disjoint
+global entries in a fixed cell order. This avoids shared accumulators
+and preserves reproducibility. Reuse a <a class="reference internal" href="reference.html#OptiFEM.MaxwellSolver" title="OptiFEM.MaxwellSolver"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptiFEM.MaxwellSolver</span></code></a>
+to amortize the setup and storage of the two sparsity patterns.</p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/maxwell_assembly.py</span></code> for a local benchmark.
+On macOS arm64 with Python 3.13.7 and NumPy 2.2.6, a fitted fiber with
+4160 triangles, order-two fields and 28961 unknowns gave the following
+assembly times in milliseconds. Each row summarizes 12 warmed calls
+with alternating trial order. The script compares both matrices with
+the serial result. Timings include output allocation and exclude the
+16 ms plan setup, factorization, eigensolve and field reconstruction.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Workers</p></th>
+<th class="head"><p>Q1</p></th>
+<th class="head"><p>Median</p></th>
+<th class="head"><p>Q3</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td><p>81.00</p></td>
+<td><p>81.42</p></td>
+<td><p>81.90</p></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td><p>42.86</p></td>
+<td><p>43.41</p></td>
+<td><p>44.41</p></td>
+</tr>
+<tr class="row-even"><td><p>4</p></td>
+<td><p>24.02</p></td>
+<td><p>24.32</p></td>
+<td><p>25.24</p></td>
+</tr>
+<tr class="row-odd"><td><p>8</p></td>
+<td><p>20.98</p></td>
+<td><p>21.71</p></td>
+<td><p>22.91</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 </section>
 
 
@@ -854,6 +929,7 @@ by each call.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#standalone-c-example">Standalone C++ example</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#complex-matrices-and-sparse-solves">Complex matrices and sparse solves</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parallel-assembly">Parallel assembly</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parallel-maxwell-assembly">Parallel Maxwell assembly</a></li>
 </ul>
   </nav></div>
 

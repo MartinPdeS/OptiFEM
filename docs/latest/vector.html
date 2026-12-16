@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Vector waveguide modes &#8212; OptiFEM 0.6.0 documentation</title>
+    <title>Vector waveguide modes &#8212; OptiFEM 0.7.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=dda85ae5"></script>
+    <script src="_static/documentation_options.js?v=b9678aa1"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.6.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.7.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.6.0" />
+  <meta name="docsearch:version" content="0.7.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -513,6 +513,8 @@
 <li class="toctree-l1"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Vector waveguide modes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="waveguides.html">Build and compare waveguides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="optical_design.html">Fitted fibers, bends and numerical checks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="observables.html">Measure optical modes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="diffusion.html">Steady diffusion</a></li>
 <li class="toctree-l1"><a class="reference internal" href="meshes.html">Layered samples</a></li>
 <li class="toctree-l1"><a class="reference internal" href="adaptation.html">Adaptive optical solves</a></li>
@@ -613,8 +615,8 @@ can make the factorization singular.</p>
 <section id="a-fiber-with-two-polarizations">
 <h2>A fiber with two polarizations<a class="headerlink" href="#a-fiber-with-two-polarizations" title="Link to this heading">#</a></h2>
 <p>For a circular dielectric core, follow the
-<a class="reference internal" href="gallery/2D/vector_fiber.html"><span class="doc">HE11 polarization pair</span></a>. Use linear
-triangles with a ring on the material boundary. Ask for two modes and
+<a class="reference internal" href="gallery/2D/vector_fiber.html"><span class="doc">HE11 polarization pair</span></a>. Use a ring of nodes on the material boundary. For curved elements see
+<a class="reference internal" href="optical_design.html"><span class="doc">Fitted fibers, bends and numerical checks</span></a>. Ask for two modes and
 place the shift between the cladding and core indices. The gallery
 evaluates the longitudinal field fraction directly on the triangles.
 Each member of a degenerate pair can have a different orientation when
@@ -674,7 +676,7 @@ Only attribute it to leakage after ruling out material and numerical loss.</p>
 <span class="nb">print</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">overlaps</span><span class="p">),</span> <span class="n">velocity</span><span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">beta2</span><span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>  <span class="c1"># dimensionless, m/s, s²/m</span>
 </pre></div>
 </div>
-<p>Pairing uses the largest remaining electric overlap, then aligns phase.
+<p>Pairing maximizes the sum of absolute overlaps, then aligns phase.
 A sudden drop can mean that the desired mode left the search window.
 Increase <code class="docutils literal notranslate"><span class="pre">count</span></code> and reduce the wavelength step. At a degeneracy,
 individual eigenvectors can rotate within the same physical subspace.
@@ -697,9 +699,12 @@ residual alone cannot establish radiation loss.</p>
 <section id="discretization">
 <h2>Discretization<a class="headerlink" href="#discretization" title="Link to this heading">#</a></h2>
 <p>The default uses one transverse unknown per edge. Pass <code class="docutils literal notranslate"><span class="pre">order=2</span></code> to
-<code class="docutils literal notranslate"><span class="pre">solve_vector_modes</span></code> on the same straight-sided triangle mesh for two
+<code class="docutils literal notranslate"><span class="pre">solve_vector_modes</span></code> on a linear or quadratic triangle mesh for two
 oriented traces per edge, two interior functions and quadratic longitudinal
-nodes. The six-point rule integrates degree-four products exactly for
+nodes. For curved geometry, the C++ plan applies the covariant Piola
+transform and the inverse determinant curl scaling at each of twelve
+quadrature points. Integration weights include the local area change.
+On straight triangles the six-point rule integrates degree-four products exactly for
 cellwise constant tensors. The longitudinal unknown is
 <span class="math notranslate nohighlight">\(E_z/(i n_\mathrm{eff})\)</span> on matching nodal elements. This scaling assumes
 nonzero propagation constant. A complex shift-invert subspace iteration

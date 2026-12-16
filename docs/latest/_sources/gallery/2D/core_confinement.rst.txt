@@ -129,7 +129,7 @@ The mesh overlays the peak-normalized intensity at the longest wavelength. The d
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.211 seconds)
+   **Total running time of the script:** (0 minutes 0.256 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_core_confinement.py:
