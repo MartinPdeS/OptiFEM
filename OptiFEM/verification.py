@@ -111,9 +111,11 @@ def verify_modes(*, guide, wavelength: float, target_index: complex, resolutions
         compare(reference=finest, candidate=guide.solve(resolution=level, **(settings | {"order": degree})), name=f"order {degree}")
     size = np.array(guide.size)
     perturbations = []
-    if domain_factor is not None:
-        perturbations.append(("domain", size * domain_factor, settings))
     thickness = np.broadcast_to(np.asarray(options.get("pml_thickness", 0)), (2,))
+    if domain_factor is not None:
+        # Keep conducting walls fixed when only one axis is open.
+        expand = thickness > 0 if np.any(thickness) else np.ones(2, dtype=bool)
+        perturbations.append(("domain", np.where(expand, size * domain_factor, size), settings))
     if np.any(thickness):
         # Grow the domain with the strip so that the physical buffer stays fixed.
         perturbations.append(("PML width", size + thickness, settings | {"pml_thickness": 1.5 * thickness}))

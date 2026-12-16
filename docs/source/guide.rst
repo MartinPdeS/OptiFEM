@@ -8,10 +8,14 @@ positions follow the mesh ordering.
 .. toctree::
    :maxdepth: 2
 
+   studio
    modes
    vector
    waveguides
    optical_design
+   design
+   sectors
+   eme
    observables
    diffusion
    meshes

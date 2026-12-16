@@ -29,13 +29,20 @@ class MaxwellPlan {
     Vector weights_;
     Matrix cell_weights_;
     bool curved;
+    std::vector<int> companion;
+    std::vector<std::array<int, 3>> seam_pairs;
     int transverse, width, size_ = 0;
     Eigen::Matrix2d deformation(const Triangle &cell, const Eigen::Vector3d &p) const;
     Basis evaluate(const Triangle &cell, const Eigen::Vector3d &point, double k) const;
     void validate(double k, const ComplexMatrix &mu) const;
 
   public:
-    MaxwellPlan(const Space &space, int order);
+    MaxwellPlan(const Space &space, int order, bool magnetic_x = false, bool magnetic_y = false,
+                const std::vector<std::array<int, 2>> &seam = {});
+    const std::vector<std::array<int, 3>> &rotation_pairs() const { return seam_pairs; }
+    const std::vector<int> &transverse_indices() const { return companion; }
+    std::pair<ComplexSparse, ComplexSparse> tensor(double k, const ComplexMatrix &eps,
+                                                   const ComplexMatrix &mu, int workers) const;
     int size() const { return size_; }
     Matrix cell_weights() const { return cell_weights_; }
     Matrix interpolation() const;

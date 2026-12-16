@@ -70,6 +70,21 @@ int main() {
                        sources.col(0), Vector::Zero(faces), Vector::Zero(faces));
     if (residual.first.norm() > 1e-15)
         throw std::runtime_error("Constant residual failed");
+    {
+        Points points(3, 2);
+        points << 0., 0., 1., 0., 0., 1.;
+        Cells triangle(1, 3);
+        triangle << 0, 1, 2;
+        Space wedge(points, triangle);
+        MaxwellPlan periodic(wedge, 2, false, false, {{0, 0}, {1, 2}});
+        if (periodic.rotation_pairs().size() != 4)
+            throw std::runtime_error("Missing cyclic traces");
+        try {
+            MaxwellPlan invalid(wedge, 1, false, false, {{0, 0}, {-1, 2}});
+            throw std::runtime_error("Accepted invalid seam");
+        } catch (const std::invalid_argument &) {
+        }
+    }
     constexpr double radius = 4.1e-6;
     {
         const MaxwellPlan plan(Space::fiber(radius, 8 * radius, 3, 1), 2);
@@ -79,6 +94,21 @@ int main() {
         if (left.rows() != plan.size() || !left.nonZeros() || !right.nonZeros() ||
             std::abs(plan.weights().sum() - 1) > 1e-12)
             throw std::runtime_error("Invalid vector operators");
+        ComplexMatrix full = ComplexMatrix::Zero(count, 9);
+        full.col(0).setOnes();
+        full.col(4).setOnes();
+        full.col(8).setOnes();
+        full.col(2).setConstant(Complex(0.1, 0.02));
+        const auto tensor = plan.tensor(4e6, full, material, 1);
+        const auto duplicate = MaxwellPlan(plan).tensor(4e6, full, material, 2);
+        if (tensor.first.rows() != plan.size() + static_cast<int>(plan.transverse_indices().size()) ||
+            (tensor.first - duplicate.first).norm() || (tensor.second - duplicate.second).norm())
+            throw std::runtime_error("Invalid parallel tensor assembly");
+        try {
+            plan.tensor(4e6, ComplexMatrix(), material, 1);
+            throw std::runtime_error("Accepted missing permittivity tensors");
+        } catch (const std::invalid_argument &) {
+        }
         auto fields = plan.fields(4e6, material, ComplexVector::Ones(1), ComplexMatrix::Ones(plan.size(), 1));
         if (fields.first.rows() != 21 * count || !fields.second.allFinite())
             throw std::runtime_error("Invalid reconstructed fields");

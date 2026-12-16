@@ -1,4 +1,4 @@
-"""Isotropic optical materials evaluated at vacuum wavelengths in meters."""
+"""Optical materials evaluated at vacuum wavelengths in meters."""
 
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -115,3 +115,37 @@ material_library = MappingProxyType(
         "N-BK7": Material.sellmeier(strengths=[1.03961212, 0.231792344, 1.01046945], resonances=np.sqrt([0.00600069867, 0.0200179144, 103.560653]) * 1e-6, bounds=(300e-9, 2.5e-6)),
     }
 )
+
+
+@dataclass(frozen=True, kw_only=True)
+class AnisotropicMaterial:
+    """Full relative permittivity in the Cartesian waveguide frame.
+
+    Parameters
+    ----------
+    permittivity : array_like or callable
+        Complex (3,3) tensor or function of vacuum wavelength in meters.
+    """
+
+    permittivity: object
+
+    def __call__(self, *, wavelength: float) -> np.ndarray:
+        """Return the finite dimensionless (3,3) relative permittivity."""
+        wave = _real(values=wavelength, name="wavelength")
+        if wave.ndim or wave <= 0:
+            raise ValueError("Expected positive scalar wavelength")
+        value = self.permittivity(float(wave)) if callable(self.permittivity) else self.permittivity
+        tensor = _numeric(values=value, name="permittivity")
+        if tensor.shape != (3, 3):
+            raise ValueError("Expected a 3 by 3 tensor")
+        return tensor
+
+    @classmethod
+    def uniaxial(cls, *, ordinary_index: complex, extraordinary_index: complex, optical_axis: ArrayLike):
+        """Construct a uniaxial crystal from two indices and a nonzero real xyz direction."""
+        axis = _real(values=optical_axis, name="axis")
+        if axis.shape != (3,) or not np.linalg.norm(axis) > 0:
+            raise ValueError("Expected a nonzero three-component optical axis")
+        axis = axis / np.linalg.norm(axis)
+        ordinary, extraordinary = _numeric(values=[ordinary_index, extraordinary_index], name="indices") ** 2
+        return cls(permittivity=ordinary * np.eye(3) + (extraordinary - ordinary) * np.outer(axis, axis))

@@ -3,12 +3,14 @@
 #include <algorithm>
 #include <Eigen/LU>
 #include <map>
+#include <set>
 #include <limits>
 #include <stdexcept>
 #include <cmath>
 
 namespace optifem {
-MaxwellPlan::MaxwellPlan(const Space &space, int order)
+MaxwellPlan::MaxwellPlan(const Space &space, int order, bool magnetic_x, bool magnetic_y,
+                         const std::vector<std::array<int, 2>> &seam)
     : transverse(order == 1 ? 3 : 8), width(order == 1 ? 6 : 14) {
     const auto &cells = space.cells();
     const auto &nodes = space.points();
@@ -43,12 +45,30 @@ MaxwellPlan::MaxwellPlan(const Space &space, int order)
             }
         }
     }
+    // Each radial seam runs outwards from the common center. Leave both
+    // traces free here. The complex phase constraint is applied to the pencil.
+    std::set<std::pair<int, int>> radial;
+    if (!seam.empty()) {
+        if (seam.size() < 2 || seam.front()[0] != seam.front()[1] || magnetic_x || magnetic_y)
+            throw std::invalid_argument("Invalid rotational seam");
+        for (size_t j = 1; j < seam.size(); ++j)
+            for (int face = 0; face < 2; ++face) {
+                std::pair<int, int> key = std::minmax(seam[j - 1][face], seam[j][face]);
+                if (!edges.count(key) || edges.at(key).count != 1 || !radial.insert(key).second)
+                    throw std::invalid_argument("Expected distinct radial boundary edges");
+            }
+    }
+    const double xmin = nodes.col(0).minCoeff(), ymin = nodes.col(1).minCoeff();
     for (auto &[key, edge] : edges) {
-        if (edge.count == 1) {
+        // A magnetic mirror is the natural boundary of the curl weak form.
+        const bool natural = (magnetic_x && nodes(key.first, 0) == xmin && nodes(key.second, 0) == xmin) ||
+                             (magnetic_y && nodes(key.first, 1) == ymin && nodes(key.second, 1) == ymin);
+        if (edge.count == 1 && !natural && !radial.count(key)) {
             vertex[key.first] = vertex[key.second] = -1;
         } else {
             edge.trace = size_;
-            size_ += order;
+            for (int i = 0; i < order; ++i)
+                companion.push_back(size_++);
             if (order == 2)
                 edge.midpoint = size_++;
         }
@@ -56,6 +76,23 @@ MaxwellPlan::MaxwellPlan(const Space &space, int order)
     for (int &number : vertex)
         if (number == 0)
             number = size_++;
+    for (size_t j = 0; j < seam.size(); ++j) {
+        int a = seam[j][0], b = seam[j][1];
+        if ((vertex[a] < 0) != (vertex[b] < 0))
+            throw std::invalid_argument("Mismatched seam endpoints");
+        if (vertex[a] >= 0)
+            seam_pairs.push_back({vertex[a], vertex[b], 1});
+        if (!j)
+            continue;
+        int u = seam[j - 1][0], v = seam[j - 1][1];
+        const Edge &first = edges.at(std::minmax(u, a)), &last = edges.at(std::minmax(v, b));
+        // Reversing an edge also interchanges the two endpoint-weighted traces.
+        bool flip = (u < a) != (v < b);
+        for (int i = 0; i < order; ++i)
+            seam_pairs.push_back({first.trace + i, last.trace + (flip ? order - 1 - i : i), flip ? -1 : 1});
+        if (order == 2)
+            seam_pairs.push_back({first.midpoint, last.midpoint, 1});
+    }
     for (int t = 0; t < cells.rows(); ++t) {
         auto &local = triangles[t].dof;
         for (int i = 0; i < 3; ++i) {
@@ -69,7 +106,9 @@ MaxwellPlan::MaxwellPlan(const Space &space, int order)
             }
         }
         if (order == 2) {
+            companion.push_back(size_);
             local[6] = size_++;
+            companion.push_back(size_);
             local[7] = size_++;
         }
     }
@@ -292,6 +331,86 @@ std::pair<ComplexSparse, ComplexSparse> MaxwellPlan::assemble(double k, const Co
         },
         64);
     return {left_pattern.reduce(left, workers), right_pattern.reduce(right, workers)};
+}
+
+// Linear pencil in n = beta/k, with unknowns (Et, Ez, n Et). The
+// longitudinal test equation uses physical Ez, so xz and zx are independent.
+std::pair<ComplexSparse, ComplexSparse> MaxwellPlan::tensor(double k, const ComplexMatrix &eps,
+                                                           const ComplexMatrix &mu, int workers) const {
+    validate(k, mu);
+    if (eps.rows() != mu.rows() || eps.cols() != 9 || !eps.allFinite() || workers < 1 || workers > 64)
+        throw std::invalid_argument("Expected nine finite permittivities and 1 to 64 workers");
+    const int count = static_cast<int>(triangles.size());
+    const int stride = width * width;
+    if (count > (std::numeric_limits<int>::max() - size_) / stride)
+        throw std::overflow_error("Tensor pencil too large");
+    const int dimension = size_ + static_cast<int>(companion.size());
+    std::vector<int> extra(size_, -1);
+    using Entry = Eigen::Triplet<Complex>;
+    std::vector<Entry> left, right;
+    for (int index : companion) {
+        int row = size_ + static_cast<int>(left.size());
+        extra[index] = row;
+        left.emplace_back(row, row, 1.);
+        right.emplace_back(row, index, 1.);
+    }
+    const Complex imaginary(0, 1);
+    ComplexMatrix a = ComplexMatrix::Zero(stride, count), b = ComplexMatrix::Zero(stride, count);
+    detail::parallel(
+        count, workers,
+        [&](int t) {
+            const auto &cell = triangles[t];
+            for (int q = 0; q < weights_.size(); ++q) {
+                auto basis = evaluate(cell, points[q], k);
+                double w = (curved ? cell_weights_(q, t) : weights_[q]) * cell.area * k * k;
+                const int sample = mu.rows() == count ? t : (q + 1) * count + t;
+                auto e = eps.row(sample);
+                for (int i = 0; i < width; ++i) {
+                    const auto &u = basis.mixed[i];
+                    for (int j = 0; j < width; ++j) {
+                        const auto &v = basis.mixed[j];
+                        const int entry = i * width + j;
+                        Complex mass = u.x() * v.x() / mu(sample, 1) + u.y() * v.y() / mu(sample, 0);
+                        if (i < transverse && j < transverse) {
+                            a(entry, t) += w * (u.x() * (e[0] * v.x() + e[1] * v.y()) +
+                                                u.y() * (e[3] * v.x() + e[4] * v.y()) -
+                                                basis.curl[i] * basis.curl[j] / mu(sample, 2));
+                            b(entry, t) += w * mass;
+                        } else if (i < transverse) {
+                            a(entry, t) += w * (u.x() * e[2] + u.y() * e[5]) * basis.scalar[j - transverse];
+                            b(entry, t) -= w * imaginary * mass;
+                        } else if (j < transverse) {
+                            a(entry, t) += w * basis.scalar[i - transverse] * (e[6] * v.x() + e[7] * v.y());
+                            b(entry, t) += w * imaginary * mass;
+                        } else {
+                            a(entry, t) +=
+                                w *
+                                (e[8] * basis.scalar[i - transverse] * basis.scalar[j - transverse] - mass);
+                        }
+                    }
+                }
+            }
+        },
+        64);
+    for (int t = 0; t < count; ++t) {
+        const auto &indices = triangles[t].dof;
+        for (int i = 0; i < width; ++i)
+            for (int j = 0; j < width; ++j) {
+                int row = indices[i], col = indices[j];
+                if (row < 0 || col < 0)
+                    continue;
+                left.emplace_back(row, col, a(i * width + j, t));
+                if (i < transverse || j < transverse)
+                    right.emplace_back(row, i < transverse && j < transverse ? extra[col] : col,
+                                       b(i * width + j, t));
+            }
+    }
+    ComplexSparse lhs(dimension, dimension), rhs(dimension, dimension);
+    lhs.setFromTriplets(left.begin(), left.end());
+    rhs.setFromTriplets(right.begin(), right.end());
+    if (!lhs.coeffs().allFinite() || !rhs.coeffs().allFinite())
+        throw std::overflow_error("Nonfinite tensor pencil");
+    return {std::move(lhs), std::move(rhs)};
 }
 
 std::pair<ComplexMatrix, ComplexMatrix> MaxwellPlan::fields(double k, const ComplexMatrix &mu,

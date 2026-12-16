@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 from numpy.typing import ArrayLike
 from . import _native
+from .symmetry import Rotation, CyclicProjection
 from .tracking import track_modes
 from .space import FunctionSpace, SparseMatrix, _coefficient, _numeric, _real, _workers
 
@@ -32,6 +33,8 @@ class VectorModes:
         Branch or subspace overlap with the preceding tracked sample.
     region_names : tuple of str
         Region names in label order.
+    iterations, recycled_vectors : int
+        Subspace steps (None for Arnoldi) and previous vectors used as seeds.
     cell_labels : ndarray of int, shape (T,)
         Material region index of each triangle.
     """
@@ -48,6 +51,10 @@ class VectorModes:
     _interpolation: np.ndarray | None = None
     region_names: tuple[str, ...] = ()
     cell_labels: np.ndarray | None = None
+    iterations: int | None = None
+    recycled_vectors: int = 0
+    _eme_compatible: bool = True
+    _boundaries: tuple = ()
 
     def __post_init__(self):
         """Use the native partition for solves without explicit waveguide regions."""
@@ -405,6 +412,9 @@ def solve_vector_modes(
     eigensolver: str = "subspace",
     subspace_size: int | None = None,
     assembly_workers: int = 1,
+    symmetry_x=None,
+    symmetry_y=None,
+    rotation: Rotation | None = None,
 ) -> VectorModes:
     """Find modes near a chosen effective index with matched Nédélec and nodal elements.
 
@@ -419,9 +429,17 @@ def solve_vector_modes(
     refractive_index : complex or array_like, optional
         Scalar or (T,) cell indices. Positive imaginary part denotes loss.
     permittivity : array_like, optional
-        Relative diagonal permittivity (3,) or (T, 3), instead of refractive index.
+        Relative diagonal permittivity (3,) or (T, 3), or a full complex
+        tensor (3, 3) or (T, 3, 3) in Cartesian order. For T=3 supply
+        full tensors per triangle to distinguish legacy diagonal arrays.
+    rotation : Rotation, optional
+        Cyclic phase class on a fitted sector with matching radial sides.
+    symmetry_x, symmetry_y : str, optional
+        "electric" or "magnetic" mirror on the corresponding minimum face
+        of an already reduced mesh. Omit the PML on that face.
     count : int
-        Number of modes nearest the shift in squared index.
+        Number of modes nearest the shift in squared index for diagonal
+        input or signed index for full tensor input.
     order : int
         First-family Nédélec degree 1 or 2 with matching nodal degree.
     bend_radius : float, optional
@@ -451,7 +469,7 @@ def solve_vector_modes(
         Cell fields including longitudinal components. Finite box and absorber
         modes may occur. Check mesh, domain and PML convergence independently.
     """
-    return MaxwellSolver(space=space, order=order).solve(
+    return MaxwellSolver(space=space, order=order, symmetry_x=symmetry_x, symmetry_y=symmetry_y, rotation=rotation).solve(
         wavelength=wavelength,
         target_index=target_index,
         refractive_index=refractive_index,
@@ -479,16 +497,47 @@ class MaxwellSolver:
         Linear or quadratic triangular mesh in meters. Assembly and factorization are per solve.
     order : int
         Matched Nédélec and nodal degree, one or two.
+    rotation : Rotation, optional
+        Cyclic phase class on a fitted sector with matching radial sides.
+    symmetry_x, symmetry_y : str, optional
+        Electric or magnetic mirror at the minimum x or y boundary.
     """
 
     space: FunctionSpace
     order: int = 1
+    symmetry_x: str | None = None
+    symmetry_y: str | None = None
+    rotation: Rotation | None = None
 
     def __post_init__(self):
         """Validate element degree before constructing the native plan."""
         if isinstance(self.order, bool) or not isinstance(self.order, (int, np.integer)) or self.order not in (1, 2):
             raise ValueError("Expected order 1 or 2")
-        object.__setattr__(self, "_plan", _native.MaxwellPlan(self.space._space, int(self.order)))
+        mirrors = (self.symmetry_x, self.symmetry_y)
+        for axis, mirror in enumerate(mirrors):
+            if mirror not in (None, "electric", "magnetic"):
+                raise ValueError("Choose electric or magnetic symmetry")
+            coordinates = self.space.points[:, axis]
+            if mirror and np.sum(coordinates == coordinates.min()) < 2:
+                raise ValueError("Mirror requires a planar minimum face")
+        seam = []
+        if self.rotation is not None:
+            if any(mirrors) or not isinstance(self.rotation, Rotation):
+                raise ValueError("Use Rotation without mirror planes")
+            seam = self.rotation.seam(space=self.space)
+        object.__setattr__(self, "_plan", _native.MaxwellPlan(self.space._space, int(self.order), self.symmetry_x == "magnetic", self.symmetry_y == "magnetic", seam))
+
+    def _sequence(self, *, cases, workers, warm_start):
+        """Keep sweep state local so concurrent callers never share seeds."""
+        workers = _workers(workers=workers)
+        if warm_start:
+            if workers != 1:
+                raise ValueError("Warm starts require workers=1")
+            recycle = []
+            return [self.solve(**case, _recycle=recycle) for case in cases]
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(self.solve, **case) for case in cases]
+            return [future.result() for future in futures]
 
     def solve(
         self,
@@ -507,6 +556,7 @@ class MaxwellSolver:
         eigensolver: str = "subspace",
         subspace_size: int | None = None,
         assembly_workers: int = 1,
+        _recycle=None,
     ) -> VectorModes:
         """Solve on the cached mesh with the material and iteration options of solve_vector_modes."""
         space = self.space
@@ -522,10 +572,11 @@ class MaxwellSolver:
         wavelength, pml_strength, rtol = _real(values=[wavelength, pml_strength, rtol], name="controls")
         if not (wavelength > 0 and pml_strength > 0 and 0 < rtol < 1):
             raise ValueError("Invalid wavelength, PML or iteration controls")
-        shift = complex(_numeric(values=target_index, name="target_index").item()) ** 2
+        target = complex(_numeric(values=target_index, name="target_index").item())
         k0 = 2 * np.pi / wavelength
         cells = space.cells
         nt = len(cells)
+        tensor = False
         if permittivity is None:
             index = _coefficient(
                 values=refractive_index,
@@ -537,10 +588,20 @@ class MaxwellSolver:
         else:
             epsilon = _numeric(values=permittivity, name="permittivity")
             if epsilon.shape not in ((3,), (nt, 3)):
-                raise ValueError("Expected three principal permittivities globally or per triangle")
+                if epsilon.shape not in ((3, 3), (nt, 3, 3)):
+                    raise ValueError("Expected diagonal or full relative permittivity globally or per triangle")
+                tensor = True
+                epsilon = np.broadcast_to(epsilon, (nt, 3, 3))
+        compatible = bend_radius is None and np.all(np.abs(epsilon.imag) < 1e-12)
+        if tensor:
+            compatible = compatible and np.allclose(epsilon, epsilon.swapaxes(-1, -2), rtol=0, atol=1e-12) and not np.any(epsilon[:, :2, 2])
+        shift = target if tensor else target**2
+        if self.rotation is not None and (bend_radius is not None or np.any(thickness)):
+            raise ValueError("Cyclic sectors require straight guides without rectangular PML")
         physical_cells = None
         low, high = space.points.min(axis=0), space.points.max(axis=0)
-        origin = (low + high) / 2
+        mirror = np.array([self.symmetry_x is not None, self.symmetry_y is not None])
+        origin = np.where(mirror, low, (low + high) / 2)
         angle = _real(values=bend_angle, name="bend_angle")
         if angle.ndim:
             raise ValueError("Expected a scalar bend angle in radians")
@@ -550,18 +611,21 @@ class MaxwellSolver:
             if radius.ndim or radius <= 0:
                 raise ValueError("Expected a positive bend radius")
             curvature = np.array([np.cos(angle), np.sin(angle)]) / radius
+            if np.any(abs(curvature[mirror]) * radius > 1e-12):
+                raise ValueError("Bend curvature breaks the requested mirror symmetry")
             if (high - low) @ abs(curvature) >= 2:
                 raise ValueError("The bend axis must lie outside the bounding box")
         if bend_radius is not None or np.any(thickness):
             # Sample the axial scale factor at the centroid and every assembly point.
             locations = np.einsum("qi,tij->qtj", self._plan.interpolation, space.points[cells]).reshape(-1, 2)
-            epsilon = np.broadcast_to(epsilon, (len(locations) // nt, nt, 3)).reshape(-1, 3)
+            shape = (3, 3) if tensor else (3,)
+            epsilon = np.broadcast_to(epsilon, (len(locations) // nt, nt, *shape)).reshape(-1, *shape)
 
         stretch = np.ones((len(locations) if bend_radius is not None or np.any(thickness) else nt, 2), dtype=complex)
         if np.any(thickness):
-            if np.any(2 * thickness >= high - low) or not np.isclose(space.measures.sum(), np.prod(high - low), atol=0, rtol=1e-10):
+            if np.any(np.where(mirror, 1, 2) * thickness >= high - low) or not np.isclose(space.measures.sum(), np.prod(high - low), atol=0, rtol=1e-10):
                 raise ValueError("PML needs a rectangular mesh with a nonempty interior")
-            distance = np.minimum(high - locations, locations - low)
+            distance = np.where(mirror, high - locations, np.minimum(high - locations, locations - low))
             physical_cells = np.all(distance[:nt] >= thickness, axis=1)
             fraction = np.maximum(0, 1 - np.divide(distance, thickness, out=np.ones_like(distance), where=thickness > 0))
             stretch += 1j * pml_strength * fraction**2
@@ -572,9 +636,19 @@ class MaxwellSolver:
             metric = 1 + (locations - origin) @ curvature
         sx, sy = stretch.T
         mu = np.column_stack((sy * metric / sx, sx * metric / sy, sx * sy / metric))
-        eps = epsilon * mu
-
         size = self._plan.size
+        if tensor:
+            # det(J) J^-1 epsilon J^-T for diagonal stretch J.
+            scales = np.column_stack((sx, sy, np.broadcast_to(metric, sx.shape)))
+            eps = (epsilon * mu[:, :, None] * scales[:, :, None] / scales[:, None, :]).reshape(-1, 9)
+            transverse = np.asarray(self._plan.transverse_indices, dtype=int)
+            size += len(transverse)
+        else:
+            eps = epsilon * mu
+        projection = None
+        if self.rotation is not None:
+            projection = CyclicProjection(plan=self._plan, rotation=self.rotation, tensor=tensor)
+            size = projection.size
         if count > size:
             raise ValueError("Too few interior degrees of freedom")
         if eigensolver not in ("subspace", "arnoldi"):
@@ -583,51 +657,74 @@ class MaxwellSolver:
         width = min(size, max(20 if eigensolver == "arnoldi" else 10, count * 2 + 4)) if subspace_size is None else subspace_size
         if isinstance(width, bool) or not isinstance(width, (int, np.integer)) or not minimum <= width <= size:
             raise ValueError(f"Search dimension must be between {minimum} and {size}")
-        left, right = (SparseMatrix(operator=matrix) for matrix in self._plan.assemble(k0, eps, mu, assembly_workers))
+        assemble = self._plan.tensor if tensor else self._plan.assemble
+        left, right = (SparseMatrix(operator=matrix) for matrix in assemble(k0, eps, mu, assembly_workers))
+        if projection is not None:
+            left, right = projection.reduce(matrix=left), projection.reduce(matrix=right)
         factors = (left - right * shift).factorize()
 
-        def backward_error(*, field, squared):
+        def backward_error(*, field, eigenvalues):
             """Measure relative residuals against the original generalized eigenproblem."""
             lhs = left @ field
-            rhs = (right @ field) * squared
+            rhs = (right @ field) * eigenvalues
             residual = np.linalg.norm(lhs - rhs, axis=0) / np.maximum(
                 np.linalg.norm(lhs, axis=0) + np.linalg.norm(rhs, axis=0),
                 np.finfo(float).tiny,
             )
             return residual
 
+        iterations = None
+        recycled = 0
+        if _recycle:
+            seed = _recycle[0]
+            recycled = seed.shape[1]
         if eigensolver == "arnoldi":
             from scipy.sparse.linalg import LinearOperator, eigs
 
             operator = LinearOperator((size, size), matvec=lambda vector: factors.solve(rhs=right @ vector), dtype=np.complex128)
             rng = np.random.default_rng(42)
-            values, field = eigs(operator, k=count, ncv=width, which="LM", tol=rtol * 0.01, maxiter=max_iterations, v0=rng.normal(size=size) + 1j * rng.normal(size=size))
+            values, field = eigs(operator, k=count, ncv=width, which="LM", tol=rtol * 0.01, maxiter=max_iterations, v0=seed.sum(axis=1) if recycled else rng.normal(size=size) + 1j * rng.normal(size=size))
             selection = np.argsort(-abs(values))
-            squared = shift + 1 / values[selection]
+            eigenvalues = shift + 1 / values[selection]
             field = field[:, selection]
-            residual = backward_error(field=field, squared=squared)
+            residual = backward_error(field=field, eigenvalues=eigenvalues)
             if not np.all(residual <= rtol):
                 raise RuntimeError(f"Arnoldi residual exceeds tolerance: {residual.max():.3g}")
         else:
             rng = np.random.default_rng(42)
             q = rng.normal(size=(size, width)) + 1j * rng.normal(size=(size, width))
+            if recycled:
+                q[:, :recycled] = seed
             action = factors.solve(rhs=right @ q)
-            for _ in range(max_iterations):
+            for iterations in range(1, max_iterations + 1):
                 q = np.linalg.qr(action)[0]
                 action = factors.solve(rhs=right @ q)
                 values, vectors = np.linalg.eig(q.conj().T @ action)
                 selected = np.argsort(-np.abs(values))[:count]
                 if np.any(np.abs(values[selected]) < np.finfo(float).tiny):
                     raise RuntimeError("Singular projected eigenproblem")
-                squared = shift + 1 / values[selected]
+                eigenvalues = shift + 1 / values[selected]
                 field = q @ vectors[:, selected]
-                residual = backward_error(field=field, squared=squared)
+                residual = backward_error(field=field, eigenvalues=eigenvalues)
                 if np.all(residual <= rtol):
                     break
             else:
                 raise RuntimeError(f"Vector mode iteration did not converge, largest residual {residual.max():.3g}")
-        neff = np.sqrt(squared)
-        neff = np.where((np.abs(neff.real) < 1e-12) & (neff.imag < 0), -neff, neff)
+        if _recycle is not None:
+            _recycle[:] = [field.copy()]
+        if projection is not None:
+            field = projection.phase[:, None] * field[projection.indices]
+        if tensor:
+            neff = eigenvalues
+            if np.any(abs(neff) < 1e-12):
+                raise RuntimeError("Cannot reconstruct a tensor mode at cutoff")
+            field = field[: self._plan.size].copy()
+            longitudinal = np.ones(self._plan.size, dtype=bool)
+            longitudinal[transverse] = False
+            field[longitudinal] /= 1j * neff
+        else:
+            neff = np.sqrt(eigenvalues)
+            neff = np.where((np.abs(neff.real) < 1e-12) & (neff.imag < 0), -neff, neff)
         electric, magnetic = (values.reshape(-1, 3, count) for values in self._plan.fields(k0, mu, neff, field))
         if bend_radius is not None:
             # Convert covariant axial components back to physical phasors.
@@ -639,7 +736,21 @@ class MaxwellSolver:
         electric /= peak
         magnetic /= peak
         integration = (self._plan.cell_weights if space.order == 2 else self._plan.weights, electric[nt:], magnetic[nt:])
-        return VectorModes(neff, electric[:nt], magnetic[:nt], residual, float(wavelength), space, physical_cells, integration, _interpolation=self._plan.interpolation[1:])
+        return VectorModes(
+            neff,
+            electric[:nt],
+            magnetic[:nt],
+            residual,
+            float(wavelength),
+            space,
+            physical_cells,
+            integration,
+            _interpolation=self._plan.interpolation[1:],
+            iterations=iterations,
+            recycled_vectors=recycled,
+            _eme_compatible=bool(compatible),
+            _boundaries=(self.symmetry_x, self.symmetry_y, self.rotation),
+        )
 
 
 def dispersion(*, wavelengths: ArrayLike, effective_indices: ArrayLike) -> tuple[np.ndarray, np.ndarray]:
@@ -672,7 +783,9 @@ def sweep_vector_modes(
     *,
     space: FunctionSpace,
     wavelengths: ArrayLike,
-    refractive_index: ArrayLike,
+    refractive_index: ArrayLike | None = None,
+    permittivity: ArrayLike | None = None,
+    warm_start: bool = False,
     target_index: complex,
     count: int = 1,
     workers: int = 1,
@@ -690,6 +803,10 @@ def sweep_vector_modes(
         Increasing vacuum wavelengths in meters.
     refractive_index : array_like
         Scalar, (T,) cell indices or (W, T) dispersive material table.
+    permittivity : array_like, optional
+        Fixed permittivity or full (W,T,3,3) tensors instead of indices.
+    warm_start : bool
+        Reuse the preceding eigenspace sequentially with workers=1.
     target_index : complex
         Common shift for all wavelengths.
     count : int
@@ -713,23 +830,18 @@ def sweep_vector_modes(
     grid = _real(values=wavelengths, name="wavelengths")
     if grid.ndim != 1 or grid.size == 0 or grid.min() <= 0 or np.any(np.diff(grid) <= 0):
         raise ValueError("Expected increasing positive wavelengths")
-    materials = _numeric(values=refractive_index, name="refractive_index")
-    if materials.shape not in ((), (len(space.cells),), (len(grid), len(space.cells))):
+    if (refractive_index is None) == (permittivity is None):
+        raise ValueError("Specify exactly one material representation")
+    key = "permittivity" if refractive_index is None else "refractive_index"
+    materials = _numeric(values=permittivity if refractive_index is None else refractive_index, name=key)
+    if refractive_index is not None and materials.shape not in ((), (len(space.cells),), (len(grid), len(space.cells))):
         raise ValueError("Invalid material table shape")
-    solver = MaxwellSolver(space=space, order=options.pop("order", 1))
-    with ThreadPoolExecutor(max_workers=_workers(workers=workers)) as pool:
-        futures = [
-            pool.submit(
-                solver.solve,
-                wavelength=wave,
-                refractive_index=materials[i] if materials.ndim == 2 else materials,
-                target_index=target_index,
-                count=count,
-                **options,
-            )
-            for i, wave in enumerate(grid)
-        ]
-        results = [future.result() for future in futures]
+    varying = materials.ndim == (4 if refractive_index is None else 2)
+    if varying and len(materials) != len(grid):
+        raise ValueError("Expected one material table per wavelength")
+    solver = MaxwellSolver(space=space, order=options.pop("order", 1), symmetry_x=options.pop("symmetry_x", None), symmetry_y=options.pop("symmetry_y", None), rotation=options.pop("rotation", None))
+    cases = [dict(wavelength=wave, target_index=target_index, count=count, **{key: materials[i] if varying else materials}, **options) for i, wave in enumerate(grid)]
+    results = solver._sequence(cases=cases, workers=workers, warm_start=warm_start)
     return track_modes(results=results, degeneracy_tolerance=degeneracy_tolerance, minimum_overlap=minimum_overlap)
 
 

@@ -11,8 +11,13 @@ introduction: |-
   and a zero field at the computational boundary. For polarization and loss,
   the experimental vector solver pairs first- or second-order Nédélec elements
   with nodal elements. It supports curved triangles, constant-radius bends,
-  diagonal permittivity and rectangular absorbing layers. Check mesh, domain and absorber convergence before
+  full permittivity tensors, mirror symmetry and rectangular absorbing layers. Check mesh, domain and absorber convergence before
   interpreting attenuation.
+
+  Use cyclic sectors on fitted fibers and bidirectional eigenmode expansion
+  for lossless, piecewise uniform guides. For the local Plotly studio, install
+  the checkout with ``python -m pip install -e ".[gui]"`` and run
+  ``OptiFEM``. Open ``http://127.0.0.1:8050``.
 quickstart:
   title: Compute the fundamental scalar mode
   source: examples/fiber.py

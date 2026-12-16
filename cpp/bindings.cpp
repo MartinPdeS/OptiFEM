@@ -179,18 +179,34 @@ PYBIND11_MODULE(_native, module) {
     bind_operator<double>(module, "Operator");
     bind_operator<Complex>(module, "ComplexOperator");
     py::class_<MaxwellPlan>(module, "MaxwellPlan")
-        .def(py::init<const Space &, int>(), Release())
+        .def(py::init<const Space &, int, bool, bool, const std::vector<std::array<int, 2>> &>(),
+             py::arg("space"), py::arg("order"), py::arg("magnetic_x") = false, py::arg("magnetic_y") = false,
+             py::arg("seam") = std::vector<std::array<int, 2>>{}, Release())
+        .def_property_readonly("rotation_pairs", &MaxwellPlan::rotation_pairs)
+        .def_property_readonly("transverse_indices", &MaxwellPlan::transverse_indices)
+        .def(
+            "tensor",
+            [](const MaxwellPlan &plan, double k, const ComplexMatrix &eps, const ComplexMatrix &mu,
+               int workers) {
+                auto matrices = plan.tensor(k, eps, mu, workers);
+                return std::make_pair(SparseOperator<Complex>(std::move(matrices.first)),
+                                      SparseOperator<Complex>(std::move(matrices.second)));
+            },
+            Release())
         .def_property_readonly("size", &MaxwellPlan::size)
         .def_property_readonly("weights", &MaxwellPlan::weights)
         .def_property_readonly("cell_weights", &MaxwellPlan::cell_weights)
         .def_property_readonly("interpolation", &MaxwellPlan::interpolation)
         .def("fields", &MaxwellPlan::fields, Release())
-        .def("assemble", [](const MaxwellPlan &plan, double k, const ComplexMatrix &eps,
-                            const ComplexMatrix &mu, int workers) {
-            auto matrices = plan.assemble(k, eps, mu, workers);
-            return std::make_pair(SparseOperator<Complex>(std::move(matrices.first)),
-                                  SparseOperator<Complex>(std::move(matrices.second)));
-        }, py::arg("k"), py::arg("eps"), py::arg("mu"), py::arg("workers")=1, Release());
+        .def(
+            "assemble",
+            [](const MaxwellPlan &plan, double k, const ComplexMatrix &eps, const ComplexMatrix &mu,
+               int workers) {
+                auto matrices = plan.assemble(k, eps, mu, workers);
+                return std::make_pair(SparseOperator<Complex>(std::move(matrices.first)),
+                                      SparseOperator<Complex>(std::move(matrices.second)));
+            },
+            py::arg("k"), py::arg("eps"), py::arg("mu"), py::arg("workers") = 1, Release());
 
     py::class_<Space>(module, "Space")
         .def(py::init<Points, Cells, int>(), py::arg("points"), py::arg("cells"), py::arg("workers") = 1,

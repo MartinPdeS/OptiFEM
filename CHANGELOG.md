@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Add the optional Plotly Dash mode studio, local field probes and CSV export.
+- Solve cyclic phase classes and fitted fiber mirror sectors.
+- Cascade lossless propagating modes with bidirectional eigenmode expansion and add twelve executable gallery studies.
+
+- Add full complex permittivity tensors and electric and magnetic mirror boundaries for vector modes.
+- Recycle eigenvectors in sequential wavelength and bend sweeps and compute tracked design sensitivities.
+- Search absorbing layer widths and strengths with mesh, domain and loss stability checks.
+
 ## [0.7.0] - 2026-12-16
 
 - Add mode diameters, divergence estimates, regional power and confinement fractions, Gaussian launch overlap, scalar Kerr coefficients, pair lengths and wavelength dispersion derivatives.

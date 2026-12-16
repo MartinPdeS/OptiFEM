@@ -6,18 +6,20 @@ from time import perf_counter
 from collections.abc import Callable, Iterable
 import numpy as np
 from numpy.typing import ArrayLike
-from .materials import Material, material_library
+from .materials import AnisotropicMaterial, Material, material_library
+from .design import sensitivity, optimize_pml, PMLResult, SensitivityResult
+from .symmetry import Rotation
 from .tracking import track_modes
 from .verification import VerificationResult, verify_modes
 from .maxwell import MaxwellSolver, VectorModes, solve_vector_modes, sweep_vector_modes
 from .space import FunctionSpace, _real, _workers
 
 
-def _material(*, value) -> Material:
+def _material(*, value) -> Material | AnisotropicMaterial:
     """Resolve a library name, scalar, external material or index function."""
     if isinstance(value, str):
         return material_library[value]
-    return value if isinstance(value, Material) else Material(index=value)
+    return value if isinstance(value, (Material, AnisotropicMaterial)) else Material(index=value)
 
 
 @dataclass(frozen=True)
@@ -27,7 +29,7 @@ class WaveguideMesh:
     space: FunctionSpace
     labels: np.ndarray
     names: tuple[str, ...]
-    models: tuple[Material, ...]
+    models: tuple[Material | AnisotropicMaterial, ...]
 
     def _annotate(self, *, modes: VectorModes) -> VectorModes:
         """Preserve the region partition when returning solver results."""
@@ -35,7 +37,16 @@ class WaveguideMesh:
 
     def refractive_index(self, *, wavelength: float) -> np.ndarray:
         """Return the complex index for every triangle at a vacuum wavelength in m."""
+        if any(isinstance(model, AnisotropicMaterial) for model in self.models):
+            raise ValueError("Tensor materials have no scalar index")
         return np.array([model(wavelength=wavelength) for model in self.models])[self.labels]
+
+    def _coefficients(self, *, wavelength):
+        """Promote scalar indices to isotropic tensors in mixed sections."""
+        if not any(isinstance(model, AnisotropicMaterial) for model in self.models):
+            return dict(refractive_index=self.refractive_index(wavelength=wavelength))
+        tensors = [model(wavelength=wavelength) if isinstance(model, AnisotropicMaterial) else np.eye(3) * model(wavelength=wavelength) ** 2 for model in self.models]
+        return dict(permittivity=np.array(tensors)[self.labels])
 
 
 @dataclass(frozen=True)
@@ -97,7 +108,7 @@ class Waveguide:
     size : pair of float
         Width and height in meters, including any absorbing strips.
     background : Material, str, callable or complex
-        Isotropic background. Later regions replace earlier ones.
+        Scalar or tensor background. Later regions replace earlier ones.
     resolution : int
         Nominal number of intervals along the longest side.
     """
@@ -158,13 +169,16 @@ class Waveguide:
             raise ValueError("Expected a nondegenerate convex polygon in perimeter order")
         self._add(name=name, material=material, anchors=[*corners, corners.mean(axis=0)], level_set=lambda points: (points @ normals.T - offsets).max(axis=1))
 
-    def mesh(self, *, resolution: int | None = None) -> WaveguideMesh:
+    def mesh(self, *, resolution: int | None = None, symmetry_x=None, symmetry_y=None) -> WaveguideMesh:
         """Mesh the domain and split cut triangles along interpolated interfaces.
 
         Parameters
         ----------
         resolution : int, optional
             Override the nominal long-axis subdivision count.
+        symmetry_x, symmetry_y : str, optional
+            Retain the positive portion for an electric or magnetic mirror.
+            The caller must ensure the material distribution has that symmetry.
 
         Returns
         -------
@@ -175,9 +189,14 @@ class Waveguide:
         level = self.resolution if resolution is None else resolution
         if isinstance(level, bool) or not isinstance(level, (int, np.integer)) or level < 2:
             raise ValueError("Expected at least two subdivisions")
+        mirrors = (symmetry_x, symmetry_y)
+        if any(mirror not in (None, "electric", "magnetic") for mirror in mirrors):
+            raise ValueError("Choose electric or magnetic symmetry")
         axes = []
         for axis, length in enumerate(self.size):
             anchors = [p[axis] for _, positions, _ in self._regions.values() for p in positions if abs(p[axis]) < length / 2]
+            if mirrors[axis] is not None:
+                anchors.append(0.0)
             boundaries = np.unique([-length / 2, *anchors, length / 2])
             boundaries = boundaries[np.r_[True, np.diff(boundaries) > length * 1e-12]]
             boundaries[-1] = length / 2
@@ -225,12 +244,55 @@ class Waveguide:
                 labels = np.concatenate((labels[~cut], owners))
             if not np.any(labels == label):
                 raise ValueError(f"Region {name} has no resolved area in the domain")
+        for axis, mirror in enumerate(mirrors):
+            if mirror is not None:
+                keep = points[cells, axis].mean(axis=1) >= 0
+                labels = labels[keep]
+                vertices, inverse = np.unique(cells[keep], return_inverse=True)
+                cells = inverse.reshape(-1, 3)
+                points = points[vertices]
         return WaveguideMesh(space=FunctionSpace(points=points, cells=cells), labels=labels, names=("background", *self._regions), models=(self.background, *(entry[0] for entry in self._regions.values())))
 
-    def solve(self, *, wavelength: float, target_index: complex, resolution: int | None = None, **options) -> VectorModes:
-        """Return vector modes near target_index at a vacuum wavelength in m."""
-        section = self.mesh(resolution=resolution)
-        result = solve_vector_modes(space=section.space, wavelength=wavelength, target_index=target_index, refractive_index=section.refractive_index(wavelength=wavelength), **options)
+    def _section(self, *, options, resolution=None):
+        """Cut a rectangular section at each requested center plane."""
+        mirrors = {key: options[key] for key in ("symmetry_x", "symmetry_y") if options.get(key) is not None}
+        rotation = options.get("rotation")
+        if rotation is not None:
+            if mirrors or not self.radial_mesh or not isinstance(rotation, Rotation):
+                raise ValueError("Rotation requires a fitted circular guide without mirrors")
+            mirrors["rotation"] = rotation
+        return self.mesh(resolution=resolution, **mirrors)
+
+    def sensitivity(self, *, steps: dict[str, float], **options) -> dict[str, SensitivityResult]:
+        """Differentiate real solve inputs such as wavelength and bend radius in m.
+
+        Supply nominal values as solve keywords and absolute perturbations
+        in steps. Use fem.sensitivity with a geometry factory for dimensions.
+        """
+        if not steps.keys() <= {"wavelength", "bend_radius", "bend_angle", "pml_strength"} or not steps.keys() <= options.keys():
+            raise ValueError("Provide nominal continuous solve parameters for all steps")
+        return sensitivity(solve=lambda **values: self.solve(**(options | values)), parameters={key: options[key] for key in steps}, steps=steps)
+
+    def optimize_pml(self, *, wavelength: float, target_index: complex, **options) -> PMLResult:
+        """Search exterior absorbing layers using the controls of optimize_pml."""
+        return optimize_pml(guide=self, wavelength=wavelength, target_index=target_index, **options)
+
+    def solve(self, *, wavelength: float, target_index: complex, resolution: int | None = None, pml=None, **options) -> VectorModes:
+        """Return vector modes near target_index at a vacuum wavelength in m.
+
+        With pml="auto", add strips outside the box and require a passing
+        optimize_pml result. Manual pml_thickness occupies the inside of the box.
+        Mirrors restrict all fields and integrals to the retained portion.
+        """
+        if pml is not None:
+            if pml != "auto" or resolution is not None:
+                raise ValueError("Use pml='auto' with resolutions for automatic optimization")
+            search = self.optimize_pml(wavelength=wavelength, target_index=target_index, **options)
+            if not search.verification.converged:
+                raise RuntimeError("PML stability unresolved. Inspect optimize_pml() diagnostics")
+            return search.verification.modes
+        section = self._section(options=options, resolution=resolution)
+        result = solve_vector_modes(space=section.space, wavelength=wavelength, target_index=target_index, **section._coefficients(wavelength=wavelength), **options)
         return section._annotate(modes=result)
 
     def sweep(self, *, wavelengths: ArrayLike, target_index: complex, workers: int = 1, **options) -> list[VectorModes]:
@@ -238,12 +300,14 @@ class Waveguide:
         grid = _real(values=wavelengths, name="wavelengths")
         if grid.ndim != 1 or not grid.size:
             raise ValueError("Expected a wavelength vector")
-        section = self.mesh()
-        table = np.stack([section.refractive_index(wavelength=wave) for wave in grid])
-        result = sweep_vector_modes(space=section.space, wavelengths=grid, refractive_index=table, target_index=target_index, workers=workers, **options)
+        section = self._section(options=options)
+        rows = [section._coefficients(wavelength=wave) for wave in grid]
+        key = next(iter(rows[0]))
+        table = np.stack([row[key] for row in rows])
+        result = sweep_vector_modes(space=section.space, wavelengths=grid, **{key: table}, target_index=target_index, workers=workers, **options)
         return [section._annotate(modes=mode) for mode in result]
 
-    def sweep_bending_radius(self, *, radii: ArrayLike, wavelength: float, target_index: complex, bend_angle: float = 0, workers: int = 1, minimum_overlap: float = 0, **options) -> list[VectorModes]:
+    def sweep_bending_radius(self, *, radii: ArrayLike, wavelength: float, target_index: complex, bend_angle: float = 0, workers: int = 1, minimum_overlap: float = 0, warm_start: bool = False, **options) -> list[VectorModes]:
         """Track vector modes across positive radii in meters in the supplied order.
 
         The angle in radians points toward increasing radius. All cases share
@@ -252,11 +316,11 @@ class Waveguide:
         grid = _real(values=radii, name="radii")
         if grid.ndim != 1 or not grid.size or np.any(grid <= 0):
             raise ValueError("Expected a nonempty vector of positive radii")
-        section = self.mesh()
-        solver = MaxwellSolver(space=section.space, order=options.pop("order", 1))
-        index = section.refractive_index(wavelength=wavelength)
-        cases = [dict(wavelength=wavelength, target_index=target_index, refractive_index=index, bend_radius=radius, bend_angle=bend_angle, **options) for radius in grid]
-        result = parameter_sweep(solve=solver.solve, cases=cases, workers=workers, track=True, minimum_overlap=minimum_overlap)
+        section = self._section(options=options)
+        solver = MaxwellSolver(space=section.space, order=options.pop("order", 1), symmetry_x=options.pop("symmetry_x", None), symmetry_y=options.pop("symmetry_y", None), rotation=options.pop("rotation", None))
+        coefficients = section._coefficients(wavelength=wavelength)
+        cases = [dict(wavelength=wavelength, target_index=target_index, **coefficients, bend_radius=radius, bend_angle=bend_angle, **options) for radius in grid]
+        result = track_modes(results=solver._sequence(cases=cases, workers=workers, warm_start=warm_start), minimum_overlap=minimum_overlap)
         return [section._annotate(modes=mode) for mode in result]
 
     def verify(self, *, wavelength: float, target_index: complex, **options) -> VerificationResult:

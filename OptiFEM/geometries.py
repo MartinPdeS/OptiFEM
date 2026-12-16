@@ -3,6 +3,7 @@
 import numpy as np
 from .materials import Material
 from .meshes import fiber_mesh
+from .symmetry import sector_mesh
 from .space import _real
 from .waveguide import Waveguide, WaveguideMesh, _material
 
@@ -37,9 +38,15 @@ class StepIndexFiber(Waveguide):
         """Keep the fitted circular topology separate from cut-cell geometries."""
         raise ValueError("Use Waveguide for additional material regions")
 
-    def mesh(self, *, resolution=None) -> WaveguideMesh:
+    def mesh(self, *, resolution=None, rotation=None, symmetry_x=None, symmetry_y=None) -> WaveguideMesh:
         """Return a fitted radial mesh with core label one and cladding label zero."""
-        space = fiber_mesh(core_radius=self.core_radius, outer_radius=self.size[0] / 2, resolution=self.resolution if resolution is None else resolution, order=self.geometry_order)
+        settings = dict(core_radius=self.core_radius, outer_radius=self.size[0] / 2, resolution=self.resolution if resolution is None else resolution, order=self.geometry_order)
+        if rotation is not None:
+            space = sector_mesh(**settings, sectors=rotation.sectors)
+        elif symmetry_x or symmetry_y:
+            space = sector_mesh(**settings, sectors=4 if symmetry_x and symmetry_y else 2, start_angle=-np.pi / 2 if symmetry_x and not symmetry_y else 0)
+        else:
+            space = fiber_mesh(**settings)
         radii = np.linalg.norm(space.points[space.cells[:, :3]], axis=2)
         labels = (radii.max(axis=1) <= self.core_radius * (1 + 1e-12)).astype(int)
         return WaveguideMesh(space=space, labels=labels, names=("cladding", "core"), models=(self.background, self.core))
@@ -58,10 +65,10 @@ class GradedIndexFiber(StepIndexFiber):
             raise ValueError("Expected positive profile exponent")
         self.exponent = exponent
 
-    def mesh(self, *, resolution=None) -> WaveguideMesh:
+    def mesh(self, *, resolution=None, rotation=None, symmetry_x=None, symmetry_y=None) -> WaveguideMesh:
         """Return one material per core shell for the requested radial resolution."""
         level = self.resolution if resolution is None else resolution
-        section = super().mesh(resolution=level)
+        section = super().mesh(resolution=level, rotation=rotation, symmetry_x=symmetry_x, symmetry_y=symmetry_y)
         labels = section.labels.copy()
         inside = labels == 1
         radius = np.linalg.norm(section.space.points[section.space.cells[inside, :3]], axis=2).max(axis=1)
