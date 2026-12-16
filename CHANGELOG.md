@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
 - Add centered waveguide geometry, optical dispersion models, parallel parameter sweeps and convergence reports.
 - Move Maxwell assembly and field reconstruction into a reusable C++ plan and add optional restarted Arnoldi iteration.
 - Explore mode components, axial flux and polarization in interactive Plotly figures.
@@ -43,7 +45,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.6.0
 [0.5.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.5.0
 [0.4.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.4.0
 [0.3.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.3.1
