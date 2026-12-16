@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Plotly mode studio &#8212; OptiFEM 0.8.0 documentation</title>
+    <title>Plotly mode studio &#8212; OptiFEM 0.9.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=cce5339e"></script>
+    <script src="_static/documentation_options.js?v=a82ae3da"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.8.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.9.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -64,12 +64,12 @@
     <link rel="icon" href="_static/mesh.svg"/>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Scalar fiber modes" href="modes.html" />
+    <link rel="next" title="Steady multiphysics" href="multiphysics.html" />
     <link rel="prev" title="Modeling guide" href="guide.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.8.0" />
+  <meta name="docsearch:version" content="0.9.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -510,6 +510,7 @@
   </p>
   <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Plotly mode studio</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multiphysics.html">Steady multiphysics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="waveguides.html">Build and compare waveguides</a></li>
@@ -638,6 +639,29 @@ shift. Compare field shapes before interpreting corresponding ranks.</p>
 <p>For multiple interfaces, complex amplitudes and the limits of the
 propagating-mode approximation, see <a class="reference internal" href="eme.html"><span class="doc">Eigenmode expansion</span></a>.</p>
 </section>
+<section id="bias-a-strip">
+<h2>Bias a strip<a class="headerlink" href="#bias-a-strip" title="Link to this heading">#</a></h2>
+<p>Select <strong>Heated strip</strong> or <strong>Pockels strip</strong>, choose <strong>Full domain</strong>, enter
+the bias in volts and solve. Switch from the static map to <strong>Intensity</strong>
+to inspect the tracked optical mode. CSV export includes the bias and
+the real effective-index shift relative to zero bias. The accepted bias
+range is −20 to 20 V. These presets illustrate the coupling methods with
+synthetic parameters.</p>
+<ul class="simple">
+<li><p><strong>Heated strip</strong> applies voltage across the x faces. DC conductivities
+in core and background are 25 and 5 S/m. The thermal conductivities
+are 5 and 1.4 W/(m K). The bottom is fixed at 293.15 K and all other
+surfaces are insulated. The core dn/dT is 0.00018 per K. Compare the
+vertical temperature cut at positive and negative bias.</p></li>
+<li><p><strong>Pockels strip</strong> uses static relative permittivities of 28 and 3.9 in
+the core and background. The core xx impermeability responds to the x
+field with 30 pm/V. Reversing the bias reverses the linear contribution
+to the index shift.</p></li>
+</ul>
+<p>Here the static raster displays cell averages of potential or temperature
+and barycenter samples of field magnitude. See <a class="reference internal" href="multiphysics.html"><span class="doc">Steady multiphysics</span></a> to
+choose your own coefficients, boundary conditions and mesh.</p>
+</section>
 </section>
 
 
@@ -667,6 +691,7 @@ propagating-mode approximation, see <a class="reference internal" href="eme.html
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inspect-a-cross-section">Inspect a cross section</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#explore-a-cavity">Explore a cavity</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bias-a-strip">Bias a strip</a></li>
 </ul>
   </nav></div>
 

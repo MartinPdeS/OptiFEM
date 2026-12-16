@@ -1,0 +1,34 @@
+OptiFEM
+========
+
+.. toctree::
+   :hidden:
+   :maxdepth: 2
+
+   Start <getting_started>
+   Guide <guide>
+   Examples <gallery/index>
+   Verification <verification>
+   C++ <native>
+   Reference <reference>
+
+Choose a calculation
+--------------------
+
+.. raw:: html
+
+   <nav class="calculation-grid" aria-label="Modeling guides">
+     <a href="modes.html"><small>01 · Scalar modes</small><strong>Find a fiber mode</strong>Compute the effective index and confinement of a step-index fiber.</a>
+     <a href="vector.html"><small>02 · Vector modes</small><strong>Resolve polarization</strong>Inspect all six field components and track a branch across wavelengths.</a>
+     <a href="diffusion.html"><small>03 · Diffusion</small><strong>Model a source scan</strong>Predict fluence in tissue and check the power balance.</a>
+     <a href="resolution.html"><small>04 · Mesh design</small><strong>Resolve a thin layer</strong>Choose depth spacing, local refinement or an octree.</a>
+     <a href="systems.html"><small>05 · Linear systems</small><strong>Reuse a calculation</strong>Match the solver to the matrix and decide what to cache.</a>
+     <a href="verification.html"><small>06 · Verification</small><strong>Check your result</strong>Compare a computed observable with an independent reference.</a>
+     <a href="studio.html"><small>07 · Plotly studio</small><strong>Explore a cross section</strong>Solve and probe modes in a local browser.</a>
+     <a href="sectors.html"><small>08 · Symmetry</small><strong>Choose a phase class</strong>Reduce a circular fiber to a repeating sector.</a>
+     <a href="eme.html"><small>09 · Propagation</small><strong>Build a cavity</strong>Match modes across discontinuities and compute transmission.</a>
+     <a href="multiphysics.html"><small>10 · Multiphysics</small><strong>Apply heat and voltage</strong>Compute temperature, bias fields and optical mode shifts.</a>
+   </nav>
+
+The vector solver, octree and extended linear solvers require
+OptiFEM 0.4.0 or later. See :doc:`getting_started` for installation.

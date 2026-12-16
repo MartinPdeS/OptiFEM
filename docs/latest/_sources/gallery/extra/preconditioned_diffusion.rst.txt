@@ -173,7 +173,7 @@ The direct solution below uses illumination at the far end of the slab.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.287 seconds)
+   **Total running time of the script:** (0 minutes 0.368 seconds)
 
 
 .. _sphx_glr_download_gallery_extra_preconditioned_diffusion.py:

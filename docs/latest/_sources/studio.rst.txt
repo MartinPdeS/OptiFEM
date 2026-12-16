@@ -56,3 +56,27 @@ shift. Compare field shapes before interpreting corresponding ranks.
 
 For multiple interfaces, complex amplitudes and the limits of the
 propagating-mode approximation, see :doc:`eme`.
+
+Bias a strip
+------------
+
+Select **Heated strip** or **Pockels strip**, choose **Full domain**, enter
+the bias in volts and solve. Switch from the static map to **Intensity**
+to inspect the tracked optical mode. CSV export includes the bias and
+the real effective-index shift relative to zero bias. The accepted bias
+range is −20 to 20 V. These presets illustrate the coupling methods with
+synthetic parameters.
+
+* **Heated strip** applies voltage across the x faces. DC conductivities
+  in core and background are 25 and 5 S/m. The thermal conductivities
+  are 5 and 1.4 W/(m K). The bottom is fixed at 293.15 K and all other
+  surfaces are insulated. The core dn/dT is 0.00018 per K. Compare the
+  vertical temperature cut at positive and negative bias.
+* **Pockels strip** uses static relative permittivities of 28 and 3.9 in
+  the core and background. The core xx impermeability responds to the x
+  field with 30 pm/V. Reversing the bias reverses the linear contribution
+  to the index shift.
+
+Here the static raster displays cell averages of potential or temperature
+and barycenter samples of field magnitude. See :doc:`multiphysics` to
+choose your own coefficients, boundary conditions and mesh.

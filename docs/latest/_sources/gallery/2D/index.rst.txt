@@ -38,6 +38,23 @@ predict reflection and transmission through layered guides.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="The normal displacement is continuous at the interface. The field in the lower-permittivity layer is twice as large.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_capacitor_field_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/capacitor_field`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Resolve a dielectric interface</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="Sweep the vacuum wavelength while holding both material indices fixed. Integrating the squared scalar field over the core gives a confinement fraction. This is a scalar intensity measure, without vector corrections.">
 
 .. only:: html
@@ -225,6 +242,23 @@ predict reflection and transmission through layered guides.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="Drive a uniform strip across its width. Transfer its electrical power to the heat equation and compare the temperature with a parabolic solution.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_joule_heat_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/joule_heat`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Heat a resistor with a DC voltage</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="Track the LP01 effective index and the residual indicator separately as the triangle count increases.">
 
 .. only:: html
@@ -237,6 +271,23 @@ predict reflection and transmission through layered guides.
 .. raw:: html
 
       <div class="sphx-glr-thumbnail-title">Measure mode convergence</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Select exterior facets by their midpoints. The uncontacted top surface is insulating. Inspect the fringing potential near the electrode edges.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_patterned_electrode_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/patterned_electrode`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Select a finite top electrode</div>
     </div>
 
 
@@ -259,6 +310,23 @@ predict reflection and transmission through layered guides.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="A uniform dielectric in a conducting guide isolates the yy response to an x-directed field. Compare the signed index change with the TE10 formula.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_pockels_sweep_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/pockels_sweep`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Reverse the electro-optic bias</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="Count subspace iterations for a small wavelength change. The factors are recomputed at each wavelength, so iteration counts alone do not measure the total runtime.">
 
 .. only:: html
@@ -271,6 +339,23 @@ predict reflection and transmission through layered guides.
 .. raw:: html
 
       <div class="sphx-glr-thumbnail-title">Measure the effect of warm starts</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Assign thermal data to the core and cladding. Compute the optical response on the same mesh using illustrative material coefficients.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_thermo_optic_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/thermo_optic`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Tune a strip with a heat source</div>
     </div>
 
 
@@ -336,6 +421,7 @@ predict reflection and transmission through layered guides.
    :hidden:
 
    /gallery/2D/angular_classes
+   /gallery/2D/capacitor_field
    /gallery/2D/core_confinement
    /gallery/2D/coupler_modes
    /gallery/2D/crystal_tilt
@@ -347,9 +433,13 @@ predict reflection and transmission through layered guides.
    /gallery/2D/fiber_mode
    /gallery/2D/fiber_parity
    /gallery/2D/higher_modes
+   /gallery/2D/joule_heat
    /gallery/2D/mode_convergence
+   /gallery/2D/patterned_electrode
    /gallery/2D/pml_search
+   /gallery/2D/pockels_sweep
    /gallery/2D/sweep_recycling
+   /gallery/2D/thermo_optic
    /gallery/2D/vector_fiber
    /gallery/2D/vector_waveguide
    /gallery/2D/width_sensitivity

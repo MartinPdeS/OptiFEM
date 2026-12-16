@@ -39,8 +39,8 @@ measure the total runtime.
 
  .. code-block:: none
 
-    Independent final index (0.9208148327100111+1.8226699705691226e-15j)
-    Recycled final index (0.9208148327100131+5.983344713255059e-19j)
+    Independent final index (0.9208148327100111+1.822641647939581e-15j)
+    Recycled final index (0.9208148327100131-2.593290449425055e-19j)
 
 
 
@@ -70,7 +70,7 @@ measure the total runtime.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.313 seconds)
+   **Total running time of the script:** (0 minutes 0.386 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_sweep_recycling.py:

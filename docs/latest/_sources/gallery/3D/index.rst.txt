@@ -104,6 +104,23 @@ transmitted field.
     </div>
 
 
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Apply a uniform inward surface heat flux and a convective boundary at the opposite face. Verify the temperature at every tetrahedral degree of freedom.">
+
+.. only:: html
+
+  .. image:: /gallery/3D/images/thumb/sphx_glr_thermal_slab_thumb.png
+    :alt:
+
+  :doc:`/gallery/3D/thermal_slab`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Cool a three-dimensional slab</div>
+    </div>
+
+
 .. thumbnail-parent-div-close
 
 .. raw:: html
@@ -119,4 +136,5 @@ transmitted field.
    /gallery/3D/local_mesh
    /gallery/3D/octree_corner
    /gallery/3D/source_scan
+   /gallery/3D/thermal_slab
 
