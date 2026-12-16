@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-16
+
 - Add the optional Plotly Dash mode studio, local field probes and CSV export.
 - Solve cyclic phase classes and fitted fiber mirror sectors.
 - Cascade lossless propagating modes with bidirectional eigenmode expansion and add twelve executable gallery studies.
@@ -63,7 +65,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.8.0
 [0.7.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.7.0
 [0.6.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.6.0
 [0.5.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.5.0
