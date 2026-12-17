@@ -156,7 +156,7 @@ if __name__ == "__main__":
         )
         + """
     const {mesh,field,axis}=JSON.parse(require("fs").readFileSync(0,"utf8"));
-    const projected=field && displayField(mesh,field,"material");
+    const projected=field && displayField(mesh,field,field.quadratic?"quadratic":"material");
     const cut=section(mesh,field?.values??[],axis,0,false,[],projected?.corner);
     console.log(JSON.stringify([cut.vertices,cut.triangles,cut.intensity]));
     """
@@ -178,7 +178,7 @@ if __name__ == "__main__":
         )
         axis = 2 if model["physics"] in ("joule", "static", "scattering") or blank else 1
         horizontal, vertical = (2, 0) if model["physics"] == "wave" else (0, 3 - axis)
-        mesh = {key: data[key] for key in ("points", "cells", "volumes", "labels")}
+        mesh = {key: data[key] for key in ("points", "cells", "volumes", "labels", "sampleIds") if key in data}
         vertices, triangles, intensity = json.loads(
             subprocess.check_output(
                 ["node", "-e", slicer],

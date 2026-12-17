@@ -26,6 +26,10 @@ export type Volume = {
   grid: Vec;
   physics: "heat" | "static" | "current" | "joule" | "wave" | "scattering";
   angles?: Vec;
+  waveSteps?: number;
+  ramPercent?: number;
+  maxMinutes?: number;
+  linearSolver?: "auto" | "direct" | "iterative";
   ellipticity?: number;
   shell?: number;
   order?: number;
@@ -38,11 +42,32 @@ export type Volume = {
   pml: number;
   wavelength: number;
 };
-export type Scalar = { name: string; unit: string; values: number[]; cellValues?: number[]; vectors?: Vec[] };
+export type Scalar = {
+  quadratic?: number[];
+  name: string;
+  unit: string;
+  values: number[];
+  cellValues?: number[];
+  vectors?: Vec[];
+};
 export type VolumeResult = {
   points: Vec[];
   meshId: string;
+  linearSolve?: { method: string; iterations: number };
+  sampleIds?: number[];
   localTargets?: number[];
+  resources?: {
+    availableMiB: number;
+    budgetMiB: number;
+    peakMiB: number;
+    seconds: number;
+    unknowns: number;
+    method: string;
+    warning: string | null;
+    fallback: boolean;
+    elapsedSeconds?: number;
+  };
+  peakBytes?: number;
   ratios: number[];
   cells: number[][];
   labels: number[];
@@ -147,14 +172,15 @@ export function preset(name: string): Volume {
       const sphere = name === "Mie sphere";
       p.physics = "scattering";
       p.size = [1.2, 1.2, 1.2];
-      p.grid = sphere ? [5, 5, 5] : [6, 6, 6];
+      p.grid = [8, 8, 8];
+      p.waveSteps = 6.5;
       p.angles = [0, 0, 0];
       p.shell = 2;
       p.order = 1;
       const particle = sphere ? body("sphere", [0.4, 0.4, 0.4]) : body("cylinder", [0.4, 0.4, 0.6]);
       particle.mat.n = sphere ? 1.2 : 1.45;
       if (sphere) particle.mat.loss = 0.01;
-      else particle.meshSize = 0.18;
+
       p.items = [particle];
       break;
     }
@@ -249,6 +275,10 @@ export function parseVolume(input: unknown): Volume {
     !vector(p.grid) ||
     (p.angles !== undefined && (!vector(p.angles) || p.angles.some((a) => Math.abs(a) > 360))) ||
     (p.ellipticity !== undefined && (!Number.isFinite(p.ellipticity) || Math.abs(p.ellipticity) > 45)) ||
+    (p.linearSolver !== undefined && !["auto", "direct", "iterative"].includes(p.linearSolver)) ||
+    (p.ramPercent !== undefined && (!Number.isFinite(p.ramPercent) || p.ramPercent < 5 || p.ramPercent > 80)) ||
+    (p.maxMinutes !== undefined && (!Number.isFinite(p.maxMinutes) || p.maxMinutes < 0 || p.maxMinutes > 1440)) ||
+    (p.waveSteps !== undefined && (!Number.isFinite(p.waveSteps) || p.waveSteps < 2 || p.waveSteps > 24)) ||
     (p.order !== undefined && ![1, 2].includes(p.order)) ||
     (p.shell !== undefined && ![2, 3, 4, 5, 6].includes(p.shell)) ||
     !medium(p.bg) ||

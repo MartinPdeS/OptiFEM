@@ -38,6 +38,10 @@ Diffusion
 Three-dimensional electromagnetic scattering
 ---------------------------------------------
 
+.. autofunction:: OptiFEM.solve_scattering_3d
+
+.. autoclass:: OptiFEM.FreeSpaceResult
+
 .. autofunction:: OptiFEM.solve_maxwell_3d
 
 .. autoclass:: OptiFEM.Scattering3D

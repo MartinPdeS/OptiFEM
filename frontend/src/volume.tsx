@@ -10,6 +10,7 @@ import {
   Boundaries,
   Sizing,
   Study3,
+  ResourcePanel,
   Profile,
   Series,
   variants,
@@ -141,6 +142,8 @@ export function VolumeStudio() {
   const p = run?.project ?? draft;
   const result = run?.data ?? mesh;
   const issues = validate(draft, mesh);
+  const warning = error || (mode !== "Results" && !stage && mesh?.resources?.warning) || "";
+
   const cad = mode !== "Results" && mode !== "Mesh";
   const activeContact = contacts(p).includes(contact) ? contact : (contacts(p)[0] ?? "terminal");
   const stale = run && JSON.stringify(run.project) !== JSON.stringify(draft);
@@ -169,9 +172,10 @@ export function VolumeStudio() {
     () => (run && reference && rawField ? difference(run, reference, rawField) : undefined),
     [run, reference, rawField],
   );
-  const [sampling, setSampling] = useState("material");
+  const [sampling, setSampling] = useState("quadratic");
   const supportsSampling = view === "Slice" || view === "Clip" || view === "Surface";
-  const method = supportsSampling ? sampling : "nodal";
+  const quadratic = view === "Slice" && !!rawField?.quadratic;
+  const method = !supportsSampling ? "nodal" : sampling === "quadratic" && !quadratic ? "material" : sampling;
   const source = pair ? rawField : (delta ?? rawField);
   const field = useMemo(() => (run && source ? displayField(run.data, source, method) : undefined), [run, source, method]);
   const companion = useMemo(() => {
@@ -429,7 +433,7 @@ export function VolumeStudio() {
     move(0.5);
   }
   async function calculate(solve: boolean, batch = false, fit = false) {
-    if (solve && issues.length) {
+    if (solve && (issues.length || mesh?.resources?.warning || meshLimit(error))) {
       go("Study");
       return;
     }
@@ -451,6 +455,7 @@ export function VolumeStudio() {
             throw reason;
           }
           if (controller.signal.aborted) return;
+          if (fitted.resources?.warning) continue;
           replace(candidate, selected, true, fitted);
           go("Mesh");
           return;
@@ -878,7 +883,7 @@ export function VolumeStudio() {
                   onChange={(e) =>
                     edit((d) => {
                       d.physics = e.target.value as Volume["physics"];
-                      if (d.physics === "scattering" && count > 512) d.grid = [5, 5, 5];
+                      if (d.physics === "scattering" && !d.waveSteps && count > 512) d.waveSteps = d.order === 2 ? 4 : 6.5;
                       if (d.physics === "wave" && count > 1500) d.grid = [6, 6, 20];
                     })
                   }
@@ -889,6 +894,14 @@ export function VolumeStudio() {
                     </option>
                   ))}
                 </select>
+                {(wave || scattering) && (
+                  <Choice
+                    label="Linear solver"
+                    value={p.linearSolver ?? "auto"}
+                    choices={{ auto: "Automatic", direct: "Sparse LU", iterative: "GMRES" }}
+                    onChange={(v) => edit((d) => (d.linearSolver = v as Volume["linearSolver"]))}
+                  />
+                )}
                 {electric && (
                   <>
                     {!p.contacts?.terminal && !p.contacts?.ground && (
@@ -973,9 +986,14 @@ export function VolumeStudio() {
                           label="Nédélec"
                           value={String(p.order ?? 1)}
                           choices={{ 1: "First order", 2: "Local second order" }}
-                          onChange={(v) => edit((d) => (d.order = Number(v)))}
+                          onChange={(v) =>
+                            edit((d) => {
+                              d.order = Number(v);
+                              if (d.waveSteps) d.waveSteps = d.order === 2 ? 4 : 6.5;
+                            })
+                          }
                         />
-                        {p.order === 2 && <p>Enriches scatterer edges and faces. Limit 8,500 tetrahedra.</p>}
+                        {p.order === 2 && <p>Enriches scatterer edges and faces. Limit 16,000 tetrahedra.</p>}
                       </>
                     ) : (
                       <>
@@ -1014,7 +1032,8 @@ export function VolumeStudio() {
           {mode === "Mesh" && (
             <>
               <Sizing p={p} edit={edit} targets={mesh?.localTargets} />
-              {mesh && (
+              {scattering && <ResourcePanel p={p} mesh={mesh} edit={edit} />}
+              {!scattering && mesh && (
                 <p>
                   {p.grid.join(" × ")} intervals · {mesh.quality.total.toLocaleString()} tetrahedra
                 </p>
@@ -1030,8 +1049,13 @@ export function VolumeStudio() {
                       integer
                       value={p.grid[i]}
                       min={2}
-                      max={48}
-                      onChange={(v) => edit((d) => (d.grid[i] = v))}
+                      max={scattering ? 2147483647 : 48}
+                      onChange={(v) =>
+                        edit((d) => {
+                          delete d.waveSteps;
+                          d.grid[i] = v;
+                        })
+                      }
                     />
                   ))}
                   <p>
@@ -1079,13 +1103,8 @@ export function VolumeStudio() {
           )}
           {mode === "Study" && (
             <>
-              <Study3
-                p={draft}
-                issues={error ? [...issues, { mode: "Mesh", message: error }] : issues}
-                jump={jump}
-                study={study}
-                setStudy={setStudy}
-              />
+              <Study3 p={draft} pending={!!warning || !mesh} issues={issues} jump={jump} study={study} setStudy={setStudy} />
+              {scattering && <ResourcePanel p={p} mesh={mesh} edit={edit} />}
               <Group name="Configurations · this tab">
                 <div className="row">
                   <input
@@ -1196,6 +1215,25 @@ export function VolumeStudio() {
                     <>
                       <section className="reading3">
                         {field && <FieldSummary field={field} min={min} max={max} />}
+                        {result.resources?.elapsedSeconds !== undefined && (
+                          <div className="metric">
+                            Solve time<b>{numeric(result.resources.elapsedSeconds, 3)} s</b>
+                          </div>
+                        )}
+                        {result.resources && result.peakBytes && (
+                          <div className="metric">
+                            Worker peak<b>{Math.ceil(result.peakBytes / 1048576).toLocaleString()} MiB</b>
+                          </div>
+                        )}
+                        {result.linearSolve && (
+                          <p>
+                            {result.linearSolve.method === "iterative"
+                              ? "GMRES · " + result.linearSolve.iterations + " iterations"
+                              : result.linearSolve.method === "zero"
+                                ? "Zero source"
+                                : "Sparse LU"}
+                          </p>
+                        )}
                         {result.metrics.map(([key, value]) => (
                           <div className="metric" key={key}>
                             {key}
@@ -1234,7 +1272,7 @@ export function VolumeStudio() {
                           >
                             Export angular data
                           </button>
-                          <p className="warn">Check mesh and PML convergence. Energy balance alone cannot establish accuracy.</p>
+                          <p className="warn">Check mesh convergence in Study. Vary PML thickness separately.</p>
                         </Group>
                       )}
                       <Convergence runs={runs} run={run} />
@@ -1416,8 +1454,13 @@ export function VolumeStudio() {
                 {supportsSampling && field.cellValues && (
                   <Choice
                     label="Sampling"
-                    value={sampling}
-                    choices={{ material: "By material", raw: "Raw elements", nodal: "Smooth across all" }}
+                    value={method}
+                    choices={{
+                      ...(quadratic ? { quadratic: "Quadratic · by material" } : {}),
+                      material: "By material",
+                      raw: "Raw elements",
+                      nodal: "Smooth across all",
+                    }}
                     onChange={(value) => {
                       setSampling(value);
                       range(false);
@@ -1484,10 +1527,10 @@ export function VolumeStudio() {
               </div>
             </div>
           )}
-          {error && (
+          {warning && (
             <div role="alert">
-              {error}
-              {meshLimit(error) && (
+              {warning}
+              {meshLimit(warning) && (
                 <button
                   className="fit-mesh"
                   title="Try coarser spacing and intervals. Review the mesh before solving."
@@ -1498,7 +1541,7 @@ export function VolumeStudio() {
               )}
             </div>
           )}
-          {!error && issues.length > 0 && mode !== "Study" && mode !== "Results" && (
+          {!warning && issues.length > 0 && mode !== "Study" && mode !== "Results" && (
             <button className="model-warning" onClick={() => jump(issues[0])}>
               <AlertTriangle />
               {issues[0].message}
@@ -1778,8 +1821,9 @@ export function VolumeStudio() {
         </div>
       )}
       <footer>
-        <span className={"v-state" + (stage ? " busy" : error ? " issue" : "")}>
-          {stage || (error ? "Check model" : stale ? "Saved result · model differs" : result?.fields.length ? "Solved" : "Ready")}
+        <span className={"v-state" + (stage ? " busy" : warning ? " issue" : "")}>
+          {stage ||
+            (warning ? "Check model" : stale ? "Saved result · model differs" : result?.fields.length ? "Solved" : "Ready")}
         </span>
         <span>{result ? result.points.length.toLocaleString() + " nodes" : ""}</span>
         {result && <span>{result.cells.length.toLocaleString()} tetrahedra</span>}

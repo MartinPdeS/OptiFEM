@@ -22,6 +22,11 @@ export function assign(p: Volume, i: number, id: string) {
   if (i < 0) p.background = id;
   else p.items[i].medium = id;
 }
+export function wavelengthGrid(p: Volume, steps: number): Vec {
+  // Resolve the host on the base grid. The mesher additionally applies
+  // material wavelength and curvature limits inside the physical volume.
+  return p.size.map((length) => Math.max(2, Math.ceil((length * p.bg.n * steps) / p.wavelength - 1e-10))) as Vec;
+}
 export function prepare(input: Volume): Volume {
   const p = structuredClone(input);
   p.media ??= [];
@@ -39,6 +44,7 @@ export function prepare(input: Volume): Volume {
     }
     assign(p, i, id!);
   }
+  if (p.physics === "scattering" && p.waveSteps) p.grid = wavelengthGrid(p, p.waveSteps);
   const assignments = [p.background, ...p.items.map((s) => s.medium)];
   p.media = p.media.filter((m) => {
     if (!m.custom) return true;
@@ -50,7 +56,9 @@ export function prepare(input: Volume): Volume {
 }
 
 export const meshLimit = (message: string) =>
-  /Reduce mesh intervals or increase local spacing|Reduce the mesh to .*bricks/.test(message);
+  /Mesh preview (needs|exceeds)|RAM estimate|Estimated solve .*budget|Reduce mesh intervals or increase local spacing|Reduce the mesh to .*bricks/.test(
+    message,
+  );
 
 export function* meshCandidates(p: Volume) {
   // Probe real meshes because interface planes and local refinements change the final element count.
@@ -65,8 +73,10 @@ export function* meshCandidates(p: Volume) {
     [0.4, 1],
     [0.25, 1],
     [0.1, 1],
+    [0, 1],
   ]) {
     const next = structuredClone(p);
+    delete next.waveSteps;
     next.grid = p.grid.map((n, i) => {
       // Keep PML thickness and port resolution fixed.
       if (wave && i === 2) return n;
@@ -138,12 +148,13 @@ export function validate(p: Volume, r?: VolumeResult | null) {
   }
   if (p.physics === "scattering") {
     if (p.bg.loss !== 0) issues.push({ mode: "Materials", message: "Scattering needs a lossless background.", item: -1 });
-    if (p.grid.reduce((a, n) => a * (n + 2 * (p.shell ?? 2)), 1) > 2000)
-      issues.push({ mode: "Mesh", message: "Reduce base intervals or PML layers." });
   }
   if (p.physics === "wave" && p.bg.loss !== 0)
     issues.push({ mode: "Materials", message: "Ports need a lossless background.", item: -1 });
-  if (p.grid[0] * p.grid[1] * (p.grid[2] + (p.physics === "wave" ? p.pml : 0)) > (p.physics === "wave" ? 2000 : 12000))
+  if (
+    p.physics !== "scattering" &&
+    p.grid[0] * p.grid[1] * (p.grid[2] + (p.physics === "wave" ? p.pml : 0)) > (p.physics === "wave" ? 2000 : 12000)
+  )
     issues.push({ mode: "Mesh", message: "Reduce base intervals." });
   for (const key of contacts(p)) {
     const b = boundary(p, key);
@@ -184,6 +195,7 @@ export function rescaleGrid(p: Volume, grid: Vec) {
   const factor = Math.cbrt(p.grid.reduce((v, n, i) => (v * n) / grid[i], 1));
   if (factor !== 1)
     for (const item of p.items) if (item.meshSize) item.meshSize = Math.min(1e4, +(item.meshSize * factor).toPrecision(12));
+  delete p.waveSteps;
   p.grid = grid;
 }
 
@@ -191,7 +203,7 @@ export function meshSeries(runs: Run[], selected: Run) {
   const key = (run: Run) =>
     JSON.stringify(run.project, (k, v) => {
       if (k === "grid" && run.project.physics === "wave" && run.project.pml) return v[2];
-      return k === "grid" || k === "meshSize" ? undefined : v;
+      return k === "grid" || k === "waveSteps" || k === "ramPercent" || k === "maxMinutes" || k === "meshSize" ? undefined : v;
     });
   const target = key(selected);
   const unique = new Map<string, Run>();
@@ -213,4 +225,26 @@ export function convergenceRows(runs: Run[], quantity: string) {
     previous = value;
     return { id: run.id, count: run.data.cells.length, value, change, percent };
   });
+}
+
+// Test both refinement steps and all three independently computed areas.
+// Stability of a single quantity can hide unresolved absorption or radiation.
+export function scatteringCheck(series: Run[]) {
+  if (series.length < 3) return;
+  const recent = series.slice(-3);
+  const areas = recent.map((run) => run.data.metrics.slice(0, 4).map(([, value]) => value));
+  if (areas.some((row) => row.length !== 4)) return;
+  const changes = areas.slice(1).map((row, i) =>
+    Math.max(
+      ...row.slice(0, 3).map((v, j) => {
+        const previous = areas[i][j];
+        if (previous === v) return 0;
+        return previous === 0 ? 100 : (100 * Math.abs(v - previous)) / Math.abs(previous);
+      }),
+    ),
+  );
+  const mismatch = areas[2][3];
+  const distinct =
+    recent[0].data.cells.length < recent[1].data.cells.length && recent[1].data.cells.length < recent[2].data.cells.length;
+  return { changes, mismatch, stable: distinct && Math.max(...changes, mismatch) <= 3 };
 }

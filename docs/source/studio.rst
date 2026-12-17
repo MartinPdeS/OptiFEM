@@ -246,10 +246,67 @@ cannot establish accuracy. Increase the background clearance and PML
 layers separately to check reflections. Each layer has the base spacing
 of its axis, so changing the grid also changes absorber thickness.
 
-Studio permits 2,000 base cells including PML and 16,000 fitted
-tetrahedra for first order. **Local second order** enriches the edges
-and faces of contrast cells with shared tangential functions and allows
-8,500 tetrahedra. Large sparse factorizations can be slow. The Python
+Choose **Mesh → Fine** for eight base intervals per host wavelength.
+The other first-order presets use five and 6.5. The grid follows changes
+to wavelength, host index and domain size. **Target spacing** or
+per-axis edits switch to manual intervals. For curved objects use zero
+local spacing to apply both curvature and material wavelength limits.
+Explicit local targets override automatic local sizing.
+
+Choose **Study → Mesh convergence** and run the series. Studio checks
+both successive changes in scattering, absorption and extinction on
+the three finest distinct meshes and the final energy mismatch.
+The 3% threshold is a screening criterion. A passing result says
+nothing about local field convergence or sensitivity to boundary
+placement. For the broadside cylinder the Fine preset targets a
+0.12 µm base spacing and 0.06 µm local spacing.
+
+**Quadratic · by material** reconstructs scattered and total electric
+magnitudes on slices. For lowest-order elements, weighted affine
+fits to centroid phasors on each vertex patch provide vertex and
+edge-midpoint estimates. For enriched elements the solver evaluates
+the basis at the ten sites and averages traces within each material.
+The quadratic interpolation also applies to slice probes. **Raw elements**
+shows the original centroid magnitudes. Reconstruction only affects
+visualization. Cross sections use quadrature on the solved field.
+
+**Physics → Linear solver** chooses sparse LU or restarted GMRES.
+Automatic selection uses GMRES from 10,000 free unknowns, with
+overlapping vertex patches. A small imaginary shift stabilizes each
+patch inverse. The residual uses the original system, and an unconverged
+solve raises an error. Automatic mode can retry with LU below 16,000
+unknowns. Both 3D
+Maxwell solvers assemble local matrices with up to four CPU threads
+in Studio. In Python set the workers argument explicitly for parallel
+assembly.
+
+For scattering, **Mesh** and **Study** show the fitted tetrahedron count
+including PML, exact free degrees of freedom, projected worker memory
+and approximate time per solve. The footer counts the displayed physical
+mesh only. Time estimates use CPU measurements on sphere meshes and
+depend on the machine, material contrast, solver and convergence.
+Results show elapsed computation time and, where available, worker
+peak memory. Browser memory and retained results are separate.
+
+Open **Resource limits** to set the share of available RAM per job
+(40% by default, adjustable from 5% to 80%). The optional time budget
+rejects estimates above the chosen number of minutes. Zero disables
+the time check. Both settings are saved with the project. Studio
+samples available RAM again for every job. The GUI extra uses psutil.
+Without it, the standalone builder assumes 2 GiB before applying the
+selected share. Allow extra headroom for concurrent jobs.
+
+The mesher checks a lower bound before allocation, then limits refinement
+based on available memory. After fitting, Studio estimates assembly,
+Krylov storage or LU fill using the actual free unknown count.
+These are planning estimates, not hard operating-system limits.
+**Fit mesh to budget** tries coarser meshes against the same settings.
+It does not launch a solve. Check resolution again before interpreting
+a fitted result.
+
+**Local second order** enriches the edges and faces of contrast cells
+with shared tangential functions. Its presets use three, four
+and five base intervals per host wavelength. Large sparse factorizations can be slow. The Python
 API also supports global second order with ``order=2``. Use meters for
 mesh coordinates, wavelength and shell depths. The mesh includes the
 absorber. Increase ``angular_order`` to check far-field integration.

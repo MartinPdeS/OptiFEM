@@ -1,9 +1,12 @@
 """Boundary-fitted tetrahedral studies for the three-dimensional Studio editor."""
 
 from hashlib import sha256
+from math import prod
+from time import perf_counter
 import numpy as np
 from .builder import _number
-from .scattering import solve_scattering_3d
+from .scattering import _scattering_dofs, solve_scattering_3d
+from ._resources import ScatteringBudget
 from .fullwave import solve_maxwell_3d
 from . import _native
 from .space import FunctionSpace
@@ -36,6 +39,7 @@ def calculate_volume(*, project, solve, progress=None):
         Physical mesh, cell labels, nodal display fields and study metrics.
         Geometry uses µm in the editor and meters in the native mesh.
     """
+    started = perf_counter()
     mode = project["physics"]
     if project["format"] != 3 or mode not in (
         "heat",
@@ -47,7 +51,7 @@ def calculate_volume(*, project, solve, progress=None):
     ):
         raise ValueError("Choose a supported 3D study.")
     size = _triple(values=project["size"], low=0.001)
-    divisions = _triple(values=project["grid"], low=2, high=48)
+    divisions = _triple(values=project["grid"], low=2, high=(2**31 - 1 if mode == "scattering" else 48))
     if np.any(divisions != divisions.astype(int)):
         raise ValueError("Use whole numbers of mesh intervals.")
     grid = divisions.astype(int)
@@ -65,8 +69,17 @@ def calculate_volume(*, project, solve, progress=None):
         extended += 2 * layers
     else:
         extended[2] += layers
-    if np.prod(extended) > (2000 if scattering or mode == "wave" else 12000):
-        raise ValueError("Reduce the mesh to 2,000 bricks including PML for Maxwell or 12,000 for static models.")
+    bricks = prod(map(int, extended))
+    if scattering:
+        resources = ScatteringBudget.from_project(project=project, order=order)
+        budget = resources.mesh_capacity
+        if bricks * 6 > budget:
+            raise ValueError(f"Mesh preview needs at least {bricks * 6:,} tetrahedra including PML. The {resources.limit:,} MiB RAM budget allows {budget:,}. Reduce intervals or raise the RAM share.")
+    else:
+        brick_limit = 2000 if mode == "wave" else 12000
+        if bricks > brick_limit:
+            raise ValueError(f"Reduce the mesh to {brick_limit:,} bricks including PML.")
+        budget = 16000 if mode == "wave" else 100000
     solids = project["items"]
     if not isinstance(solids, list) or len(solids) > 24:
         raise ValueError("Use up to 24 solids.")
@@ -124,6 +137,13 @@ def calculate_volume(*, project, solve, progress=None):
             target = min(radii[:2]) / (1 if mode == "wave" else 2)
         else:
             raise ValueError("Check primitive type and diameters.")
+        if scattering and target:
+            # Resolve the shorter local material wavelength as well as curvature.
+            local_index = _number(value=s["mat"]["n"], low=1e-12, high=100) if s["op"] == "layer" else 1
+            wavelength = _number(value=project["wavelength"], low=0.001, high=1e5)
+            if order == 2:
+                target *= 1.8
+            base_target = min(max(spacing) * (0.9 if order == 2 else 0.5), wavelength / (local_index * (6 if order == 2 else 8)))
         target = requested or min(target * local_scale, base_target)
         targets.append(float(target))
         if target:
@@ -131,10 +151,11 @@ def calculate_volume(*, project, solve, progress=None):
     if scattering:
         # Force mesh planes at both ends of each physical axis.
         sample.add_box("physical", -size * 0.5e-6, size * 1e-6)
-    budget = 8500 if order == 2 else 16000 if scattering or mode == "wave" else 100000
     try:
         native, memberships = sample.mesh_memberships(spacing * 1e-6, budget, planes)
     except OverflowError as error:
+        if scattering:
+            raise ValueError(f"Mesh preview exceeds {budget:,} tetrahedra under the {resources.limit:,} MiB RAM budget. Increase local spacing or raise the RAM share.") from error
         raise ValueError(f"Reduce mesh intervals or increase local spacing to stay within {budget:,} tetrahedra.") from error
     mesh = FunctionSpace._from_native(space=native)
     points = mesh.points * 1e6
@@ -168,6 +189,24 @@ def calculate_volume(*, project, solve, progress=None):
         labels[mask] = i
     if any(not np.any(labels == i) for i in range(1, len(media))):
         raise ValueError("A region vanished after combining solids. Check overlaps and resolution.")
+
+    def coefficient(*, key, low=1e-12, high=1e15):
+        """Map one material property to tetrahedral order."""
+        return np.array([_number(value=m[key], low=low, high=high) for m in media])[labels]
+
+    if scattering or (solve and mode == "wave"):
+        solver = project.get("linearSolver", "auto")
+        index = coefficient(key="n", high=100)
+        loss = coefficient(key="loss", low=0, high=50)
+    if scattering:
+        if project["bg"]["loss"] != 0:
+            raise ValueError("Free-space scattering requires a lossless background.")
+        active = (index + 1j * loss) ** 2 != project["bg"]["n"] ** 2
+        numbering, unknowns = _scattering_dofs(points=mesh.points, cells=np.sort(mesh.cells, axis=1), active=active, order=order, local_order=True)
+        del numbering
+        estimate = resources.estimate(cells=len(labels), unknowns=unknowns, solver=solver)
+        if solve and estimate["warning"]:
+            raise ValueError(estimate["warning"])
     keep = np.zeros(len(points), dtype=bool)
     keep[mesh.cells[physical]] = True
     cells = np.cumsum(keep)[mesh.cells[physical]] - 1
@@ -195,12 +234,10 @@ def calculate_volume(*, project, solve, progress=None):
         fields=fields,
         metrics=metrics,
     )
+    if scattering:
+        result["resources"] = estimate
     if not solve:
         return result
-
-    def coefficient(*, key, low=1e-12, high=1e15):
-        """Map one material property to tetrahedral order."""
-        return np.array([_number(value=m[key], low=low, high=high) for m in media])[labels]
 
     def display(*, name, unit, values, vectors=None, nodal=False):
         """Project centroid samples onto the mesh nodes for visualization."""
@@ -219,11 +256,7 @@ def calculate_volume(*, project, solve, progress=None):
 
     if scattering or mode == "wave":
         wavelength = _number(value=project["wavelength"], low=0.001, high=1e5)
-        index = coefficient(key="n", high=100)
-        loss = coefficient(key="loss", low=0, high=50)
         if scattering:
-            if project["bg"]["loss"] != 0:
-                raise ValueError("Free-space scattering requires a lossless background.")
             azimuth, elevation, tilt = np.deg2rad(_triple(values=project.get("angles", [0, 0, 0])))
             horizontal = np.array([-np.sin(azimuth), np.cos(azimuth), 0])
             direction = np.array([np.cos(elevation) * np.cos(azimuth), np.cos(elevation) * np.sin(azimuth), np.sin(elevation)])
@@ -241,10 +274,63 @@ def calculate_volume(*, project, solve, progress=None):
                 pml_depth=layers * spacing * 1e-6,
                 order=order,
                 local_order=True,
+                solver=solver,
+                workers=4,
+                reconstruct=order == 2,
+                max_iterations=max(4800, min(12000, unknowns // 14)),
             )
             for label, vector in (("scattered", solution.scattered), ("total", solution.scattered + solution.incident), ("incident", solution.incident)):
                 display(name=f"|E {label}|", unit="V/m", values=np.linalg.norm(vector, axis=1))
                 display(name=f"Re E {label} · pol", unit="V/m", values=vector.real @ polarization, vectors=vector.real)
+            result["linearSolve"] = dict(method=solution.solver, iterations=solution.iterations)
+            # Recover a continuous field only within each material. Retain
+            # independent traces at interfaces, including on shared edges.
+            edge_a, edge_b = np.triu_indices(4, 1)
+            endpoints = np.stack((np.column_stack((cells, cells[:, edge_a])), np.column_stack((cells, cells[:, edge_b]))), axis=-1)
+            endpoints.sort(axis=-1)
+            node_count = int(keep.sum())
+            keys = (labels[physical, None] * node_count + endpoints[:, :, 0]) * node_count + endpoints[:, :, 1]
+            unique, inverse = np.unique(keys.ravel(), return_inverse=True)
+            inverse = inverse.ravel()
+            physical_points = points[keep]
+            left = (unique // node_count) % node_count
+            right = unique % node_count
+            sites = (physical_points[right] + physical_points[left]) / 2
+            # Blend vertex-patch affine fits for the lowest-order field.
+            # Edge-only averages have very few incident cells and can imprint
+            # the tetrahedron orientation on an otherwise smooth solution.
+            if order == 1:
+                patches = inverse.reshape(-1, 10)[:, :4].ravel()
+                offsets = np.repeat(centers[physical], 4, axis=0) - sites[patches]
+                scale = np.linalg.norm(offsets, axis=1)
+                weights = np.repeat(volumes, 4) / np.maximum(scale, 1e-30) ** 2
+                design = np.column_stack((np.ones(len(offsets)), offsets))
+                gram = np.zeros((len(unique), 4, 4))
+                load = np.zeros((len(unique), 4, 3), complex)
+                weighted = weights[:, None, None] * design[:, :, None]
+                np.add.at(gram, patches, weighted * design[:, None, :])
+                np.add.at(load, patches, weighted * np.repeat(solution.scattered[physical], 4, axis=0)[:, None, :])
+                vertices_mask = left == right
+                gram = gram[vertices_mask]
+                # Dampen unresolved slopes on one-sided boundary patches.
+                gram[:, 1:, 1:] += np.trace(gram[:, 1:, 1:], axis1=1, axis2=2)[:, None, None] * np.eye(3) * 0.02
+                fits = np.linalg.solve(gram, load[vertices_mask])
+                keys = unique[vertices_mask]
+                label_offset = (unique // (node_count**2)) * (node_count**2)
+                recovered = np.zeros((len(unique), 3), complex)
+                for end in (left, right):
+                    fit = fits[np.searchsorted(keys, label_offset + end * (node_count + 1))]
+                    recovered += (fit[:, 0] + np.einsum("ni,nij->nj", sites - physical_points[end], fit[:, 1:])) / 2
+            else:
+                recovered = np.zeros((len(unique), 3), complex)
+                np.add.at(recovered, inverse, (solution.samples[physical] * volumes[:, None, None]).reshape(-1, 3))
+                recovered /= np.bincount(inverse, weights=np.repeat(volumes, 10))[:, None]
+            chi = np.deg2rad(project.get("ellipticity", 0))
+            phasor = np.cos(chi) * polarization + 1j * np.sin(chi) * np.cross(direction, polarization)
+            incoming = np.exp(2j * np.pi * project["bg"]["n"] / wavelength * (sites @ direction))[:, None] * phasor
+            result["sampleIds"] = inverse.tolist()
+            for index_field, vector in ((0, recovered), (2, recovered + incoming)):
+                fields[index_field]["quadratic"] = np.linalg.norm(vector, axis=1).tolist()
             radiation = solution.scattering + solution.absorption
             mismatch = abs(solution.extinction - radiation) / max(abs(solution.extinction), radiation, 1e-300)
             metrics.extend(
@@ -258,6 +344,7 @@ def calculate_volume(*, project, solve, progress=None):
                     ["Min. steps / λ", float(wavelength / (max(index) * max(spacing)))],
                 ]
             )
+            result["resources"]["elapsedSeconds"] = perf_counter() - started
             result["farField"] = np.column_stack((solution.directions, np.sum(abs(solution.amplitude) ** 2, axis=1) * 1e12, solution.weights)).tolist()
             return result
         if loss[labels == 0].any() or np.any(labels[(abs(centers[:, 2]) > size[2] / 2 - spacing[2])]):
@@ -270,8 +357,11 @@ def calculate_volume(*, project, solve, progress=None):
             wavelength=wavelength * 1e-6,
             permittivity=(index + 1j * loss) ** 2,
             port_index=port,
+            solver=solver,
+            workers=4,
             pml_depth=layers * spacing[2] * 1e-6,
         )
+        result["linearSolve"] = dict(method=wave.solver, iterations=wave.iterations)
         for symbol, unit, vector in [
             ("E", "V/m", wave.electric),
             ("H", "A/m", wave.magnetic),

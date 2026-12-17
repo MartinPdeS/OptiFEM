@@ -9,6 +9,67 @@
 #include <cmath>
 
 namespace optifem {
+// Inputs are owned by this call. Rows store one tetrahedron each.
+std::pair<Points3C, Points3C> maxwell_elements(Points gradients, Points3C curl_weight,
+                                              Points3C mass_weight, Points3C source,
+                                              ComplexVector polarization, Points nodes,
+                                              Vector weights, int order, int workers) {
+    const auto count = gradients.rows();
+    const int width = order == 1 ? 6 : 20;
+    if ((order != 1 && order != 2) || gradients.cols() != 12 || curl_weight.rows() != count ||
+        curl_weight.cols() != 3 || mass_weight.rows() != count || mass_weight.cols() != 3 ||
+        nodes.cols() != 4 || !nodes.rows() || nodes.rows() != weights.size() ||
+        polarization.size() != 3 || source.rows() != count || source.cols() != nodes.rows() ||
+        count > std::numeric_limits<int>::max() / (width * width))
+        throw std::invalid_argument("Invalid tetrahedral Maxwell integration arrays");
+    Points3C matrix = Points3C::Zero(count, width * width);
+    Points3C force = Points3C::Zero(count, width);
+    // Global vertex ordering fixes the two tangential face moments, even
+    // when adjacent tetrahedra have opposite signed determinants.
+    constexpr int edges[6][2] = {{0,1},{0,2},{0,3},{1,2},{1,3},{2,3}};
+    constexpr int faces[4][3] = {{0,1,2},{0,1,3},{0,2,3},{1,2,3}};
+    detail::parallel(static_cast<int>(count), workers, [&](int t) {
+        Eigen::Vector3d g[4], value[20], curl[20];
+        for (int i = 0; i < 4; ++i)
+            g[i] = gradients.row(t).segment<3>(3 * i).transpose();
+        for (Eigen::Index q = 0; q < nodes.rows(); ++q) {
+            for (int k = 0; k < 6; ++k) {
+                const int a = edges[k][0], b = edges[k][1], i = order * k;
+                value[i] = nodes(q, a) * g[b] - nodes(q, b) * g[a];
+                curl[i] = 2 * g[a].cross(g[b]);
+                if (order == 2) {
+                    const double f = nodes(q, b) - nodes(q, a);
+                    value[i + 1] = f * value[i];
+                    curl[i + 1] = f * curl[i] + (g[b] - g[a]).cross(value[i]);
+                }
+            }
+            if (order == 2) {
+                for (int k = 0; k < 8; ++k) {
+                    const auto &face = faces[k / 2];
+                    const int a = face[k % 2], b = face[1 - k % 2], c = face[2];
+                    const Eigen::Vector3d edge = nodes(q, b) * g[c] - nodes(q, c) * g[b];
+                    value[12 + k] = nodes(q, a) * edge;
+                    curl[12 + k] = 2 * nodes(q, a) * g[b].cross(g[c]) + g[a].cross(edge);
+                }
+            }
+            for (int i = 0; i < width; ++i) {
+                for (int axis = 0; axis < 3; ++axis) {
+                    const auto stiffness = weights[q] * curl_weight(t, axis) * curl[i][axis];
+                    const auto mass = weights[q] * mass_weight(t, axis) * value[i][axis];
+                    force(t, i) += weights[q] * source(t, q) * polarization[axis] * value[i][axis];
+                    for (int j = i; j < width; ++j)
+                        matrix(t, width * i + j) += stiffness * curl[j][axis] - mass * value[j][axis];
+                }
+            }
+        }
+        // Complex symmetric, without Hermitian conjugation in the PML.
+        for (int i = 0; i < width; ++i)
+            for (int j = 0; j < i; ++j)
+                matrix(t, width * i + j) = matrix(t, width * j + i);
+    });
+    return {std::move(matrix), std::move(force)};
+}
+
 MaxwellPlan::MaxwellPlan(const Space &space, int order, bool magnetic_x, bool magnetic_y,
                          const std::vector<std::array<int, 2>> &seam)
     : transverse(order == 1 ? 3 : 8), width(order == 1 ? 6 : 14) {

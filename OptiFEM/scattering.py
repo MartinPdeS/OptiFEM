@@ -3,7 +3,8 @@
 from dataclasses import dataclass
 from itertools import combinations
 import numpy as np
-from .space import FunctionSpace
+from .space import FunctionSpace, _workers
+from ._edge_system import assemble_elements, solve_edges
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,11 @@ class FreeSpaceResult:
         Integrated radiation, material loss and optical theorem areas in m².
     unknowns, residual : int, float
         Free degrees of freedom and relative linear system residual.
+    samples : ndarray or None
+        Optional scattered phasors (T, 10, 3) in V/m at the four mesh
+        vertices then six edge midpoints in lexicographic local order.
+    solver, iterations : str, int
+        Solver used and GMRES inner step count, including any fallback.
     """
 
     incident: np.ndarray
@@ -36,11 +42,60 @@ class FreeSpaceResult:
     extinction: float
     unknowns: int
     residual: float
+    samples: np.ndarray | None = None
+    solver: str = "direct"
+    iterations: int = 0
+
+
+def _scattering_dofs(*, points, cells, active, order, local_order):
+    """Number free Maxwell unknowns identically for preflight and solution.
+
+    Parameters
+    ----------
+    points, cells : ndarray
+        Coordinates in meters (N, 3) and sorted tetrahedron indices (T, 4).
+    active : ndarray
+        Contrast mask (T,) for local enrichment.
+    order, local_order : int, bool
+        Polynomial order and whether to restrict enrichment.
+
+    Returns
+    -------
+    tuple
+        Local-to-global index array with -1 for constrained entries and
+        the number of free unknowns.
+    """
+    lower, upper = points.min(0), points.max(0)
+    edges = list(combinations(range(4), 2))
+    faces = list(combinations(range(4), 3))
+    wall = np.concatenate((points - lower, upper - points), axis=1) < np.tile(upper - lower, 2) * 1e-11
+    blocks = []
+    count = 0
+    for entities in [edges] if order == 1 else [edges, faces]:
+        unique, inverse = np.unique(cells[:, entities].reshape(-1, len(entities[0])), axis=0, return_inverse=True)
+        interior = ~wall[unique].all(1).any(1)
+        numbering = np.full((len(unique), order), -1)
+        enabled = np.repeat(interior[:, None], order, axis=1)
+        if order == 2 and local_order:
+            enriched = np.zeros(len(unique), bool)
+            enriched[inverse.reshape(len(cells), -1)[active]] = True
+            enabled[:, 1 if entities is edges else 0 :] &= enriched[:, None]
+        numbering[enabled] = count + np.arange(enabled.sum())
+        count += int(enabled.sum())
+        blocks.append(numbering[inverse].reshape(len(cells), -1))
+    dofs = np.hstack(blocks)
+    if not count:
+        raise ValueError("Refine the mesh to provide interior unknowns.")
+    return dofs, count
 
 
 def solve_scattering_3d(
     *,
     mesh: FunctionSpace,
+    workers: int = 1,
+    solver: str = "auto",
+    rtol: float = 1e-8,
+    max_iterations: int = 2400,
     wavelength: float,
     permittivity,
     pml_depth,
@@ -50,6 +105,7 @@ def solve_scattering_3d(
     ellipticity: float = 0.0,
     order: int = 1,
     local_order: bool = False,
+    reconstruct: bool = False,
     angular_order: int = 16,
 ) -> FreeSpaceResult:
     """Solve nonmagnetic plane-wave scattering with first-family Nédélec elements.
@@ -58,6 +114,15 @@ def solve_scattering_3d(
     ----------
     mesh : FunctionSpace
         Filled Cartesian box of tetrahedra in meters including six PMLs.
+    workers : int
+        Number of native assembly threads, from 1 to 64.
+    solver : str
+        "direct" for sparse LU, "iterative" for vertex-patch GMRES or
+        "auto" for GMRES from 10,000 free unknowns and LU below.
+    rtol : float
+        Required relative linear residual, independent of mesh error.
+    max_iterations : int
+        Maximum GMRES inner iterations.
     wavelength : float
         Vacuum wavelength in meters.
     permittivity : array_like
@@ -78,6 +143,8 @@ def solve_scattering_3d(
     local_order : bool
         For order 2, enrich only edges and faces of contrast cells. Shared
         functions extend to neighbors to maintain tangential continuity.
+    reconstruct : bool
+        Retain element-local samples for quadratic field reconstruction.
     angular_order : int
         Gauss nodes in cosine of scattering angle. Twice as many azimuths.
 
@@ -88,8 +155,8 @@ def solve_scattering_3d(
         Refine mesh, shell and angular quadrature to check convergence.
     """
     from scipy.sparse import coo_matrix
-    from scipy.sparse.linalg import spsolve
 
+    workers = _workers(workers=workers)
     if order not in (1, 2) or not isinstance(angular_order, int) or angular_order < 2:
         raise ValueError("Choose order 1 or 2 and at least two angular nodes.")
     if not (0 < wavelength < np.inf and 0 < background_index < np.inf):
@@ -145,24 +212,7 @@ def solve_scattering_3d(
         for a, b, c in faces:
             pairs.extend([(b, c), (a, c)])
             factors.extend([a, b])
-    wall = np.concatenate((points - lower, upper - points), axis=1) < np.tile(upper - lower, 2) * 1e-11
-    blocks = []
-    count = 0
-    for entities in [edges] if order == 1 else [edges, faces]:
-        unique, inverse = np.unique(cells[:, entities].reshape(-1, len(entities[0])), axis=0, return_inverse=True)
-        interior = ~wall[unique].all(1).any(1)
-        numbering = np.full((len(unique), order), -1)
-        enabled = np.repeat(interior[:, None], order, axis=1)
-        if order == 2 and local_order:
-            enriched = np.zeros(len(unique), bool)
-            enriched[inverse.reshape(len(cells), -1)[active]] = True
-            enabled[:, 1 if entities is edges else 0 :] &= enriched[:, None]
-        numbering[enabled] = count + np.arange(enabled.sum())
-        count += int(enabled.sum())
-        blocks.append(numbering[inverse].reshape(len(cells), -1))
-    dofs = np.hstack(blocks)
-    if not count:
-        raise ValueError("Refine the mesh to provide interior unknowns.")
+    dofs, count = _scattering_dofs(points=points, cells=cells, active=active, order=order, local_order=local_order)
     # Symmetric degree-four tetrahedron rule, normalized to unit volume.
     barycentric = np.full((11, 4), 0.25)
     barycentric[1:5] = (1 + 10 * np.eye(4)) / 14
@@ -173,49 +223,49 @@ def solve_scattering_3d(
     first, second = np.array(pairs).T
 
     def basis(*, indices, coordinates):
-        """Evaluate oriented basis functions and curls on a batch of cells."""
+        """Evaluate oriented electric basis functions on a batch of cells."""
         grad = gradients[indices]
         left, right = grad[:, first], grad[:, second]
         whitney = coordinates[:, first, None] * right[:, None] - coordinates[:, second, None] * left[:, None]
-        curl = 2 * np.cross(left, right)[:, None]
         if order == 1:
-            return whitney, curl
+            return whitney
         # Keep Whitney functions on every edge, adding the odd linear
         # edge moment and two independent tangential bubbles per face.
         factor = coordinates[:, factors, None]
-        derivative = grad[:, None, factors]
         factor[:, 1:12:2] -= factor[:, :12:2]
-        derivative[:, :, 1:12:2] -= derivative[:, :, :12:2]
         factor[:, :12:2] = 1
-        derivative[:, :, :12:2] = 0
-        return factor * whitney, factor * curl + np.cross(derivative, whitney)
+        return factor * whitney
 
     incident = np.exp(1j * wave * (centers @ propagation))[:, None] * electric
     solution = np.zeros(count + 1, complex)
-    residual = 0.0
     measures = mesh.measures
+    rhs = np.zeros(count + 1, complex)
+    matrix = None
     if active.any():
-        matrix = None
-        rhs = np.zeros(count + 1, complex)
+        phase = np.exp(1j * wave * ((vertices @ propagation) @ barycentric.T))
+        local, force = assemble_elements(gradients=gradients, metric=metric, measures=measures, reaction=vacuum**2 * epsilon, source=(vacuum**2 * contrast[:, None]) * phase, polarization=electric, coordinates=barycentric, weights=weights, order=order, workers=workers)
+        rows, columns = np.broadcast_arrays(dofs[:, :, None], dofs[:, None, :])
+        keep = (rows >= 0) & (columns >= 0)
+        matrix = coo_matrix((local[keep], (rows[keep], columns[keep])), shape=(count, count)).tocsc()
+        np.add.at(rhs, dofs, force)
+        del local, force, phase, keep, rows, columns
+    solution[:-1], residual, method, iterations = solve_edges(matrix=matrix, rhs=rhs[:-1], cells=cells, dofs=dofs, solver=solver, rtol=rtol, max_iterations=max_iterations)
+    samples = None
+    if reconstruct:
+        # Evaluate the polynomial on each side of the material interface.
+        sites = np.vstack((np.eye(4), np.eye(4)[edges].mean(1)))
+        samples = np.empty((len(cells), 10, 3), complex)
+        permutation = np.argsort(mesh.cells, axis=1).argsort(axis=1)
+        lookup = np.zeros((4, 4), int)
+        for k, (a, b) in enumerate(edges):
+            lookup[a, b] = lookup[b, a] = 4 + k
+        reorder = np.column_stack((permutation, lookup[permutation[:, np.array(edges)[:, 0]], permutation[:, np.array(edges)[:, 1]]]))
         for start in range(0, len(cells), 512):
             batch = slice(start, start + 512)
-            mapping = dofs[batch]
-            values, curls = basis(indices=batch, coordinates=barycentric)
-            mass = np.einsum("cqia,cqja,q,ca->cij", values, values, weights, metric[batch], optimize=True)
-            stiffness = np.einsum("cqia,cqja,q,ca->cij", curls, curls, weights if order == 2 else np.ones(1), 1 / metric[batch], optimize=True)
-            local = (stiffness - vacuum**2 * epsilon[batch, None, None] * mass) * measures[batch, None, None]
-            rows, columns = np.broadcast_arrays(mapping[:, :, None], mapping[:, None, :])
-            keep = (rows >= 0) & (columns >= 0)
-            block = coo_matrix((local[keep], (rows[keep], columns[keep])), shape=(count, count)).tocsc()
-            matrix = block if matrix is None else matrix + block
-            phase = np.exp(1j * wave * ((vertices[batch] @ propagation) @ barycentric.T))
-            force = np.einsum("cqi,cq,q->ci", values @ electric, phase, weights)
-            np.add.at(rhs, mapping, force * (vacuum**2 * measures[batch] * contrast[batch])[:, None])
-        solution[:-1] = spsolve(matrix, rhs[:-1], permc_spec="MMD_AT_PLUS_A")
-        residual = float(np.linalg.norm(matrix @ solution[:-1] - rhs[:-1]) / max(np.linalg.norm(rhs[:-1]), 1e-300))
-        if not np.isfinite(residual):
-            raise ValueError("Singular scattering system.")
-    scattered = np.einsum("cia,ci->ca", basis(indices=slice(None), coordinates=barycentric[:1])[0][:, 0], solution[dofs])
+            values = basis(indices=batch, coordinates=sites)
+            local_samples = np.einsum("cqia,ci->cqa", values, solution[dofs[batch]])
+            samples[batch] = np.take_along_axis(local_samples, reorder[batch, :, None], axis=1)
+    scattered = np.einsum("cia,ci->ca", basis(indices=slice(None), coordinates=barycentric[:1])[:, 0], solution[dofs])
     cosine, polar_weights = np.polynomial.legendre.leggauss(angular_order)
     azimuth = np.arange(2 * angular_order) * np.pi / angular_order
     radial = np.outer(np.cos(azimuth), transverse) + np.outer(np.sin(azimuth), perpendicular)
@@ -229,7 +279,7 @@ def solve_scattering_3d(
     for start in range(0, len(selected), 128):
         indices = selected[start : start + 128]
         locations = barycentric @ vertices[indices]
-        values, _ = basis(indices=indices, coordinates=barycentric)
+        values = basis(indices=indices, coordinates=barycentric)
         total = np.einsum("cqia,ci->cqa", values, solution[dofs[indices]])
         total += np.exp(1j * wave * (locations @ propagation))[:, :, None] * electric
         volume = measures[indices, None] * weights
@@ -240,4 +290,4 @@ def solve_scattering_3d(
     amplitude *= vacuum**2 / (4 * np.pi)
     extinction = 4 * np.pi / wave * np.vdot(electric, amplitude[-1]).imag
     scattering = solid_angles @ np.sum(abs(amplitude[:-1]) ** 2, axis=1)
-    return FreeSpaceResult(incident, scattered, directions, amplitude[:-1], solid_angles, float(scattering), float(absorption), float(extinction), count, residual)
+    return FreeSpaceResult(incident, scattered, directions, amplitude[:-1], solid_angles, float(scattering), float(absorption), float(extinction), count, residual, samples, method, iterations)

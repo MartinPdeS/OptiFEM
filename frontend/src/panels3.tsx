@@ -18,6 +18,8 @@ import {
   convergenceRows,
   peakLabel,
   rescaleGrid,
+  wavelengthGrid,
+  scatteringCheck,
 } from "./project3";
 import { color, numeric, download } from "./model";
 import { interpolate, DisplayField } from "./tetra";
@@ -350,13 +352,11 @@ export function Boundaries({
   );
 }
 export function Sizing({ p, edit, targets }: Pick<Common, "p" | "edit"> & { targets?: number[] }) {
+  const maxIntervals = p.physics === "scattering" ? 2147483647 : 48;
+  const steps = p.order === 2 ? [3, 4, 5] : [5, 6.5, 8];
   const grids: Vec[] =
     p.physics === "scattering"
-      ? [
-          [4, 4, 4],
-          [5, 5, 5],
-          [6, 6, 6],
-        ]
+      ? steps.map((n) => wavelengthGrid(p, n))
       : p.physics === "wave"
         ? [
             [3, 3, 12],
@@ -375,20 +375,40 @@ export function Sizing({ p, edit, targets }: Pick<Common, "p" | "edit"> & { targ
         {["Coarse", "Normal", "Fine"].map((name, i) => (
           <button
             key={name}
-            aria-pressed={p.grid.every((n, k) => grids[i][k] === n)}
-            onClick={() => edit((d) => rescaleGrid(d, grids[i]))}
+            aria-pressed={p.physics === "scattering" ? p.waveSteps === steps[i] : p.grid.every((n, k) => grids[i][k] === n)}
+            onClick={() =>
+              edit((d) => {
+                rescaleGrid(d, grids[i]);
+                if (d.physics === "scattering") d.waveSteps = steps[i];
+              })
+            }
           >
             {name}
           </button>
         ))}
       </div>
+      {p.physics === "scattering" && (
+        <>
+          <NumberBox
+            label="Steps / host λ"
+            min={2}
+            max={24}
+            value={p.waveSteps ?? +(p.wavelength / (p.bg.n * spacing)).toPrecision(4)}
+            onChange={(v) => edit((d) => (d.waveSteps = v))}
+          />
+          <p>
+            {p.waveSteps ? "Tracks wavelength and background index." : "Manual grid."} Zero local spacing adapts to curvature and
+            material wavelength.
+          </p>
+        </>
+      )}
       <NumberBox
         label="Target spacing"
         unit="µm"
-        min={Math.max(...p.size) / 48}
+        min={Math.max(...p.size) / maxIntervals}
         value={+spacing.toPrecision(6)}
         onChange={(v) =>
-          edit((d) => rescaleGrid(d, d.size.map((s) => Math.min(48, Math.max(2, Math.ceil(s / v - 1e-6)))) as Vec))
+          edit((d) => rescaleGrid(d, d.size.map((s) => Math.min(maxIntervals, Math.max(2, Math.ceil(s / v - 1e-6)))) as Vec))
         }
       />
       {(p.physics === "wave" || p.physics === "scattering") && (
@@ -449,10 +469,11 @@ export function variants(p: Volume, study: Series) {
     if (kind === "pml") d.pml = v;
     else if (kind === "convergence") {
       // Hold longitudinal spacing fixed if changing it would also change PML thickness.
-      rescaleGrid(
-        d,
-        p.grid.map((n, i) => (i === 2 && p.physics === "wave" && p.pml ? n : Math.max(2, Math.round(n * v)))) as Vec,
-      );
+      if (v !== 1)
+        rescaleGrid(
+          d,
+          p.grid.map((n, i) => (i === 2 && p.physics === "wave" && p.pml ? n : Math.max(2, Math.round(n * v)))) as Vec,
+        );
     } else if (key.startsWith("size")) {
       const s = d.items[+key.slice(4)];
       s.size[0] = v;
@@ -463,7 +484,74 @@ export function variants(p: Volume, study: Series) {
   });
 }
 
+export function ResourcePanel({ p, edit, mesh }: { p: Volume; edit: Edit; mesh: VolumeResult | null }) {
+  const stats = mesh?.resources;
+  const bricks = p.grid.reduce((v, n) => v * (n + 2 * (p.shell ?? 2)), 1);
+  return (
+    <Group name="Solve estimate">
+      <div className="metric">
+        Base cells · incl. PML<b>{bricks.toLocaleString()}</b>
+      </div>
+      {stats && mesh && (
+        <>
+          <div className="metric">
+            Fitted tetrahedra<b>{mesh.quality.total.toLocaleString()}</b>
+          </div>
+          <div className="metric">
+            Free DOFs · {stats.method}
+            <b>{stats.unknowns.toLocaleString()}</b>
+          </div>
+          <div className="metric">
+            Peak / budget
+            <b>
+              {stats.peakMiB.toLocaleString()} / {stats.budgetMiB.toLocaleString()} MiB
+            </b>
+          </div>
+          <div className="memory-track">
+            <span
+              style={{
+                width: Math.min(100, (100 * stats.peakMiB) / Math.max(stats.budgetMiB, 1)) + "%",
+                background: stats.peakMiB > stats.budgetMiB ? "#e79144" : "var(--accent)",
+              }}
+            />
+          </div>
+          <div className="metric">
+            Time per solve
+            <b>~{stats.seconds < 60 ? Math.max(1, Math.round(stats.seconds)) + " s" : numeric(stats.seconds / 60, 2) + " min"}</b>
+          </div>
+        </>
+      )}
+      <details>
+        <summary>Resource limits</summary>
+        <NumberBox
+          label="Available RAM share"
+          unit="%"
+          min={5}
+          max={80}
+          value={p.ramPercent ?? 40}
+          onChange={(v) => edit((d) => (d.ramPercent = v))}
+        />
+        <NumberBox
+          label="Time budget"
+          unit="min"
+          min={0}
+          max={1440}
+          value={p.maxMinutes ?? 0}
+          onChange={(v) => edit((d) => (d.maxMinutes = v))}
+        />
+        {stats && (
+          <p>
+            {stats.fallback ? "Assumed" : "Available"} RAM {stats.availableMiB.toLocaleString()} MiB ·{" "}
+            {stats.fallback ? "fallback" : "at preview"}
+          </p>
+        )}
+        <p>5–80% per job · 40% default. Time budget 0 disables the check. Estimates can vary with hardware and convergence.</p>
+      </details>
+    </Group>
+  );
+}
 export function Study3({
+  pending,
   p,
   issues,
   jump,
@@ -471,6 +559,7 @@ export function Study3({
   setStudy,
 }: {
   p: Volume;
+  pending: boolean;
   issues: Issue[];
   jump: (i: Issue) => void;
   study: Series;
@@ -531,26 +620,30 @@ export function Study3({
         {study.kind === "convergence" && (
           <p>
             Compare 60%, 80% and 100% of the current intervals with scaled local spacing.
+            {p.physics === "scattering" &&
+              " Checks both changes in all three cross sections and final energy mismatch against 3%. PML thickness also varies."}
             {p.physics === "wave" && p.pml > 0 ? " Z stays fixed to preserve PML depth." : ""}
           </p>
         )}
         {study.kind === "pml" && <p>Compare 4, 8, 12 and 16 output layers.</p>}
       </Group>
-      <Group name="Model checks">
-        {issues.length ? (
-          issues.map((v, i) => (
-            <button className="issue3" key={i} onClick={() => jump(v)}>
-              <AlertTriangle />
-              {v.message} <ArrowRight />
-            </button>
-          ))
-        ) : (
-          <div className="valid3">
-            <Check />
-            Model inputs checked
-          </div>
-        )}
-      </Group>
+      {(!pending || issues.length > 0) && (
+        <Group name="Model checks">
+          {issues.length ? (
+            issues.map((v, i) => (
+              <button className="issue3" key={i} onClick={() => jump(v)}>
+                <AlertTriangle />
+                {v.message} <ArrowRight />
+              </button>
+            ))
+          ) : (
+            <div className="valid3">
+              <Check />
+              Model inputs checked
+            </div>
+          )}
+        </Group>
+      )}
     </>
   );
 }
@@ -682,6 +775,7 @@ export function Convergence({ runs, run }: { runs: Run[]; run: Run }) {
   const quantity = choices.includes(selected) ? selected : choices[0];
   const rows = useMemo(() => (series.length > 1 ? convergenceRows(series, quantity) : []), [series, quantity]);
   if (!rows.length) return null;
+  const check = run.project.physics === "scattering" ? scatteringCheck(series) : undefined;
   const low = Math.min(...rows.map((r) => r.value)),
     high = Math.max(...rows.map((r) => r.value));
   const first = rows[0],
@@ -692,6 +786,15 @@ export function Convergence({ runs, run }: { runs: Run[]; run: Run }) {
   ]);
   return (
     <Group name="Mesh convergence">
+      {check && (
+        <p className={check.stable ? "" : "warn"}>
+          {check.stable ? "Stable within 3%" : "Refinement needed"} · three finest meshes
+          <br />
+          Largest area changes {check.changes.map((v) => numeric(v, 3) + "%").join(" → ")}
+          <br />
+          Final energy mismatch {numeric(check.mismatch, 3)}%
+        </p>
+      )}
       <select aria-label="Convergence quantity" value={quantity} onChange={(event) => select(event.target.value)}>
         {choices.map((q) => (
           <option key={q}>{q}</option>

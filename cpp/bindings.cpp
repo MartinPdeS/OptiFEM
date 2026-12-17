@@ -172,6 +172,8 @@ template <class Scalar> void bind_operator(py::module_ &module, const char *name
 }
 
 PYBIND11_MODULE(_native, module) {
+    module.def("maxwell_elements", &maxwell_elements, Release(),
+               "Integrate 3D Maxwell elements on owned float64 and complex128 arrays.");
     module.def("elements", &elements<false>, py::arg("points").noconvert(), py::arg("cells").noconvert());
     module.def("quadratic_elements", &elements<true>, py::arg("points").noconvert(),
                py::arg("cells").noconvert());

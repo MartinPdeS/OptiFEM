@@ -6,6 +6,18 @@
 using namespace optifem;
 
 int main() {
+    // The PML mass term is complex symmetric, without conjugation.
+    const Points gradients = (Points(1, 12) << -1, -1, -1, 1, 0, 0, 0, 1, 0, 0, 0, 1).finished();
+    for (int order : {1, 2}) {
+        auto [local, load] = maxwell_elements(gradients.replicate(1024, 1), Points3C::Ones(1024, 3),
+                                              Points3C::Constant(1024, 3, Complex(0, 1)), Points3C::Ones(1024, 1),
+                                              ComplexVector::Unit(3, 0), Points::Constant(1, 4, 0.25),
+                                              Vector::Ones(1), order, 2);
+        if (std::abs(local(1023, 0) - Complex(8, -0.375)) > 1e-12 ||
+            std::abs(load(1023, 0) - 0.5) > 1e-12 || load.cols() != (order == 1 ? 6 : 20))
+            throw std::runtime_error("Incorrect tetrahedral Maxwell element");
+    }
+
     // All lengths are SI. No Python headers or runtime are needed.
     const auto box = Space::box({0.002, 0.004, 0.003}, {5, 4, 3});
     const auto cells = box.cells().rows();

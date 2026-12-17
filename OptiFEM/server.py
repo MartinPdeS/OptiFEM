@@ -72,13 +72,22 @@ def application():
             async def stream():
                 """Isolate a calculation so a native factorization can be interrupted."""
                 async with slots:
-                    process = await asyncio.create_subprocess_exec(sys.executable, "-m", "OptiFEM.worker", stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, limit=96 * 1024 * 1024)
+                    process = await asyncio.create_subprocess_exec(sys.executable, "-m", "OptiFEM.worker", stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
                     try:
                         process.stdin.write(payload.encode())
                         await process.stdin.drain()
                         process.stdin.close()
-                        while line := await process.stdout.readline():
-                            await socket.send_text(line.decode())
+                        # A fitted scattering result can exceed StreamReader's
+                        # line limit. Preserve one JSON message per worker line.
+                        pending = bytearray()
+                        while chunk := await process.stdout.read(1024 * 1024):
+                            for part in chunk.splitlines(keepends=True):
+                                pending.extend(part)
+                                if part.endswith(b"\n"):
+                                    await socket.send_text(pending.decode())
+                                    pending.clear()
+                        if pending:
+                            await socket.send_json({"error": "Solver returned an incomplete result."})
                         if await process.wait():
                             await socket.send_json({"error": "Solver worker exited unexpectedly. Check the mesh and materials."})
                     finally:

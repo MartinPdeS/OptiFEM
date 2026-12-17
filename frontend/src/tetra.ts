@@ -58,14 +58,31 @@ export function locate(mesh: Mesh, pt: Vec) {
   }
   return index(pt);
 }
-type CornerValue = (cell: number, node: number) => number;
+type CornerValue = {
+  (cell: number, node: number): number;
+  evaluate?: (cell: number, weights: number[]) => number;
+};
 export type DisplayField = Scalar & { corner?: CornerValue; limits: [number, number] };
 
 export function displayField(mesh: VolumeResult, field: Scalar, mode: string): DisplayField {
   const samples = field.cellValues;
   let corner: CornerValue | undefined;
   let values: Iterable<number> = field.values;
-  if (samples && mode === "raw") {
+  if (mode === "quadratic" && field.quadratic && mesh.sampleIds) {
+    const ids = mesh.sampleIds,
+      magnitudes = field.quadratic;
+    values = magnitudes;
+    corner = (cell, node) => magnitudes[ids[cell * 10 + mesh.cells[cell].indexOf(node)]];
+    corner.evaluate = (cell, w) => {
+      let sum = 0,
+        edge = 4;
+      for (let i = 0; i < 4; i++) {
+        sum += w[i] * (2 * w[i] - 1) * magnitudes[ids[cell * 10 + i]];
+        for (let j = i + 1; j < 4; j++) sum += 4 * w[i] * w[j] * magnitudes[ids[cell * 10 + edge++]];
+      }
+      return Math.max(0, sum);
+    };
+  } else if (samples && mode === "raw") {
     corner = (cell) => samples[cell];
     values = samples;
   } else if (samples && mode === "material") {
@@ -95,6 +112,7 @@ export function displayField(mesh: VolumeResult, field: Scalar, mode: string): D
 }
 export function interpolate(mesh: Mesh, values: number[], pt: Vec, corner?: CornerValue) {
   const hit = locate(mesh, pt);
+  if (hit && corner?.evaluate) return corner.evaluate(hit.cell, hit.weights);
   return hit ? hit.nodes.reduce((v, j, k) => v + hit.weights[k] * (corner ? corner(hit.cell, j) : values[j]), 0) : NaN;
 }
 
@@ -116,6 +134,7 @@ export function section(
   const u = (axis + 1) % 3,
     v = (axis + 2) % 3;
   const owners: number[] = [];
+  const coordinates: number[][] = [];
   const { points, cells } = mesh;
   const distances = points.map((pt) => (pt[axis] - plane) * (first ? -1 : 1));
   const tolerance = distances.reduce((m, d) => Math.max(m, Math.abs(d)), 0) * 1e-12;
@@ -132,6 +151,7 @@ export function section(
         const a = nodes[k];
         if (signed[a] === 0 || (!cap && signed[a] < 0)) {
           ring.push(vertices.push(points[a]) - 1);
+          if (corner?.evaluate) coordinates.push(nodes.map((_, j) => +(j === k)));
           if (values.length) intensity.push(corner ? corner(cell, a) : values[a]);
         }
         for (let l = k + 1; l <= (cap ? width - 1 : k + 1); l++) {
@@ -139,7 +159,11 @@ export function section(
           if (signed[a] * signed[b] >= 0) continue;
           const t = signed[a] / (signed[a] - signed[b]);
           ring.push(vertices.push(points[a].map((x, j) => x + t * (points[b][j] - x)) as Vec) - 1);
-          if (values.length) {
+          if (corner?.evaluate) {
+            const weights = nodes.map((_, j) => (j === k ? 1 - t : j === l ? t : 0));
+            coordinates.push(weights);
+            intensity.push(corner.evaluate(cell, weights));
+          } else if (values.length) {
             const left = corner ? corner(cell, a) : values[a],
               right = corner ? corner(cell, b) : values[b];
             intensity.push(left + t * (right - left));
@@ -155,8 +179,24 @@ export function section(
         wire.push(...ring.map((i) => vertices[i]), vertices[ring[0]], [NaN, NaN, NaN]);
       }
       for (let k = 2; k < ring.length; k++) {
-        triangles.push([ring[0], ring[k - 1], ring[k]]);
-        owners.push(cell ?? owner);
+        const tri: Vec = [ring[0], ring[k - 1], ring[k]];
+        if (corner?.evaluate && cap) {
+          // Sample the quadratic trace at each cut edge midpoint. The wire
+          // overlay continues to show the true tetrahedron intersections.
+          const middle = tri.map((a, j) => {
+            const b = tri[(j + 1) % 3];
+            const weights = coordinates[a].map((w, d) => (w + coordinates[b][d]) / 2);
+            coordinates.push(weights);
+            intensity.push(corner.evaluate!(cell, weights));
+            return vertices.push(vertices[a].map((v, d) => (v + vertices[b][d]) / 2) as Vec) - 1;
+          }) as Vec;
+          for (let j = 0; j < 3; j++) triangles.push([tri[j], middle[j], middle[(j + 2) % 3]]);
+          triangles.push(middle);
+          owners.push(cell, cell, cell, cell);
+        } else {
+          triangles.push(tri);
+          owners.push(cell ?? owner);
+        }
       }
     }
   }

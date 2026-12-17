@@ -13,6 +13,8 @@ const built = await build({
 const {
   expressions,
   prepare,
+  scatteringCheck,
+  wavelengthGrid,
   assign,
   validate,
   displayField,
@@ -254,5 +256,48 @@ assert.equal(preset("Scattering post").physics, "wave");
 assert.deepEqual(validate(prepare(particle)), []);
 assert.throws(() => parseVolume({ ...particle, angles: [1, 2] }));
 assert.throws(() => parseVolume({ ...particle, shell: 0 }));
-assert.ok(validate({ ...particle, shell: 6 }).some((issue) => issue.mode === "Mesh"));
+assert.deepEqual(validate({ ...particle, grid: [24, 24, 24], shell: 6 }), []);
+assert.throws(() => parseVolume({ ...particle, ramPercent: 81 }));
+assert.throws(() => parseVolume({ ...particle, maxMinutes: -1 }));
+assert.ok(meshLimit("RAM estimate 1,122 MiB exceeds the 454 MiB budget."));
+assert.ok(meshLimit("Mesh preview needs at least 40,000 tetrahedra including PML."));
+assert.ok(meshLimit("Estimated solve 123 s exceeds the 1 min budget."));
 assert.ok(validate({ ...particle, bg: { ...particle.bg, loss: 0.1 } }).some((issue) => issue.mode === "Materials"));
+assert.deepEqual(wavelengthGrid(particle, 8), [10, 10, 10]);
+assert.deepEqual(prepare({ ...particle, wavelength: 0.5 }).grid, [16, 16, 16]);
+assert.throws(() => parseVolume({ ...particle, linearSolver: "other" }));
+const recoveredMesh = {
+  points: [
+    [0, 0, 0],
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+  ],
+  cells: [[0, 1, 2, 3]],
+  sampleIds: Array.from({ length: 10 }, (_, i) => i),
+};
+const quadratic = displayField(
+  recoveredMesh,
+  { values: [0, 1, 0, 0], cellValues: [0.0625], quadratic: [0, 1, 0, 0, 0.25, 0, 0, 0.25, 0.25, 0] },
+  "quadratic",
+);
+const trace = cutSection(recoveredMesh, quadratic.values, 2, 0.2, false, [], quadratic.corner);
+assert.equal(trace.triangles.length, 4);
+assert.equal(trace.owners.length, 4);
+trace.vertices.forEach(([x], i) => assert.ok(Math.abs(trace.intensity[i] - x * x) < 1e-12));
+assert.ok(Math.abs(interpolate(recoveredMesh, quadratic.values, [0.3, 0.1, 0.2], quadratic.corner) - 0.09) < 1e-12);
+const checks = [1, 1.02, 1.03].map((v, i) => ({
+  data: {
+    cells: Array(i + 1),
+    metrics: [
+      ["Scattering", v],
+      ["Absorption", 0],
+      ["Extinction", v],
+      ["Mismatch", 1],
+    ],
+  },
+}));
+assert.equal(scatteringCheck(checks.slice(1)), undefined);
+assert.equal(scatteringCheck(checks).stable, true);
+checks[2].data.metrics[3][1] = 5;
+assert.equal(scatteringCheck(checks).stable, false);

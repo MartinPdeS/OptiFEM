@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Plan scattering solves from available RAM and fitted degrees of freedom. Show time estimates and adjustable per-job budgets in Studio.
+- Assemble 3D Maxwell elements in parallel C++ and solve larger systems with vertex-patch preconditioned GMRES.
+- Size scattering meshes from wavelength and curvature, reconstruct field slices by material and check cross sections across three meshes.
+
 ## [0.11.0] - 2026-12-17
 
 - Solve free-space scattering with six-sided PML, adjustable plane-wave polarization and first- or second-order Nédélec elements.

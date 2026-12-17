@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 import numpy as np
 from .space import FunctionSpace
+from ._edge_system import assemble_elements, solve_edges
 
 
 @dataclass(frozen=True)
@@ -20,6 +21,8 @@ class Scattering3D:
         Relative Euclidean residual on unconstrained edges.
     unknowns : int
         Number of free edge integrals.
+    solver, iterations : str, int
+        Solver used and GMRES inner step count, including any fallback.
     """
 
     electric: np.ndarray
@@ -28,11 +31,17 @@ class Scattering3D:
     s21: complex
     residual: float
     unknowns: int
+    solver: str = "direct"
+    iterations: int = 0
 
 
 def solve_maxwell_3d(
     *,
     mesh: FunctionSpace,
+    workers: int = 1,
+    solver: str = "auto",
+    rtol: float = 1e-8,
+    max_iterations: int = 2400,
     wavelength: float,
     permittivity=1.0,
     port_index: float = 1.0,
@@ -45,6 +54,15 @@ def solve_maxwell_3d(
     mesh : FunctionSpace
         Linear tetrahedra filling an axis-aligned box in meters. The y faces
         are PEC and the x faces PMC. Excitation travels along +z with exp(-iωt).
+    workers : int
+        Number of native assembly threads, from 1 to 64.
+    solver : str
+        "direct" for sparse LU, "iterative" for vertex-patch GMRES or
+        "auto" for GMRES from 10,000 free unknowns and LU below.
+    rtol : float
+        Required relative linear residual, independent of mesh error.
+    max_iterations : int
+        Maximum GMRES inner iterations.
     wavelength : float
         Vacuum wavelength in meters.
     permittivity : complex or array_like, shape (T,)
@@ -64,7 +82,6 @@ def solve_maxwell_3d(
     """
     try:
         from scipy.sparse import coo_matrix
-        from scipy.sparse.linalg import spsolve
     except ImportError as error:
         raise RuntimeError("3D Maxwell requires SciPy. Install OptiFEM[scipy].") from error
 
@@ -107,14 +124,10 @@ def solve_maxwell_3d(
         stretch += 1j * 12 * depth**2 / (beta * pml_depth)
     # Diagonal transformation optics tensors for dz' = stretch dz.
     weight = np.stack([stretch, stretch, 1 / stretch], axis=1)
-    local = (curl / weight[:, None, :]) @ curl.transpose(0, 2, 1)
-    # Integrate products of affine vector fields exactly with simplex moments.
-    mass = np.zeros_like(local)
-    for axis in range(3):
-        v = shape[:, :, :, axis]
-        total = v.sum(axis=1)
-        mass += (v.transpose(0, 2, 1) @ v + total[:, :, None] * total[:, None, :]) * weight[:, axis, None, None] / 20
-    local = (local - k * k * eps[:, None, None] * mass) * mesh.measures[:, None, None]
+    # Four symmetric points integrate the quadratic Whitney mass exactly.
+    coordinates = (1 - 1 / np.sqrt(5)) / 4 + np.eye(4) / np.sqrt(5)
+    local, _ = assemble_elements(gradients=grad, metric=weight, measures=mesh.measures, reaction=k * k * eps, source=np.zeros((len(cells), 4)), polarization=np.zeros(3), coordinates=coordinates, weights=np.full(4, 0.25), order=1, workers=workers)
+    local *= sign[:, :, None] * sign[:, None, :]
     ports = []
     for level in (base[2], plane):
         face = np.abs(z - level) < tol
@@ -146,11 +159,10 @@ def solve_maxwell_3d(
     ).tocsc()[free][:, free]
     rhs = -2j * beta * ports[0][free]
     solution = np.zeros(len(edges), complex)
-    solution[free] = spsolve(matrix, rhs)
-    residual = np.linalg.norm(matrix @ solution[free] - rhs) / np.linalg.norm(rhs)
-    if not np.isfinite(residual) or residual > 1e-6:
-        raise ValueError("Ill-conditioned Maxwell system. Refine the mesh or change frequency.")
+    mapping = np.full(len(edges), -1)
+    mapping[free] = np.arange(free.sum())
+    solution[free], residual, method, iterations = solve_edges(matrix=matrix, rhs=rhs, cells=cells, dofs=mapping[ids], solver=solver, rtol=rtol, max_iterations=max_iterations)
     field = np.einsum("ti,tij->tj", solution[ids], shape.mean(axis=1))
     magnetic = np.einsum("ti,tij->tj", solution[ids], curl) / (1j * k * 376.730313668)
     reflection, transmission = [complex(v @ solution / (sizes[0] * sizes[1])) for v in ports]
-    return Scattering3D(field, magnetic, reflection - 1, transmission, float(residual), int(free.sum()))
+    return Scattering3D(field, magnetic, reflection - 1, transmission, float(residual), int(free.sum()), method, iterations)
