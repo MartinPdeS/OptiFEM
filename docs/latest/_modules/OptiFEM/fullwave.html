@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.fullwave &#8212; OptiFEM 0.11.0 documentation</title>
+    <title>OptiFEM.fullwave &#8212; OptiFEM 0.12.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=1a9b1e2b"></script>
+    <script src="../../_static/documentation_options.js?v=b7cb6ee7"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.11.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.12.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.11.0" />
+  <meta name="docsearch:version" content="0.12.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -546,6 +546,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.space</span><span class="w"> </span><span class="kn">import</span> <span class="n">FunctionSpace</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._edge_system</span><span class="w"> </span><span class="kn">import</span> <span class="n">assemble_elements</span><span class="p">,</span> <span class="n">solve_edges</span>
 
 
 <div class="viewcode-block" id="Scattering3D">
@@ -565,6 +566,8 @@
 <span class="sd">        Relative Euclidean residual on unconstrained edges.</span>
 <span class="sd">    unknowns : int</span>
 <span class="sd">        Number of free edge integrals.</span>
+<span class="sd">    solver, iterations : str, int</span>
+<span class="sd">        Solver used and GMRES inner step count, including any fallback.</span>
 <span class="sd">    """</span>
 
     <span class="n">electric</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
@@ -572,7 +575,9 @@
     <span class="n">s11</span><span class="p">:</span> <span class="nb">complex</span>
     <span class="n">s21</span><span class="p">:</span> <span class="nb">complex</span>
     <span class="n">residual</span><span class="p">:</span> <span class="nb">float</span>
-    <span class="n">unknowns</span><span class="p">:</span> <span class="nb">int</span></div>
+    <span class="n">unknowns</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">solver</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"direct"</span>
+    <span class="n">iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span></div>
 
 
 
@@ -581,6 +586,10 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">solve_maxwell_3d</span><span class="p">(</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">mesh</span><span class="p">:</span> <span class="n">FunctionSpace</span><span class="p">,</span>
+    <span class="n">workers</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="n">solver</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">,</span>
+    <span class="n">rtol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-8</span><span class="p">,</span>
+    <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2400</span><span class="p">,</span>
     <span class="n">wavelength</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">permittivity</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
     <span class="n">port_index</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
@@ -593,6 +602,15 @@
 <span class="sd">    mesh : FunctionSpace</span>
 <span class="sd">        Linear tetrahedra filling an axis-aligned box in meters. The y faces</span>
 <span class="sd">        are PEC and the x faces PMC. Excitation travels along +z with exp(-iωt).</span>
+<span class="sd">    workers : int</span>
+<span class="sd">        Number of native assembly threads, from 1 to 64.</span>
+<span class="sd">    solver : str</span>
+<span class="sd">        "direct" for sparse LU, "iterative" for vertex-patch GMRES or</span>
+<span class="sd">        "auto" for GMRES from 10,000 free unknowns and LU below.</span>
+<span class="sd">    rtol : float</span>
+<span class="sd">        Required relative linear residual, independent of mesh error.</span>
+<span class="sd">    max_iterations : int</span>
+<span class="sd">        Maximum GMRES inner iterations.</span>
 <span class="sd">    wavelength : float</span>
 <span class="sd">        Vacuum wavelength in meters.</span>
 <span class="sd">    permittivity : complex or array_like, shape (T,)</span>
@@ -612,7 +630,6 @@
 <span class="sd">    """</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.sparse</span><span class="w"> </span><span class="kn">import</span> <span class="n">coo_matrix</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.sparse.linalg</span><span class="w"> </span><span class="kn">import</span> <span class="n">spsolve</span>
     <span class="k">except</span> <span class="ne">ImportError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"3D Maxwell requires SciPy. Install OptiFEM[scipy]."</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
 
@@ -655,14 +672,10 @@
         <span class="n">stretch</span> <span class="o">+=</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="mi">12</span> <span class="o">*</span> <span class="n">depth</span><span class="o">**</span><span class="mi">2</span> <span class="o">/</span> <span class="p">(</span><span class="n">beta</span> <span class="o">*</span> <span class="n">pml_depth</span><span class="p">)</span>
     <span class="c1"># Diagonal transformation optics tensors for dz' = stretch dz.</span>
     <span class="n">weight</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">stretch</span><span class="p">,</span> <span class="n">stretch</span><span class="p">,</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">stretch</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-    <span class="n">local</span> <span class="o">=</span> <span class="p">(</span><span class="n">curl</span> <span class="o">/</span> <span class="n">weight</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:])</span> <span class="o">@</span> <span class="n">curl</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
-    <span class="c1"># Integrate products of affine vector fields exactly with simplex moments.</span>
-    <span class="n">mass</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">local</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">axis</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
-        <span class="n">v</span> <span class="o">=</span> <span class="n">shape</span><span class="p">[:,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="n">axis</span><span class="p">]</span>
-        <span class="n">total</span> <span class="o">=</span> <span class="n">v</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-        <span class="n">mass</span> <span class="o">+=</span> <span class="p">(</span><span class="n">v</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="o">@</span> <span class="n">v</span> <span class="o">+</span> <span class="n">total</span><span class="p">[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">total</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:])</span> <span class="o">*</span> <span class="n">weight</span><span class="p">[:,</span> <span class="n">axis</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">/</span> <span class="mi">20</span>
-    <span class="n">local</span> <span class="o">=</span> <span class="p">(</span><span class="n">local</span> <span class="o">-</span> <span class="n">k</span> <span class="o">*</span> <span class="n">k</span> <span class="o">*</span> <span class="n">eps</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">mass</span><span class="p">)</span> <span class="o">*</span> <span class="n">mesh</span><span class="o">.</span><span class="n">measures</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="c1"># Four symmetric points integrate the quadratic Whitney mass exactly.</span>
+    <span class="n">coordinates</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">5</span><span class="p">))</span> <span class="o">/</span> <span class="mi">4</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+    <span class="n">local</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">assemble_elements</span><span class="p">(</span><span class="n">gradients</span><span class="o">=</span><span class="n">grad</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="n">weight</span><span class="p">,</span> <span class="n">measures</span><span class="o">=</span><span class="n">mesh</span><span class="o">.</span><span class="n">measures</span><span class="p">,</span> <span class="n">reaction</span><span class="o">=</span><span class="n">k</span> <span class="o">*</span> <span class="n">k</span> <span class="o">*</span> <span class="n">eps</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">cells</span><span class="p">),</span> <span class="mi">4</span><span class="p">)),</span> <span class="n">polarization</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span> <span class="n">coordinates</span><span class="o">=</span><span class="n">coordinates</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">),</span> <span class="n">order</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">)</span>
+    <span class="n">local</span> <span class="o">*=</span> <span class="n">sign</span><span class="p">[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">sign</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:]</span>
     <span class="n">ports</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">level</span> <span class="ow">in</span> <span class="p">(</span><span class="n">base</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">plane</span><span class="p">):</span>
         <span class="n">face</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">z</span> <span class="o">-</span> <span class="n">level</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">tol</span>
@@ -694,14 +707,13 @@
     <span class="p">)</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()[</span><span class="n">free</span><span class="p">][:,</span> <span class="n">free</span><span class="p">]</span>
     <span class="n">rhs</span> <span class="o">=</span> <span class="o">-</span><span class="mi">2</span><span class="n">j</span> <span class="o">*</span> <span class="n">beta</span> <span class="o">*</span> <span class="n">ports</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="n">free</span><span class="p">]</span>
     <span class="n">solution</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">edges</span><span class="p">),</span> <span class="nb">complex</span><span class="p">)</span>
-    <span class="n">solution</span><span class="p">[</span><span class="n">free</span><span class="p">]</span> <span class="o">=</span> <span class="n">spsolve</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">rhs</span><span class="p">)</span>
-    <span class="n">residual</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">matrix</span> <span class="o">@</span> <span class="n">solution</span><span class="p">[</span><span class="n">free</span><span class="p">]</span> <span class="o">-</span> <span class="n">rhs</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">rhs</span><span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">residual</span><span class="p">)</span> <span class="ow">or</span> <span class="n">residual</span> <span class="o">&gt;</span> <span class="mf">1e-6</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Ill-conditioned Maxwell system. Refine the mesh or change frequency."</span><span class="p">)</span>
+    <span class="n">mapping</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">edges</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">mapping</span><span class="p">[</span><span class="n">free</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">free</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+    <span class="n">solution</span><span class="p">[</span><span class="n">free</span><span class="p">],</span> <span class="n">residual</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">iterations</span> <span class="o">=</span> <span class="n">solve_edges</span><span class="p">(</span><span class="n">matrix</span><span class="o">=</span><span class="n">matrix</span><span class="p">,</span> <span class="n">rhs</span><span class="o">=</span><span class="n">rhs</span><span class="p">,</span> <span class="n">cells</span><span class="o">=</span><span class="n">cells</span><span class="p">,</span> <span class="n">dofs</span><span class="o">=</span><span class="n">mapping</span><span class="p">[</span><span class="n">ids</span><span class="p">],</span> <span class="n">solver</span><span class="o">=</span><span class="n">solver</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="n">max_iterations</span><span class="p">)</span>
     <span class="n">field</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ti,tij-&gt;tj"</span><span class="p">,</span> <span class="n">solution</span><span class="p">[</span><span class="n">ids</span><span class="p">],</span> <span class="n">shape</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
     <span class="n">magnetic</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ti,tij-&gt;tj"</span><span class="p">,</span> <span class="n">solution</span><span class="p">[</span><span class="n">ids</span><span class="p">],</span> <span class="n">curl</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">k</span> <span class="o">*</span> <span class="mf">376.730313668</span><span class="p">)</span>
     <span class="n">reflection</span><span class="p">,</span> <span class="n">transmission</span> <span class="o">=</span> <span class="p">[</span><span class="nb">complex</span><span class="p">(</span><span class="n">v</span> <span class="o">@</span> <span class="n">solution</span> <span class="o">/</span> <span class="p">(</span><span class="n">sizes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">sizes</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">ports</span><span class="p">]</span>
-    <span class="k">return</span> <span class="n">Scattering3D</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="n">magnetic</span><span class="p">,</span> <span class="n">reflection</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">transmission</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">residual</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">free</span><span class="o">.</span><span class="n">sum</span><span class="p">()))</span></div>
+    <span class="k">return</span> <span class="n">Scattering3D</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="n">magnetic</span><span class="p">,</span> <span class="n">reflection</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">transmission</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">residual</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">free</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span> <span class="n">method</span><span class="p">,</span> <span class="n">iterations</span><span class="p">)</span></div>
 
 </pre></div>
 

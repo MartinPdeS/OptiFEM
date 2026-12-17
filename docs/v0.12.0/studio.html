@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Multiphysics Studio &#8212; OptiFEM 0.12.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="_static/martinpdes_layout.css?v=47ef99a5" />
+    <link rel="stylesheet" type="text/css" href="_static/martinpdes_brand.css?v=0a4cfd6e" />
+    <link rel="stylesheet" type="text/css" href="_static/gallery.css?v=aade5e2a" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="_static/documentation_options.js?v=b7cb6ee7"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/sg-tags.js?v=d80f6fa4"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'studio';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.12.0';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="_static/martinpdes_ui.js?v=30bbec54"></script>
+    <script src="_static/gallery.js?v=a1a59c94"></script>
+    <link rel="icon" href="_static/mesh.svg"/>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Steady multiphysics" href="multiphysics.html" />
+    <link rel="prev" title="Modeling guide" href="guide.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.12.0" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+  
+  </head>
+  
+    
+    <body data-default-mode="auto"
+          data-mpd-layout="docs"
+          >
+  
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+    
+    <div class="mpd-masthead d-print-none">
+      <div class="mpd-masthead-inner bd-page-width">
+        <span class="mpd-byline">
+          <span class="mpd-mark" aria-hidden="true"></span>
+          <span>Martin Poinsinet de Sivry-Houle</span>
+        </span>
+        
+          <details class="mpd-projects"><summary>Projects</summary><nav>
+            <a href="https://martinpdes.github.io/MomentRT/">MomentRT</a><a href="https://martinpdes.github.io/PyFiberModes/">PyFiberModes</a>
+          </nav></details>
+        
+      </div>
+    </div>
+  
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="_static/logo-light.svg" class="logo__image only-light" alt="OptiFEM"/>
+    <img src="_static/logo-dark.svg" class="logo__image only-dark pst-js-only" alt="OptiFEM"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="getting_started.html">
+    Start
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="guide.html">
+    Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="gallery/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="verification.html">
+    Verification
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="native.html">
+    C++
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="reference.html">
+    Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/MartinPdeS/OptiFEM" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/OptiFEM/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-box fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://anaconda.org/MartinPdeS/OptiFEM" title="Anaconda" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">Anaconda</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+  
+
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="getting_started.html">
+    Start
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="guide.html">
+    Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="gallery/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="verification.html">
+    Verification
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="native.html">
+    C++
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="reference.html">
+    Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/MartinPdeS/OptiFEM" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/OptiFEM/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-box fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://anaconda.org/MartinPdeS/OptiFEM" title="Anaconda" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">Anaconda</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+
+  
+
+
+
+<nav class="bd-docs-nav bd-links" aria-label="Section Navigation">
+  <p class="bd-links__title">
+    
+    <a href="guide.html">Modeling guide</a>
+    
+  </p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Multiphysics Studio</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multiphysics.html">Steady multiphysics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveguides.html">Build and compare waveguides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="optical_design.html">Fitted fibers, bends and numerical checks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design.html">Optical design studies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sectors.html">Rotational and mirror symmetry</a></li>
+<li class="toctree-l1"><a class="reference internal" href="eme.html">Eigenmode expansion</a></li>
+<li class="toctree-l1"><a class="reference internal" href="observables.html">Measure optical modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diffusion.html">Steady diffusion</a></li>
+<li class="toctree-l1"><a class="reference internal" href="meshes.html">Layered samples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptation.html">Adaptive optical solves</a></li>
+<li class="toctree-l1"><a class="reference internal" href="resolution.html">Where to refine a mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="systems.html">Choosing a linear solver</a></li>
+</ul></div>
+  
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="guide.html" class="nav-link">Modeling guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Multiphysics Studio</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  
+  
+  
+  <section id="multiphysics-studio">
+<h1>Multiphysics Studio<a class="headerlink" href="#multiphysics-studio" title="Link to this heading">#</a></h1>
+<p>Install the optional graphical interface from the checkout and launch it
+with the same interpreter.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">python -m pip install -e ".[gui]"</span>
+<span class="go">OptiFEM</span>
+</pre></div>
+</div>
+<p>If port 8050 is busy, run <code class="docutils literal notranslate"><span class="pre">OptiFEM</span> <span class="pre">--port</span> <span class="pre">8051</span></code> and use the new port
+in the browser. The module command <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">OptiFEM.studio</span></code> also works.</p>
+<p>Open <code class="docutils literal notranslate"><span class="pre">http://127.0.0.1:8050</span></code> on the same machine. The server runs
+locally until you stop it with Ctrl+C. Leave the loopback binding in
+place. The app is designed for a single researcher.</p>
+<section id="solve-a-three-dimensional-volume">
+<h2>Solve a three-dimensional volume<a class="headerlink" href="#solve-a-three-dimensional-volume" title="Link to this heading">#</a></h2>
+<p>Choose <strong>3D Studio</strong> on the home screen or go directly to
+<code class="docutils literal notranslate"><span class="pre">http://127.0.0.1:8050/?volume</span></code>. The three spatial coordinates are
+independent. The separate <strong>3D surface</strong> option in the cross-section
+editor uses height to display a scalar.</p>
+<p>The six workspaces share a resizable panel. <strong>Geometry</strong> edits
+the model, <strong>Materials</strong> assigns physical properties, <strong>Physics</strong> defines
+the equations and contacts, <strong>Mesh</strong> controls resolution, <strong>Study</strong>
+configures runs and <strong>Results</strong> displays solved fields. The project
+icon and active controls follow the physics of the model or the
+selected solution. Field palettes and material colors are independent
+of these interface accents.</p>
+<ol class="arabic simple">
+<li><p>Open <strong>Examples</strong> to browse the 3D gallery. Filter by physics or
+search for a model or field. Escape closes the gallery without
+changing the model. Selecting a card replaces the current project
+and clears its saved results. Choose <strong>Buried heat source</strong> and select the heater
+in the viewport or tree. <strong>Move</strong>, <strong>Scale</strong> and <strong>Rotate Z</strong> offer
+handles. Rotation applies to boxes and polygon extrusions. Enter
+lengths in µm, or type an expression such as 850 nm or 1 µm / 2.
+Press Escape to return to selection. Shift-click a second layer in
+the tree to combine it with the first.</p></li>
+<li><p>Select <strong>Domain</strong> for the three sizes and background assignment.
+<strong>Add</strong> inserts a box, sphere, cylinder parallel to z or polygon
+extrusion. Enter extrusion vertices in perimeter order as x,y pairs
+relative to the center, normalized by the full width and height.
+Both coordinates must lie between −0.5 and 0.5. Union, subtraction
+and intersection modify the preceding layer. Later layers override
+earlier ones. Hiding an object only affects the design viewport.</p></li>
+<li><p>In <strong>Geometry</strong>, choose a project material for the selected layer or
+background. The grey fields show the properties used by the current
+physics. Choose <strong>Custom values</strong> to edit a local copy. This freezes
+a dispersive index at the current wavelength. For Maxwell, choosing
+an optical model creates a project material with the other properties
+copied from the selection.</p></li>
+<li><p>In <strong>Materials</strong>, edit the selected material and check the regions
+that should share it. Uncheck an assignment to make an independent
+copy. The optical model supplies only the real index at the chosen
+wavelength. Check the loss, electrical and thermal properties
+separately. The volumetric heat source stays with its region.</p></li>
+<li><p>In <strong>Physics</strong>, select the active terminal, ground or heat sink.
+Click a domain plane, or choose <strong>Outer mesh</strong> or a material
+under <strong>Pick on</strong> to select fitted triangles. <strong>Coplanar</strong> includes
+every matching triangle on that plane in the chosen region. Use
+<strong>Triangle</strong> for individual facets and Shift-click to toggle them.
+A fixed potential or temperature applies to all vertices on each
+selected face, including shared vertices. Conflicting values are
+rejected. Reselect fitted patches after a mesh change. Full-wave
+ports remain on the two z planes.</p></li>
+<li><p>In <strong>Mesh</strong>, use a preset or enter a target spacing. Expand
+<strong>Advanced intervals</strong> for per-axis control. For example, 16
+intervals across 4 µm give a base spacing of 0.25 µm. Set a solid’s
+local spacing to 0.14 µm to concentrate refinement around it.
+Zero restores automatic sizing. Studio shows the automatic target
+beside each refined region. Presets and target spacing changes
+scale explicit local sizes by the cube root of the ratio of old to
+new base cell counts. Advanced per-axis edits keep explicit sizes
+fixed. Tetrahedral diagonals can be longer
+than the target spacing. If the mesh exceeds the solver limit, click
+<strong>Fit mesh to budget</strong>. Studio tests coarser settings and applies the
+first mesh that fits. The TEM fixture keeps the z intervals and PML depth.
+Review the intervals and local spacing before solving. Undo restores
+the previous settings. A mesh that fits still needs a convergence check.</p></li>
+<li><p>In <strong>Mesh</strong>, <strong>Full mesh</strong> shows the triangulated domain boundary
+and fitted solid surfaces. Choose <strong>Solids</strong> to hide the background
+or <strong>Section</strong> to move a plane through the interior tetrahedra.
+<strong>Quality</strong> and <strong>Cell size</strong> color exposed faces by their owning
+tetrahedra. <strong>Below 0.1</strong> isolates poor elements. Box faces
+and extrusion caps align with mesh planes. The mesher splits shared
+edges at curved and polygonal sides, which are piecewise planar.
+Small features and sharp corners can be missed. Refine and compare
+the integrated material volume and the quantity of interest.
+<strong>Mesh quality</strong> bins the physical tetrahedra by mean ratio, from
+zero (degenerate) to one (regular). The aspect ratio is the longest
+edge divided by the shortest altitude, scaled to one for a regular
+tetrahedron. Inspect low-quality cells when changing spacing.
+<strong>Solids</strong> shows the design radii of isolated spheres and cylinders.
+Intersecting solids and Boolean groups retain their meshed boundaries.</p></li>
+<li><p>Select <strong>Solve</strong>. Rotate the scene by dragging. <strong>Slice</strong> samples
+a coordinate plane. <strong>Clip</strong> keeps the portion below the plane.
+<strong>Isosurface</strong> selects a field level. <strong>Volume</strong> renders a range of
+values. For <strong>Streamlines</strong>, choose a vector quantity and move the
+seed plane. Rotate so that the paths are visible.</p></li>
+<li><p>In <strong>Results</strong>, select the field beneath the viewport. Open
+<strong>Plot settings</strong> on the plot toolbar for color limits, sampling
+and overlays. The available controls follow the current view.
+Press Escape to close the panel. Solution metrics, probes,
+comparisons and integrals stay in the results sidebar.</p></li>
+<li><p>For derived fields such as current density, open <strong>Plot settings</strong>
+and select <strong>Sampling</strong> in <strong>Slice</strong>, <strong>Clip</strong> or <strong>Surface</strong>. <strong>By material</strong> averages incident
+cell samples by volume separately for each region at a vertex.
+<strong>Raw elements</strong> uses the owning tetrahedron’s sample without
+smoothing. Both use fitted faces in Surface. <strong>Smooth across all</strong>
+uses a single nodal average across interfaces. The displayed limits,
+probes and profiles follow this choice. At an interface a point
+probe can fall on either side. Move slightly into the material to
+sample a specific side. <strong>Subtract</strong> compares nodal averages.</p></li>
+<li><p><strong>Save</strong> downloads version 3 inputs. <strong>Open</strong> restores them.
+<strong>Export fields</strong> writes JSON with inputs, nodes in µm, zero-based
+tetrahedra, material labels, volumes in µm³, quality, fields and metrics. For derived fields
+use <code class="docutils literal notranslate"><span class="pre">cellValues</span></code> for centroid samples. Exported <code class="docutils literal notranslate"><span class="pre">values</span></code> are volume-weighted
+averages over incident tetrahedra and can smooth discontinuities. Streamlines
+follow interpolated vectors in both directions. The renderer needs
+WebGL 2.</p></li>
+</ol>
+<p>Use <strong>Configurations</strong> in <strong>Study</strong> to keep named input snapshots in this tab.
+<strong>Study</strong> also supports a sequential parameter sweep, a three-level base
+mesh comparison, a two-point sensitivity slope and a Maxwell output PML
+sweep. Sweep inputs must satisfy the mesh and material limits.</p>
+<p>For example, open <strong>Perforated bridge</strong>, choose <strong>Fine</strong> in <strong>Mesh</strong>,
+then <strong>Study → Mesh convergence</strong> and <strong>Run study</strong>. The three levels
+use 60%, 80% and 100% of the current intervals, rounded to integers,
+with scaled local spacing. With a TEM output PML the z grid stays fixed
+to preserve absorber thickness. In <strong>Results</strong>, compare Joule power
+and peak current density using the <strong>Mesh convergence</strong> selector.
+The chart groups distinct meshes with matching model inputs, including
+manual runs, by physical tetrahedron count. Peaks use maximum absolute
+cell samples or nodal values for primary fields, independent of display
+smoothing. Change is the absolute difference divided by the magnitude
+of the preceding value, expressed as a percentage. A zero denominator
+gives an absolute difference instead. The changes measure sensitivity
+to the mesh and do not bound the error. Inspect peaks and integral
+quantities separately.</p>
+<p><strong>Results</strong> retains up to eight solutions in the open 3D session. Opening
+a different project or reloading the browser clears them. Editing a
+model preserves its solved snapshots. <strong>Restore</strong> copies a snapshot’s
+inputs back to the editor. Choose <strong>Compare with</strong> for side-by-side
+plots of matching quantities on equal domains, or <strong>Subtract</strong> for
+the difference on the selected solution’s nodes. The reference field
+is interpolated onto those nodes. <strong>Export fields</strong> writes the original
+selected solution. Hover and click two field points or enter precise coordinates under <strong>Probe coordinates</strong> for a line profile. The volume
+integral uses cell samples when available. Surface integrals use nodal
+values over the region’s entire fitted boundary.</p>
+<p>To reuse a drawing, choose <strong>Extrude in 3D</strong> in the 2D command palette
+or open a version 2 file in 3D Studio. The transfer copies the current
+geometry and scalar properties. Ellipses become 32-sided polygons.
+Recheck the study, boundaries, thicknesses and resolution after transfer.
+Parameter bindings, tensors, mode settings and coupled optical responses
+do not carry over. Optical drawings become finite scatterers occupying
+half of the z extent. Wide devices can excite modes beyond the TEM model.</p>
+<section id="inspect-a-dielectric-sphere">
+<h3>Inspect a dielectric sphere<a class="headerlink" href="#inspect-a-dielectric-sphere" title="Link to this heading">#</a></h3>
+<p>Choose <strong>Dielectric sphere</strong> and click <strong>Solve</strong>. <strong>Surface</strong> shows the
+interpolated voltage on the sphere and electric field lines through
+the surrounding volume. Click a field point to inspect its coordinates
+and value. Switch from potential to electric field to examine the poles.
+For potential, probes and slices interpolate nodal values inside the containing tetrahedron.
+Volume and isosurface plots resample this field on a regular display grid. Derived quantities can be smoothed across material jumps.</p>
+<p><strong>Plot settings → Surface range</strong> fits the colors to the sampled boundary of an isolated
+curved solid. Turn it off to compare with the full domain. The inspector
+always shows domain extrema. <strong>Slice</strong> overlays the circular intersection
+of the design sphere and the selected plane. <strong>Mesh</strong> shows the actual
+element boundaries used by the solver.</p>
+<p>Use X, Y or Z to view along an axis. The orbit button restores the
+isometric view. The camera button exports a PNG with the current
+view, quantity and units. Toggle the model panel or use the expand button to focus on the scene.</p>
+</section>
+<section id="static-volume-studies">
+<h3>Static volume studies<a class="headerlink" href="#static-volume-studies" title="Link to this heading">#</a></h3>
+<p><strong>Dielectric sphere</strong> solves electrostatics. <strong>Conducting via</strong> solves
+DC conduction. The selected negative-axis face is biased relative to
+the grounded opposite face. Other faces are insulated. <strong>Perforated
+bridge</strong> transfers Joule heat into a steady thermal solve on the same
+mesh. The sink face has prescribed temperature and other faces are
+adiabatic. The background fills the bore, so check its conductivity.
+The GUI accepts up to 24 solids, 12,000 base grid cells and 100,000
+fitted tetrahedra for static models.</p>
+</section>
+<section id="free-space-scattering">
+<h3>Free-space scattering<a class="headerlink" href="#free-space-scattering" title="Link to this heading">#</a></h3>
+<p>Open <strong>Examples → Broadside cylinder</strong> and choose <strong>Solve</strong>. The incident
+wave travels along +x across a finite z-directed cylinder. The first
+plot shows the scattered electric amplitude on the central xy plane.
+The white curve marks the design boundary. <strong>Scattering post</strong> uses a
+guided wave along +z and has different boundary conditions.</p>
+<p>In <strong>Physics</strong>, set the vacuum wavelength in µm and the three angles in
+degrees. Azimuth rotates from +x toward +y. Elevation tilts toward +z.
+At zero polarization angle, E lies in the xy plane perpendicular to the
+azimuth direction. Positive rotation follows the right-hand rule about
+propagation. Ellipticity χ ranges from −45° to +45°. Zero gives
+linear polarization and the endpoints give circular polarization.
+The incident phasor is cos(χ) e + i sin(χ) (d × e), where d is the
+propagation direction and e is the reference polarization.
+The orange and cyan arrows show propagation and polarization.
+Choose a real background index and leave background on all sides of
+each body. Materials use the complex index n + iκ with κ ≥ 0.</p>
+<p>The time convention is exp(−iωt). The solver drives the scattered
+electric field with the permittivity contrast times the incident
+plane wave (1 V/m). A quadratic Cartesian PML stretches all six sides
+of the box and terminates at a perfect electric conductor. Only the
+physical volume appears in field plots. Switch between incident,
+scattered and total amplitudes, or select the real component projected
+onto the incident polarization to see wavefronts. The incident amplitude
+is spatially constant.</p>
+<p><strong>Far field</strong> plots the differential scattering cross section on a linear
+radial scale in the incident E and H planes. For elliptical polarization the cuts follow the reference
+polarization and its perpendicular. Zero scattering angle is forward.
+The angular CSV contains the three Cartesian components of the observation
+unit vector, differential area in µm²/sr and quadrature weight in sr.
+Sum the products of the last two columns to recover scattering in µm².
+The near-to-far calculation integrates the induced polarization currents
+over the scatterer. Absorption comes from the dissipated power integral
+and extinction from the forward optical theorem. Energy mismatch compares
+extinction with scattering plus absorption relative to the larger magnitude.</p>
+<p>For <strong>Mie sphere</strong>, the radius is 0.2 µm, wavelength 1 µm and index
+1.2 + 0.01i in vacuum. The independent spherical partial-wave series
+in <code class="docutils literal notranslate"><span class="pre">tests/test_scattering.py</span></code> gives scattering 0.00882163 µm²,
+absorption 0.00456512 µm² and extinction 0.01338674 µm². See also
+<a class="reference external" href="https://miepython.readthedocs.io/en/latest/02_efficiencies.html">Mie efficiencies</a>.
+Compare the three areas as you refine. Small energy mismatch alone
+cannot establish accuracy. Increase the background clearance and PML
+layers separately to check reflections. Each layer has the base spacing
+of its axis, so changing the grid also changes absorber thickness.</p>
+<p>Choose <strong>Mesh → Fine</strong> for eight base intervals per host wavelength.
+The other first-order presets use five and 6.5. The grid follows changes
+to wavelength, host index and domain size. <strong>Target spacing</strong> or
+per-axis edits switch to manual intervals. For curved objects use zero
+local spacing to apply both curvature and material wavelength limits.
+Explicit local targets override automatic local sizing.</p>
+<p>Choose <strong>Study → Mesh convergence</strong> and run the series. Studio checks
+both successive changes in scattering, absorption and extinction on
+the three finest distinct meshes and the final energy mismatch.
+The 3% threshold is a screening criterion. A passing result says
+nothing about local field convergence or sensitivity to boundary
+placement. For the broadside cylinder the Fine preset targets a
+0.12 µm base spacing and 0.06 µm local spacing.</p>
+<p><strong>Quadratic · by material</strong> reconstructs scattered and total electric
+magnitudes on slices. For lowest-order elements, weighted affine
+fits to centroid phasors on each vertex patch provide vertex and
+edge-midpoint estimates. For enriched elements the solver evaluates
+the basis at the ten sites and averages traces within each material.
+The quadratic interpolation also applies to slice probes. <strong>Raw elements</strong>
+shows the original centroid magnitudes. Reconstruction only affects
+visualization. Cross sections use quadrature on the solved field.</p>
+<p><strong>Physics → Linear solver</strong> chooses sparse LU or restarted GMRES.
+Automatic selection uses GMRES from 10,000 free unknowns, with
+overlapping vertex patches. A small imaginary shift stabilizes each
+patch inverse. The residual uses the original system, and an unconverged
+solve raises an error. Automatic mode can retry with LU below 16,000
+unknowns. Both 3D
+Maxwell solvers assemble local matrices with up to four CPU threads
+in Studio. In Python set the workers argument explicitly for parallel
+assembly.</p>
+<p>For scattering, <strong>Mesh</strong> and <strong>Study</strong> show the fitted tetrahedron count
+including PML, exact free degrees of freedom, projected worker memory
+and approximate time per solve. The footer counts the displayed physical
+mesh only. Time estimates use CPU measurements on sphere meshes and
+depend on the machine, material contrast, solver and convergence.
+Results show elapsed computation time and, where available, worker
+peak memory. Browser memory and retained results are separate.</p>
+<p>Open <strong>Resource limits</strong> to set the share of available RAM per job
+(40% by default, adjustable from 5% to 80%). The optional time budget
+rejects estimates above the chosen number of minutes. Zero disables
+the time check. Both settings are saved with the project. Studio
+samples available RAM again for every job. The GUI extra uses psutil.
+Without it, the standalone builder assumes 2 GiB before applying the
+selected share. Allow extra headroom for concurrent jobs.</p>
+<p>The mesher checks a lower bound before allocation, then limits refinement
+based on available memory. After fitting, Studio estimates assembly,
+Krylov storage or LU fill using the actual free unknown count.
+These are planning estimates, not hard operating-system limits.
+<strong>Fit mesh to budget</strong> tries coarser meshes against the same settings.
+It does not launch a solve. Check resolution again before interpreting
+a fitted result.</p>
+<p><strong>Local second order</strong> enriches the edges and faces of contrast cells
+with shared tangential functions. Its presets use three, four
+and five base intervals per host wavelength. Large sparse factorizations can be slow. The Python
+API also supports global second order with <code class="docutils literal notranslate"><span class="pre">order=2</span></code>. Use meters for
+mesh coordinates, wavelength and shell depths. The mesh includes the
+absorber. Increase <code class="docutils literal notranslate"><span class="pre">angular_order</span></code> to check far-field integration.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="kn">import</span> <span class="n">box_mesh</span><span class="p">,</span> <span class="n">solve_scattering_3d</span>
+
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">box_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">[</span><span class="mf">2e-6</span><span class="p">]</span> <span class="o">*</span> <span class="mi">3</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">[</span><span class="mi">9</span><span class="p">]</span> <span class="o">*</span> <span class="mi">3</span><span class="p">)</span>
+<span class="n">centers</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">points</span><span class="p">[</span><span class="n">mesh</span><span class="o">.</span><span class="n">cells</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">cube</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">centers</span> <span class="o">-</span> <span class="mf">1e-6</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.25e-6</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">solve_scattering_3d</span><span class="p">(</span>
+    <span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span>
+    <span class="n">wavelength</span><span class="o">=</span><span class="mf">1.5e-6</span><span class="p">,</span>
+    <span class="n">permittivity</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">cube</span><span class="p">,</span> <span class="mf">1.1</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">),</span>
+    <span class="n">pml_depth</span><span class="o">=</span><span class="mf">0.5e-6</span><span class="p">,</span>
+    <span class="n">direction</span><span class="o">=</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
+    <span class="n">polarization</span><span class="o">=</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
+    <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="n">local_order</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Scattering (µm²)"</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">scattering</span> <span class="o">*</span> <span class="mf">1e12</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Extinction (µm²)"</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">extinction</span> <span class="o">*</span> <span class="mf">1e12</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="driven-maxwell-studies">
+<h3>Driven Maxwell studies<a class="headerlink" href="#driven-maxwell-studies" title="Link to this heading">#</a></h3>
+<p>Select <strong>Empty TEM guide</strong>, <strong>Dielectric slab</strong> or <strong>Scattering post</strong>.
+The frequency-domain solver uses lowest-order
+<a class="reference external" href="https://defelement.org/elements/nedelec1.html">first-kind Nédélec elements</a>
+on linear tetrahedra. It solves for electric edge integrals and recovers
+the magnetic field from the curl. Studio uses µm for the vacuum
+wavelength in this workspace. The Python solver takes meters.</p>
+<p>The rectangular fixture has electric walls at the y limits and magnetic
+walls at the x limits. The incident TEM wave travels along +z with a
+peak y-directed electric field of 1 V/m and time convention exp(−iωt).
+Use isotropic nonmagnetic media and a real background index. The input
+uses a local TEM impedance condition. Choose a matched output or a
+z-stretched output PML terminated by a conducting wall. Studio appends
+the PML beyond the physical domain and excludes it from field plots.
+Allow uniform material at both ports and increase the lead lengths
+until near fields no longer affect the projections.</p>
+<p>Reported reflection and transmission are the squared magnitudes of
+the TEM amplitudes at the physical end planes. Complex S11 and S21
+are exported as real and imaginary pairs. Above cutoff, these quantities
+exclude higher-order modes. Check power balance and convergence with
+mesh density, lead length and PML thickness. A small algebraic residual
+alone cannot establish accuracy. A coarse PML can cause the apparent
+transmission to exceed unity. The GUI permits 2,000 base grid cells and
+16,000 fitted tetrahedra including the absorber. The TEM fixture does not implement arbitrary optical mode ports.</p>
+<p>For a reproducible empty-guide check, run the following with the GUI
+or SciPy extra installed.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="kn">import</span> <span class="n">box_mesh</span><span class="p">,</span> <span class="n">solve_maxwell_3d</span>
+
+<span class="n">wavelength</span> <span class="o">=</span> <span class="mf">1e-6</span>  <span class="c1"># m</span>
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">box_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">0.3e-6</span><span class="p">,</span> <span class="mf">0.25e-6</span><span class="p">,</span> <span class="mf">1e-6</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">17</span><span class="p">))</span>
+<span class="n">wave</span> <span class="o">=</span> <span class="n">solve_maxwell_3d</span><span class="p">(</span><span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">wavelength</span><span class="o">=</span><span class="n">wavelength</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">wave</span><span class="o">.</span><span class="n">s11</span><span class="p">,</span> <span class="n">wave</span><span class="o">.</span><span class="n">s21</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">wave</span><span class="o">.</span><span class="n">s11</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="nb">abs</span><span class="p">(</span><span class="n">wave</span><span class="o">.</span><span class="n">s21</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The exact coefficients for this one-wavelength path are zero reflection
+and unit complex transmission. For 2 × 2 × 8, 4 × 4 × 16 and 6 × 6 × 24
+grid cells the absolute complex transmission errors were approximately
+0.0602, 0.0144 and 0.00634. The dielectric slab test also compares both
+complex amplitudes with the two-interface analytical solution.</p>
+</section>
+</section>
+<section id="draw-a-project-from-scratch">
+<h2>Draw a project from scratch<a class="headerlink" href="#draw-a-project-from-scratch" title="Link to this heading">#</a></h2>
+<p>Select <strong>New drawing</strong> on the workspace home screen or bookmark
+<code class="docutils literal notranslate"><span class="pre">http://127.0.0.1:8050/?editor</span></code> to open a blank 4 µm by 3 µm domain. The optical model
+is enabled and the first solve waits for <strong>Run study</strong>. For a first
+calculation, click <strong>Add rectangle</strong>, then <strong>Run study</strong>.</p>
+<ol class="arabic simple">
+<li><p>In <strong>Domain</strong>, set the dimensions and background index. The origin
+is at the center with positive y upwards.</p></li>
+<li><p>Choose <strong>Rectangle</strong>, <strong>Circle</strong> or <strong>Ellipse</strong> and drag on the grid.
+Click once for a default size. For <strong>Polygon</strong>, click 3–16 vertices
+in perimeter order and click the first again to close. Polygons must
+be convex. Escape cancels a drawing. Hold Alt to bypass grid snapping.</p></li>
+<li><p>Select an object on the canvas or in the tree. Drag it to move, use
+a corner to resize or enter exact values in the properties panel.
+Center, reflect or rotate the selection with the buttons below its
+name. Arrow keys move the selected shape by 1 nm, or 10 nm with Shift.
+Press F to fit the view and Shift+F to hide or restore the model panel.
+<strong>Duplicate</strong> creates a copy and Ctrl/Cmd+Z undoes an edit.</p></li>
+<li><p>Each new layer replaces earlier materials where they overlap.
+To cut a hole, draw a circle after the layer and choose <strong>Subtract</strong>
+under <strong>Combine</strong>. <strong>Union</strong> and <strong>Intersect</strong> also modify the
+preceding layer and use its material. Operations apply in order.</p></li>
+<li><p>Select the equations in <strong>Physics</strong>. In <strong>Materials</strong>, select each
+shape and the domain to edit the active material coefficients. Values are illustrative constants.
+In <strong>Physics</strong> under <strong>Boundaries</strong>, set the conditions on the four outer sides.</p></li>
+<li><p>Choose <strong>Mesh</strong> to inspect fitted triangles. Refine the resolution
+until curved interfaces and gaps are resolved. <strong>Study</strong> sets the
+optical wavelength, number of modes, target index and field order.</p></li>
+<li><p>Choose <strong>Run study</strong>. Switch quantities in <strong>Results</strong> and click a
+triangle to inspect its cell value. <strong>Pin profile</strong> retains a comparison
+curve while you edit and solve again. Its dashed line is visible when
+the field, direction and axis length match. <strong>CSV</strong> writes
+centroid coordinates in µm and field samples for each triangle.</p></li>
+</ol>
+<p><strong>Save JSON</strong> stores geometry, coefficients, boundaries and study settings
+as JSON. <strong>Open</strong> restores the drawing. Recompute to see results.
+The file excludes meshes and pinned profiles. <strong>New</strong> starts an empty
+project. Drop a JSON file on the home screen to open it.</p>
+<p><strong>Keep locally</strong> saves an editable drawing in this browser on this host
+and port. Click the home icon to access saved models. Click <strong>Keep locally</strong>
+again after editing to update the same copy. Clearing site data removes
+these copies. Download JSON for a portable backup.</p>
+<section id="compare-two-runs">
+<h3>Compare two runs<a class="headerlink" href="#compare-two-runs" title="Link to this heading">#</a></h3>
+<ol class="arabic simple">
+<li><p>Open <strong>Directional coupler</strong>, run the study and choose <strong>Keep run 1
+as reference</strong>. In <strong>Geometry</strong>, set <strong>Rail 1</strong> center x to −0.55 µm.</p></li>
+<li><p>Run again. Both maps share a color range, zoom and probe. Click either
+map or enter x and y to compare values at the same physical position.
+Each mesh supplies its own cell value. At a shared edge, either adjacent
+cell may be selected. The inspector shows current minus reference.</p></li>
+<li><p>Click the line profile to move the probe along the cut. Switch between
+horizontal and vertical cuts. The profile download includes the start
+and end of each cell segment in µm and the sampled value for each run.
+<strong>PNG</strong> exports the current canvas or both maps together.</p></li>
+</ol>
+<p>The comparison requires equal domain dimensions and a field with the same
+name and units. For optical fields, verify mode identity before interpreting
+differences. The solver ranks modes independently and normalizes each
+mode to its own peak. <strong>Log</strong> uses a floor of one millionth of the maximum
+for nonnegative fields. The probe and CSV retain the original values.
+Reference runs remain in memory until cleared or the project closes.</p>
+</section>
+<section id="explore-the-example-library">
+<h3>Explore the example library<a class="headerlink" href="#explore-the-example-library" title="Link to this heading">#</a></h3>
+<p>Choose <strong>All 36 examples</strong> on the home screen or <strong>Examples</strong> in the editor. Filter by physics or search a name
+or description. Each selection opens in a new tab. Thirty-five models open
+as editable drawings. <strong>EME cavity</strong> opens the preset studio. Select
+<strong>Run study</strong> to compute the fields for the current inputs.</p>
+<ul class="simple">
+<li><p><strong>Photonics</strong> — Compare the silicon strip with a 100 nm slot or
+switch between the two modes of the directional coupler.</p></li>
+<li><p><strong>Fibers</strong> — Move the cores in the twin-core fiber and compare
+the two effective indices. Inspect the radial confinement of the
+ring-core and step-index examples.</p></li>
+<li><p><strong>Coupled</strong> — Change the voltage on the heated or Pockels strip.
+Compare temperature, electric field and mode index as applicable.</p></li>
+<li><p><strong>Thermal</strong> — Change the volume heat source in the buried heater
+or one of the twin heaters and probe the temperature.</p></li>
+<li><p><strong>Electrical</strong> — Change the relative permittivity of the dielectric
+inclusion and inspect the electric field at the interface.</p></li>
+<li><p><strong>Propagation</strong> — Inspect the port powers of an EME cavity as its
+length changes.</p></li>
+</ul>
+<p>The library images are cropped previews of the default solutions.
+Each field uses its own linear color range. Use the result color bar
+and probe for quantitative comparisons. The editor uses version 2
+files. The preset studio at <code class="docutils literal notranslate"><span class="pre">/examples</span></code> retains the six original
+studies and their version 1 files.</p>
+</section>
+<section id="experiments-to-try">
+<h3>Experiments to try<a class="headerlink" href="#experiments-to-try" title="Link to this heading">#</a></h3>
+<p>Choose <strong>New</strong> in the example library to browse the 24 additions.
+The models use illustrative coefficients and a mesh chosen for quick
+exploration. Refine the mesh and increase the domain before drawing
+quantitative conclusions, especially for small mode splittings.</p>
+<ul class="simple">
+<li><p><strong>Three-guide array</strong> — Run the three modes and look for the one
+with a dim center rail. In <strong>Parameters</strong>, increase the gap from
+160 to 300 nm. Compare the spread of the three effective indices.</p></li>
+<li><p><strong>Rib waveguide</strong> — Change the slab thickness while keeping the
+total ridge height constant. Compare confinement with <strong>Trapezoidal
+strip</strong> to explore the effect of sidewall shape.</p></li>
+<li><p><strong>Lossy overlay</strong> — Record the imaginary effective index, then
+set the film extinction coefficient to zero. In <strong>Biaxial guide</strong>,
+vary the xy entry and inspect the transverse electric vectors.
+<strong>Nitride at 780 nm</strong> uses dispersive core and cladding indices.</p></li>
+<li><p><strong>Air-hole fiber</strong> — Adjust all six holes through the diameter
+parameter. The center is doped. The finite outer wall limits
+interpretation of cladding modes and leakage.</p></li>
+<li><p><strong>Seven-core fiber</strong> — Compare the four returned modes across the
+hexagonal cluster. <strong>Elliptical fiber</strong>, <strong>Graded-index fiber</strong> and
+<strong>Trench-assisted fiber</strong> explore the effects of core shape, six
+stepped index shells and a depressed annulus.</p></li>
+<li><p><strong>Thermal crosstalk</strong> — Set the heated rail’s volume source to zero
+for a baseline. Compare the two modes before and after heating.
+<strong>Ring-heated guide</strong> places the heater around the core instead.</p></li>
+<li><p><strong>Push-pull modulator</strong> — The two rails have opposite Pockels
+coefficients. Change the left boundary from +8 V to −8 V and compare
+the field distribution on each rail. This is a cross section.
+A device transmission prediction would also require propagation.</p></li>
+<li><p><strong>Current bottleneck</strong> and <strong>Resistive plug</strong> — Switch between
+potential, Joule heating and temperature. Compare a narrow conducting
+neck with a lower-conductivity segment of constant width.</p></li>
+<li><p><strong>Heat spreader</strong> and <strong>Thermal barrier</strong> — Change the conductivity
+of the intermediate layer and probe the temperature drop.
+<strong>Annular heater</strong> uses four cooled edges. <strong>Convection cooling</strong>
+exposes the top film coefficient.</p></li>
+<li><p><strong>Layered capacitor</strong> — Make a horizontal cut through the stack.
+Compare electric field magnitudes with the inverse permittivities.
+<strong>Dielectric dimer</strong>, <strong>Dielectric shell</strong> and <strong>Tilted inclusion</strong>
+show how a gap, a cavity and sharp corners redistribute the field.
+Check mesh sensitivity near the corners.</p></li>
+</ul>
+</section>
+<section id="working-with-projects">
+<h3>Working with projects<a class="headerlink" href="#working-with-projects" title="Link to this heading">#</a></h3>
+<p>Open projects side by side in separate tabs. Edit the active drawing’s
+name in its tab. Drag a divider to resize a panel. The keyboard button
+lists shortcuts. Save each project before refreshing the page.
+Studio serves the compiled React application and plots locally. Node.js
+is only needed to rebuild the frontend.</p>
+<p>Select <strong>Sweep</strong>, choose a variable, start, stop and sample count, then
+click <strong>Run sweep</strong>. Each sample solves a copy of the drawing. Compare
+modes by field shape because the plotted mode numbers follow solver rank.
+Use <strong>Stop</strong> to interrupt an editor calculation. Completed sweep samples
+remain available for CSV export until the next edit or sweep.</p>
+</section>
+<section id="edit-a-parameterized-coupler">
+<h3>Edit a parameterized coupler<a class="headerlink" href="#edit-a-parameterized-coupler" title="Link to this heading">#</a></h3>
+<p>Open <strong>Directional coupler</strong> and select <strong>Parameters</strong>. Define the
+following quantities in order.</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>width = 500 nm
+gap = 160 nm
+pitch = width + gap
+</pre></div>
+</div>
+<p>Bind both rail widths to <code class="docutils literal notranslate"><span class="pre">width</span></code>. Set the <strong>Center x</strong> expressions to
+<code class="docutils literal notranslate"><span class="pre">-pitch</span> <span class="pre">/</span> <span class="pre">2</span></code> and <code class="docutils literal notranslate"><span class="pre">pitch</span> <span class="pre">/</span> <span class="pre">2</span></code>, then choose <strong>Apply parameters</strong>.
+The centers should now be at −0.33 and +0.33 µm. Change just the gap
+to 320 nm and check that each rail moves outwards by 80 nm. Clear an
+expression to edit its dimension directly. These constraints link
+dimensions by arithmetic expressions. Length units include nm, µm,
+mm and m.</p>
+<ul class="simple">
+<li><p>Shift-click regions or drag a selection box. Use <strong>Group</strong> to select
+them together and repeat the action to ungroup. Copy, paste or create
+a rectangular or circular array. Circular copies retain their orientation.</p></li>
+<li><p>Drag the rotation handle to turn a region. Free rotation converts a
+rectangle to a polygon and approximates an ellipse with 16 vertices.
+Check the resulting mesh before interpreting interface fields.</p></li>
+<li><p>Set a guide intersection in µm with <strong>+ Guides</strong>. Use the ruler to
+measure a separation. Right-click a selection for layer operations.
+The eye and lock controls affect drawing only. Hidden shapes still
+contribute to the solve.</p></li>
+<li><p>Select <strong>Boundaries</strong> and click an outer edge to inspect its conditions.
+Optical mirror choices are available on the left and bottom edges.</p></li>
+</ul>
+</section>
+<section id="choose-materials">
+<h3>Choose materials<a class="headerlink" href="#choose-materials" title="Link to this heading">#</a></h3>
+<p>Select both rails and open <strong>Material</strong>. Choose silicon, check the
+wavelength range and click <strong>Apply material</strong>. Change the study wavelength
+to update the real refractive index. The library links to sources including
+the <a class="reference external" href="https://refractiveindex.info/?shelf=main&amp;book=Si&amp;page=Salzberg">silicon fit by Salzberg and Villa</a>
+and <a class="reference external" href="https://refractiveindex.info/?shelf=main&amp;book=SiO2&amp;page=Malitson">fused silica fit by Malitson</a>.
+Review the separate extinction coefficient and all thermal and electrical
+properties for your sample. Favorites and custom materials are local
+to the browser.</p>
+<p>For isotropic loss, enter the extinction coefficient κ in the complex
+index n + iκ. For anisotropy, enter a real symmetric positive definite
+relative permittivity tensor in the simulation axes. Its six independent
+entries are dimensionless.</p>
+</section>
+<section id="queue-and-reproduce-studies">
+<h3>Queue and reproduce studies<a class="headerlink" href="#queue-and-reproduce-studies" title="Link to this heading">#</a></h3>
+<p>Press Ctrl/Cmd+K for <strong>Commands</strong>. Choose <strong>Queue configuration</strong> to
+capture the current inputs. Edit the gap and queue another configuration.
+<strong>Start queue</strong> runs them in sequence. In <strong>Runs</strong>, use <strong>Restore</strong> to
+inspect a completed calculation. <strong>Diagnostics</strong> reports mesh quality,
+system size and available residuals. A single residual gives only the
+final value. Iteration histories are available for the subspace solver.</p>
+<p>Use <strong>Swap panels</strong> and <strong>Shortcut settings</strong> in the command palette to
+customize the editor. Studio keeps recovery copies of unsaved drawings in
+browser storage. Run history, queued studies and computed fields live
+in the open tab. Save project JSON for later editing.</p>
+<p><strong>Export Python</strong> downloads a script that calls <code class="docutils literal notranslate"><span class="pre">OptiFEM.builder.calculate</span></code>
+with the resolved geometry and material properties. Run it with the same
+OptiFEM version to print metrics and write <code class="docutils literal notranslate"><span class="pre">optifem-fields.csv</span></code> in the
+working directory. If you change parameters or wavelength, re-export
+from Studio to refresh the resolved dimensions and dispersive indices.</p>
+</section>
+<section id="inspect-and-export-fields">
+<h3>Inspect and export fields<a class="headerlink" href="#inspect-and-export-fields" title="Link to this heading">#</a></h3>
+<p>After solving, select a field and choose <strong>Explore</strong>.</p>
+<ul class="simple">
+<li><p>The map samples triangles on a grid with 224 points along the longer
+axis. <strong>Interpolate</strong> uses area-weighted nodal averages and can blur
+interface jumps. Use raw cell values for quantitative checks.</p></li>
+<li><p>Turn on contours or choose <strong>Line cut</strong> and click two endpoints.
+<strong>3D surface</strong> plots a scalar over the same cross section and requires
+WebGL 2. The underlying simulation remains two-dimensional.</p></li>
+<li><p>For optical modes, <strong>Phase &amp; vectors</strong> shows transverse E or H arrows
+from the complex mode samples. Animate the phase or adjust it manually.
+Arrow lengths are scaled for display and the overall phase is arbitrary.</p></li>
+<li><p>With a compatible reference, <strong>Difference</strong> shows current minus reference.
+<strong>Relative (%)</strong> divides that difference by the absolute reference and
+multiplies by 100. Samples at or below one billionth of the peak absolute
+reference are masked.</p></li>
+<li><p>Choose <strong>SVG</strong> for an editable figure. Raster maps and WebGL surfaces
+can appear as embedded images. <strong>PDF</strong> opens the browser print dialog.
+Choose landscape and enable background graphics for a dark theme.</p></li>
+</ul>
+</section>
+<section id="coupling-and-limits">
+<h3>Coupling and limits<a class="headerlink" href="#coupling-and-limits" title="Link to this heading">#</a></h3>
+<p>Electrostatics and DC conduction are alternative steady models. Choose
+DC current and heat transfer for Joule heating. Conductivity must be
+positive in every conducting-model region. Volume heating in W/m³ adds
+to the DC source. Insulated faces have zero flux. A prescribed flux is
+positive inward. Convection uses the specified ambient temperature.
+Each static field needs a fixed value or a positive convection term.
+Adjacent fixed faces must agree at shared corners.</p>
+<p>Optical modes use the same mesh with thermal shifts relative to 293.15 K
+and an optional lab-frame r₁₁ in pm/V. All other Pockels components are
+zero. Left and bottom optical walls can be electric or magnetic. The
+right and top walls are electric. Effects are steady and one-way.
+The editor supports up to 24 shapes and 4–64 long-axis subdivisions.
+The optical solver limits the triangle count times the squared order to
+26,000. The solver uses straight segments for curved interfaces.</p>
+</section>
+</section>
+<section id="preset-studio">
+<h2>Preset studio<a class="headerlink" href="#preset-studio" title="Link to this heading">#</a></h2>
+<p>Open <strong>Examples</strong> and choose <strong>EME cavity</strong> for the workflows below.</p>
+<section id="build-and-compare-a-study">
+<h3>Build and compare a study<a class="headerlink" href="#build-and-compare-a-study" title="Link to this heading">#</a></h3>
+<p>Choose a preset under <strong>Model</strong> and set its dimensions and indices.
+<strong>Coupling</strong> sets the core response. <strong>Study</strong> controls wavelength,
+target index, mode count, resolution, field order and symmetry.</p>
+<p>Run the heated strip at 2 V. Choose <strong>Pin profile</strong>, change the bias to
+3 V and press <strong>Run study</strong>. The dashed curve keeps the original sample
+coordinates and values. <strong>Unpin</strong> removes it. Mode numbers refer to each
+solve independently. Check mode identity before comparing branches.</p>
+<p><strong>Save</strong> downloads the current inputs as JSON. <strong>Open</strong> restores them.
+Run the study to recompute the solution after editing.</p>
+</section>
+<section id="inspect-a-cross-section">
+<h3>Inspect a cross section<a class="headerlink" href="#inspect-a-cross-section" title="Link to this heading">#</a></h3>
+<ol class="arabic simple">
+<li><p>Run <strong>Heated strip</strong>. Select a field in <strong>Results</strong> to inspect
+electrical, thermal and optical quantities.</p></li>
+<li><p>Choose <strong>Directional coupler</strong> and click <strong>Run study</strong>.
+Choose the second mode, then <strong>Ex</strong> and <strong>Real</strong> to compare the signs on
+the two rails. The overall complex phase is arbitrary.</p></li>
+<li><p>Select <strong>Mesh</strong> to inspect cell boundaries. Each pixel uses the
+corresponding triangle’s centroid value. Quadratic triangles are drawn
+as four straight subtriangles. Toggle <strong>Core</strong> to display the nominal core outline.</p></li>
+<li><p>Click the map to move the dotted probe. <strong>Auto</strong> starts with a vertical
+cut near the center for temperature and a horizontal cut at the
+largest sampled absolute value for other fields. Choose <strong>Horizontal</strong>
+or <strong>Vertical</strong> to change direction. The probe stays at the selected
+point when switching physics and resets on the next successful run.</p></li>
+<li><p>Edit the gap in µm and click <strong>Run study</strong>. The results and CSV
+correspond to the last successful solve. Check the residual and repeat
+at higher resolution before using a splitting or coupling length.</p></li>
+<li><p>Try <strong>Silicon strip</strong> with <strong>Ex parity</strong>. This applies an electric
+mirror normal to x and a magnetic mirror normal to y. <strong>Ey parity</strong>
+reverses the two. For <strong>Step-index fiber</strong>, choose <strong>C4 · m = 1</strong> to
+compute a helical quarter sector. Effective areas refer to the displayed
+domain. See <a class="reference internal" href="sectors.html"><span class="doc">Rotational and mirror symmetry</span></a> for full-domain scaling.</p></li>
+</ol>
+<p>Both rectangular dielectric presets surround the device with 0.8 µm
+of cladding per side and 0.7 µm above and below. All presets use a
+conducting outer boundary. For open boundaries use the
+<a class="reference internal" href="gallery/2D/pml_search.html"><span class="doc">absorber study</span></a>. The displayed intensity is
+squared electric field magnitude, with peak centroid magnitude normalized
+to 1 V/m. <strong>Log</strong> uses base ten of absolute values with a relative floor
+of ten decades. Choose linear scaling to inspect field signs.</p>
+</section>
+<section id="explore-a-cavity">
+<h3>Explore a cavity<a class="headerlink" href="#explore-a-cavity" title="Link to this heading">#</a></h3>
+<p>Choose <strong>EME cavity</strong> with <strong>Full domain</strong>, then solve. The map shows
+a mode of the uniform middle section. The <strong>Port response</strong> graph shows reflected
+and transmitted fractions for excitation by the corresponding numbered
+port mode, summed over all output modes. The last point uses the entered
+length. Export the 101-point sweep as CSV. Use lengths short enough to
+resolve the fringes. The mode numbering follows distance to each section’s
+shift. Compare field shapes before interpreting corresponding ranks.</p>
+<p>For multiple interfaces, complex amplitudes and the limits of the
+propagating-mode approximation, see <a class="reference internal" href="eme.html"><span class="doc">Eigenmode expansion</span></a>.</p>
+</section>
+<section id="bias-a-strip">
+<h3>Bias a strip<a class="headerlink" href="#bias-a-strip" title="Link to this heading">#</a></h3>
+<p>Select <strong>Heated strip</strong> or <strong>Pockels strip</strong>, choose <strong>Full domain</strong>, enter
+the bias in volts and solve. Select <strong>Intensity</strong>
+to inspect the tracked optical mode. CSV export includes the bias and
+the real effective-index shift relative to zero bias. The accepted bias
+range is −20 to 20 V. These presets illustrate the coupling methods with
+synthetic default parameters.</p>
+<ul class="simple">
+<li><p><strong>Heated strip</strong> applies voltage across the x faces. DC conductivities
+in core and background default to 25 and 5 S/m. The thermal conductivities
+are 5 and 1.4 W/(m K). The bottom is fixed at 293.15 K and all other
+surfaces are insulated. The core dn/dT is 0.00018 per K. Compare the
+vertical temperature cut at positive and negative bias.</p></li>
+<li><p><strong>Pockels strip</strong> uses static relative permittivities of 28 and 3.9 in
+the core and background. The core xx impermeability responds to the x
+field with 30 pm/V. Reversing the bias reverses the linear contribution
+to the index shift.</p></li>
+</ul>
+<p>Here the static raster displays cell averages of potential or temperature
+and barycenter samples of field magnitude. See <a class="reference internal" href="multiphysics.html"><span class="doc">Steady multiphysics</span></a> to
+choose your own coefficients, boundary conditions and mesh.</p>
+</section>
+</section>
+</section>
+
+
+  
+
+                </article>
+              
+              
+              
+              
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#solve-a-three-dimensional-volume">Solve a three-dimensional volume</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#inspect-a-dielectric-sphere">Inspect a dielectric sphere</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#static-volume-studies">Static volume studies</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#free-space-scattering">Free-space scattering</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#driven-maxwell-studies">Driven Maxwell studies</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#draw-a-project-from-scratch">Draw a project from scratch</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#compare-two-runs">Compare two runs</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#explore-the-example-library">Explore the example library</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#experiments-to-try">Experiments to try</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#working-with-projects">Working with projects</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#edit-a-parameterized-coupler">Edit a parameterized coupler</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#choose-materials">Choose materials</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#queue-and-reproduce-studies">Queue and reproduce studies</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#inspect-and-export-fields">Inspect and export fields</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#coupling-and-limits">Coupling and limits</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#preset-studio">Preset studio</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#build-and-compare-a-study">Build and compare a study</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#inspect-a-cross-section">Inspect a cross section</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#explore-a-cavity">Explore a cavity</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bias-a-strip">Bias a strip</a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+  
+    <div class="footer-items__center">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright Martin Poinsinet de Sivry-Houle.
+      <br/>
+    
+  </p>
+</div>
+      
+    </div>
+  
+  
+</div>
+
+  </footer>
+  </body>
+</html>
