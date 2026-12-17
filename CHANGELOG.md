@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-17
+
 - Plan scattering solves from available RAM and fitted degrees of freedom. Show time estimates and adjustable per-job budgets in Studio.
 - Assemble 3D Maxwell elements in parallel C++ and solve larger systems with vertex-patch preconditioned GMRES.
 - Size scattering meshes from wavelength and curvature, reconstruct field slices by material and check cross sections across three meshes.
@@ -95,7 +97,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.12.0
 [0.11.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.11.0
 [0.10.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.10.0
 [0.9.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.9.0
