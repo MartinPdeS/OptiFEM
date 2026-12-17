@@ -71,7 +71,7 @@ classes. Opposite helical orders form pairs in this reciprocal fiber.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.313 seconds)
+   **Total running time of the script:** (0 minutes 0.310 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_angular_classes.py:

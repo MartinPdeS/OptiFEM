@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:00.648** total execution time for 4 files **from gallery/1D**:
+**00:00.690** total execution time for 4 files **from gallery/1D**:
 
 .. container::
 
@@ -33,14 +33,14 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_gallery_1D_harmonic_diffusion.py` (``harmonic_diffusion.py``)
-     - 00:00.300
+     - 00:00.346
      - 0.0
    * - :ref:`sphx_glr_gallery_1D_slab_balance.py` (``slab_balance.py``)
-     - 00:00.133
-     - 0.0
-   * - :ref:`sphx_glr_gallery_1D_layered_slab.py` (``layered_slab.py``)
-     - 00:00.108
+     - 00:00.132
      - 0.0
    * - :ref:`sphx_glr_gallery_1D_internal_source.py` (``internal_source.py``)
-     - 00:00.107
+     - 00:00.106
+     - 0.0
+   * - :ref:`sphx_glr_gallery_1D_layered_slab.py` (``layered_slab.py``)
+     - 00:00.106
      - 0.0

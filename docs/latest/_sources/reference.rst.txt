@@ -35,6 +35,13 @@ Diffusion
 .. autoclass:: OptiFEM.DiffusionSolver
    :members:
 
+Three-dimensional electromagnetic scattering
+---------------------------------------------
+
+.. autofunction:: OptiFEM.solve_maxwell_3d
+
+.. autoclass:: OptiFEM.Scattering3D
+
 Waveguide modes
 ---------------
 

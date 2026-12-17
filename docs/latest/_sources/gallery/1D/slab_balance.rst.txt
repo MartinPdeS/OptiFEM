@@ -146,7 +146,7 @@ Rotate the slab to check the uniformity of each end face.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.133 seconds)
+   **Total running time of the script:** (0 minutes 0.132 seconds)
 
 
 .. _sphx_glr_download_gallery_1D_slab_balance.py:
