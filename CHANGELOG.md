@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-22
+
 - Add parallel right-hand sides and optional Metal and CUDA backends for conjugate gradient solves, with mixed-precision refinement.
 - Removed the embedded browser application, its command and the GUI extra. Install OptiFEM-Studio separately and use `optifem_studio.builder.calculate` for saved projects.
 
@@ -100,7 +102,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.13.0
 [0.12.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.12.0
 [0.11.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.11.0
 [0.10.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.10.0
