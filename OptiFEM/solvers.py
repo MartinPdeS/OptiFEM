@@ -4,7 +4,8 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike
 from . import _native
-from .space import FunctionSpace, _coefficient, _real, _workers
+from .backends import select_backend, BatchedCG
+from .space import FunctionSpace, SparseMatrix, _coefficient, _real, _workers
 
 
 class DiffusionSolver:
@@ -31,8 +32,11 @@ class DiffusionSolver:
         CG limit per source column. Defaults to the larger of 100 or
         the number of nodes. Failure to converge raises RuntimeError.
     workers : int
-        Maximum matrix assembly threads, from 1 to 64. The linear solve
-        uses the same algorithm for all worker counts.
+        Maximum native assembly and CPU CG source threads, from 1 to 64.
+    backend : str
+        cpu, auto, metal or cuda. GPU requires CG with Jacobi or no preconditioner.
+    precision : str
+        float64, mixed (FP32 corrections) or float32. Metal requires mixed or float32.
 
     Notes
     -----
@@ -53,6 +57,8 @@ class DiffusionSolver:
         rtol: float = 1e-10,
         max_iterations: int | None = None,
         workers: int = 1,
+        backend: str = "cpu",
+        precision: str = "float64",
     ) -> None:
         if space.points.shape[1] != 3:
             raise ValueError("Diffusion requires a 3D space")
@@ -67,8 +73,13 @@ class DiffusionSolver:
         tolerance = _real(values=rtol, name="rtol")
         if tolerance.ndim or not 0 < tolerance.item() < 1:
             raise ValueError("rtol must be a scalar between zero and one")
-        self._options = dict(method=method, preconditioner=preconditioner, rtol=tolerance.item(), max_iterations=max_iterations, workers=workers)
+        self._options = dict(method=method, preconditioner=preconditioner, rtol=tolerance.item(), max_iterations=max_iterations, workers=workers, backend=backend, precision=precision)
+        self.backend = select_backend(backend=backend, precision=precision, size=len(space.points), compatible=method == "cg" and preconditioner in ("auto", "none", "jacobi"))
+        self.precision = precision
         self._solver = _native.DiffusionSolver(space._space, diffusion, absorption, leakage, method, preconditioner, tolerance.item(), max_iterations or 0, _workers(workers=workers))
+        self._device = None
+        if self.backend != "cpu" or precision != "float64":
+            self._device = BatchedCG(matrix=SparseMatrix(operator=self._solver.matrix()), backend=self.backend, precision=precision, preconditioner=preconditioner)
         self._iterations = ()
         self._residuals = ()
 
@@ -117,7 +128,11 @@ class DiffusionSolver:
             else:
                 values = _coefficient(values=values, count=size, name=name)[:, None]
             sources.append(values)
-        result, iterations, residuals = self._solver.solve_with_info(*sources)
+        if self._device is None:
+            result, iterations, residuals = self._solver.solve_with_info(*sources)
+        else:
+            loads = self._solver.load(*sources)
+            result, iterations, residuals = self._device.solve(loads=loads, guess=None, rtol=self._options["rtol"], limit=self._options["max_iterations"] or max(len(loads), 100))
         self._iterations = tuple(iterations.tolist())
         self._residuals = tuple(residuals.tolist())
         return result if matrix_input else result[:, 0]
@@ -330,6 +345,8 @@ def solve_diffusion(
     rtol: float = 1e-10,
     max_iterations: int | None = None,
     workers: int = 1,
+    backend: str = "cpu",
+    precision: str = "float64",
     boundary_source: ArrayLike | None = None,
     volume_source: ArrayLike | None = None,
 ) -> np.ndarray:
@@ -355,8 +372,11 @@ def solve_diffusion(
         CG limit per source column. Defaults to the larger of 100 or
         the number of nodes. Failure to converge raises RuntimeError.
     workers : int
-        Maximum matrix assembly threads, from 1 to 64. The linear solve
-        uses the same algorithm for all worker counts.
+        Maximum native assembly and CPU CG source threads, from 1 to 64.
+    backend : str
+        cpu, auto, metal or cuda. GPU requires CG with Jacobi or no preconditioner.
+    precision : str
+        float64, mixed (FP32 corrections) or float32. Metal requires mixed or float32.
     boundary_source : float or (F,) or (F, S) array, optional
         Right side of D du/dn + leakage * u = boundary_source, in W/m².
         Include any optical coupling factor before calling this function.
@@ -368,7 +388,7 @@ def solve_diffusion(
     ndarray, shape (N,) or (N, S)
         Nodal fluence rate in W/m².
     """
-    solver = DiffusionSolver(space=space, diffusion=diffusion, absorption=absorption, leakage=leakage, method=method, preconditioner=preconditioner, rtol=rtol, max_iterations=max_iterations, workers=workers)
+    solver = DiffusionSolver(space=space, diffusion=diffusion, absorption=absorption, leakage=leakage, method=method, preconditioner=preconditioner, rtol=rtol, max_iterations=max_iterations, workers=workers, backend=backend, precision=precision)
     return solver.solve(boundary_source=boundary_source, volume_source=volume_source)
 
 

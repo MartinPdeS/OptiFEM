@@ -84,7 +84,8 @@ class Space {
     Matrix sample_grid(const Vector &values, const Vector &x, const Vector &y, int workers = 1) const;
     std::tuple<Vector, Vector, Matrix, Vector, Vector>
     steady(const Vector &coefficient, const Vector &source, const Vector &inward, const Vector &robin,
-           const Eigen::VectorXi &fixed, const Vector &prescribed, int workers = 1) const;
+           const Eigen::VectorXi &fixed, const Vector &prescribed, int workers = 1,
+           const std::function<Vector(Sparse, Vector)> &solve = {}) const;
     Sparse stiffness(const Vector &coefficient, int workers = 1) const;
     ComplexSparse complex_stiffness(const ComplexVector &coefficient, int workers = 1) const;
     Sparse mass(const Vector &coefficient, int workers = 1) const;
@@ -182,8 +183,9 @@ class SymmetricSolver {
   public:
     using Report = std::tuple<Matrix, Eigen::VectorXi, Vector>;
     SymmetricSolver(Sparse system, const std::string &method, const std::string &preconditioner,
-                    double tolerance, int max_iterations);
+                    double tolerance, int max_iterations, int workers = 1);
     Report solve(const Matrix &rhs, const Matrix &initial = {}) const;
+    const Sparse &matrix() const { return system_; }
     void refactor(const Sparse &system);
 
   private:
@@ -194,7 +196,7 @@ class SymmetricSolver {
     Vector inverse_diagonal_;
     std::string preconditioner_;
     double tolerance_;
-    int max_iterations_;
+    int max_iterations_, workers_;
     bool valid_ = true, direct_ = false;
 };
 
@@ -206,6 +208,8 @@ class DiffusionSolver {
                     const Vector &leakage, const std::string &method = "direct",
                     const std::string &preconditioner = "auto", double tolerance = 1e-10,
                     int max_iterations = 0, int workers = 1);
+    const Sparse &matrix() const { return solver_->matrix(); }
+    Matrix load(const Matrix &boundary, const Matrix &volume) const;
     using Report = SymmetricSolver::Report;
     Report solve_with_info(const Matrix &boundary_source = {}, const Matrix &volume_source = {}) const;
     Matrix solve(const Matrix &boundary_source = {}, const Matrix &volume_source = {}) const;

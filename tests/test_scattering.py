@@ -3,43 +3,6 @@
 import numpy as np
 import pytest
 from OptiFEM import box_mesh, solve_scattering_3d
-from OptiFEM.builder import calculate
-
-special = pytest.importorskip("scipy.special")
-
-
-def test_sphere_mie():
-    """Compare three independently computed areas with the Mie partial waves."""
-    # Radius 0.2 µm, vacuum wavelength 1 µm, passive exp(-iωt) convention.
-    orders = np.arange(1, 14)
-    index = 1.2 + 0.01j
-    size = 0.4 * np.pi
-    internal = size * index
-    regular = size * special.spherical_jn(orders, size)
-    derivative = special.spherical_jn(orders, size) + size * special.spherical_jn(orders, size, True)
-    outgoing = regular + 1j * size * special.spherical_yn(orders, size)
-    outgoing_prime = derivative + 1j * (special.spherical_yn(orders, size) + size * special.spherical_yn(orders, size, True))
-    inner = internal * special.spherical_jn(orders, internal)
-    inner_prime = special.spherical_jn(orders, internal) + internal * special.spherical_jn(orders, internal, True)
-    electric = (index * inner * derivative - regular * inner_prime) / (index * inner * outgoing_prime - outgoing * inner_prime)
-    magnetic = (inner * derivative - index * regular * inner_prime) / (inner * outgoing_prime - index * outgoing * inner_prime)
-    scattering = (2 * orders + 1) @ (abs(electric) ** 2 + abs(magnetic) ** 2) / (2 * np.pi)
-    extinction = (2 * orders + 1) @ (electric + magnetic).real / (2 * np.pi)
-    reference = np.array([scattering, extinction - scattering, extinction])
-    errors = []
-    for intervals in (3, 5):
-        project = dict(format=3, physics="scattering", grid=[intervals] * 3, size=[1.2] * 3, wavelength=1, bg=dict(n=1, loss=0), items=[dict(kind="sphere", op="layer", center=[0] * 3, size=[0.4] * 3, mat=dict(n=index.real, loss=index.imag))])
-        result = calculate(project=project, solve=True)
-        areas = np.array([value for _, value in result["metrics"][:3]])
-        errors.append(abs(areas / reference - 1))
-        angular = np.asarray(result["farField"])
-        assert angular[:, 3] @ angular[:, 4] == pytest.approx(areas[0])
-        assert max(abs(np.asarray(result["points"])).ravel()) == pytest.approx(0.6)
-        assert np.sum(result["volumes"]) == pytest.approx(1.2**3)
-        assert len(result["fields"]) == 6
-        np.testing.assert_allclose(result["fields"][4]["cellValues"], 1)
-    assert np.all(errors[1] < errors[0])
-    assert np.max(errors[1]) < 0.06
 
 
 @pytest.mark.parametrize(("order", "local"), [(1, False), (2, False), (2, True)])

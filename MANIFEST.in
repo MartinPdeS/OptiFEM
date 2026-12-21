@@ -17,5 +17,3 @@ include docs/source/gallery/index.rst
 prune docs/source/generated
 prune docs/source/_static/interactive
 exclude docs/source/sg_execution_times.rst
-recursive-include frontend *.py *.ts *.tsx *.mjs *.json *.html *.css
-prune frontend/node_modules

@@ -112,7 +112,7 @@ DiffusionSolver::DiffusionSolver(const Space &space, const Vector &diffusion, co
     Sparse system = space.stiffness(diffusion, workers) + space.mass(absorption, workers) +
                     space.boundary_mass(leakage, workers);
     solver_ = std::make_unique<SymmetricSolver>(std::move(system), method, preconditioner, tolerance,
-                                                max_iterations);
+                                                max_iterations, workers);
 }
 
 Matrix DiffusionSolver::solve(const Matrix &boundary, const Matrix &volume) const {
@@ -120,6 +120,10 @@ Matrix DiffusionSolver::solve(const Matrix &boundary, const Matrix &volume) cons
 }
 
 DiffusionSolver::Report DiffusionSolver::solve_with_info(const Matrix &boundary, const Matrix &volume) const {
+    return solver_->solve(load(boundary, volume));
+}
+
+Matrix DiffusionSolver::load(const Matrix &boundary, const Matrix &volume) const {
     const auto columns = std::max(boundary.cols(), volume.cols());
     if (!columns)
         throw std::invalid_argument("Provide a boundary_source or volume_source");
@@ -140,7 +144,7 @@ DiffusionSolver::Report DiffusionSolver::solve_with_info(const Matrix &boundary,
     add(volume_load_, volume);
     if (!rhs.allFinite())
         throw std::runtime_error("Nonfinite diffusion load");
-    return solver_->solve(rhs);
+    return rhs;
 }
 
 std::pair<Vector, Matrix> Space::modes(double wavelength, const Vector &index, int count, int workers) const {

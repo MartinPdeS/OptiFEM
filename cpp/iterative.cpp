@@ -1,4 +1,4 @@
-#include "optifem.hpp"
+#include "adapt.hpp"
 #include <algorithm>
 #include <stdexcept>
 
@@ -66,8 +66,11 @@ void check_symmetric(const Sparse &a) {
 } // namespace
 
 SymmetricSolver::SymmetricSolver(Sparse system, const std::string &method, const std::string &preconditioner,
-                                 double tolerance, int max_iterations)
-    : preconditioner_(preconditioner), tolerance_(tolerance), max_iterations_(max_iterations) {
+                                 double tolerance, int max_iterations, int workers)
+    : preconditioner_(preconditioner), tolerance_(tolerance), max_iterations_(max_iterations),
+      workers_(workers) {
+    if (workers < 1 || workers > 64)
+        throw std::invalid_argument("workers must be between 1 and 64");
     if (method != "direct" && method != "cg")
         throw std::invalid_argument("method must be direct or cg");
     if (preconditioner_ == "auto")
@@ -138,20 +141,23 @@ SymmetricSolver::Report SymmetricSolver::solve(const Matrix &rhs, const Matrix &
         result = initial.size() ? initial : Matrix::Zero(rhs.rows(), columns).eval();
         iterations = Eigen::VectorXi::Zero(columns);
         relative = Vector::Zero(columns);
-        for (Eigen::Index col = 0; col < columns; ++col) {
+        if (columns > std::numeric_limits<int>::max())
+            throw std::length_error("Too many source columns");
+        // Workers share read-only factors and own disjoint columns and Krylov vectors.
+        detail::parallel(static_cast<int>(columns), workers_, [&](int col) {
             const auto b = rhs.col(col);
             auto x = result.col(col);
             const double norm = b.stableNorm();
             if (norm == 0) {
                 x.setZero();
-                continue;
+                return;
             }
             Vector residual = b, direction, preconditioned, product;
             if (initial.size()) {
                 residual -= system_ * x;
                 relative[col] = residual.stableNorm() / norm;
                 if (relative[col] <= tolerance_)
-                    continue;
+                    return;
             }
             double previous = 0;
             bool converged = false;
@@ -193,7 +199,7 @@ SymmetricSolver::Report SymmetricSolver::solve(const Matrix &rhs, const Matrix &
             if (!converged)
                 throw std::runtime_error("CG did not converge for source column " + std::to_string(col) +
                                          " after " + std::to_string(max_iterations_) + " iterations");
-        }
+        }, 1);
     }
     if (!result.allFinite())
         throw std::runtime_error("Nonfinite diffusion solution");

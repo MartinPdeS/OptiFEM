@@ -8,8 +8,6 @@ uses a two-dimensional cross section. All values use SI units.
 
 Start with :doc:`a resistor <gallery/2D/joule_heat>` or
 :doc:`a finite electrode <gallery/2D/patterned_electrode>`.
-For a graphical workflow, run ``OptiFEM`` and select **Heated strip**
-or **Pockels strip** in :doc:`studio`.
 
 One mesh for the entire calculation
 -----------------------------------

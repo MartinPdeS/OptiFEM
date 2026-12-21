@@ -273,7 +273,19 @@ PYBIND11_MODULE(_native, module) {
                 return SparseOperator<Complex>(s.complex_boundary_mass(v, workers));
             },
             py::arg("coefficient"), py::arg("workers") = 1, Release())
-        .def("steady", &Space::steady, Release())
+        .def("steady", [](const Space &space, const Vector &coefficient, const Vector &source,
+                          const Vector &inward, const Vector &robin, const Eigen::VectorXi &fixed,
+                          const Vector &prescribed, int workers, const py::object &callback) {
+            std::function<Vector(Sparse, Vector)> solve;
+            if (!callback.is_none())
+                solve = [&](Sparse matrix, Vector rhs) {
+                    py::gil_scoped_acquire acquire;
+                    return callback(SparseOperator<double>(std::move(matrix)), std::move(rhs)).cast<Vector>();
+                };
+            py::gil_scoped_release release;
+            return space.steady(coefficient, source, inward, robin, fixed, prescribed, workers, solve);
+        }, py::arg("coefficient"), py::arg("source"), py::arg("inward"), py::arg("robin"),
+           py::arg("fixed"), py::arg("prescribed"), py::arg("workers"), py::arg("callback") = py::none())
         .def("sample_grid", &Space::sample_grid, py::arg("values"), py::arg("x"), py::arg("y"),
              py::arg("workers") = 1, Release())
         .def("modes", &Space::modes, py::arg("wavelength"), py::arg("index"), py::arg("count"),
@@ -321,8 +333,8 @@ PYBIND11_MODULE(_native, module) {
 
     py::class_<SymmetricSolver>(module, "SymmetricSolver")
         .def(py::init([](const SparseOperator<double> &op, const std::string &method,
-                         const std::string &preconditioner, double tolerance, int limit) {
-                 return std::make_unique<SymmetricSolver>(op.value, method, preconditioner, tolerance, limit);
+                         const std::string &preconditioner, double tolerance, int limit, int workers) {
+                 return std::make_unique<SymmetricSolver>(op.value, method, preconditioner, tolerance, limit, workers);
              }),
              Release())
         .def("solve", &SymmetricSolver::solve, Release())
@@ -334,6 +346,8 @@ PYBIND11_MODULE(_native, module) {
              py::arg("space"), py::arg("diffusion"), py::arg("absorption"), py::arg("leakage"),
              py::arg("method") = "direct", py::arg("preconditioner") = "auto", py::arg("tolerance") = 1e-10,
              py::arg("max_iterations") = 0, py::arg("workers") = 1, Release())
+        .def("matrix", [](const DiffusionSolver &solver) { return SparseOperator<double>(solver.matrix()); }, Release())
+        .def("load", &DiffusionSolver::load, Release())
         .def("solve_with_info", &DiffusionSolver::solve_with_info, Release())
         .def("solve", &DiffusionSolver::solve, Release());
 }

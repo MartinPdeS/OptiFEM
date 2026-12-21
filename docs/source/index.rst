@@ -24,10 +24,9 @@ Choose a calculation
      <a href="resolution.html"><small>04 · Mesh design</small><strong>Resolve a thin layer</strong>Choose depth spacing, local refinement or an octree.</a>
      <a href="systems.html"><small>05 · Linear systems</small><strong>Reuse a calculation</strong>Match the solver to the matrix and decide what to cache.</a>
      <a href="verification.html"><small>06 · Verification</small><strong>Check your result</strong>Compare a computed observable with an independent reference.</a>
-     <a href="studio.html"><small>07 · Multiphysics Studio</small><strong>Explore a cross section</strong>Solve and probe modes in a local browser.</a>
-     <a href="sectors.html"><small>08 · Symmetry</small><strong>Choose a phase class</strong>Reduce a circular fiber to a repeating sector.</a>
-     <a href="eme.html"><small>09 · Propagation</small><strong>Build a cavity</strong>Match modes across discontinuities and compute transmission.</a>
-     <a href="multiphysics.html"><small>10 · Multiphysics</small><strong>Apply heat and voltage</strong>Compute temperature, bias fields and optical mode shifts.</a>
+     <a href="sectors.html"><small>07 · Symmetry</small><strong>Choose a phase class</strong>Reduce a circular fiber to a repeating sector.</a>
+     <a href="eme.html"><small>08 · Propagation</small><strong>Build a cavity</strong>Match modes across discontinuities and compute transmission.</a>
+     <a href="multiphysics.html"><small>09 · Multiphysics</small><strong>Apply heat and voltage</strong>Compute temperature, bias fields and optical mode shifts.</a>
    </nav>
 
 The vector solver, octree and extended linear solvers require

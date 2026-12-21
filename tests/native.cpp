@@ -53,8 +53,8 @@ int main() {
     }
     for (const auto &preconditioner : {"jacobi", "incomplete_cholesky", "amg"}) {
         DiffusionSolver iterative(quadratic, Vector::Constant(cells, 0.0004), Vector::Constant(cells, 20),
-                                  Vector::Zero(faces), "cg", preconditioner, 1e-11, 500);
-        auto [values, iterations, residuals] = iterative.solve_with_info({}, sources);
+                                  Vector::Zero(faces), "cg", preconditioner, 1e-11, 500, 3);
+        auto [values, iterations, residuals] = iterative.solve_with_info({}, sources.replicate(1, 3));
         if (quadratic.cells().cols() != 10 || quadratic.facets().cols() != 6 ||
             (values.array() - 25).abs().maxCoeff() > 1e-7 || iterations[0] < 1 || residuals[0] > 1e-11)
             throw std::runtime_error("Quadratic diffusion or preconditioning failed");

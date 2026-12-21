@@ -5,7 +5,7 @@ from collections.abc import Mapping
 import numpy as np
 from numpy.typing import ArrayLike
 from .materials import AnisotropicMaterial, Material, material_library
-from .space import FunctionSpace, _coefficient, _real, _workers
+from .space import FunctionSpace, SparseMatrix, _coefficient, _real, _workers
 
 VACUUM_PERMITTIVITY = 8.8541878188e-12
 
@@ -117,6 +117,8 @@ class StaticField:
         Units are W, C or A in 3D and per axial meter in 2D.
     residual : float
         Largest absolute free-node imbalance in reaction units.
+    backend, precision : str
+        Resolved computing device and numerical precision.
     """
 
     space: FunctionSpace
@@ -128,6 +130,8 @@ class StaticField:
     mean_square_gradient: np.ndarray
     reactions: np.ndarray
     residual: float
+    backend: str = "cpu"
+    precision: str = "float64"
 
     def check_mesh(self, *, space: FunctionSpace):
         """Reject field transfers between different nodal or element orderings."""
@@ -299,10 +303,46 @@ class SteadySolver:
             raise ValueError("Empty source region")
         self.source[mask] += _coefficient(values=density, count=int(mask.sum()), name="source")
 
-    def solve(self) -> StaticField:
-        """Return independent steady-state values, gradients and constrained reactions."""
-        values, balance, gradient, average, squared = self.space._space.steady(self.coefficient, self.source, self._inward, self._robin, self._fixed, self._values, self.workers)
-        return StaticField(space=self.space, kind=self.kind, values=values, cell_values=average, gradient=gradient, coefficient=self.coefficient.copy(), mean_square_gradient=squared, reactions=np.where(self._fixed, balance, 0.0), residual=float(np.max(abs(balance[self._fixed == 0]), initial=0)))
+    def solve(self, *, backend: str | None = None, precision: str = "float64") -> StaticField:
+        """Return steady-state values, gradients and constrained reactions.
+
+        Parameters
+        ----------
+        backend : str, optional
+            Use CG on cpu, auto, metal or cuda. Omit for direct CPU LU.
+        precision : str
+            float64, mixed or float32. Metal requires mixed or float32.
+
+        Returns
+        -------
+        StaticField
+            Nodal solution and reaction diagnostics in SI units.
+        """
+        selected = "cpu"
+        if backend is None and precision != "float64":
+            raise ValueError("Select a CG backend for reduced precision")
+
+        def solve_constrained(operator, rhs):
+            """Solve the constrained free-node system supplied by the native assembler."""
+            nonlocal selected
+            solver = SparseMatrix(operator=operator).factorize(method="cg", backend=backend, precision=precision, workers=self.workers, rtol=1e-5 if precision == "float32" else 1e-12)
+            selected = solver.backend
+            return solver.solve(rhs=rhs)
+
+        values, balance, gradient, average, squared = self.space._space.steady(self.coefficient, self.source, self._inward, self._robin, self._fixed, self._values, self.workers, solve_constrained if backend is not None else None)
+        return StaticField(
+            backend=selected,
+            precision=precision,
+            space=self.space,
+            kind=self.kind,
+            values=values,
+            cell_values=average,
+            gradient=gradient,
+            coefficient=self.coefficient.copy(),
+            mean_square_gradient=squared,
+            reactions=np.where(self._fixed, balance, 0.0),
+            residual=float(np.max(abs(balance[self._fixed == 0]), initial=0)),
+        )
 
 
 class ThermalSolver(SteadySolver):

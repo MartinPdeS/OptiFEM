@@ -8,7 +8,8 @@ namespace optifem {
 // for the duration of this call. Failed validation leaves it unchanged.
 std::tuple<Vector, Vector, Matrix, Vector, Vector>
 Space::steady(const Vector &coefficient, const Vector &source, const Vector &inward, const Vector &robin,
-              const Eigen::VectorXi &fixed, const Vector &prescribed, int workers) const {
+              const Eigen::VectorXi &fixed, const Vector &prescribed, int workers,
+              const std::function<Vector(Sparse, Vector)> &solve) const {
     const int nodes = points_.rows(), count = cells_.rows(), dimension = points_.cols();
     const int width = cells_.cols();
     if (workers < 1 || workers > 64 || coefficient.size() != count || source.size() != count ||
@@ -72,7 +73,21 @@ Space::steady(const Vector &coefficient, const Vector &source, const Vector &inw
             rhs[col] = prescribed[col];
     }
     constrained.prune(0.);
-    Vector solution = solve_sparse(constrained, Matrix(rhs)).col(0);
+    Vector solution;
+    if (solve) {
+        // Exclude the identity rows from the residual scale (SI loads can be tiny).
+        for (int i = 0; i < nodes; ++i)
+            if (fixed[i])
+                rhs[i] = 0;
+        solution = solve(std::move(constrained), std::move(rhs));
+        if (solution.size() != nodes || !solution.allFinite())
+            throw std::runtime_error("Invalid steady solution");
+        for (int i = 0; i < nodes; ++i)
+            if (fixed[i])
+                solution[i] = prescribed[i];
+    } else {
+        solution = solve_sparse(constrained, Matrix(rhs)).col(0);
+    }
     Vector balance = system * solution - load;
     Matrix gradient(count, dimension);
     Vector average(count), squared(count);

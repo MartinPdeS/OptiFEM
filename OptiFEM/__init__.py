@@ -1,5 +1,6 @@
 """Finite elements for optical diffusion and guided modes."""
 
+from .backends import available_backends
 from ._version import __version__
 from .space import AssemblyPlan, FunctionSpace, SparseLU, SparseMatrix, LinearSolver, ElementOperator
 from .forms import AffineElements
@@ -20,6 +21,7 @@ from .fullwave import Scattering3D, solve_maxwell_3d
 from . import geometries
 
 __all__ = [
+    "available_backends",
     "geometries",
     "FreeSpaceResult",
     "solve_scattering_3d",

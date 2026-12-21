@@ -196,8 +196,6 @@ Symmetry and propagation
 .. autoclass:: OptiFEM.EMEResult
    :members:
 
-.. autofunction:: OptiFEM.studio.create_app
-
 Steady multiphysics
 --------------------
 

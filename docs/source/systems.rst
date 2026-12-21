@@ -102,3 +102,50 @@ linear simplices. Use ``tensor_stiffness`` for directional diffusion,
 between cell labels. A custom local matrix has shape (cells, nodes per
 cell, nodes per cell). Include quadrature weights before calling
 ``assemble(local=...)``. A nonsymmetric term generally rules out CG.
+
+
+CPU and GPU execution
+---------------------
+
+The default is double-precision CPU execution with one worker. For real
+symmetric positive definite matrices, try multiple independent source
+columns in one solve. Set the worker limit from 1 to 64.
+
+.. code-block:: python
+
+    import numpy as np
+    import OptiFEM as fem
+
+    mesh = fem.box_mesh(size=(0.004, 0.003, 0.002), shape=(15, 13, 9))
+    operator = mesh.assembly_plan(workers=4).assemble(diffusion=0.0004, reaction=20)
+    loads = np.zeros((len(mesh.points), 4))
+    loads[np.arange(4), np.arange(4)] = 1e-3  # W
+    solver = operator.factorize(method="cg", backend="auto", workers=4)
+    fluence = solver.solve(rhs=loads)  # W/m²
+    print(solver.backend, solver.iterations, solver.relative_residuals)
+
+For an Apple Silicon Mac install the optional **metal** extra and request
+``backend="metal", precision="mixed"``. The MLX runtime compiles a Metal
+kernel for compressed sparse row products. For NVIDIA hardware the
+**cuda** extra installs CuPy for CUDA 12. For other CUDA versions install
+the matching CuPy build separately. Use ``backend="cuda"`` for double
+precision. Call ``fem.available_backends()`` to probe installed runtimes.
+
+The GPU path supports assembled CG with Jacobi or no preconditioner.
+The matrix stays resident across repeated calls. Mixed precision uses
+FP32 corrections and FP64 accumulation and residual checks on the host.
+The float32 option rounds the accumulated solution to FP32 and requires a
+realistic tolerance such as 1e-5. The public arrays retain their usual
+double dtype. Device solves check the global relative residual and the
+per-row backward error against the requested tolerance. Neither bounds
+the forward error for an ill-conditioned problem.
+
+Automatic selection uses CPU below 100,000 unknowns. Above that size it
+tries CUDA and then Metal if the selected precision allows it. This is a
+heuristic. Benchmark your workload with ``validation/backends.py``.
+Explicitly requested devices raise an error if unavailable. Direct,
+complex, eigenmode and matrix-free methods remain on the CPU.
+
+Use the same backend and precision options with
+``DiffusionSolver(method="cg", ...)``. Thermal, electrostatic and DC solvers
+accept them on ``solve`` and keep direct LU when the backend is omitted.

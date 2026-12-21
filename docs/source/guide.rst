@@ -8,7 +8,6 @@ positions follow the mesh ordering.
 .. toctree::
    :maxdepth: 2
 
-   studio
    multiphysics
    modes
    vector

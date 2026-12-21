@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Add parallel right-hand sides and optional Metal and CUDA backends for conjugate gradient solves, with mixed-precision refinement.
+- Removed the embedded browser application, its command and the GUI extra. Install OptiFEM-Studio separately and use `optifem_studio.builder.calculate` for saved projects.
+
 ## [0.12.0] - 2026-12-17
 
 - Plan scattering solves from available RAM and fitted degrees of freedom. Show time estimates and adjustable per-job budgets in Studio.

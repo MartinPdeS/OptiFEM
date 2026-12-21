@@ -12,7 +12,7 @@ static Sample::Position coords(const Point &p) {
     return {p.x(), p.y(), p.z()};
 }
 
-// Fit vertical sides through the lattice. Studio clips memberships at the
+// Fit vertical sides through the lattice. The caller clips memberships at the
 // exact z planes after splitting all intersecting edges.
 void Sample::add_footprint(const std::string &name, Position lower, Position upper,
                            const std::vector<std::array<double, 2>> &polygon) {

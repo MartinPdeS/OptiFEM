@@ -214,7 +214,7 @@ Space Sample::mesh(Position base, int workers, int optimize, int budget,
         if (!r.radius && !r.fitted)
             continue;
         callbacks |= r.callback;
-        // Studio supplies explicit sizing fields and needs every operand
+        // Explicit sizing fields require every operand
         // separately, including the volume removed by a Boolean difference.
         if (memberships) {
             // The footprint cuts extend through the grid for conformity.

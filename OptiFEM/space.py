@@ -4,6 +4,7 @@ from threading import RLock
 import numpy as np
 from numpy.typing import ArrayLike
 from . import _native
+from .backends import BatchedCG, select_backend
 
 
 def _numeric(*, values: ArrayLike, name: str, allow_complex: bool = True) -> np.ndarray:
@@ -132,7 +133,7 @@ class SparseMatrix:
         """Return compressed data and 32-bit index bytes, excluding allocation overhead."""
         return self.nnz * (self.dtype.itemsize + 4) + (self.shape[0] + 1) * 4
 
-    def factorize(self, *, method: str = "lu", preconditioner: str = "auto", positive_definite: bool = False, rtol: float = 1e-10, max_iterations: int | None = None, restart: int = 30, blocks: int = 1) -> "SparseLU | LinearSolver":
+    def factorize(self, *, method: str = "lu", preconditioner: str = "auto", positive_definite: bool = False, rtol: float = 1e-10, max_iterations: int | None = None, restart: int = 30, blocks: int = 1, backend: str = "cpu", precision: str = "float64", workers: int = 1) -> "SparseLU | LinearSolver":
         """Prepare a sparse solver for repeated right-hand sides.
 
         Parameters
@@ -151,6 +152,10 @@ class SparseMatrix:
             Iteration limit per source.
         restart : int
             Maximum Krylov dimension per GMRES restart.
+        backend, precision : str
+            cpu, auto, metal or cuda and float64, mixed or float32 for assembled CG.
+        workers : int
+            Maximum native CPU threads for independent CG columns.
         blocks : int
             Number of equally sized contiguous fields for block Jacobi.
 
@@ -162,10 +167,12 @@ class SparseMatrix:
         if method == "auto":
             method = "cg" if positive_definite and self.dtype.kind == "f" else "lu"
         if method == "lu":
+            select_backend(backend=backend, precision=precision, size=self.shape[0], compatible=False)
+            _workers(workers=workers)
             if preconditioner not in ("auto", "none"):
                 raise ValueError("LU does not use a preconditioner")
             return SparseLU(operator=self._operator)
-        return LinearSolver(matrix=self, method=method, preconditioner=preconditioner, rtol=rtol, max_iterations=max_iterations, restart=restart, blocks=blocks)
+        return LinearSolver(matrix=self, method=method, preconditioner=preconditioner, rtol=rtol, max_iterations=max_iterations, restart=restart, blocks=blocks, backend=backend, precision=precision, workers=workers)
 
     @property
     def dtype(self) -> np.dtype:
@@ -633,11 +640,35 @@ class LinearSolver:
     The last successful call sets iterations and relative_residuals. Direct
     LDLT has no iteration counts. Each prepared solver serializes refactors
     and solves. Different solver instances can be used concurrently.
+
+    Parameters
+    ----------
+    matrix : SparseMatrix or ElementOperator
+        Assembled system or matrix-free scalar operator.
+    method, preconditioner : str
+        See SparseMatrix.factorize for supported combinations.
+    backend : str
+        Choose cpu, auto, metal or cuda. Explicit GPU use requires assembled CG.
+    precision : str
+        Choose float64, mixed or float32. The latter requires a suitable tolerance.
+    workers : int
+        Maximum threads for native CPU CG columns. Matrix-free products
+        use the worker count set when creating the element operator.
+    rtol : float
+        Relative residual tolerance per column.
+    max_iterations : int, optional
+        Iteration limit per source.
+    restart, blocks : int
+        GMRES restart length and number of block Jacobi fields.
     """
 
-    def __init__(self, *, matrix: SparseMatrix | ElementOperator, method: str, preconditioner: str = "auto", rtol: float = 1e-10, max_iterations: int | None = None, restart: int = 30, blocks: int = 1):
+    def __init__(self, *, matrix: SparseMatrix | ElementOperator, method: str, preconditioner: str = "auto", rtol: float = 1e-10, max_iterations: int | None = None, restart: int = 30, blocks: int = 1, backend: str = "cpu", precision: str = "float64", workers: int = 1):
         self._lock = RLock()
         self._matrix = matrix
+        self.workers = _workers(workers=workers)
+        self.precision = precision
+        self.backend = select_backend(backend=backend, precision=precision, size=matrix.shape[0], compatible=isinstance(matrix, SparseMatrix) and method == "cg" and preconditioner in ("auto", "none", "jacobi"))
+        self._device = None
         self.method = method
         self.iterations = ()
         self.relative_residuals = ()
@@ -655,10 +686,14 @@ class LinearSolver:
         if isinstance(matrix, ElementOperator):
             if method != "cg" or preconditioner != "none":
                 raise ValueError("Element operators require unpreconditioned CG")
+            self._device = BatchedCG(matrix=matrix, backend=self.backend, precision=precision, preconditioner=preconditioner, matrix_free=True)
         elif method in ("cg", "ldlt"):
             if matrix.dtype.kind != "f":
                 raise ValueError("CG and LDLT require real symmetric positive definite operators")
-            self._native_solver = _native.SymmetricSolver(matrix._operator, "direct" if method == "ldlt" else method, preconditioner, rtol, max_iterations)
+            self._native_solver = _native.SymmetricSolver(matrix._operator, "direct" if method == "ldlt" else method, preconditioner, rtol, max_iterations, self.workers)
+            if self.backend != "cpu" or precision != "float64":
+                self._device = BatchedCG(matrix=matrix, backend=self.backend, precision=precision, preconditioner=preconditioner)
+                self._native_solver = None
         elif method in ("gmres", "bicgstab"):
             if preconditioner == "jacobi":
                 diagonal = matrix._operator.diagonal()
@@ -735,7 +770,9 @@ class LinearSolver:
             if guess is not None:
                 guess = guess[:, None]
         with self._lock:
-            if self._native_solver is not None:
+            if self._device is not None:
+                fields, counts, errors = self._device.solve(loads=loads, guess=guess, rtol=self.rtol, limit=self.limit)
+            elif self._native_solver is not None:
                 fields, counts, errors = self._native_solver.solve(loads, np.empty((0, 0)) if guess is None else guess)
                 if self.method == "ldlt":
                     scales = np.linalg.norm(loads, axis=0)
@@ -784,7 +821,7 @@ class LinearSolver:
                                 v = self._matrix @ z
                                 rho = np.vdot(shadow, r)
                                 denominator = np.vdot(shadow, v)
-                                if rho == 0 or denominator == 0 or (self.method == "cg" and denominator <= 0):
+                                if rho == 0 or denominator == 0:
                                     raise RuntimeError("Krylov breakdown")
                                 alpha = rho / denominator
                                 x += alpha * z
@@ -792,22 +829,18 @@ class LinearSolver:
                                 step += 1
                                 if np.linalg.norm(r) <= target:
                                     break
-                                if self.method == "cg":
-                                    shadow = r.copy()
-                                    p = r + (np.vdot(r, r) / rho) * p
-                                else:
-                                    z = self._precondition(vector=r)
-                                    t = self._matrix @ z
-                                    if not np.vdot(t, t):
-                                        raise RuntimeError("BiCGSTAB breakdown")
-                                    omega = np.vdot(t, r) / np.vdot(t, t)
-                                    if not omega:
-                                        raise RuntimeError("BiCGSTAB breakdown")
-                                    x += omega * z
-                                    r -= omega * t
-                                    if np.linalg.norm(r) <= target:
-                                        break
-                                    p = r + (np.vdot(shadow, r) / rho) * (alpha / omega) * (p - omega * v)
+                                z = self._precondition(vector=r)
+                                t = self._matrix @ z
+                                if not np.vdot(t, t):
+                                    raise RuntimeError("BiCGSTAB breakdown")
+                                omega = np.vdot(t, r) / np.vdot(t, t)
+                                if not omega:
+                                    raise RuntimeError("BiCGSTAB breakdown")
+                                x += omega * z
+                                r -= omega * t
+                                if np.linalg.norm(r) <= target:
+                                    break
+                                p = r + (np.vdot(shadow, r) / rho) * (alpha / omega) * (p - omega * v)
                         r = b - self._matrix @ x
                     error = np.linalg.norm(r) / (norm or 1)
                     if not np.isfinite(error) or error > self.rtol:
