@@ -261,7 +261,7 @@ class Waveguide:
             raise ValueError("Expected a nondegenerate convex polygon in perimeter order")
         self._add(name=name, material=material, anchors=[*corners, corners.mean(axis=0)], level_set=lambda points: (points @ normals.T - offsets).max(axis=1))
 
-    def mesh(self, *, resolution: int | None = None, symmetry_x=None, symmetry_y=None, region_operations=None) -> WaveguideMesh:
+    def mesh(self, *, resolution: int | None = None, symmetry_x=None, symmetry_y=None, region_operations=None, feature_resolution: int = 1) -> WaveguideMesh:
         """Mesh the domain and split cut triangles along interpolated interfaces.
 
         Parameters
@@ -271,6 +271,10 @@ class Waveguide:
         symmetry_x, symmetry_y : str, optional
             Retain the positive portion for an electric or magnetic mirror.
             The caller must ensure the material distribution has that symmetry.
+        feature_resolution : int, optional
+            Minimum subdivisions between distinct projected geometry anchors
+            along each axis (1–8). Resolves thin gaps and curved shape spans.
+            This tensor grid also refines strips outside each feature.
         region_operations : sequence of str, optional
             One operation per shape in insertion order. Each "layer" starts
             a new region. Subsequent "union", "subtract" and "intersect"
@@ -293,6 +297,8 @@ class Waveguide:
         mirrors = (symmetry_x, symmetry_y)
         if any(mirror not in (None, "electric", "magnetic") for mirror in mirrors):
             raise ValueError("Choose electric or magnetic symmetry")
+        if type(feature_resolution) is not int or not 1 <= feature_resolution <= 8:
+            raise ValueError("Choose 1–8 subdivisions per feature")
         axes = []
         for axis, length in enumerate(self.size):
             anchors = [p[axis] for _, positions, _ in self._regions.values() for p in positions if abs(p[axis]) < length / 2]
@@ -303,7 +309,7 @@ class Waveguide:
             boundaries[-1] = length / 2
             segments = []
             for start, end in zip(boundaries, boundaries[1:]):
-                count = max(1, int(np.ceil((end - start) * level / max(self.size) - 1e-12)))
+                count = max(feature_resolution, int(np.ceil((end - start) * level / max(self.size) - 1e-12)))
                 segments.extend(np.linspace(start, end, count, endpoint=False))
             axes.append([*segments, length / 2])
         x, y = np.meshgrid(*axes)

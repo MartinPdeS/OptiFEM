@@ -23,6 +23,9 @@ class FreeSpaceResult:
         Solid angle quadrature weights (N,) in steradians.
     scattering, absorption, extinction : float
         Integrated radiation, material loss and optical theorem areas in m².
+    cell_absorption : ndarray
+        Integrated absorption cross section per tetrahedron (T,) in m².
+        Multiply by incident irradiance in W/m² for power in W per cell.
     unknowns, residual : int, float
         Free degrees of freedom and relative linear system residual.
     samples : ndarray or None
@@ -41,6 +44,7 @@ class FreeSpaceResult:
     weights: np.ndarray
     scattering: float
     absorption: float
+    cell_absorption: np.ndarray
     extinction: float
     unknowns: int
     residual: float
@@ -278,7 +282,7 @@ def solve_scattering_3d(
     # Fourier transform of equivalent polarization currents, including forward direction.
     observation = np.vstack((directions, propagation))
     amplitude = np.zeros_like(observation, dtype=complex)
-    absorption = 0.0
+    cell_absorption = np.zeros(len(measures))
     selected = np.flatnonzero(active)
     for start in range(0, len(selected), 128):
         indices = selected[start : start + 128]
@@ -287,11 +291,11 @@ def solve_scattering_3d(
         total = np.einsum("cqia,ci->cqa", values, solution[dofs[indices]])
         total += np.exp(1j * wave * (locations @ propagation))[:, :, None] * electric
         volume = measures[indices, None] * weights
-        absorption += vacuum / background_index * np.sum(volume * epsilon[indices, None].imag * np.sum(abs(total) ** 2, axis=2))
+        cell_absorption[indices] = vacuum / background_index * np.sum(volume * epsilon[indices, None].imag * np.sum(abs(total) ** 2, axis=2), axis=1)
         source = (volume * contrast[indices, None])[:, :, None] * total
         amplitude += np.exp(-1j * wave * (observation @ locations.reshape(-1, 3).T)) @ source.reshape(-1, 3)
     amplitude -= observation * (observation * amplitude).sum(1, keepdims=True)
     amplitude *= vacuum**2 / (4 * np.pi)
     extinction = 4 * np.pi / wave * np.vdot(electric, amplitude[-1]).imag
     scattering = solid_angles @ np.sum(abs(amplitude[:-1]) ** 2, axis=1)
-    return FreeSpaceResult(incident, scattered, directions, amplitude[:-1], solid_angles, float(scattering), float(absorption), float(extinction), count, history[-1], samples, method, iterations, tuple(history))
+    return FreeSpaceResult(incident, scattered, directions, amplitude[:-1], solid_angles, float(scattering), float(cell_absorption.sum()), cell_absorption, float(extinction), count, history[-1], samples, method, iterations, tuple(history))

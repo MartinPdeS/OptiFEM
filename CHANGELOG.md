@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Solve self-consistent DC conduction and Joule heating with temperature-dependent resistivity and inspect the iteration history.
+- Report absorption cross sections per tetrahedron for coupling 3D scattering to thermal simulations.
+- Refine projected waveguide features and evaluate ten reduced device models for interactive studies.
+
 ## [0.14.0] - 2026-12-22
 
 - Assemble coupled nodal weak forms with scalar and vector fields, integrate domain and boundary loads, and reuse sparse solvers with prescribed values or complex phase ties.
