@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-22
+
 - Solve self-consistent DC conduction and Joule heating with temperature-dependent resistivity and inspect the iteration history.
 - Report absorption cross sections per tetrahedron for coupling 3D scattering to thermal simulations.
 - Refine projected waveguide features and evaluate ten reduced device models for interactive studies.
@@ -116,7 +118,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.15.0
 [0.14.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.14.0
 [0.13.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.13.1
 [0.13.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.13.0
