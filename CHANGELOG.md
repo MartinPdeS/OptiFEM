@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-22
+
 - Assemble coupled nodal weak forms with scalar and vector fields, integrate domain and boundary loads, and reuse sparse solvers with prescribed values or complex phase ties.
 
 ## [0.13.1] - 2026-12-22
@@ -110,7 +112,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.14.0
 [0.13.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.13.1
 [0.13.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.13.0
 [0.12.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.12.0
