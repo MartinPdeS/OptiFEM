@@ -30,6 +30,8 @@ class FreeSpaceResult:
         vertices then six edge midpoints in lexicographic local order.
     solver, iterations : str, int
         Solver used and GMRES inner step count, including any fallback.
+    residual_history : tuple of float
+        Initial and recomputed relative residuals after each restart or solve.
     """
 
     incident: np.ndarray
@@ -45,6 +47,7 @@ class FreeSpaceResult:
     samples: np.ndarray | None = None
     solver: str = "direct"
     iterations: int = 0
+    residual_history: tuple[float, ...] = ()
 
 
 def _scattering_dofs(*, points, cells, active, order, local_order):
@@ -96,6 +99,7 @@ def solve_scattering_3d(
     solver: str = "auto",
     rtol: float = 1e-8,
     max_iterations: int = 2400,
+    restart: int = 140,
     wavelength: float,
     permittivity,
     pml_depth,
@@ -115,14 +119,18 @@ def solve_scattering_3d(
     mesh : FunctionSpace
         Filled Cartesian box of tetrahedra in meters including six PMLs.
     workers : int
-        Number of native assembly threads, from 1 to 64.
+        Maximum native assembly and sparse product threads, from 1 to 64.
     solver : str
-        "direct" for sparse LU, "iterative" for vertex-patch GMRES or
+        "direct" for sparse LU, "iterative" for vertex-patch GMRES,
+        "fgmres" for flexible two-sweep preconditioning or
         "auto" for GMRES from 10,000 free unknowns and LU below.
     rtol : float
         Required relative linear residual, independent of mesh error.
     max_iterations : int
         Maximum GMRES inner iterations.
+    restart : int
+        Maximum Arnoldi basis size per cycle. Flexible GMRES also stores
+        the preconditioned directions.
     wavelength : float
         Vacuum wavelength in meters.
     permittivity : array_like
@@ -154,8 +162,6 @@ def solve_scattering_3d(
         Centroid fields, far field and independent energy diagnostics.
         Refine mesh, shell and angular quadrature to check convergence.
     """
-    from scipy.sparse import coo_matrix
-
     workers = _workers(workers=workers)
     if order not in (1, 2) or not isinstance(angular_order, int) or angular_order < 2:
         raise ValueError("Choose order 1 or 2 and at least two angular nodes.")
@@ -240,16 +246,14 @@ def solve_scattering_3d(
     solution = np.zeros(count + 1, complex)
     measures = mesh.measures
     rhs = np.zeros(count + 1, complex)
-    matrix = None
+    local = None
     if active.any():
         phase = np.exp(1j * wave * ((vertices @ propagation) @ barycentric.T))
         local, force = assemble_elements(gradients=gradients, metric=metric, measures=measures, reaction=vacuum**2 * epsilon, source=(vacuum**2 * contrast[:, None]) * phase, polarization=electric, coordinates=barycentric, weights=weights, order=order, workers=workers)
-        rows, columns = np.broadcast_arrays(dofs[:, :, None], dofs[:, None, :])
-        keep = (rows >= 0) & (columns >= 0)
-        matrix = coo_matrix((local[keep], (rows[keep], columns[keep])), shape=(count, count)).tocsc()
         np.add.at(rhs, dofs, force)
-        del local, force, phase, keep, rows, columns
-    solution[:-1], residual, method, iterations = solve_edges(matrix=matrix, rhs=rhs[:-1], cells=cells, dofs=dofs, solver=solver, rtol=rtol, max_iterations=max_iterations)
+        del force, phase
+    solution[:-1], history, iterations, method = solve_edges(local=local, rhs=rhs[:-1], cells=cells, dofs=dofs, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart, workers=workers)
+    del local
     samples = None
     if reconstruct:
         # Evaluate the polynomial on each side of the material interface.
@@ -290,4 +294,4 @@ def solve_scattering_3d(
     amplitude *= vacuum**2 / (4 * np.pi)
     extinction = 4 * np.pi / wave * np.vdot(electric, amplitude[-1]).imag
     scattering = solid_angles @ np.sum(abs(amplitude[:-1]) ** 2, axis=1)
-    return FreeSpaceResult(incident, scattered, directions, amplitude[:-1], solid_angles, float(scattering), float(absorption), float(extinction), count, residual, samples, method, iterations)
+    return FreeSpaceResult(incident, scattered, directions, amplitude[:-1], solid_angles, float(scattering), float(absorption), float(extinction), count, history[-1], samples, method, iterations, tuple(history))

@@ -10,7 +10,7 @@ grid plane across the full slab.
 
 import numpy as np
 import OptiFEM as fem
-from OptiFEM.plotting import mesh_figure
+from OptiFEM.plotting import grid_figure
 
 length = 4e-3  # m
 tree = fem.Octree(size=(length,) * 3)
@@ -25,6 +25,6 @@ np.testing.assert_allclose(space.boundary_measures.sum(), 6 * length**2, atol=0)
 # %%
 # Inspect the transition triangles. The small faces should meet the
 # coarse faces without leaving exposed internal boundaries.
-gallery_figure = mesh_figure(space=space)
-gallery_figure.update_layout(scene_camera_eye=dict(x=-1.45, y=-1.65, z=-1.25))
+# Choose Cutaway to expose the faces of the interior tetrahedra.
+gallery_figure = grid_figure(space=space)
 gallery_figure

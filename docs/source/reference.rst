@@ -44,6 +44,8 @@ Three-dimensional electromagnetic scattering
 
 .. autofunction:: OptiFEM.solve_maxwell_3d
 
+.. autofunction:: OptiFEM.sweep_maxwell_3d
+
 .. autoclass:: OptiFEM.Scattering3D
 
 Waveguide modes
@@ -124,6 +126,8 @@ Interactive figures
 
 Install the documentation extra to reproduce the gallery views. Use
 ``figure.show()`` to open a returned Plotly figure in a Python script.
+
+.. autofunction:: OptiFEM.plotting.grid_figure
 
 .. autofunction:: OptiFEM.plotting.mesh_figure
 

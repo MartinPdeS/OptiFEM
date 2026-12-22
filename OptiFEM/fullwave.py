@@ -2,7 +2,8 @@
 
 from dataclasses import dataclass
 import numpy as np
-from .space import FunctionSpace
+from .space import FunctionSpace, _workers, _real
+from . import _native
 from ._edge_system import assemble_elements, solve_edges
 
 
@@ -23,6 +24,8 @@ class Scattering3D:
         Number of free edge integrals.
     solver, iterations : str, int
         Solver used and GMRES inner step count, including any fallback.
+    residual_history : tuple of float
+        Initial and recomputed relative residuals after each restart or solve.
     """
 
     electric: np.ndarray
@@ -33,6 +36,7 @@ class Scattering3D:
     unknowns: int
     solver: str = "direct"
     iterations: int = 0
+    residual_history: tuple[float, ...] = ()
 
 
 def solve_maxwell_3d(
@@ -42,6 +46,7 @@ def solve_maxwell_3d(
     solver: str = "auto",
     rtol: float = 1e-8,
     max_iterations: int = 2400,
+    restart: int = 140,
     wavelength: float,
     permittivity=1.0,
     port_index: float = 1.0,
@@ -55,14 +60,18 @@ def solve_maxwell_3d(
         Linear tetrahedra filling an axis-aligned box in meters. The y faces
         are PEC and the x faces PMC. Excitation travels along +z with exp(-iωt).
     workers : int
-        Number of native assembly threads, from 1 to 64.
+        Maximum native assembly and sparse product threads, from 1 to 64.
     solver : str
-        "direct" for sparse LU, "iterative" for vertex-patch GMRES or
+        "direct" for sparse LU, "iterative" for vertex-patch GMRES,
+        "fgmres" for flexible two-sweep preconditioning or
         "auto" for GMRES from 10,000 free unknowns and LU below.
     rtol : float
         Required relative linear residual, independent of mesh error.
     max_iterations : int
         Maximum GMRES inner iterations.
+    restart : int
+        Maximum Arnoldi basis size per cycle. Flexible GMRES also stores
+        the preconditioned directions.
     wavelength : float
         Vacuum wavelength in meters.
     permittivity : complex or array_like, shape (T,)
@@ -78,24 +87,59 @@ def solve_maxwell_3d(
     -------
     Scattering3D
         Driven fields and single-mode projections. Higher propagating modes
-        are excluded from reported powers. Requires SciPy.
+        are excluded from reported powers.
     """
-    try:
-        from scipy.sparse import coo_matrix
-    except ImportError as error:
-        raise RuntimeError("3D Maxwell requires SciPy. Install OptiFEM[scipy].") from error
+    return _port_solutions(mesh=mesh, wavelengths=np.array([wavelength]), permittivity=permittivity, port_index=port_index, pml_depth=pml_depth, workers=workers, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart)[0]
 
+
+def sweep_maxwell_3d(*, mesh: FunctionSpace, wavelengths, permittivity=1.0, port_index: float = 1.0, workers: int = 1, solver: str = "auto", rtol: float = 1e-8, max_iterations: int = 2400, restart: int = 140) -> tuple[Scattering3D, ...]:
+    """Reuse a nondispersive TEM fixture across vacuum wavelengths.
+
+    Parameters
+    ----------
+    mesh : FunctionSpace
+        Linear tetrahedra in a rectangular box with impedance ports along z.
+    wavelengths : array_like, shape (N,)
+        Positive vacuum wavelengths in meters, in the requested order.
+    permittivity : complex or array_like, shape (T,)
+        Passive relative permittivity per cell, fixed throughout the sweep.
+    port_index : float
+        Real refractive index in both uniform leads.
+    workers : int
+        Native thread limit from 1 to 64.
+    solver : str
+        "auto", "direct", "iterative" or "fgmres" as in solve_maxwell_3d.
+    rtol : float
+        Required relative linear residual.
+    max_iterations, restart : int
+        Total Krylov steps per wavelength and maximum steps per cycle.
+
+    Returns
+    -------
+    tuple of Scattering3D
+        One result per wavelength, including centroid fields. The curl,
+        dielectric and port blocks are reused. Factorizations are independent.
+        For a frequency-dependent PML or material, call solve_maxwell_3d
+        separately at each wavelength.
+    """
+    return _port_solutions(mesh=mesh, wavelengths=wavelengths, permittivity=permittivity, port_index=port_index, pml_depth=0.0, workers=workers, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart)
+
+
+def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, workers, **options):
+    """Return port fields using shared geometry and frequency-independent blocks."""
+    workers = _workers(workers=workers)
+    wavelengths = _real(values=wavelengths, name="wavelengths")
+    if wavelengths.ndim != 1 or not wavelengths.size or np.any(wavelengths <= 0):
+        raise ValueError("Provide a nonempty vector of positive wavelengths in meters.")
     points, cells = mesh.points, mesh.cells
     if points.shape[1] != 3 or cells.shape[1] != 4:
         raise ValueError("Use linear tetrahedra for the edge solver.")
     sizes = np.ptp(points, axis=0)
-    if not np.isfinite([wavelength, port_index, pml_depth]).all() or wavelength <= 0 or port_index <= 0 or not 0 <= pml_depth < sizes[2]:
+    if not np.isfinite([port_index, pml_depth]).all() or port_index <= 0 or not 0 <= pml_depth < sizes[2]:
         raise ValueError("Check wavelength, port index and absorber depth.")
     eps = np.broadcast_to(np.asarray(permittivity, dtype=complex), (len(cells),))
     if not np.isfinite(eps).all() or np.any(eps.imag < 0):
         raise ValueError("Use finite passive permittivity.")
-    k = 2 * np.pi / wavelength
-    beta = k * port_index
     xyz = points[cells]
     z = xyz[:, :, 2]
     base = points.min(axis=0)
@@ -120,14 +164,27 @@ def solve_maxwell_3d(
     shape = (identity[:, a, None] * grad[:, None, b, :] - identity[:, b, None] * grad[:, None, a, :]) * sign[:, None, :, None]
     stretch = np.ones(len(cells), complex)
     if pml_depth:
+        beta = 2 * np.pi * port_index / wavelengths[0]
         depth = np.maximum(0, (z.mean(axis=1) - plane) / pml_depth)
         stretch += 1j * 12 * depth**2 / (beta * pml_depth)
     # Diagonal transformation optics tensors for dz' = stretch dz.
     weight = np.stack([stretch, stretch, 1 / stretch], axis=1)
     # Four symmetric points integrate the quadratic Whitney mass exactly.
     coordinates = (1 - 1 / np.sqrt(5)) / 4 + np.eye(4) / np.sqrt(5)
-    local, _ = assemble_elements(gradients=grad, metric=weight, measures=mesh.measures, reaction=k * k * eps, source=np.zeros((len(cells), 4)), polarization=np.zeros(3), coordinates=coordinates, weights=np.full(4, 0.25), order=1, workers=workers)
-    local *= sign[:, :, None] * sign[:, None, :]
+    orientation = sign[:, :, None] * sign[:, None, :]
+    if len(wavelengths) == 1:
+        local, _ = assemble_elements(gradients=grad, metric=weight, measures=mesh.measures, reaction=(2 * np.pi / wavelengths[0]) ** 2 * eps, source=np.zeros((len(cells), 4)), polarization=np.zeros(3), coordinates=coordinates, weights=np.full(4, 0.25), order=1, workers=workers)
+        local *= orientation
+    else:
+        # Assemble K and the signed dielectric mass separately to avoid
+        # subtracting nearly equal curl matrices on small SI meshes.
+        arguments = (np.zeros((len(cells), 4)), np.zeros(3), coordinates, np.full(4, 0.25), 1, workers)
+        zeros = np.zeros_like(weight)
+        stiffness, _ = _native.maxwell_elements(grad.reshape(-1, 12), mesh.measures[:, None] / weight, zeros, *arguments)
+        mass, _ = _native.maxwell_elements(grad.reshape(-1, 12), zeros, (mesh.measures * eps)[:, None] * weight, *arguments)
+        stiffness = stiffness.reshape(-1, 6, 6) * orientation
+        mass = mass.reshape(-1, 6, 6) * orientation
+    traces = []
     ports = []
     for level in (base[2], plane):
         face = np.abs(z - level) < tol
@@ -145,24 +202,28 @@ def solve_maxwell_3d(
         ports.append(proj)
         if level == base[2] or not pml_depth:
             face_mass = np.einsum("tfid,tfjd->tij", trace, trace) + summed @ summed.transpose(0, 2, 1)
-            local[take] -= 1j * beta * area[:, None, None] * face_mass / 12
+            traces.append((rows, area[:, None, None] * face_mass / 12))
     fixed = np.zeros(len(edges), bool)
     for axis, level in [(1, base[1]), (1, end[1])] + ([(2, end[2])] if pml_depth else []):
         fixed |= (np.abs(points[edges, axis] - level) < tol).all(axis=1)
     free = ~fixed
-    matrix = coo_matrix(
-        (
-            local.ravel(),
-            (np.repeat(ids, 6, axis=1).ravel(), np.tile(ids, (1, 6)).ravel()),
-        ),
-        shape=(len(edges),) * 2,
-    ).tocsc()[free][:, free]
-    rhs = -2j * beta * ports[0][free]
-    solution = np.zeros(len(edges), complex)
     mapping = np.full(len(edges), -1)
     mapping[free] = np.arange(free.sum())
-    solution[free], residual, method, iterations = solve_edges(matrix=matrix, rhs=rhs, cells=cells, dofs=mapping[ids], solver=solver, rtol=rtol, max_iterations=max_iterations)
-    field = np.einsum("ti,tij->tj", solution[ids], shape.mean(axis=1))
-    magnetic = np.einsum("ti,tij->tj", solution[ids], curl) / (1j * k * 376.730313668)
-    reflection, transmission = [complex(v @ solution / (sizes[0] * sizes[1])) for v in ports]
-    return Scattering3D(field, magnetic, reflection - 1, transmission, float(residual), int(free.sum()), method, iterations)
+    dofs = mapping[ids]
+    centroid_basis = shape.mean(axis=1)
+    results = []
+    for wavelength in wavelengths:
+        k = 2 * np.pi / wavelength
+        beta = k * port_index
+        if len(wavelengths) > 1:
+            local = stiffness + k**2 * mass
+        for rows, trace_mass in traces:
+            local[rows] -= 1j * beta * trace_mass
+        rhs = -2j * beta * ports[0][free]
+        solution = np.zeros(len(edges), complex)
+        solution[free], history, iterations, method = solve_edges(local=local, rhs=rhs, cells=cells, dofs=dofs, workers=workers, **options)
+        field = np.einsum("ti,tij->tj", solution[ids], centroid_basis)
+        magnetic = np.einsum("ti,tij->tj", solution[ids], curl) / (1j * k * 376.730313668)
+        reflection, transmission = [complex(v @ solution / (sizes[0] * sizes[1])) for v in ports]
+        results.append(Scattering3D(field, magnetic, reflection - 1, transmission, history[-1], int(free.sum()), method, iterations, tuple(history)))
+    return tuple(results)

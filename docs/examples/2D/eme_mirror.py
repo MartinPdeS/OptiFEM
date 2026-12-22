@@ -11,6 +11,7 @@ Observe reflection from the port as more periods are added.
 import numpy as np
 import plotly.graph_objects as go
 import OptiFEM as fem
+from OptiFEM.plotting import grid_figure
 
 wavelength = 1.55e-6  # m
 mesh = fem.rectangle_mesh(size=(2e-6, 1.2e-6), shape=(12, 8))
@@ -25,5 +26,16 @@ for count in periods:
     reflected.append(stack.reflection[0, 0])
 print("Ten-period reflection", reflected[-1])
 gallery_figure = go.Figure(go.Bar(x=periods, y=reflected, marker_color="#137f88"))
-gallery_figure.update_layout(xaxis_title="Layer pairs", yaxis_title="TE10 reflected power fraction", template="plotly_white")
+gallery_figure.update_layout(template="plotly_white", colorway=["#106b80", "#d15123", "#5641a4"], margin=dict(l=80, r=30, t=55, b=60), legend=dict(orientation="h", y=1.15), xaxis_title="Layer pairs", yaxis_title="TE10 reflected power fraction")
+gallery_figure.update_yaxes(tickformat=".0%")
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Each layer uses the same transverse mesh.
+# Zoom in and select Nodes to inspect individual mesh points.
+
+mesh_view = grid_figure(space=mesh)
+mesh_view

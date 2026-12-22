@@ -27,6 +27,7 @@ Choose a calculation
      <a href="sectors.html"><small>07 · Symmetry</small><strong>Choose a phase class</strong>Reduce a circular fiber to a repeating sector.</a>
      <a href="eme.html"><small>08 · Propagation</small><strong>Build a cavity</strong>Match modes across discontinuities and compute transmission.</a>
      <a href="multiphysics.html"><small>09 · Multiphysics</small><strong>Apply heat and voltage</strong>Compute temperature, bias fields and optical mode shifts.</a>
+     <a href="maxwell_3d.html"><small>10 · 3D Maxwell</small><strong>Explore scattering and transmission</strong>Rotate a radiation pattern and sweep a dielectric film.</a>
    </nav>
 
 The vector solver, octree and extended linear solvers require

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Solve 3D Maxwell port and scattering systems with native sparse LU, GMRES or flexible GMRES without SciPy. Inspect true residuals at restarts and reuse element blocks in TEM wavelength sweeps.
+- Add interactive finite-element grids to all 44 gallery examples, with node overlays for triangles and cutaway views for tetrahedra.
+- Explore optical vortices, intensity transfer between waveguides, ring heating, film spectra, polarized scattering and Maxwell solver convergence in six new examples.
+
 ## [0.13.0] - 2026-12-22
 
 - Add parallel right-hand sides and optional Metal and CUDA backends for conjugate gradient solves, with mixed-precision refinement.

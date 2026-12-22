@@ -10,6 +10,7 @@ the heat equation and compare the temperature with a parabolic solution.
 
 import numpy as np
 import OptiFEM as fem
+from OptiFEM.plotting import grid_figure
 
 mesh = fem.rectangle_mesh(size=(2e-6, 1e-6), shape=(20, 10)).quadratic()
 resistor = fem.CurrentSolver(mesh=mesh, conductivity=4)  # S/m
@@ -25,3 +26,12 @@ print("Sink power (W/m)", -result.reactions.sum())
 np.testing.assert_allclose(result.temperature.max(), 306.25, rtol=0, atol=1e-8)
 gallery_figure = result.plot()
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Zoom in and select Nodes to inspect individual mesh points.
+
+mesh_view = grid_figure(space=mesh)
+mesh_view

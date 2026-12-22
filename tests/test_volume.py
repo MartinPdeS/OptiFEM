@@ -8,7 +8,6 @@ import OptiFEM as fem
 @pytest.mark.parametrize("slab", [False, True])
 def test_maxwell_ports(slab):
     """Compare complex amplitudes with the two-interface Fabry–Pérot solution."""
-    pytest.importorskip("scipy")
     index = 1.5 if slab else 1.0
     rho = (1 - index) / (1 + index)
     phase = np.exp(2j * np.pi * index / 4)
@@ -30,7 +29,6 @@ def test_maxwell_ports(slab):
 
 def test_absorbing_layer():
     """Check empty-guide PML reflection, plane selection and passive loss."""
-    pytest.importorskip("scipy")
     mesh = fem.box_mesh(size=[0.3, 0.25, 1.5], shape=(5, 5, 25))
     result = fem.solve_maxwell_3d(mesh=mesh, wavelength=1, pml_depth=0.5)
     assert abs(result.s11) < 0.01
@@ -43,7 +41,6 @@ def test_absorbing_layer():
 
 def test_loss_and_edge_orientation():
     """Relabel vertices in an off-center lossy sample without changing its fields."""
-    pytest.importorskip("scipy")
     mesh = fem.box_mesh(size=[0.35, 0.22, 1], shape=(5, 4, 17))
     x, y, z = mesh.points[mesh.cells].mean(axis=1).T
     eps = np.where((x < 0.24) & (y < 0.15) & (z > 0.38) & (z < 0.71), 2.25 + 0.2j, 1)

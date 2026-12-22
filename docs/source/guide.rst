@@ -11,6 +11,7 @@ positions follow the mesh ordering.
    multiphysics
    modes
    vector
+   maxwell_3d
    waveguides
    optical_design
    design

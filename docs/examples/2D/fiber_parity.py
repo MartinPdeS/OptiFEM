@@ -10,6 +10,7 @@ y selects the complementary parity. Compare the full and reduced areas.
 
 import numpy as np
 import OptiFEM as fem
+from OptiFEM.plotting import grid_figure
 
 fiber = fem.geometries.StepIndexFiber(core_radius=4.1e-6, outer_radius=32.8e-6, core=np.hypot(1.444023621703261, 0.14), cladding=1.444023621703261, resolution=4)
 wavelength = 1550e-9  # m
@@ -20,3 +21,13 @@ print("Triangles", len(full.space.cells), len(quarter.space.cells))
 np.testing.assert_allclose(full.effective_area, 4 * quarter.effective_area, atol=0, rtol=2e-4)
 gallery_figure = quarter.plot(component="Ex")
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# The quarter domain uses the two symmetry boundaries.
+# Zoom in and select Nodes to inspect individual mesh points.
+
+mesh_view = grid_figure(space=quarter.space)
+mesh_view

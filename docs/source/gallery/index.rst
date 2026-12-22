@@ -1,12 +1,13 @@
 Examples
 ========
 
-:doc:`1D slab profiles <1D/index>` · :doc:`2D fiber modes <2D/index>` · :doc:`3D light transport <3D/index>` · :doc:`Extra numerical methods <extra/index>`
+Search by topic or example name. Each example includes an interactive
+figure, a view of the finite-element grid, a Python script and a notebook.
+Zoom into a triangular grid to inspect nodes, or choose **Cutaway** to
+see the interior faces of a tetrahedral mesh.
 
-Open an example to explore its Plotly figure. Drag to rotate a mesh or
-zoom into a fiber mode. Hover to inspect values. Each example includes
-a script and a notebook. The 1D profiles use tetrahedral slabs with
-reflecting side walls.
+Browse by dimension using the :doc:`1D <1D/index>`, :doc:`2D <2D/index>`
+and :doc:`3D <3D/index>` indexes, or explore :doc:`numerical methods <extra/index>`.
 
 .. toctree::
    :hidden:

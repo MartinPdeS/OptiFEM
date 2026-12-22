@@ -17,11 +17,29 @@ sections = ["1D", "2D", "3D", "extra"]
 examples_root = Path(__file__).resolve().parents[1] / "examples"
 featured = {
     "gallery/2D/fiber_mode": {"title": "Map a guided fiber mode", "tags": ["fiber"]},
-    "gallery/3D/local_mesh": {"title": "Refine one inclusion", "tags": ["mesh"]},
+    "gallery/3D/polarized_cube": {"title": "Rotate a scattering pattern", "tags": ["Maxwell", "scattering"]},
     "gallery/3D/source_scan": {"title": "Scan a surface source", "tags": ["diffusion"]},
     "gallery/1D/slab_balance": {"title": "Check a diffusion solution", "tags": ["diffusion"]},
 }
-examples = {f"gallery/{section}/{script.stem}": featured.get(f"gallery/{section}/{script.stem}", {}) for section in sections for script in sorted((examples_root / section).glob("*.py"))}
+# Topic order controls the gallery while source folders keep published links stable.
+topics = {
+    "Fiber modes and optical vortices": ["fiber_mode", "higher_modes", "fiber_vortex", "fiber_launch", "core_confinement"],
+    "Polarization and symmetry": ["vector_fiber", "crystal_tilt", "fiber_parity", "cyclic_fiber", "angular_classes"],
+    "Waveguides and directional couplers": ["vector_waveguide", "coupler_modes", "rail_transfer", "width_sensitivity", "pml_search"],
+    "Mirrors and cavities": ["eme_interface", "eme_mirror", "eme_cavity"],
+    "3D Maxwell scattering and transmission": ["polarized_cube", "film_spectrum", "maxwell_restarts"],
+    "Electric fields and electro-optics": ["capacitor_field", "patterned_electrode", "pockels_sweep"],
+    "Heat transfer and thermo-optics": ["ring_heater", "thermal_slab", "joule_heat", "thermo_optic"],
+    "Light transport and diffusion": ["slab_balance", "layered_slab", "internal_source", "harmonic_diffusion", "source_scan", "absorber_shadow"],
+    "Meshing and refinement": ["local_mesh", "adaptive_source", "octree_corner", "quadratic_tetrahedra"],
+    "Convergence and solver performance": ["mode_convergence", "sweep_recycling", "parallel_assembly", "preconditioned_diffusion", "repeated_systems", "sparsity"],
+}
+documents = {script.stem: f"gallery/{section}/{script.stem}" for section in sections for script in sorted((examples_root / section).glob("*.py"))}
+examples = {}
+for topic, names in topics.items():
+    for name in names:
+        document = documents[name]
+        examples[document] = {**featured.get(document, {}), "section": topic}
 globals().update(
     configure(
         project="OptiFEM",
@@ -49,7 +67,7 @@ globals().update(
             "image_alt": "Computed fundamental mode at 1550 nm with a triangular mesh overlay. The dashed circle marks the fiber core.",
             "featured": list(featured),
         },
-        gallery={"index": "gallery/index", "card_width": 248, "examples": examples},
+        gallery={"index": "gallery/index", "card_width": 248, "examples": examples, "search": True, "filters": True},
         gallery_sections=sections,
         figures=("matplotlib", "plotly"),
         html_css_files=["gallery.css"],

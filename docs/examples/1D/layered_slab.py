@@ -13,7 +13,7 @@ while the normal current stays continuous.
 import matplotlib.pyplot as plt
 import numpy as np
 from OptiFEM import box_mesh, solve_diffusion
-from OptiFEM.plotting import mesh_figure
+from OptiFEM.plotting import grid_figure, mesh_figure
 
 size = (1e-3, 1e-3, 4e-3)  # m
 interface = 2e-3  # m
@@ -54,5 +54,14 @@ plt.show()
 
 # %%
 # Inspect the field for the more strongly scattering second layer.
-gallery_figure = mesh_figure(space=space, values=field, label="Fluence rate (W/m²)", horizontal=True)
+gallery_figure = mesh_figure(show_edges=False, space=space, values=field, label="Fluence rate (W/m²)", horizontal=True)
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Rotate the box or choose Cutaway to expose whole tetrahedron faces.
+
+mesh_view = grid_figure(space=space, horizontal=True)
+mesh_view

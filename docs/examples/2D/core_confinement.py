@@ -12,7 +12,7 @@ fraction. This is a scalar intensity measure, without vector corrections.
 import matplotlib.pyplot as plt
 import numpy as np
 from OptiFEM import fiber_mesh, solve_modes
-from OptiFEM.plotting import mode_figure
+from OptiFEM.plotting import grid_figure, mode_figure
 
 radius = 4.1e-6  # m
 cladding = 1.444
@@ -45,6 +45,15 @@ axis.grid(alpha=0.2)
 plt.show()
 
 # %%
-# The mesh overlays the peak-normalized intensity at the longest wavelength. The dashed circle marks the core.
-gallery_figure = mode_figure(space=space, field=field, radius=radius, show_edges=True)
+# The intensity is peak-normalized at the longest wavelength. The dashed circle marks the core.
+gallery_figure = mode_figure(space=space, field=field, radius=radius)
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Zoom in and select Nodes to inspect individual mesh points.
+
+mesh_view = grid_figure(space=space)
+mesh_view

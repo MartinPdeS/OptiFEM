@@ -11,6 +11,7 @@ source, connectivity and symbolic ordering throughout the scan.
 import numpy as np
 import plotly.graph_objects as go
 import OptiFEM as fem
+from OptiFEM.plotting import grid_figure
 
 depth = 8e-3  # m
 space = fem.box_mesh(size=(2e-3, 2e-3, depth), shape=(5, 5, 33))
@@ -39,5 +40,14 @@ for step, rate in enumerate(absorption):
     np.testing.assert_allclose(matrix @ fluence, load, atol=1e-17)
     gallery_figure.add_scatter(x=z[line] * 1e3, y=fluence[line], name=f"{rate} m⁻¹", mode="lines+markers")
     print(f"{rate} m⁻¹   exit fluence rate {fluence[line[-1]]:.3f} W/m²")
-gallery_figure.update_layout(xaxis_title="Depth (mm)", yaxis_title="Fluence rate (W/m²)", legend_title="Absorption", template="plotly_white")
+gallery_figure.update_layout(template="plotly_white", colorway=["#106b80", "#d15123", "#5641a4"], margin=dict(l=80, r=30, t=55, b=60), legend=dict(orientation="h", y=1.15), xaxis_title="Depth (mm)", yaxis_title="Fluence rate (W/m²)", legend_title="Absorption")
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Rotate the box or choose Cutaway to expose whole tetrahedron faces.
+
+mesh_view = grid_figure(space=space, horizontal=True)
+mesh_view

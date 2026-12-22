@@ -3,6 +3,11 @@
 
 namespace optifem {
 using Points3C = Eigen::Matrix<Complex, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
+// Own the returned coefficients and true residuals at successive restarts.
+std::tuple<ComplexVector, std::vector<double>, int, std::string>
+solve_edges(const Points3C &local, const Cells &cells, const Cells &dofs, const ComplexVector &rhs,
+            std::string method, double tolerance, int limit, int restart, int workers, bool fallback);
+
 // Inputs are owned by this call. Rows store one tetrahedron each.
 std::pair<Points3C, Points3C> maxwell_elements(Points gradients, Points3C curl_weight,
                                               Points3C mass_weight, Points3C source,

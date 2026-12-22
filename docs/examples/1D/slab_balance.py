@@ -10,7 +10,7 @@ Check the integrated Robin equation and compare the center line against an indep
 import matplotlib.pyplot as plt
 import numpy as np
 import OptiFEM as fem
-from OptiFEM.plotting import mesh_figure
+from OptiFEM.plotting import grid_figure, mesh_figure
 
 size = np.array([2, 2, 4]) * 1e-3  # m
 absorption = 20.0  # 1/m
@@ -68,5 +68,14 @@ plt.show()
 
 # %%
 # Rotate the slab to check the uniformity of each end face.
-gallery_figure = mesh_figure(space=space, values=fluence, label="Fluence rate (W/m²)", horizontal=True)
+gallery_figure = mesh_figure(show_edges=False, space=space, values=fluence, label="Fluence rate (W/m²)", horizontal=True)
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Rotate the box or choose Cutaway to expose whole tetrahedron faces.
+
+mesh_view = grid_figure(space=space, horizontal=True)
+mesh_view

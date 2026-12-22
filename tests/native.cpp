@@ -18,6 +18,22 @@ int main() {
             throw std::runtime_error("Incorrect tetrahedral Maxwell element");
     }
 
+    // The tiny diagonal has a weak load. Check its coefficient as well as the residual.
+    Points3C block = Points3C::Zero(1, 36);
+    ComplexVector expected(6), load(6);
+    for (int i = 0; i < 6; ++i) {
+        block(0, 7 * i) = i == 0 ? Complex(1e-8, 0) : Complex(i + 1, -0.5);
+        expected[i] = Complex(1, i);
+        load[i] = block(0, 7 * i) * expected[i];
+    }
+    const Cells vertices = (Cells(1, 4) << 0, 1, 2, 3).finished();
+    const Cells numbering = (Cells(1, 6) << 0, 1, 2, 3, 4, 5).finished();
+    for (const auto &method : {"direct", "iterative", "fgmres"}) {
+        const auto result = solve_edges(block, vertices, numbering, load, method, 1e-12, 32, 4, 1, false);
+        if (!std::get<0>(result).isApprox(expected, 1e-8) || std::get<1>(result).back() > 1e-12)
+            throw std::runtime_error("Incorrect Maxwell edge coefficients");
+    }
+
     // All lengths are SI. No Python headers or runtime are needed.
     const auto box = Space::box({0.002, 0.004, 0.003}, {5, 4, 3});
     const auto cells = box.cells().rows();

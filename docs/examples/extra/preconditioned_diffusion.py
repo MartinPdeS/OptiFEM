@@ -12,7 +12,7 @@ for the discrete system. The solver checks each illumination separately.
 import matplotlib.pyplot as plt
 import numpy as np
 from OptiFEM import DiffusionSolver, box_mesh
-from OptiFEM.plotting import mesh_figure
+from OptiFEM.plotting import grid_figure, mesh_figure
 
 mesh = box_mesh(size=(2e-3, 2e-3, 4e-3), shape=(7, 7, 13), order=2)
 diffusion = 1 / 3060  # m
@@ -76,5 +76,14 @@ plt.show()
 
 # %%
 # The direct solution below uses illumination at the far end of the slab.
-gallery_figure = mesh_figure(space=mesh, values=direct[:, 1], label="Fluence rate (W/m²)", colorscale="Viridis", horizontal=True)
+gallery_figure = mesh_figure(show_edges=False, space=mesh, values=direct[:, 1], label="Fluence rate (W/m²)", colorscale="Viridis", horizontal=True)
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Rotate the box or choose Cutaway to expose whole tetrahedron faces.
+
+mesh_view = grid_figure(space=mesh, horizontal=True)
+mesh_view
