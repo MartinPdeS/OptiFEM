@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Assemble coupled nodal weak forms with scalar and vector fields, integrate domain and boundary loads, and reuse sparse solvers with prescribed values or complex phase ties.
+
 ## [0.13.1] - 2026-12-22
 
 - Solve 3D Maxwell port and scattering systems with native sparse LU, GMRES or flexible GMRES without SciPy. Inspect true residuals at restarts and reuse element blocks in TEM wavelength sweeps.

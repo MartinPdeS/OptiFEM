@@ -1,6 +1,19 @@
 OptiFEM
 ========
 
+OptiFEM is an open-source finite element engine for optics and coupled
+physics. Its long-term goal is to provide an open-source alternative to
+COMSOL Multiphysics for researchers who want to build, inspect and extend
+their own simulations.
+
+Use the Python API to define fields, assemble weak forms and solve sparse
+systems with the C++ core. Applications such as OptiFEM-Studio provide the
+user interface separately. The current engine focuses on optical,
+thermal and electrical problems. Full COMSOL feature parity and direct
+compatibility with COMSOL model files are outside its current scope.
+
+Start with :doc:`getting_started` or :doc:`assemble a coupled weak form <weak_forms>`.
+
 .. toctree::
    :hidden:
    :maxdepth: 2

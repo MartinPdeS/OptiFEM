@@ -8,6 +8,7 @@ positions follow the mesh ordering.
 .. toctree::
    :maxdepth: 2
 
+   weak_forms
    multiphysics
    modes
    vector

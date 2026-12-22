@@ -121,6 +121,15 @@ Results and operators
 .. autoclass:: OptiFEM.AffineElements
    :members:
 
+.. autoclass:: OptiFEM.MixedSpace
+   :members:
+
+.. autoclass:: OptiFEM.ConstrainedSystem
+   :members:
+
+.. autoclass:: OptiFEM.LinearResult
+   :members:
+
 Interactive figures
 -------------------
 

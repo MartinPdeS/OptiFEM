@@ -171,3 +171,85 @@ class AffineElements:
         weights = _coefficient(values=coefficient, count=len(selected), name="coefficient")
         local = (measures * weights)[:, None, None] * (1 + np.eye(d)) / (d * (d + 1))
         return SparseMatrix.from_coo(size=len(self.space.points), rows=np.broadcast_to(selected[:, :, None], local.shape).ravel(), columns=np.broadcast_to(selected[:, None, :], local.shape).ravel(), values=local.ravel())
+
+    def _basis(self, *, operator: str) -> np.ndarray:
+        """Evaluate basis operators at cell centroids in component-major order."""
+        count, width = self.cells.shape
+        dimension = self.dimension
+        if operator in ("value", "vector"):
+            components = 1 if operator == "value" else dimension
+            average = np.repeat(np.eye(components), width, axis=1) / width
+            return np.broadcast_to(average, (count, *average.shape))
+        if operator == "gradient":
+            return self.gradients.transpose(0, 2, 1)
+        if operator == "divergence":
+            return self.gradients.transpose(0, 2, 1).reshape(count, 1, -1)
+        if operator == "curl":
+            if dimension == 2:
+                return np.concatenate((-self.gradients[:, :, 1], self.gradients[:, :, 0]), axis=1)[:, None, :]
+            curls = np.cross(self.gradients[:, None, :, :], np.eye(3)[:, None, :])
+            return curls.reshape(count, -1, 3).transpose(0, 2, 1)
+        raise ValueError(f"Unknown basis operator {operator!r}")
+
+    def bilinear(self, *, test: str, trial: str, coefficient: ArrayLike = 1) -> np.ndarray:
+        """Integrate products of two basis operators exactly on linear cells.
+
+        Parameters
+        ----------
+        test, trial : str
+            Choose value or gradient for a scalar field and vector,
+            divergence or curl for a spatial vector. Curl is scalar in 2D.
+        coefficient : array_like
+            Scalar or (T,) cell weights for matching output dimensions,
+            or a constant (p, q) or cellwise (T, p, q) tensor mapping the
+            q trial outputs to the p test outputs. Complex data are allowed.
+
+        Returns
+        -------
+        ndarray
+            Local blocks (T, test DOFs, trial DOFs), component before node.
+            Units include cell measure and one inverse meter per derivative.
+        """
+        left = self._basis(operator=test)
+        right = self._basis(operator=trial)
+        weights = _numeric(values=coefficient, name="coefficient")
+        count, width = self.cells.shape
+        shape = (left.shape[1], right.shape[1])
+        if weights.ndim <= 1:
+            if shape[0] != shape[1] or weights.shape not in ((), (count,)):
+                raise ValueError("Scalar weights require matching operator outputs and one weight per cell or a constant")
+            local = (left.transpose(0, 2, 1) @ right) * weights.reshape(-1, 1, 1)
+        elif weights.shape in (shape, (count, *shape)):
+            local = left.transpose(0, 2, 1) @ weights @ right
+        else:
+            raise ValueError(f"Expected tensor shape {shape} or one per cell")
+        # Centroid quadrature is exact unless both factors are linear.
+        if test in ("value", "vector") and trial in ("value", "vector"):
+            moments = (1 + np.eye(width)) * width / (width + 1)
+            local.reshape(count, shape[0], width, shape[1], width)[:] *= moments[:, None, :]
+        return local * self.space.measures[:, None, None]
+
+    def linear(self, *, test: str, source: ArrayLike) -> np.ndarray:
+        """Integrate a cellwise source against a test basis operator.
+
+        Parameters
+        ----------
+        test : str
+            Same basis operators as in bilinear.
+        source : array_like
+            A scalar or (T,) array for scalar output. Use (d,) or
+            (T, d) for vector output, including a scalar field's gradient.
+
+        Returns
+        -------
+        ndarray
+            Shape (T, test DOFs), component before node. Units include
+            cell measure and an inverse meter for derivative operators.
+        """
+        basis = self._basis(operator=test)
+        data = _numeric(values=source, name="source")
+        count, outputs, _ = basis.shape
+        shape = () if outputs == 1 else (outputs,)
+        if data.shape not in (shape, (count, *shape)):
+            raise ValueError(f"Incorrect source shape for {test}")
+        return np.einsum("tij,ti->tj", basis, data.reshape(-1, outputs)) * self.space.measures[:, None]

@@ -1,9 +1,10 @@
-"""Finite elements for optical diffusion and guided modes."""
+"""Open-source finite element engine for optics and coupled physics."""
 
 from .backends import available_backends
 from ._version import __version__
 from .space import AssemblyPlan, FunctionSpace, SparseLU, SparseMatrix, LinearSolver, ElementOperator
 from .forms import AffineElements
+from .mixed import MixedSpace, ConstrainedSystem, LinearResult
 from .refinement import Octree, delaunay_mesh
 from .tracking import track_modes
 from .verification import VerificationResult, VerificationCheck, verify_modes
@@ -60,6 +61,9 @@ __all__ = [
     "rectangle_mesh",
     "sweep_vector_modes",
     "AffineElements",
+    "MixedSpace",
+    "ConstrainedSystem",
+    "LinearResult",
     "Octree",
     "delaunay_mesh",
     "VectorModes",

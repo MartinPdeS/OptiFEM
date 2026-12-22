@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "OptiFEM"
 version = "0.13.1"
-description = "Finite element methods for optical transport and waveguide mode analysis."
+description = "Open-source finite element engine for optics and coupled physics."
 readme = "README.rst"
 requires-python = ">=3.12"
 license = "MIT"

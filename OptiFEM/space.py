@@ -493,6 +493,35 @@ class FunctionSpace:
         """
         return self._assemble(kind="boundary_mass", coefficient=coefficient, count=len(self.boundary_facets), workers=workers)
 
+    def integral_weights(self, *, coefficient: ArrayLike = 1, boundary: bool = False) -> np.ndarray:
+        """Integrate each nodal basis function over the mesh or its boundary.
+
+        Parameters
+        ----------
+        coefficient : array_like
+            Real or complex scalar or one weight per cell (boundary facet
+            when boundary is true), in connectivity order.
+        boundary : bool
+            Select exterior facets instead of the full domain.
+
+        Returns
+        -------
+        ndarray
+            Shape (N,) in coefficient units times m**d or m**(d-1).
+            Multiply with @ by nodal values (N,) or (N, S) to integrate
+            without complex conjugation. Also usable as a weak load.
+        """
+        entities = self.boundary_facets if boundary else self.cells
+        weights = _coefficient(values=coefficient, count=len(entities), name="coefficient", allow_complex=True)
+        if self.order == 1:
+            measures = self.boundary_measures if boundary else self.measures
+            result = np.zeros(len(self.points), dtype=weights.dtype)
+            np.add.at(result, entities, (measures * weights / entities.shape[1])[:, None])
+            return result
+        # Partition of unity includes curved mid-edge basis functions.
+        assemble = self.boundary_mass if boundary else self.mass
+        return assemble(coefficient=weights).sum(axis=1).ravel()
+
     def sample_grid(self, *, values: ArrayLike, x: ArrayLike, y: ArrayLike, workers: int = 1) -> np.ndarray:
         """Evaluate a real nodal field on a Cartesian grid of a triangular mesh.
 
