@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-22
+
 - Solve 3D Maxwell port and scattering systems with native sparse LU, GMRES or flexible GMRES without SciPy. Inspect true residuals at restarts and reuse element blocks in TEM wavelength sweeps.
 - Add interactive finite-element grids to all 44 gallery examples, with node overlays for triangles and cutaway views for tetrahedra.
 - Explore optical vortices, intensity transfer between waveguides, ring heating, film spectra, polarized scattering and Maxwell solver convergence in six new examples.
@@ -106,7 +108,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.13.1
 [0.13.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.13.0
 [0.12.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.12.0
 [0.11.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.11.0
