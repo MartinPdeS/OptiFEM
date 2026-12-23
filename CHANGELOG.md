@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-23
+
 - Control projected grid spacing by shape name in Waveguide.mesh and optionally limit triangle counts before grid allocation.
 - Solve real assembled systems with damped Newton iterations, backward Euler or Crank–Nicolson. Inspect residuals and reactions at each step.
 - Preserve unequal field widths in block Jacobi after eliminating constraints. Follow two diffusing heat pulses in the gallery.
@@ -126,7 +128,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.15.1...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.16.0
 [0.15.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.15.1
 [0.15.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.15.0
 [0.14.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.14.0

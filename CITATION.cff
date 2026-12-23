@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "Please cite the version of OptiFEM used for your calculations."
 title: "OptiFEM"
 type: software
-version: "0.15.1"
+version: "0.16.0"
 authors:
   - family-names: "Poinsinet de Sivry-Houle"
     given-names: "Martin"
