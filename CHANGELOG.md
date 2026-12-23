@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Compare fixed and temperature-dependent resistivity in a microbridge, inspect the mesh and check heat balance in the new Python gallery example.
+
 ## [0.15.0] - 2026-12-22
 
 - Solve self-consistent DC conduction and Joule heating with temperature-dependent resistivity and inspect the iteration history.

@@ -12,6 +12,12 @@ user interface separately. The current engine focuses on optical,
 thermal and electrical problems. Full COMSOL feature parity and direct
 compatibility with COMSOL model files are outside its current scope.
 
+For a browser workflow, install ``OptiFEM-Studio`` and open **Self-heating
+microbridge**. To see the iteration in Python, explore
+:doc:`a resistive neck with temperature feedback <gallery/2D/self_heating>`.
+The Studio model uses a 3D substrate and the Python example uses a
+2D section cooled at both ends.
+
 Start with :doc:`getting_started` or :doc:`assemble a coupled weak form <weak_forms>`.
 
 .. toctree::

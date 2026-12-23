@@ -85,6 +85,15 @@ Documentation
 Use the `OptiFEM documentation <https://martinpdes.github.io/OptiFEM/docs/latest/>`__ to work through
 examples and look up the inputs and return values of individual functions.
 
+Explore electrothermal feedback
+-------------------------------
+
+Follow the `resistive neck example <https://martinpdes.github.io/OptiFEM/docs/latest/gallery/2D/self_heating.html>`__
+to compare electrical power at fixed voltage, inspect the triangular mesh
+and check the heat leaving the pads. For a three-dimensional study, launch
+`OptiFEM Studio <https://github.com/MartinPdeS/OptiFEM-Studio>`__ and open
+**Self-heating microbridge**.
+
 Installation
 ------------
 

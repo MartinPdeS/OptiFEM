@@ -29,7 +29,7 @@ topics = {
     "Mirrors and cavities": ["eme_interface", "eme_mirror", "eme_cavity"],
     "3D Maxwell scattering and transmission": ["polarized_cube", "film_spectrum", "maxwell_restarts"],
     "Electric fields and electro-optics": ["capacitor_field", "patterned_electrode", "pockels_sweep"],
-    "Heat transfer and thermo-optics": ["ring_heater", "thermal_slab", "joule_heat", "thermo_optic"],
+    "Heat transfer and thermo-optics": ["ring_heater", "thermal_slab", "joule_heat", "self_heating", "thermo_optic"],
     "Light transport and diffusion": ["slab_balance", "layered_slab", "internal_source", "harmonic_diffusion", "source_scan", "absorber_shadow"],
     "Meshing and refinement": ["local_mesh", "adaptive_source", "octree_corner", "quadratic_tetrahedra"],
     "Convergence and solver performance": ["mode_convergence", "sweep_recycling", "parallel_assembly", "preconditioned_diffusion", "repeated_systems", "sparsity"],
