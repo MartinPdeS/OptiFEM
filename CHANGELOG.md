@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-23
+
 - Compare fixed and temperature-dependent resistivity in a microbridge, inspect the mesh and check heat balance in the new Python gallery example.
 
 ## [0.15.0] - 2026-12-22
@@ -120,7 +122,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.15.1
 [0.15.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.15.0
 [0.14.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.14.0
 [0.13.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.13.1
