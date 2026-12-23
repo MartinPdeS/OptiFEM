@@ -3,7 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from time import perf_counter
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 import numpy as np
 from numpy.typing import ArrayLike
 from .multiphysics import MultiphysicsMaterial, StaticField
@@ -261,7 +261,7 @@ class Waveguide:
             raise ValueError("Expected a nondegenerate convex polygon in perimeter order")
         self._add(name=name, material=material, anchors=[*corners, corners.mean(axis=0)], level_set=lambda points: (points @ normals.T - offsets).max(axis=1))
 
-    def mesh(self, *, resolution: int | None = None, symmetry_x=None, symmetry_y=None, region_operations=None, feature_resolution: int = 1) -> WaveguideMesh:
+    def mesh(self, *, resolution: int | None = None, symmetry_x=None, symmetry_y=None, region_operations=None, feature_resolution: int = 1, region_refinement: Mapping[str, int] | None = None, max_triangles: int | None = None) -> WaveguideMesh:
         """Mesh the domain and split cut triangles along interpolated interfaces.
 
         Parameters
@@ -275,6 +275,12 @@ class Waveguide:
             Minimum subdivisions between distinct projected geometry anchors
             along each axis (1–8). Resolves thin gaps and curved shape spans.
             This tensor grid also refines strips outside each feature.
+        region_refinement : mapping of str to int, optional
+            Multiply subdivisions by 1–4 within the projected anchor spans
+            of named shapes. Overlapping spans take the largest factor.
+            This refines full grid strips along each coordinate axis.
+        max_triangles : int, optional
+            Reject larger grids before allocating points and cells.
         region_operations : sequence of str, optional
             One operation per shape in insertion order. Each "layer" starts
             a new region. Subsequent "union", "subtract" and "intersect"
@@ -299,8 +305,12 @@ class Waveguide:
             raise ValueError("Choose electric or magnetic symmetry")
         if type(feature_resolution) is not int or not 1 <= feature_resolution <= 8:
             raise ValueError("Choose 1–8 subdivisions per feature")
+        refinement = {} if region_refinement is None else region_refinement
+        if not isinstance(refinement, Mapping) or any(name not in self._regions or type(factor) is not int or not 1 <= factor <= 4 for name, factor in refinement.items()):
+            raise ValueError("Use existing shape names and integer refinement factors from 1 to 4")
         axes = []
         for axis, length in enumerate(self.size):
+            spans = [(min(pt[axis] for pt in positions), max(pt[axis] for pt in positions), refinement[name]) for name, (_, positions, _) in self._regions.items() if name in refinement]
             anchors = [p[axis] for _, positions, _ in self._regions.values() for p in positions if abs(p[axis]) < length / 2]
             if mirrors[axis] is not None:
                 anchors.append(0.0)
@@ -310,8 +320,16 @@ class Waveguide:
             segments = []
             for start, end in zip(boundaries, boundaries[1:]):
                 count = max(feature_resolution, int(np.ceil((end - start) * level / max(self.size) - 1e-12)))
+                if spans:
+                    midpoint = (start + end) / 2
+                    count *= max((factor for low, high, factor in spans if low <= midpoint <= high), default=1)
                 segments.extend(np.linspace(start, end, count, endpoint=False))
             axes.append([*segments, length / 2])
+        if max_triangles is not None:
+            if type(max_triangles) is not int or max_triangles < 1:
+                raise ValueError("Choose a positive integer triangle limit")
+            if 2 * (len(axes[0]) - 1) * (len(axes[1]) - 1) > max_triangles:
+                raise ValueError(f"Reduce resolution or refinement to stay within {max_triangles:,} triangles.")
         x, y = np.meshgrid(*axes)
         points = np.column_stack((x.ravel(), y.ravel()))
         stride = len(axes[0])

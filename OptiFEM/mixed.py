@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike
-from .space import FunctionSpace, SparseMatrix, _numeric
+from .space import FunctionSpace, SparseMatrix, _block_widths, _numeric
 
 
 class MixedSpace:
@@ -186,6 +186,8 @@ class ConstrainedSystem:
         Sparse factorization or iterative method.
     **options
         Additional SparseMatrix.factorize options, including preconditioner.
+        Explicit block widths refer to the full fields before constraints.
+        An integer block count divides the reduced matrix equally.
     """
 
     def __init__(self, *, matrix: SparseMatrix, dofs: ArrayLike = (), values: ArrayLike = 0, masters: ArrayLike | None = None, weights: ArrayLike = 1, method: str = "lu", **options):
@@ -221,6 +223,16 @@ class ConstrainedSystem:
         self._indices = mapping[self._active]
         self._shift = matrix @ self._offset
         self._solver = None
+        blocks = options.get("blocks", 1)
+        if options.get("preconditioner") == "block_jacobi" and not isinstance(blocks, (int, np.integer)):
+            widths = _block_widths(blocks=blocks, size=size)
+            counts = np.diff(np.searchsorted(self._free, np.cumsum([0, *widths])))
+            remaining = counts[counts > 0]
+            if len(remaining) > 1:
+                options["blocks"] = remaining
+            else:
+                options.pop("blocks")
+                options["preconditioner"] = "none"
         if len(self._free):
             reduced = matrix
             if len(constrained):

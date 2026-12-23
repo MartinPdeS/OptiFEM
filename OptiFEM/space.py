@@ -1,5 +1,6 @@
 """Array validation and native sparse operator interfaces."""
 
+from collections.abc import Sequence
 from threading import RLock
 import numpy as np
 from numpy.typing import ArrayLike
@@ -23,6 +24,14 @@ def _numeric(*, values: ArrayLike, name: str, allow_complex: bool = True) -> np.
 def _real(*, values: ArrayLike, name: str) -> np.ndarray:
     """Require real values for geometry and real-valued solver inputs."""
     return _numeric(values=values, name=name, allow_complex=False)
+
+
+def _block_widths(*, blocks: Sequence[int], size: int) -> list[int]:
+    """Validate contiguous field sizes before extracting diagonal submatrices."""
+    widths = np.asarray(blocks)
+    if widths.ndim != 1 or widths.dtype.kind not in "iu" or len(widths) < 2 or np.any(widths <= 0) or sum(map(int, widths)) != size:
+        raise ValueError("Provide at least two positive integer block widths summing to the matrix size")
+    return widths.tolist()
 
 
 def _workers(*, workers: int) -> int:
@@ -133,7 +142,9 @@ class SparseMatrix:
         """Return compressed data and 32-bit index bytes, excluding allocation overhead."""
         return self.nnz * (self.dtype.itemsize + 4) + (self.shape[0] + 1) * 4
 
-    def factorize(self, *, method: str = "lu", preconditioner: str = "auto", positive_definite: bool = False, rtol: float = 1e-10, max_iterations: int | None = None, restart: int = 30, blocks: int = 1, backend: str = "cpu", precision: str = "float64", workers: int = 1) -> "SparseLU | LinearSolver":
+    def factorize(
+        self, *, method: str = "lu", preconditioner: str = "auto", positive_definite: bool = False, rtol: float = 1e-10, max_iterations: int | None = None, restart: int = 30, blocks: int | Sequence[int] = 1, backend: str = "cpu", precision: str = "float64", workers: int = 1
+    ) -> "SparseLU | LinearSolver":
         """Prepare a sparse solver for repeated right-hand sides.
 
         Parameters
@@ -156,8 +167,8 @@ class SparseMatrix:
             cpu, auto, metal or cuda and float64, mixed or float32 for assembled CG.
         workers : int
             Maximum native CPU threads for independent CG columns.
-        blocks : int
-            Number of equally sized contiguous fields for block Jacobi.
+        blocks : int or sequence of int
+            Equal block count or explicit contiguous field widths for block Jacobi.
 
         Returns
         -------
@@ -687,11 +698,13 @@ class LinearSolver:
         Relative residual tolerance per column.
     max_iterations : int, optional
         Iteration limit per source.
-    restart, blocks : int
-        GMRES restart length and number of block Jacobi fields.
+    restart : int
+        GMRES restart length.
+    blocks : int or sequence of int
+        Equal block count or explicit contiguous field widths.
     """
 
-    def __init__(self, *, matrix: SparseMatrix | ElementOperator, method: str, preconditioner: str = "auto", rtol: float = 1e-10, max_iterations: int | None = None, restart: int = 30, blocks: int = 1, backend: str = "cpu", precision: str = "float64", workers: int = 1):
+    def __init__(self, *, matrix: SparseMatrix | ElementOperator, method: str, preconditioner: str = "auto", rtol: float = 1e-10, max_iterations: int | None = None, restart: int = 30, blocks: int | Sequence[int] = 1, backend: str = "cpu", precision: str = "float64", workers: int = 1):
         self._lock = RLock()
         self._matrix = matrix
         self.workers = _workers(workers=workers)
@@ -706,7 +719,10 @@ class LinearSolver:
         self._blocks = []
         if max_iterations is None:
             max_iterations = max(100, matrix.shape[0])
-        for number in (max_iterations, restart, blocks):
+        explicit = not isinstance(blocks, (int, np.integer))
+        if explicit and preconditioner != "block_jacobi":
+            raise ValueError("Explicit field widths require block_jacobi")
+        for number in (max_iterations, restart, 1 if explicit else blocks):
             if isinstance(number, bool) or not isinstance(number, (int, np.integer)) or not 1 <= number <= np.iinfo(np.int32).max:
                 raise ValueError("Iteration limits, restart and blocks must be positive integers")
         if not 0 < rtol < 1:
@@ -730,17 +746,23 @@ class LinearSolver:
                     raise ValueError("Jacobi requires nonzero diagonal entries")
                 self._inverse = 1 / diagonal
             elif preconditioner == "block_jacobi":
-                width, remainder = divmod(matrix.shape[0], blocks)
-                if remainder or blocks < 2:
-                    raise ValueError("Specify two or more equally sized blocks")
+                if explicit:
+                    widths = _block_widths(blocks=blocks, size=matrix.shape[0])
+                else:
+                    width, remainder = divmod(matrix.shape[0], blocks)
+                    if remainder or blocks < 2:
+                        raise ValueError("Specify two or more equally sized blocks")
+                    widths = [width] * blocks
                 values, indices, offsets = matrix._operator.csr()
-                for start in range(0, matrix.shape[0], width):
+                start = 0
+                for width in widths:
                     part = slice(offsets[start], offsets[start + width])
                     columns = indices[part] - start
                     keep = (columns >= 0) & (columns < width)
                     rows = np.repeat(np.arange(width), np.diff(offsets[start : start + width + 1]))
                     diagonal = SparseMatrix.from_coo(size=width, rows=rows[keep], columns=columns[keep], values=values[part][keep])
-                    self._blocks.append(diagonal.factorize())
+                    self._blocks.append((slice(start, start + width), diagonal.factorize()))
+                    start += width
             elif preconditioner not in ("auto", "none"):
                 raise ValueError("Unsupported preconditioner")
         else:
@@ -766,7 +788,7 @@ class LinearSolver:
         if self._inverse is not None:
             return vector * self._inverse
         if self._blocks:
-            return np.concatenate([factor.solve(rhs=part) for factor, part in zip(self._blocks, np.split(vector, len(self._blocks)))])
+            return np.concatenate([factor.solve(rhs=vector[part]) for part, factor in self._blocks])
         return vector
 
     def solve(self, *, rhs: ArrayLike, initial: ArrayLike | None = None) -> np.ndarray:

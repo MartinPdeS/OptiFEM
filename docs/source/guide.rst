@@ -9,6 +9,7 @@ positions follow the mesh ordering.
    :maxdepth: 2
 
    weak_forms
+   evolution
    multiphysics
    modes
    vector

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from collections.abc import Mapping
 import numpy as np
 from numpy.typing import ArrayLike
+from .evolution import PDEProblem
 from .materials import AnisotropicMaterial, Material, material_library
 from .space import FunctionSpace, SparseMatrix, _coefficient, _real, _workers
 
@@ -346,7 +347,7 @@ class SteadySolver:
 
 
 class ThermalSolver(SteadySolver):
-    """Steady conduction in 2D or 3D.
+    """Steady and transient conduction in 2D or 3D.
 
     Parameters
     ----------
@@ -360,6 +361,34 @@ class ThermalSolver(SteadySolver):
 
     def __init__(self, *, mesh, conductivity=None, workers=1):
         super().__init__(mesh=mesh, coefficient=conductivity, kind="thermal", workers=workers)
+
+    def transient_problem(self, *, heat_capacity: ArrayLike, atol: float = 0) -> PDEProblem:
+        """Assemble a snapshot of the configured heat equation.
+
+        Parameters
+        ----------
+        heat_capacity : array_like
+            Positive volumetric heat capacity in J/(m³ K), scalar or per cell.
+        atol : float
+            Absolute free residual tolerance in W (W/m in 2D).
+
+        Returns
+        -------
+        PDEProblem
+            Supply initial nodal temperatures in K and times in seconds to
+            integrate. Sources, film coefficients and boundaries stay fixed.
+        """
+        capacity = _coefficient(values=heat_capacity, count=len(self.source), name="heat_capacity")
+        if np.any(capacity <= 0):
+            raise ValueError("Volumetric heat capacity must be positive")
+        operator = self.space.stiffness(coefficient=self.coefficient, workers=self.workers)
+        load = self.space.integral_weights(coefficient=self.source)
+        if self._robin.any():
+            operator = operator + self.space.boundary_mass(coefficient=self._robin, workers=self.workers)
+        if self._inward.any():
+            load += self.space.integral_weights(coefficient=self._inward, boundary=True)
+        fixed = np.flatnonzero(self._fixed)
+        return PDEProblem(operator=operator, mass=self.space.mass(coefficient=capacity, workers=self.workers), load=load, dofs=fixed, values=self._values[fixed], atol=atol)
 
     def set_temperature(self, *, boundary, temperature):
         """Prescribe nodal temperatures in K."""

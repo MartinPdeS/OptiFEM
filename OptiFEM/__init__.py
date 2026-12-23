@@ -5,6 +5,7 @@ from ._version import __version__
 from .space import AssemblyPlan, FunctionSpace, SparseLU, SparseMatrix, LinearSolver, ElementOperator
 from .forms import AffineElements
 from .mixed import MixedSpace, ConstrainedSystem, LinearResult
+from .evolution import PDEProblem, PDEState
 from .refinement import Octree, delaunay_mesh
 from .tracking import track_modes
 from .verification import VerificationResult, VerificationCheck, verify_modes
@@ -22,6 +23,8 @@ from .fullwave import Scattering3D, solve_maxwell_3d, sweep_maxwell_3d
 from . import geometries
 
 __all__ = [
+    "PDEProblem",
+    "PDEState",
     "available_backends",
     "geometries",
     "FreeSpaceResult",

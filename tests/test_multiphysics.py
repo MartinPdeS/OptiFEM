@@ -178,3 +178,21 @@ def test_peak_temperature_refinement():
         errors.append(abs(result.temperature.max() - 306.25))
         np.testing.assert_allclose(result.reactions.sum(), -50, atol=1e-8, rtol=0)
     assert np.all(np.diff(errors) < 0) and errors[-1] < 0.01
+
+
+def test_transient_heat_balance():
+    """Recover a steady flux and film solution and conserve insulated energy."""
+    mesh = fem.rectangle_mesh(size=(2e-6, 1e-6), shape=(8, 4))
+    thermal = fem.ThermalSolver(mesh=mesh, conductivity=2)
+    capacity = np.linspace(1e6, 2e6, len(mesh.cells))
+    problem = thermal.transient_problem(heat_capacity=capacity)
+    initial = 300 + 50 * mesh.points[:, 0] / 2e-6
+    weights = mesh.integral_weights(coefficient=capacity)
+    for state in problem.integrate(initial=initial, times=[0, 1e-9, 1e-8], theta=0.5):
+        np.testing.assert_allclose(weights @ state.values, weights @ initial, rtol=1e-12)
+    thermal.set_neumann(boundary="x_min", flux=1e6)
+    thermal.set_robin(boundary="x_max", coefficient=1e5, ambient=300)
+    thermal.add_heat_source(power_density=1e12)
+    np.testing.assert_allclose(thermal.transient_problem(heat_capacity=capacity).solve().values, thermal.solve().values, rtol=1e-10)
+    with pytest.raises(ValueError, match="positive"):
+        thermal.transient_problem(heat_capacity=0)

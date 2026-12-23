@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Control projected grid spacing by shape name in Waveguide.mesh and optionally limit triangle counts before grid allocation.
+- Solve real assembled systems with damped Newton iterations, backward Euler or Crank–Nicolson. Inspect residuals and reactions at each step.
+- Preserve unequal field widths in block Jacobi after eliminating constraints. Follow two diffusing heat pulses in the gallery.
+
 ## [0.15.1] - 2026-12-23
 
 - Compare fixed and temperature-dependent resistivity in a microbridge, inspect the mesh and check heat balance in the new Python gallery example.

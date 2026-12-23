@@ -127,3 +127,20 @@ def test_explorer():
     assert len(guide.convergence_study(resolutions=[4, 8], wavelength=1.55e-6, target_index=0.92).plot().data) == 4
     with pytest.raises(ValueError):
         modes.plot(component="invalid")
+
+
+def test_region_refinement():
+    """Halve target spacing inside each projected span and conserve total area."""
+    guide = fem.Waveguide(size=(4e-6, 4e-6), background=1.44, resolution=8)
+    guide.add_rectangle(name="core", width=1e-6, height=1e-6, material=1.5)
+    base = guide.mesh()
+    refined = guide.mesh(region_refinement={"core": 2})
+    assert len(refined.space.cells) == 200
+    assert len(base.space.cells) == 128
+    np.testing.assert_allclose(refined.space.measures.sum(), 16e-12, rtol=1e-12)
+    np.testing.assert_allclose(refined.space.measures[refined.labels == 1].sum(), 1e-12, rtol=1e-12)
+    for invalid in ({"core": 5}, {"core": True}, {"other": 2}):
+        with pytest.raises(ValueError, match="refinement"):
+            guide.mesh(region_refinement=invalid)
+    with pytest.raises(ValueError, match="triangles"):
+        guide.mesh(region_refinement={"core": 2}, max_triangles=199)
