@@ -11,6 +11,7 @@ positions follow the mesh ordering.
    weak_forms
    evolution
    multiphysics
+   device_design
    coupled_photonics
    modes
    vector

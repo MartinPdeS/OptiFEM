@@ -92,6 +92,40 @@ transmitted field.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="A rectangular metal guide supports one propagating mode at a wavelength of 1 µm. In a uniform guide all power should reach the other end. Track the small reflected amplitude with mesh refinement.">
+
+.. only:: html
+
+  .. image:: /gallery/3D/images/thumb/sphx_glr_guided_volume_thumb.png
+    :alt:
+
+  :doc:`/gallery/3D/guided_volume`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Measure reflections in a straight guide</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="A distributed heater deposits 0.2 mW in the core. Compare the optical notch before and after heating. The oxide column has insulated sides, so this estimate excludes lateral heat spreading.">
+
+.. only:: html
+
+  .. image:: /gallery/3D/images/thumb/sphx_glr_heated_ring_thumb.png
+    :alt:
+
+  :doc:`/gallery/3D/heated_ring`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Tune a silicon microring with heat</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="A local target spacing changes the mesh around one inclusion. Compare the triangles on the entrance face and inspect the quality of the full volume.">
 
 .. only:: html
@@ -226,6 +260,23 @@ transmitted field.
     </div>
 
 
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Find the lowest transverse resonance of a conducting box. A spatially constant complex permittivity scales every frequency by its inverse square root. Check the finite element frequency against the rectangular cavity solution.">
+
+.. only:: html
+
+  .. image:: /gallery/3D/images/thumb/sphx_glr_vector_cavity_thumb.png
+    :alt:
+
+  :doc:`/gallery/3D/vector_cavity`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Resolve the loss of a dielectric cavity</div>
+    </div>
+
+
 .. thumbnail-parent-div-close
 
 .. raw:: html
@@ -240,6 +291,8 @@ transmitted field.
    /gallery/3D/adaptive_source
    /gallery/3D/field_benchmarks
    /gallery/3D/film_spectrum
+   /gallery/3D/guided_volume
+   /gallery/3D/heated_ring
    /gallery/3D/local_mesh
    /gallery/3D/octree_corner
    /gallery/3D/polarized_cube
@@ -248,4 +301,5 @@ transmitted field.
    /gallery/3D/source_scan
    /gallery/3D/thermal_feedback
    /gallery/3D/thermal_slab
+   /gallery/3D/vector_cavity
 

@@ -1,0 +1,662 @@
+:orphan:
+
+2D — Waveguides and fibers
+===========================
+
+Explore field maps, mirror and cyclic phase classes, optical sensitivities
+and convergence. Combine transverse modes with eigenmode expansion to
+predict reflection and transmission through layered guides.
+
+
+.. raw:: html
+
+  <div id='sg-tag-list' class='sphx-glr-tag-list'></div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbnails">
+
+.. thumbnail-parent-div-open
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="The same target index selects different eigenvalues in different cyclic classes. Opposite helical orders form pairs in this reciprocal fiber.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_angular_classes_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/angular_classes`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Compare angular phase classes</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Send an in-plane Bloch wave along x and rotate the optical axes. For a longitudinal magnetic field the inverse permittivity along y sets the squared phase speed. Check that the off-diagonal terms of the rotated tensor are retained.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_birefringent_cell_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/birefringent_cell`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Rotate a birefringent crystal</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Fold the dispersion of alternating dielectric layers into the first Brillouin zone. At normal incidence the two lowest branches separate near the zone edge. The thin transverse period pushes higher transverse orders above the plotted bands. Compare against the empty lattice.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_bragg_bands_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/bragg_bands`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Open a photonic stop band</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="The normal displacement is continuous at the interface. The field in the lower-permittivity layer is twice as large.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_capacitor_field_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/capacitor_field`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Resolve a dielectric interface</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Sweep the vacuum wavelength while holding both material indices fixed. Integrating the squared scalar field over the core gives a confinement fraction. This is a scalar intensity measure, without vector corrections.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_core_confinement_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/core_confinement`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Track how light leaves the core</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Switch between the two supermodes and view the signed transverse field. Estimate the first complete transfer length for identical rails.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_coupler_modes_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/coupler_modes`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Inspect coupled silicon rails</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Rotate the optic axis from z toward x. The resulting tensor includes both xz and zx components. Track the mode with an electric overlap check.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_crystal_tilt_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/crystal_tilt`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Tilt a uniaxial crystal</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Select the positive helical HE11 class. Rotate the vector basis and advance its phase by 60 degrees when interpreting adjacent sectors.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_cyclic_fiber_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/cyclic_fiber`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Solve one sixth of a circular fiber</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Keep the transverse solves fixed while changing a layer thickness. Both internal reflections enter the power transmission.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_eme_cavity_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/eme_cavity`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Sweep a Fabry–Pérot cavity</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Match two conducting waveguides at a dielectric step. Their first two orthogonal TE modes have different impedances and preserve parity.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_eme_interface_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/eme_interface`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Resolve a multimode index step</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Alternate quarter-wave sections using each mode’s guided wavelength. Observe reflection from the port as more periods are added.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_eme_mirror_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/eme_mirror`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Build a finite Bragg mirror</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Find a waist that maximizes the transverse electric projection on the finite computational aperture. This ignores end-face reflections.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_fiber_launch_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/fiber_launch`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Match a Gaussian launch to a fiber</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Separate a guided mode from a finite-box solution and evaluate its intensity on a regular grid.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_fiber_mode_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/fiber_mode`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Map a guided fiber mode</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="An electric mirror normal to x permits Ex. A magnetic mirror normal to y selects the complementary parity. Compare the full and reduced areas.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_fiber_parity_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/fiber_parity`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Check a mirror-reduced polarization</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Combine two orthogonal LP11 fields with a quarter-cycle phase delay. Change the sign of the delay to reverse the phase winding while the bright ring stays in place. The calculation uses scalar weak guidance.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_fiber_vortex_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/fiber_vortex`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Reverse an optical vortex in a fiber</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="At 1064 nm this circular step-index fiber supports the fundamental mode and two independent LP11 fields. The solver can rotate the pair or reverse either sign. Compare their summed intensity across runs.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_higher_modes_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/higher_modes`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Resolve the two orientations of LP11</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Drive a uniform strip across its width. Transfer its electrical power to the heat equation and compare the temperature with a parabolic solution.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_joule_heat_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/joule_heat`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Heat a resistor with a DC voltage</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="A uniform dielectric fills a 2 by 1 µm conducting box. For the lowest longitudinal electric mode, compare the complex frequency with the separable standing wave. The quality factor includes material loss only.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_lossy_cavity_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/lossy_cavity`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Measure loss in a sealed cavity</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Map temperature from a thermal section to a finer optical grid. Send a distributed optical load back with the transpose map. Verify that the total power and the discrete work are preserved even when the grid planes do not coincide.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_mesh_exchange_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/mesh_exchange`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Transfer a hot spot across two grids</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Use two conducting guide modes as ports. Chain the output of one dielectric insert to the input of another. Compare a phase-sensitive complex transmission with a single five-section calculation. The mode expansion omits radiation and evanescent waves.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_modal_network_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/modal_network`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Join two guided-mode cavities</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Track the LP01 effective index and the residual indicator separately as the triangle count increases.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_mode_convergence_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/mode_convergence`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Measure mode convergence</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="A 1.2 µm wide conducting channel carries two propagating modes at a vacuum wavelength of 1 µm. Launch the first mode from the left. A dielectric insert breaks mirror symmetry and couples power into the second mode. Move it to the centre to suppress conversion.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_mode_converter_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/mode_converter`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Convert guided modes with an offset insert</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Select exterior facets by their midpoints. The uncontacted top surface is insulating. Inspect the fringing potential near the electrode edges.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_patterned_electrode_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/patterned_electrode`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Select a finite top electrode</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Compare PML widths and peak stretches with mesh and domain checks. A score below one indicates that all requested tolerances passed.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_pml_search_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/pml_search`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Choose an absorber for a leaky slab</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="A uniform dielectric in a conducting guide isolates the yy response to an x-directed field. Compare the signed index change with the TE10 formula.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_pockels_sweep_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/pockels_sweep`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Reverse the electro-optic bias</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Design a dielectric insert in a conducting channel. Target equal transmitted powers at two nearby wavelengths, allowing a small error in the permittivity contrast.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_port_topology_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/port_topology`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Split power between two guided modes</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Two short laser pulses have left a thin insulated film with a narrow hot spot and a wider, cooler one. Which spot stays hottest after 20 ns? Model only in-plane conduction after the pulses. All four edges have zero heat flux. Temperature rise is measured relative to ambient.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_pulse_diffusion_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/pulse_diffusion`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Watch two hot spots diffuse</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Two parallel rails can exchange light without touching. Launch a coherent mixture of their two guided supermodes and follow it over one beat length. Select a launch side to reverse the transfer.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_rail_transfer_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/rail_transfer`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Watch light cross between silicon waveguides</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="A thin conductor joins two wide pads. Current crowds into the neck, but the hottest point also depends on the path to the heat sinks. Compare two solutions at the same voltage. The second updates resistivity from the local temperature after each solve.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_self_heating_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/self_heating`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Find the hot spot in a resistive neck</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Count subspace iterations for a small wavelength change. The factors are recomputed at each wavelength, so iteration counts alone do not measure the total runtime.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_sweep_recycling_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/sweep_recycling`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Measure the effect of warm starts</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Two heaters share a 6 mm by 4 mm substrate. The left edge is held at ambient temperature. Keep the mean conductor fraction at 35 percent and minimize the temperature rise weighted by heater power.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_thermal_layout_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/thermal_layout`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Design a conductive path to a cold wall</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Assign thermal data to the core and cladding. Compute the optical response on the same mesh using illustrative material coefficients.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_thermo_optic_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/thermo_optic`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Tune a strip with a heat source</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="A circular step-index fiber supports two fundamental polarizations with the same propagation constant. Compute both and inspect the electric intensity of one member, including its longitudinal component.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_vector_fiber_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/vector_fiber`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Resolve the HE11 polarization pair</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="An empty metal waveguide gives a benchmark with no fitted parameters. The TE10 field has one intensity maximum across the width and vanishes on the two side walls.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_vector_waveguide_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/vector_waveguide`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Find the fundamental vector mode</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Use fixed mesh connectivity to isolate the TE10 width derivative. Compare against the analytical dispersion relation at five widths.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_width_sensitivity_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/width_sensitivity`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Check a fabrication derivative</div>
+    </div>
+
+
+.. thumbnail-parent-div-close
+
+.. raw:: html
+
+    </div>
+
+
+.. toctree::
+   :hidden:
+
+   /gallery/2D/angular_classes
+   /gallery/2D/birefringent_cell
+   /gallery/2D/bragg_bands
+   /gallery/2D/capacitor_field
+   /gallery/2D/core_confinement
+   /gallery/2D/coupler_modes
+   /gallery/2D/crystal_tilt
+   /gallery/2D/cyclic_fiber
+   /gallery/2D/eme_cavity
+   /gallery/2D/eme_interface
+   /gallery/2D/eme_mirror
+   /gallery/2D/fiber_launch
+   /gallery/2D/fiber_mode
+   /gallery/2D/fiber_parity
+   /gallery/2D/fiber_vortex
+   /gallery/2D/higher_modes
+   /gallery/2D/joule_heat
+   /gallery/2D/lossy_cavity
+   /gallery/2D/mesh_exchange
+   /gallery/2D/modal_network
+   /gallery/2D/mode_convergence
+   /gallery/2D/mode_converter
+   /gallery/2D/patterned_electrode
+   /gallery/2D/pml_search
+   /gallery/2D/pockels_sweep
+   /gallery/2D/port_topology
+   /gallery/2D/pulse_diffusion
+   /gallery/2D/rail_transfer
+   /gallery/2D/self_heating
+   /gallery/2D/sweep_recycling
+   /gallery/2D/thermal_layout
+   /gallery/2D/thermo_optic
+   /gallery/2D/vector_fiber
+   /gallery/2D/vector_waveguide
+   /gallery/2D/width_sensitivity
+

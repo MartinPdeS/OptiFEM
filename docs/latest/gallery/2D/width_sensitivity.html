@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Check a fabrication derivative &#8212; OptiFEM 0.19.0 documentation</title>
+    <title>Check a fabrication derivative &#8212; OptiFEM 0.20.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=8a079089"></script>
+    <script src="../../_static/documentation_options.js?v=ec2b1084"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.19.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.20.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.19.0" />
+  <meta name="docsearch:version" content="0.20.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -542,6 +542,7 @@
 <li class="toctree-l2"><a class="reference internal" href="patterned_electrode.html">Select a finite top electrode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pml_search.html">Choose an absorber for a leaky slab</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pockels_sweep.html">Reverse the electro-optic bias</a></li>
+<li class="toctree-l2"><a class="reference internal" href="port_topology.html">Split power between two guided modes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pulse_diffusion.html">Watch two hot spots diffuse</a></li>
 <li class="toctree-l2"><a class="reference internal" href="rail_transfer.html">Watch light cross between silicon waveguides</a></li>
 <li class="toctree-l2"><a class="reference internal" href="self_heating.html">Find the hot spot in a resistive neck</a></li>
@@ -558,6 +559,8 @@
 <li class="toctree-l2"><a class="reference internal" href="../3D/adaptive_source.html">Refine a surface source</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/field_benchmarks.html">Check three analytical solutions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/film_spectrum.html">Find a dielectric film’s transmission peak</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/guided_volume.html">Measure reflections in a straight guide</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/heated_ring.html">Tune a silicon microring with heat</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/local_mesh.html">Refine one absorbing inclusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/octree_corner.html">Refine a corner in three dimensions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a></li>
@@ -566,6 +569,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../3D/source_scan.html">Scan a source across a slab</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/thermal_feedback.html">Close an optical heating loop</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/thermal_slab.html">Cool a three-dimensional slab</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/vector_cavity.html">Resolve the loss of a dielectric cavity</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../extra/index.html">Extra — Numerical methods</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -692,7 +696,7 @@ Zoom in and select Nodes to inspect individual mesh points.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">mesh_view</span> <span class="o">=</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.grid_figure" title="OptiFEM.plotting.grid_figure"><span class="n">grid_figure</span></a><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="n">solve</span><span class="p">(</span><span class="n">width</span><span class="o">=</span><span class="n">widths</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="p">)</span><span class="o">.</span><span class="n">space</span><span class="p">)</span><span class="w">
 </span><span class="n">mesh_view</span><span class="w">
 </span></pre></div></div>
-<iframe src="../../_static/interactive/gallery/2D/width_sensitivity-2.html" title="144 triangles  ·  91 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.544 seconds)</p>
+<iframe src="../../_static/interactive/gallery/2D/width_sensitivity-2.html" title="144 triangles  ·  91 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.597 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-gallery-2d-width-sensitivity-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/390813172fd4c76fe793ebc190c42f00/width_sensitivity.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">width_sensitivity.ipynb</span></code></a></p>

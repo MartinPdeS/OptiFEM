@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:06.785** total execution time for 12 files **from gallery/3D**:
+**00:07.874** total execution time for 15 files **from gallery/3D**:
 
 .. container::
 
@@ -32,39 +32,48 @@ Computation times
    * - Example
      - Time
      - Mem (MB)
-   * - :ref:`sphx_glr_gallery_3D_thermal_feedback.py` (``thermal_feedback.py``)
-     - 00:01.458
-     - 0.0
    * - :ref:`sphx_glr_gallery_3D_film_spectrum.py` (``film_spectrum.py``)
-     - 00:01.336
+     - 00:01.506
+     - 0.0
+   * - :ref:`sphx_glr_gallery_3D_thermal_feedback.py` (``thermal_feedback.py``)
+     - 00:01.480
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_ring_heater.py` (``ring_heater.py``)
-     - 00:01.070
+     - 00:01.220
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_adaptive_source.py` (``adaptive_source.py``)
-     - 00:00.616
+     - 00:00.715
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_absorber_shadow.py` (``absorber_shadow.py``)
-     - 00:00.543
-     - 0.0
-   * - :ref:`sphx_glr_gallery_3D_local_mesh.py` (``local_mesh.py``)
-     - 00:00.443
+     - 00:00.704
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_resonant_film.py` (``resonant_film.py``)
-     - 00:00.426
+     - 00:00.526
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_polarized_cube.py` (``polarized_cube.py``)
-     - 00:00.419
+     - 00:00.483
+     - 0.0
+   * - :ref:`sphx_glr_gallery_3D_local_mesh.py` (``local_mesh.py``)
+     - 00:00.446
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_field_benchmarks.py` (``field_benchmarks.py``)
-     - 00:00.250
+     - 00:00.279
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_source_scan.py` (``source_scan.py``)
-     - 00:00.122
+     - 00:00.129
+     - 0.0
+   * - :ref:`sphx_glr_gallery_3D_guided_volume.py` (``guided_volume.py``)
+     - 00:00.125
+     - 0.0
+   * - :ref:`sphx_glr_gallery_3D_heated_ring.py` (``heated_ring.py``)
+     - 00:00.094
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_thermal_slab.py` (``thermal_slab.py``)
-     - 00:00.076
+     - 00:00.080
+     - 0.0
+   * - :ref:`sphx_glr_gallery_3D_vector_cavity.py` (``vector_cavity.py``)
+     - 00:00.063
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_octree_corner.py` (``octree_corner.py``)
-     - 00:00.026
+     - 00:00.025
      - 0.0

@@ -446,6 +446,23 @@ predict reflection and transmission through layered guides.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="Design a dielectric insert in a conducting channel. Target equal transmitted powers at two nearby wavelengths, allowing a small error in the permittivity contrast.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_port_topology_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/port_topology`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Split power between two guided modes</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="Two short laser pulses have left a thin insulated film with a narrow hot spot and a wider, cooler one. Which spot stays hottest after 20 ns? Model only in-plane conduction after the pulses. All four edges have zero heat flux. Temperature rise is measured relative to ambient.">
 
 .. only:: html
@@ -632,6 +649,7 @@ predict reflection and transmission through layered guides.
    /gallery/2D/patterned_electrode
    /gallery/2D/pml_search
    /gallery/2D/pockels_sweep
+   /gallery/2D/port_topology
    /gallery/2D/pulse_diffusion
    /gallery/2D/rail_transfer
    /gallery/2D/self_heating
