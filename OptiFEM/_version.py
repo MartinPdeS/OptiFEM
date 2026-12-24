@@ -1,3 +1,3 @@
 """Package version synchronized by martinpdes-maintenance."""
 
-__version__ = version = "0.18.0"
+__version__ = version = "0.19.0"

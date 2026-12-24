@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-24
+
 - Connect real and complex responses on different meshes, track convergence and adapt time steps. Add steady 3D photothermal and strain feedback.
 - Add planar cavity frequencies, material Q, Bloch bands, driven guided ports, modal network connections, Drude–Lorentz dispersion and polarization radiation patterns.
 - Add twelve executable examples and optional optical package comparisons.
@@ -151,7 +153,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.19.0
 [0.18.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.18.0
 [0.17.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.17.1
 [0.17.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.17.0
