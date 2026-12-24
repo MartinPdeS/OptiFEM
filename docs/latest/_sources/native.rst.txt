@@ -92,8 +92,11 @@ Set ``workers=4`` when assembling a matrix or setting up a diffusion
 or mode solve. The default is one worker. Values from 1 through 64
 set an upper limit, and small meshes can use fewer threads. Workers own
 separate columns and accumulate contributions in the same element order
-as serial assembly. Within diffusion and scalar mode solves the worker limit controls
-assembly. Factorization and iterative solves have separate costs.
+as serial assembly. Native CPU diffusion CG also distributes independent
+source columns among workers. A single column uses one CG worker.
+Each worker owns its search directions and writes its own solution and
+diagnostic entries. The operator and preconditioner are shared read-only.
+All workers join before a failure propagates to Python.
 
 Pass ``workers`` to ``FunctionSpace`` for geometry construction or
 ``sample_grid`` for evaluation on independent column tiles. Matrix-free

@@ -10,6 +10,7 @@ the lower-permittivity layer is twice as large.
 
 import numpy as np
 import OptiFEM as fem
+from OptiFEM.plotting import grid_figure
 
 mesh = fem.rectangle_mesh(size=(2e-6, 1e-6), shape=(24, 12))
 centers = mesh.points[mesh.cells].mean(axis=1)
@@ -23,3 +24,12 @@ print("Capacitance per length (F/m)", charge / 3)
 np.testing.assert_allclose(result.electric_field[:, 0], 4e6 / relative, rtol=1e-10)
 gallery_figure = result.plot(quantity="field")
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Zoom in and select Nodes to inspect individual mesh points.
+
+mesh_view = grid_figure(space=mesh)
+mesh_view

@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.solvers &#8212; OptiFEM 0.12.0 documentation</title>
+    <title>OptiFEM.solvers &#8212; OptiFEM 0.17.1 documentation</title>
   
   
   
@@ -35,8 +35,8 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_layout.css?v=47ef99a5" />
-    <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_brand.css?v=0a4cfd6e" />
-    <link rel="stylesheet" type="text/css" href="../../_static/gallery.css?v=aade5e2a" />
+    <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_brand.css?v=050412cf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/gallery.css?v=b95f6980" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b7cb6ee7"></script>
+    <script src="../../_static/documentation_options.js?v=320a8d94"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.12.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.17.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.12.0" />
+  <meta name="docsearch:version" content="0.17.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -547,7 +547,8 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArrayLike</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_native</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.space</span><span class="w"> </span><span class="kn">import</span> <span class="n">FunctionSpace</span><span class="p">,</span> <span class="n">_coefficient</span><span class="p">,</span> <span class="n">_real</span><span class="p">,</span> <span class="n">_workers</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.backends</span><span class="w"> </span><span class="kn">import</span> <span class="n">select_backend</span><span class="p">,</span> <span class="n">BatchedCG</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.space</span><span class="w"> </span><span class="kn">import</span> <span class="n">FunctionSpace</span><span class="p">,</span> <span class="n">SparseMatrix</span><span class="p">,</span> <span class="n">_coefficient</span><span class="p">,</span> <span class="n">_real</span><span class="p">,</span> <span class="n">_workers</span>
 
 
 <div class="viewcode-block" id="DiffusionSolver">
@@ -576,8 +577,11 @@
 <span class="sd">        CG limit per source column. Defaults to the larger of 100 or</span>
 <span class="sd">        the number of nodes. Failure to converge raises RuntimeError.</span>
 <span class="sd">    workers : int</span>
-<span class="sd">        Maximum matrix assembly threads, from 1 to 64. The linear solve</span>
-<span class="sd">        uses the same algorithm for all worker counts.</span>
+<span class="sd">        Maximum native assembly and CPU CG source threads, from 1 to 64.</span>
+<span class="sd">    backend : str</span>
+<span class="sd">        cpu, auto, metal or cuda. GPU requires CG with Jacobi or no preconditioner.</span>
+<span class="sd">    precision : str</span>
+<span class="sd">        float64, mixed (FP32 corrections) or float32. Metal requires mixed or float32.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
@@ -598,6 +602,8 @@
         <span class="n">rtol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-10</span><span class="p">,</span>
         <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">workers</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+        <span class="n">backend</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"cpu"</span><span class="p">,</span>
+        <span class="n">precision</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"float64"</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">space</span><span class="o">.</span><span class="n">points</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Diffusion requires a 3D space"</span><span class="p">)</span>
@@ -612,8 +618,13 @@
         <span class="n">tolerance</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">rtol</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"rtol"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">tolerance</span><span class="o">.</span><span class="n">ndim</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">tolerance</span><span class="o">.</span><span class="n">item</span><span class="p">()</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"rtol must be a scalar between zero and one"</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_options</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="n">preconditioner</span><span class="o">=</span><span class="n">preconditioner</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">tolerance</span><span class="o">.</span><span class="n">item</span><span class="p">(),</span> <span class="n">max_iterations</span><span class="o">=</span><span class="n">max_iterations</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_options</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="n">preconditioner</span><span class="o">=</span><span class="n">preconditioner</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">tolerance</span><span class="o">.</span><span class="n">item</span><span class="p">(),</span> <span class="n">max_iterations</span><span class="o">=</span><span class="n">max_iterations</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="n">precision</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">backend</span> <span class="o">=</span> <span class="n">select_backend</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="n">precision</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">points</span><span class="p">),</span> <span class="n">compatible</span><span class="o">=</span><span class="n">method</span> <span class="o">==</span> <span class="s2">"cg"</span> <span class="ow">and</span> <span class="n">preconditioner</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"auto"</span><span class="p">,</span> <span class="s2">"none"</span><span class="p">,</span> <span class="s2">"jacobi"</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">precision</span> <span class="o">=</span> <span class="n">precision</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_solver</span> <span class="o">=</span> <span class="n">_native</span><span class="o">.</span><span class="n">DiffusionSolver</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">_space</span><span class="p">,</span> <span class="n">diffusion</span><span class="p">,</span> <span class="n">absorption</span><span class="p">,</span> <span class="n">leakage</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">preconditioner</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">.</span><span class="n">item</span><span class="p">(),</span> <span class="n">max_iterations</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">,</span> <span class="n">_workers</span><span class="p">(</span><span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_device</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">backend</span> <span class="o">!=</span> <span class="s2">"cpu"</span> <span class="ow">or</span> <span class="n">precision</span> <span class="o">!=</span> <span class="s2">"float64"</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_device</span> <span class="o">=</span> <span class="n">BatchedCG</span><span class="p">(</span><span class="n">matrix</span><span class="o">=</span><span class="n">SparseMatrix</span><span class="p">(</span><span class="n">operator</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_solver</span><span class="o">.</span><span class="n">matrix</span><span class="p">()),</span> <span class="n">backend</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">backend</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="n">precision</span><span class="p">,</span> <span class="n">preconditioner</span><span class="o">=</span><span class="n">preconditioner</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_iterations</span> <span class="o">=</span> <span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_residuals</span> <span class="o">=</span> <span class="p">()</span>
 
@@ -664,7 +675,11 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">values</span> <span class="o">=</span> <span class="n">_coefficient</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">values</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="n">size</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span>
             <span class="n">sources</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
-        <span class="n">result</span><span class="p">,</span> <span class="n">iterations</span><span class="p">,</span> <span class="n">residuals</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_solver</span><span class="o">.</span><span class="n">solve_with_info</span><span class="p">(</span><span class="o">*</span><span class="n">sources</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_device</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">result</span><span class="p">,</span> <span class="n">iterations</span><span class="p">,</span> <span class="n">residuals</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_solver</span><span class="o">.</span><span class="n">solve_with_info</span><span class="p">(</span><span class="o">*</span><span class="n">sources</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">loads</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_solver</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="o">*</span><span class="n">sources</span><span class="p">)</span>
+            <span class="n">result</span><span class="p">,</span> <span class="n">iterations</span><span class="p">,</span> <span class="n">residuals</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_device</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">loads</span><span class="o">=</span><span class="n">loads</span><span class="p">,</span> <span class="n">guess</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_options</span><span class="p">[</span><span class="s2">"rtol"</span><span class="p">],</span> <span class="n">limit</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_options</span><span class="p">[</span><span class="s2">"max_iterations"</span><span class="p">]</span> <span class="ow">or</span> <span class="nb">max</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">loads</span><span class="p">),</span> <span class="mi">100</span><span class="p">))</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_iterations</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">iterations</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_residuals</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">residuals</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
         <span class="k">return</span> <span class="n">result</span> <span class="k">if</span> <span class="n">matrix_input</span> <span class="k">else</span> <span class="n">result</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span></div>
@@ -890,6 +905,8 @@
     <span class="n">rtol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-10</span><span class="p">,</span>
     <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">workers</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="n">backend</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"cpu"</span><span class="p">,</span>
+    <span class="n">precision</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"float64"</span><span class="p">,</span>
     <span class="n">boundary_source</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">volume_source</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
@@ -915,8 +932,11 @@
 <span class="sd">        CG limit per source column. Defaults to the larger of 100 or</span>
 <span class="sd">        the number of nodes. Failure to converge raises RuntimeError.</span>
 <span class="sd">    workers : int</span>
-<span class="sd">        Maximum matrix assembly threads, from 1 to 64. The linear solve</span>
-<span class="sd">        uses the same algorithm for all worker counts.</span>
+<span class="sd">        Maximum native assembly and CPU CG source threads, from 1 to 64.</span>
+<span class="sd">    backend : str</span>
+<span class="sd">        cpu, auto, metal or cuda. GPU requires CG with Jacobi or no preconditioner.</span>
+<span class="sd">    precision : str</span>
+<span class="sd">        float64, mixed (FP32 corrections) or float32. Metal requires mixed or float32.</span>
 <span class="sd">    boundary_source : float or (F,) or (F, S) array, optional</span>
 <span class="sd">        Right side of D du/dn + leakage * u = boundary_source, in W/m².</span>
 <span class="sd">        Include any optical coupling factor before calling this function.</span>
@@ -928,7 +948,7 @@
 <span class="sd">    ndarray, shape (N,) or (N, S)</span>
 <span class="sd">        Nodal fluence rate in W/m².</span>
 <span class="sd">    """</span>
-    <span class="n">solver</span> <span class="o">=</span> <span class="n">DiffusionSolver</span><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="n">space</span><span class="p">,</span> <span class="n">diffusion</span><span class="o">=</span><span class="n">diffusion</span><span class="p">,</span> <span class="n">absorption</span><span class="o">=</span><span class="n">absorption</span><span class="p">,</span> <span class="n">leakage</span><span class="o">=</span><span class="n">leakage</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="n">preconditioner</span><span class="o">=</span><span class="n">preconditioner</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="n">max_iterations</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">)</span>
+    <span class="n">solver</span> <span class="o">=</span> <span class="n">DiffusionSolver</span><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="n">space</span><span class="p">,</span> <span class="n">diffusion</span><span class="o">=</span><span class="n">diffusion</span><span class="p">,</span> <span class="n">absorption</span><span class="o">=</span><span class="n">absorption</span><span class="p">,</span> <span class="n">leakage</span><span class="o">=</span><span class="n">leakage</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="n">preconditioner</span><span class="o">=</span><span class="n">preconditioner</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="n">max_iterations</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="n">precision</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">solver</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">boundary_source</span><span class="o">=</span><span class="n">boundary_source</span><span class="p">,</span> <span class="n">volume_source</span><span class="o">=</span><span class="n">volume_source</span><span class="p">)</span></div>
 
 

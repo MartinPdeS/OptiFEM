@@ -9,6 +9,7 @@ is insulating. Inspect the fringing potential near the electrode edges.
 # sphinx_gallery_thumbnail_path = '_static/previews/patterned_electrode.png'
 
 import OptiFEM as fem
+from OptiFEM.plotting import grid_figure
 
 mesh = fem.rectangle_mesh(size=(4e-6, 2e-6), shape=(40, 20))
 top = mesh.face_indices(name="y_max")
@@ -21,3 +22,12 @@ solution = solver.solve()
 print("Potential range (V)", solution.potential.min(), solution.potential.max())
 gallery_figure = solution.plot()
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Zoom in and select Nodes to inspect individual mesh points.
+
+mesh_view = grid_figure(space=mesh)
+mesh_view

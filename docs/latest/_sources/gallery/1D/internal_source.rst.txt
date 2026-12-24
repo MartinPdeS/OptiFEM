@@ -34,7 +34,7 @@ maximum halfway through the slab. Increasing leakage lowers the field.
     import matplotlib.pyplot as plt
     import numpy as np
     from OptiFEM import box_mesh, solve_diffusion
-    from OptiFEM.plotting import mesh_figure
+    from OptiFEM.plotting import grid_figure, mesh_figure
 
     thickness = 4e-3  # m
     diffusion = 1 / 3060  # m
@@ -113,12 +113,13 @@ When leakage vanishes, absorption balances generation everywhere.
 
 The central maximum appears here for a leakage coefficient of 0.5.
 
-.. GENERATED FROM PYTHON SOURCE LINES 54-56
+.. GENERATED FROM PYTHON SOURCE LINES 54-57
 
 .. code-block:: Python
 
-    gallery_figure = mesh_figure(space=space, values=field, label="Fluence rate (W/m²)", colorscale="Magma", horizontal=True)
+    gallery_figure = mesh_figure(show_edges=False, space=space, values=field, label="Fluence rate (W/m²)", colorscale="Magma", horizontal=True)
     gallery_figure
+
 
 
 
@@ -131,10 +132,36 @@ The central maximum appears here for a leakage coefficient of 0.5.
 
 
 
+.. GENERATED FROM PYTHON SOURCE LINES 58-62
+
+Finite-element grid
+-------------------
+
+Rotate the box or choose Cutaway to expose whole tetrahedron faces.
+
+.. GENERATED FROM PYTHON SOURCE LINES 62-65
+
+.. code-block:: Python
+
+
+    mesh_view = grid_figure(space=space, horizontal=True)
+    mesh_view
+
+
+
+.. raw:: html
+
+   <iframe src="../../_static/interactive/gallery/1D/internal_source-2.html" title="288 tetrahedra  ·  625 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe>
+
+
+
+
+
+
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.169 seconds)
+   **Total running time of the script:** (0 minutes 0.128 seconds)
 
 
 .. _sphx_glr_download_gallery_1D_internal_source.py:

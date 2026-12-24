@@ -12,6 +12,7 @@ electric intensity of one member, including its longitudinal component.
 import numpy as np
 import plotly.graph_objects as go
 import OptiFEM as fem
+from OptiFEM.plotting import grid_figure
 
 wavelength = 1550e-9  # m
 radius = 4.1e-6  # m
@@ -42,12 +43,21 @@ i, j, k = space.cells.T
 angle = np.linspace(0, 2 * np.pi, 201)
 limit = 3 * radius * 1e6
 axis = dict(visible=False, range=[-limit, limit])
-gallery_figure = go.Figure(go.Mesh3d(x=x, y=y, z=np.zeros_like(x), i=i, j=j, k=k, intensity=intensity, intensitymode="cell", colorscale="Inferno", lighting=dict(ambient=1, diffuse=0, specular=0), colorbar=dict(title="|E|² (V²/m²)")))
+gallery_figure = go.Figure(go.Mesh3d(x=x, y=y, z=np.zeros_like(x), i=i, j=j, k=k, intensity=intensity, intensitymode="cell", colorscale="Inferno", lighting=dict(ambient=1, diffuse=0, specular=0), colorbar=dict(title="|E|² (V²/m²)", thickness=14, len=0.9)))
 gallery_figure.add_scatter3d(x=radius * 1e6 * np.cos(angle), y=radius * 1e6 * np.sin(angle), z=np.full_like(angle, 0.01), mode="lines", line=dict(color="#5ce4ff", width=3), hoverinfo="skip", showlegend=False)
 gallery_figure.update_layout(
-    paper_bgcolor="#050519",
-    font_color="white",
+    paper_bgcolor="#ffffff",
+    font_color="#163552",
     scene=dict(camera=dict(eye=dict(x=0, y=0, z=1), up=dict(x=0, y=1, z=0), projection=dict(type="orthographic")), aspectmode="manual", aspectratio=dict(x=1.94, y=1.94, z=0.1), xaxis=axis, yaxis=axis, zaxis=dict(visible=False, range=[-1, 1])),
     margin=dict(l=0, r=0, t=0, b=0),
 )
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Zoom in and select Nodes to inspect individual mesh points.
+
+mesh_view = grid_figure(space=space)
+mesh_view

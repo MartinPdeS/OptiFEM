@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Reuse a mesh while changing absorption &#8212; OptiFEM 0.12.0 documentation</title>
+    <title>Reuse a mesh while changing absorption &#8212; OptiFEM 0.17.1 documentation</title>
   
   
   
@@ -36,8 +36,8 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_layout.css?v=47ef99a5" />
-    <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_brand.css?v=0a4cfd6e" />
-    <link rel="stylesheet" type="text/css" href="../../_static/gallery.css?v=aade5e2a" />
+    <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_brand.css?v=050412cf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/gallery.css?v=b95f6980" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b7cb6ee7"></script>
+    <script src="../../_static/documentation_options.js?v=320a8d94"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.12.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.17.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.12.0" />
+  <meta name="docsearch:version" content="0.17.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -328,6 +328,10 @@
   
 
   
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
 </div>
 
     </header>
@@ -525,12 +529,16 @@
 <li class="toctree-l2"><a class="reference internal" href="../2D/fiber_launch.html">Match a Gaussian launch to a fiber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/fiber_mode.html">Map a guided fiber mode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/fiber_parity.html">Check a mirror-reduced polarization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/higher_modes.html">Resolve the two orientations of LP11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/joule_heat.html">Heat a resistor with a DC voltage</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/mode_convergence.html">Measure mode convergence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/patterned_electrode.html">Select a finite top electrode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/pml_search.html">Choose an absorber for a leaky slab</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/pockels_sweep.html">Reverse the electro-optic bias</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/pulse_diffusion.html">Watch two hot spots diffuse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/rail_transfer.html">Watch light cross between silicon waveguides</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/self_heating.html">Find the hot spot in a resistive neck</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/sweep_recycling.html">Measure the effect of warm starts</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/thermo_optic.html">Tune a strip with a heat source</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/vector_fiber.html">Resolve the HE11 polarization pair</a></li>
@@ -538,16 +546,20 @@
 <li class="toctree-l2"><a class="reference internal" href="../2D/width_sensitivity.html">Check a fabrication derivative</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../3D/index.html">3D — Localized sources and inclusions</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../3D/index.html">3D — Scattering, transmission and transport</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../3D/absorber_shadow.html">Image the shadow of a buried absorber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/adaptive_source.html">Refine a surface source</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/film_spectrum.html">Find a dielectric film’s transmission peak</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/local_mesh.html">Refine one absorbing inclusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/octree_corner.html">Refine a corner in three dimensions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/ring_heater.html">Look beneath a microscopic ring heater</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/source_scan.html">Scan a source across a slab</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/thermal_slab.html">Cool a three-dimensional slab</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Extra — Numerical methods</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="maxwell_restarts.html">Compare two paths to the same transmitted field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="parallel_assembly.html">Time parallel stiffness assembly</a></li>
 <li class="toctree-l2"><a class="reference internal" href="preconditioned_diffusion.html">Compare preconditioners for diffusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a></li>
@@ -633,6 +645,7 @@ source, connectivity and symbolic ordering throughout the scan.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">plotly</span><span class="nn">.</span><span class="nn">graph_objects</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">go</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="nn">.</span><span class="nn">plotting</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.grid_figure" title="OptiFEM.plotting.grid_figure"><span class="n">grid_figure</span></a><span class="w">
 </span><span class="w">
 </span><span class="n">depth</span> <span class="o">=</span> <span class="mf">8e-3</span>  <span class="c1"># m</span><span class="w">
 </span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">space</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.box_mesh" title="OptiFEM.box_mesh"><span class="n">fem</span><span class="o">.</span><span class="n">box_mesh</span></a><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">2e-3</span><span class="p">,</span> <span class="mf">2e-3</span><span class="p">,</span> <span class="n">depth</span><span class="p">)</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">33</span><span class="p">)</span><span class="p">)</span><span class="w">
@@ -660,7 +673,7 @@ exactly the same profile at every step.</p>
 </span>    <span class="n">np</span><span class="o">.</span><span class="n">testing</span><span class="o">.</span><span class="n">assert_allclose</span><span class="p">(</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.SparseMatrix" title="OptiFEM.SparseMatrix"><span class="n">matrix</span></a> <span class="o">&#64;</span> <span class="n">fluence</span><span class="p">,</span> <span class="n">load</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-17</span><span class="p">)</span><span class="w">
 </span>    <span class="n">gallery_figure</span><span class="o">.</span><span class="n">add_scatter</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">z</span><span class="p">[</span><span class="n">line</span><span class="p">]</span> <span class="o">*</span> <span class="mf">1e3</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="n">fluence</span><span class="p">[</span><span class="n">line</span><span class="p">]</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">rate</span><span class="si">}</span><span class="s2"> m⁻¹</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">lines+markers</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">rate</span><span class="si">}</span><span class="s2"> m⁻¹   exit fluence rate </span><span class="si">{</span><span class="n">fluence</span><span class="p">[</span><span class="n">line</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> W/m²</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
-</span><span class="n">gallery_figure</span><span class="o">.</span><span class="n">update_layout</span><span class="p">(</span><span class="n">xaxis_title</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Depth (mm)</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">yaxis_title</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Fluence rate (W/m²)</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">legend_title</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Absorption</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">template</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">plotly_white</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span><span class="n">gallery_figure</span><span class="o">.</span><span class="n">update_layout</span><span class="p">(</span><span class="n">template</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">plotly_white</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">colorway</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">#106b80</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">#d15123</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">#5641a4</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <span class="n">margin</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">l</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">t</span><span class="o">=</span><span class="mi">55</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span><span class="p">,</span> <span class="n">legend</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">orientation</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">h</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="mf">1.15</span><span class="p">)</span><span class="p">,</span> <span class="n">xaxis_title</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Depth (mm)</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">yaxis_title</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Fluence rate (W/m²)</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">legend_title</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Absorption</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="n">gallery_figure</span><span class="w">
 </span></pre></div></div>
 <iframe src="../../_static/interactive/gallery/extra/repeated_systems-1.html" title="Interactive figure" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>5 m⁻¹   exit fluence rate 21.050 W/m²
@@ -668,7 +681,13 @@ exactly the same profile at every step.</p>
 80 m⁻¹   exit fluence rate 0.207 W/m²
 </pre></div>
 </div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.025 seconds)</p>
+<section id="finite-element-grid">
+<h2>Finite-element grid<a class="headerlink" href="#finite-element-grid" title="Link to this heading">#</a></h2>
+<p>Rotate the box or choose Cutaway to expose whole tetrahedron faces.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">mesh_view</span> <span class="o">=</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.grid_figure" title="OptiFEM.plotting.grid_figure"><span class="n">grid_figure</span></a><span class="p">(</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">space</span></a><span class="o">=</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">space</span></a><span class="p">,</span> <span class="n">horizontal</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="w">
+</span><span class="n">mesh_view</span><span class="w">
+</span></pre></div></div>
+<iframe src="../../_static/interactive/gallery/extra/repeated_systems-2.html" title="3,072 tetrahedra  ·  825 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.047 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-gallery-extra-repeated-systems-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/ea1bccadbbe994916b6420eda909df23/repeated_systems.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">repeated_systems.ipynb</span></code></a></p>
@@ -680,6 +699,7 @@ exactly the same profile at every step.</p>
 <p><a class="reference download internal" download="" href="../../_downloads/3875bf0d03460cbba3a03a1aa1c07af0/repeated_systems.zip"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">zipped:</span> <span class="pre">repeated_systems.zip</span></code></a></p>
 </div>
 </div>
+</section>
 </section>
 
 
@@ -694,6 +714,24 @@ exactly the same profile at every step.</p>
             </div>
             
             
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#finite-element-grid">Finite-element grid</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
               
             
           </div>

@@ -32,7 +32,7 @@ Separate a guided mode from a finite-box solution and evaluate its intensity on 
     import matplotlib.pyplot as plt
     import numpy as np
     import OptiFEM as fem
-    from OptiFEM.plotting import mode_figure
+    from OptiFEM.plotting import grid_figure, mode_figure
 
     wavelength = 1550e-9  # m
     core_radius = 4.1e-6  # m
@@ -102,12 +102,13 @@ amplitude by its peak for the display. The dashed circle marks the core.
 
 Zoom into the normalized intensity and hover to read the field coordinates.
 
-.. GENERATED FROM PYTHON SOURCE LINES 49-51
+.. GENERATED FROM PYTHON SOURCE LINES 49-52
 
 .. code-block:: Python
 
     gallery_figure = mode_figure(space=space, field=fields[:, 0], radius=core_radius)
     gallery_figure
+
 
 
 
@@ -120,10 +121,36 @@ Zoom into the normalized intensity and hover to read the field coordinates.
 
 
 
+.. GENERATED FROM PYTHON SOURCE LINES 53-57
+
+Finite-element grid
+-------------------
+
+Zoom in and select Nodes to inspect individual mesh points.
+
+.. GENERATED FROM PYTHON SOURCE LINES 57-60
+
+.. code-block:: Python
+
+
+    mesh_view = grid_figure(space=space)
+    mesh_view
+
+
+
+.. raw:: html
+
+   <iframe src="../../_static/interactive/gallery/2D/fiber_mode-2.html" title="2,688 triangles  ·  5,441 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe>
+
+
+
+
+
+
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.241 seconds)
+   **Total running time of the script:** (0 minutes 0.193 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_fiber_mode.py:

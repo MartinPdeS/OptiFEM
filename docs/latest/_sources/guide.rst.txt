@@ -8,10 +8,12 @@ positions follow the mesh ordering.
 .. toctree::
    :maxdepth: 2
 
-   studio
+   weak_forms
+   evolution
    multiphysics
    modes
    vector
+   maxwell_3d
    waveguides
    optical_design
    design

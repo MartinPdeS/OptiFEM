@@ -225,6 +225,23 @@ predict reflection and transmission through layered guides.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="Combine two orthogonal LP11 fields with a quarter-cycle phase delay. Change the sign of the delay to reverse the phase winding while the bright ring stays in place. The calculation uses scalar weak guidance.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_fiber_vortex_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/fiber_vortex`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Reverse an optical vortex in a fiber</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="At 1064 nm this circular step-index fiber supports the fundamental mode and two independent LP11 fields. The solver can rotate the pair or reverse either sign. Compare their summed intensity across runs.">
 
 .. only:: html
@@ -322,6 +339,57 @@ predict reflection and transmission through layered guides.
 .. raw:: html
 
       <div class="sphx-glr-thumbnail-title">Reverse the electro-optic bias</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Two short laser pulses have left a thin insulated film with a narrow hot spot and a wider, cooler one. Which spot stays hottest after 20 ns? Model only in-plane conduction after the pulses. All four edges have zero heat flux. Temperature rise is measured relative to ambient.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_pulse_diffusion_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/pulse_diffusion`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Watch two hot spots diffuse</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Two parallel rails can exchange light without touching. Launch a coherent mixture of their two guided supermodes and follow it over one beat length. Select a launch side to reverse the transfer.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_rail_transfer_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/rail_transfer`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Watch light cross between silicon waveguides</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="A thin conductor joins two wide pads. Current crowds into the neck, but the hottest point also depends on the path to the heat sinks. Compare two solutions at the same voltage. The second updates resistivity from the local temperature after each solve.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_self_heating_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/self_heating`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Find the hot spot in a resistive neck</div>
     </div>
 
 
@@ -432,12 +500,16 @@ predict reflection and transmission through layered guides.
    /gallery/2D/fiber_launch
    /gallery/2D/fiber_mode
    /gallery/2D/fiber_parity
+   /gallery/2D/fiber_vortex
    /gallery/2D/higher_modes
    /gallery/2D/joule_heat
    /gallery/2D/mode_convergence
    /gallery/2D/patterned_electrode
    /gallery/2D/pml_search
    /gallery/2D/pockels_sweep
+   /gallery/2D/pulse_diffusion
+   /gallery/2D/rail_transfer
+   /gallery/2D/self_heating
    /gallery/2D/sweep_recycling
    /gallery/2D/thermo_optic
    /gallery/2D/vector_fiber

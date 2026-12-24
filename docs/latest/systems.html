@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Choosing a linear solver &#8212; OptiFEM 0.12.0 documentation</title>
+    <title>Choosing a linear solver &#8212; OptiFEM 0.17.1 documentation</title>
   
   
   
@@ -36,8 +36,8 @@
     <link rel="stylesheet" type="text/css" href="_static/sg_gallery-rendered-html.css?v=1277b6f3" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="_static/martinpdes_layout.css?v=47ef99a5" />
-    <link rel="stylesheet" type="text/css" href="_static/martinpdes_brand.css?v=0a4cfd6e" />
-    <link rel="stylesheet" type="text/css" href="_static/gallery.css?v=aade5e2a" />
+    <link rel="stylesheet" type="text/css" href="_static/martinpdes_brand.css?v=050412cf" />
+    <link rel="stylesheet" type="text/css" href="_static/gallery.css?v=b95f6980" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=b7cb6ee7"></script>
+    <script src="_static/documentation_options.js?v=320a8d94"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.12.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.17.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.12.0" />
+  <meta name="docsearch:version" content="0.17.1" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -509,10 +509,12 @@
     
   </p>
   <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="studio.html">Multiphysics Studio</a></li>
+<li class="toctree-l1"><a class="reference internal" href="weak_forms.html">Build a coupled weak form</a></li>
+<li class="toctree-l1"><a class="reference internal" href="evolution.html">Stationary and transient PDEs</a></li>
 <li class="toctree-l1"><a class="reference internal" href="multiphysics.html">Steady multiphysics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="maxwell_3d.html">Three-dimensional Maxwell studies</a></li>
 <li class="toctree-l1"><a class="reference internal" href="waveguides.html">Build and compare waveguides</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optical_design.html">Fitted fibers, bends and numerical checks</a></li>
 <li class="toctree-l1"><a class="reference internal" href="design.html">Optical design studies</a></li>
@@ -692,6 +694,46 @@ between cell labels. A custom local matrix has shape (cells, nodes per
 cell, nodes per cell). Include quadrature weights before calling
 <code class="docutils literal notranslate"><span class="pre">assemble(local=...)</span></code>. A nonsymmetric term generally rules out CG.</p>
 </section>
+<section id="cpu-and-gpu-execution">
+<h2>CPU and GPU execution<a class="headerlink" href="#cpu-and-gpu-execution" title="Link to this heading">#</a></h2>
+<p>The default is double-precision CPU execution with one worker. For real
+symmetric positive definite matrices, try multiple independent source
+columns in one solve. Set the worker limit from 1 to 64.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">box_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">0.004</span><span class="p">,</span> <span class="mf">0.003</span><span class="p">,</span> <span class="mf">0.002</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="mi">9</span><span class="p">))</span>
+<span class="n">operator</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">assembly_plan</span><span class="p">(</span><span class="n">workers</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span><span class="o">.</span><span class="n">assemble</span><span class="p">(</span><span class="n">diffusion</span><span class="o">=</span><span class="mf">0.0004</span><span class="p">,</span> <span class="n">reaction</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+<span class="n">loads</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">points</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
+<span class="n">loads</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">4</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">4</span><span class="p">)]</span> <span class="o">=</span> <span class="mf">1e-3</span>  <span class="c1"># W</span>
+<span class="n">solver</span> <span class="o">=</span> <span class="n">operator</span><span class="o">.</span><span class="n">factorize</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="s2">"cg"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+<span class="n">fluence</span> <span class="o">=</span> <span class="n">solver</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">rhs</span><span class="o">=</span><span class="n">loads</span><span class="p">)</span>  <span class="c1"># W/m²</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">solver</span><span class="o">.</span><span class="n">backend</span><span class="p">,</span> <span class="n">solver</span><span class="o">.</span><span class="n">iterations</span><span class="p">,</span> <span class="n">solver</span><span class="o">.</span><span class="n">relative_residuals</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>For an Apple Silicon Mac install the optional <strong>metal</strong> extra and request
+<code class="docutils literal notranslate"><span class="pre">backend=&quot;metal&quot;,</span> <span class="pre">precision=&quot;mixed&quot;</span></code>. The MLX runtime compiles a Metal
+kernel for compressed sparse row products. For NVIDIA hardware the
+<strong>cuda</strong> extra installs CuPy for CUDA 12. For other CUDA versions install
+the matching CuPy build separately. Use <code class="docutils literal notranslate"><span class="pre">backend=&quot;cuda&quot;</span></code> for double
+precision. Call <code class="docutils literal notranslate"><span class="pre">fem.available_backends()</span></code> to probe installed runtimes.</p>
+<p>The GPU path supports assembled CG with Jacobi or no preconditioner.
+The matrix stays resident across repeated calls. Mixed precision uses
+FP32 corrections and FP64 accumulation and residual checks on the host.
+The float32 option rounds the accumulated solution to FP32 and requires a
+realistic tolerance such as 1e-5. The public arrays retain their usual
+double dtype. Device solves check the global relative residual and the
+per-row backward error against the requested tolerance. Neither bounds
+the forward error for an ill-conditioned problem.</p>
+<p>Automatic selection uses CPU below 100,000 unknowns. Above that size it
+tries CUDA and then Metal if the selected precision allows it. This is a
+heuristic. Benchmark your workload with <code class="docutils literal notranslate"><span class="pre">validation/backends.py</span></code>.
+Explicitly requested devices raise an error if unavailable. Direct,
+complex, eigenmode and matrix-free methods remain on the CPU.</p>
+<p>Use the same backend and precision options with
+<code class="docutils literal notranslate"><span class="pre">DiffusionSolver(method=&quot;cg&quot;,</span> <span class="pre">...)</span></code>. Thermal, electrostatic and DC solvers
+accept them on <code class="docutils literal notranslate"><span class="pre">solve</span></code> and keep direct LU when the backend is omitted.</p>
+</section>
 </section>
 
 
@@ -723,6 +765,7 @@ cell, nodes per cell). Include quadrature weights before calling
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#control-iterative-error">Control iterative error</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#budget-memory">Budget memory</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-weak-forms">Custom weak forms</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cpu-and-gpu-execution">CPU and GPU execution</a></li>
 </ul>
   </nav></div>
 

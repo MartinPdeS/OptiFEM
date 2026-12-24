@@ -12,6 +12,7 @@ all tetrahedra meeting that edge.
 import matplotlib.pyplot as plt
 import numpy as np
 from OptiFEM import box_mesh
+from OptiFEM.plotting import grid_figure
 import plotly.graph_objects as go
 
 size = (1e-3, 1e-3, 1e-3)  # m
@@ -38,16 +39,25 @@ plt.show()
 gallery_figure = go.Figure(
     go.Heatmap(
         z=(matrices[1].toarray() != 0).astype(int),
-        colorscale="Viridis",
+        colorscale=["#eef5f7", "#134c68"],
         showscale=False,
         hovertemplate="Row %{y}, column %{x}<br>Nonzero = %{z}<extra></extra>",
     )
 )
 gallery_figure.update_layout(
-    template="plotly_dark",
-    margin=dict(l=0, r=0, t=0, b=0),
-    paper_bgcolor="#08152b",
-    xaxis=dict(visible=False, constrain="domain"),
-    yaxis=dict(visible=False, scaleanchor="x", constrain="domain"),
+    template="plotly_white",
+    margin=dict(l=65, r=25, t=15, b=60),
+    xaxis=dict(title="Column", constrain="domain"),
+    yaxis=dict(title="Row", scaleanchor="x", constrain="domain"),
 )
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# The quadratic case includes nodes on tetrahedron edges.
+# Rotate the box or choose Cutaway to expose whole tetrahedron faces.
+
+mesh_view = grid_figure(space=space)
+mesh_view

@@ -9,6 +9,7 @@ on the same mesh using illustrative material coefficients.
 # sphinx_gallery_thumbnail_path = '_static/previews/thermo_optic.png'
 
 import OptiFEM as fem
+from OptiFEM.plotting import grid_figure
 
 core = fem.MultiphysicsMaterial(optical=3.48, thermal=fem.ThermalProperties(conductivity=5, thermo_optic_coefficient=1.8e-4))
 cladding = fem.MultiphysicsMaterial(optical=1.44, thermal=fem.ThermalProperties(conductivity=1.4, thermo_optic_coefficient=1e-5))
@@ -22,5 +23,14 @@ cold = section.solve(**settings)
 heated = section.solve(temperature=temperature, **settings)
 print("Peak temperature (K)", temperature.temperature.max())
 print("Effective index change", (heated.effective_indices - cold.effective_indices).real)
-gallery_figure = temperature.plot(show_edges=True)
+gallery_figure = temperature.plot()
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Zoom in and select Nodes to inspect individual mesh points.
+
+mesh_view = grid_figure(space=section.space)
+mesh_view

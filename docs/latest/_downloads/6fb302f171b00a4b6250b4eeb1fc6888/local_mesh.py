@@ -11,7 +11,7 @@ triangles on the entrance face and inspect the quality of the full volume.
 import matplotlib.pyplot as plt
 import numpy as np
 from OptiFEM import Sample
-from OptiFEM.plotting import mesh_figure
+from OptiFEM.plotting import grid_figure
 
 sample = Sample(size=(6e-3, 4e-3, 2e-3), origin=(-3e-3, -2e-3, 0))
 sample.add_layer(name="Skin", thickness=0.5e-3)
@@ -49,5 +49,6 @@ plt.show()
 
 # %%
 # Rotate the exterior to inspect the refined triangles near the inclusion.
-gallery_figure = mesh_figure(space=space)
+# Choose Cutaway to expose the faces of the interior tetrahedra.
+gallery_figure = grid_figure(space=space)
 gallery_figure

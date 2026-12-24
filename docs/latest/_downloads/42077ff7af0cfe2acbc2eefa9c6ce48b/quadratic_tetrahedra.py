@@ -16,7 +16,7 @@ each edge midpoint, including the diagonals inside each voxel.
 import matplotlib.pyplot as plt
 import numpy as np
 from OptiFEM import box_mesh, solve_diffusion
-from OptiFEM.plotting import mesh_figure
+from OptiFEM.plotting import grid_figure, mesh_figure
 
 size = (2e-3, 2e-3, 4e-3)  # m
 diffusion = 1 / 3060  # m
@@ -76,5 +76,15 @@ plt.show()
 
 # %%
 # Inspect the final quadratic mesh and its fluence rate. Shading uses the edge nodes as well as the vertices.
-gallery_figure = mesh_figure(space=space, values=field, label="Fluence rate (W/m²)", horizontal=True)
+gallery_figure = mesh_figure(show_edges=False, space=space, values=field, label="Fluence rate (W/m²)", horizontal=True)
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# This is the finest quadratic mesh in the comparison.
+# Rotate the box or choose Cutaway to expose whole tetrahedron faces.
+
+mesh_view = grid_figure(space=space, horizontal=True)
+mesh_view

@@ -12,6 +12,7 @@ on the two side walls.
 import numpy as np
 import plotly.graph_objects as go
 import OptiFEM as fem
+from OptiFEM.plotting import grid_figure
 
 width, height = 2e-6, 1e-6  # m
 wavelength = 1.55e-6  # m
@@ -33,3 +34,13 @@ surface = go.Mesh3d(x=x, y=y, z=np.zeros_like(x), i=i, j=j, k=k, intensity=inten
 gallery_figure = go.Figure(surface)
 gallery_figure.update_layout(scene=dict(camera=dict(eye=dict(x=0, y=0, z=1.05), up=dict(x=0, y=1, z=0), projection=dict(type="orthographic")), aspectmode="data", xaxis_title="x (µm)", yaxis_title="y (µm)", zaxis_visible=False), margin=dict(l=0, r=0, t=0, b=0))
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# This is the finest of the three grids.
+# Zoom in and select Nodes to inspect individual mesh points.
+
+mesh_view = grid_figure(space=space)
+mesh_view

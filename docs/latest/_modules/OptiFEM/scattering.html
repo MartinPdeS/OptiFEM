@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.scattering &#8212; OptiFEM 0.12.0 documentation</title>
+    <title>OptiFEM.scattering &#8212; OptiFEM 0.17.1 documentation</title>
   
   
   
@@ -35,8 +35,8 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_layout.css?v=47ef99a5" />
-    <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_brand.css?v=0a4cfd6e" />
-    <link rel="stylesheet" type="text/css" href="../../_static/gallery.css?v=aade5e2a" />
+    <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_brand.css?v=050412cf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/gallery.css?v=b95f6980" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b7cb6ee7"></script>
+    <script src="../../_static/documentation_options.js?v=320a8d94"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.12.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.17.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.12.0" />
+  <meta name="docsearch:version" content="0.17.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -568,6 +568,9 @@
 <span class="sd">        Solid angle quadrature weights (N,) in steradians.</span>
 <span class="sd">    scattering, absorption, extinction : float</span>
 <span class="sd">        Integrated radiation, material loss and optical theorem areas in m².</span>
+<span class="sd">    cell_absorption : ndarray</span>
+<span class="sd">        Integrated absorption cross section per tetrahedron (T,) in m².</span>
+<span class="sd">        Multiply by incident irradiance in W/m² for power in W per cell.</span>
 <span class="sd">    unknowns, residual : int, float</span>
 <span class="sd">        Free degrees of freedom and relative linear system residual.</span>
 <span class="sd">    samples : ndarray or None</span>
@@ -575,6 +578,8 @@
 <span class="sd">        vertices then six edge midpoints in lexicographic local order.</span>
 <span class="sd">    solver, iterations : str, int</span>
 <span class="sd">        Solver used and GMRES inner step count, including any fallback.</span>
+<span class="sd">    residual_history : tuple of float</span>
+<span class="sd">        Initial and recomputed relative residuals after each restart or solve.</span>
 <span class="sd">    """</span>
 
     <span class="n">incident</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
@@ -584,12 +589,14 @@
     <span class="n">weights</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">scattering</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">absorption</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">cell_absorption</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
     <span class="n">extinction</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">unknowns</span><span class="p">:</span> <span class="nb">int</span>
     <span class="n">residual</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">samples</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">solver</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"direct"</span>
-    <span class="n">iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span></div>
+    <span class="n">iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">residual_history</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span></div>
 
 
 
@@ -644,6 +651,7 @@
     <span class="n">solver</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">,</span>
     <span class="n">rtol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-8</span><span class="p">,</span>
     <span class="n">max_iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2400</span><span class="p">,</span>
+    <span class="n">restart</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">140</span><span class="p">,</span>
     <span class="n">wavelength</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
     <span class="n">permittivity</span><span class="p">,</span>
     <span class="n">pml_depth</span><span class="p">,</span>
@@ -663,14 +671,18 @@
 <span class="sd">    mesh : FunctionSpace</span>
 <span class="sd">        Filled Cartesian box of tetrahedra in meters including six PMLs.</span>
 <span class="sd">    workers : int</span>
-<span class="sd">        Number of native assembly threads, from 1 to 64.</span>
+<span class="sd">        Maximum native assembly and sparse product threads, from 1 to 64.</span>
 <span class="sd">    solver : str</span>
-<span class="sd">        "direct" for sparse LU, "iterative" for vertex-patch GMRES or</span>
+<span class="sd">        "direct" for sparse LU, "iterative" for vertex-patch GMRES,</span>
+<span class="sd">        "fgmres" for flexible two-sweep preconditioning or</span>
 <span class="sd">        "auto" for GMRES from 10,000 free unknowns and LU below.</span>
 <span class="sd">    rtol : float</span>
 <span class="sd">        Required relative linear residual, independent of mesh error.</span>
 <span class="sd">    max_iterations : int</span>
 <span class="sd">        Maximum GMRES inner iterations.</span>
+<span class="sd">    restart : int</span>
+<span class="sd">        Maximum Arnoldi basis size per cycle. Flexible GMRES also stores</span>
+<span class="sd">        the preconditioned directions.</span>
 <span class="sd">    wavelength : float</span>
 <span class="sd">        Vacuum wavelength in meters.</span>
 <span class="sd">    permittivity : array_like</span>
@@ -702,8 +714,6 @@
 <span class="sd">        Centroid fields, far field and independent energy diagnostics.</span>
 <span class="sd">        Refine mesh, shell and angular quadrature to check convergence.</span>
 <span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.sparse</span><span class="w"> </span><span class="kn">import</span> <span class="n">coo_matrix</span>
-
     <span class="n">workers</span> <span class="o">=</span> <span class="n">_workers</span><span class="p">(</span><span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">order</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">angular_order</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">or</span> <span class="n">angular_order</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Choose order 1 or 2 and at least two angular nodes."</span><span class="p">)</span>
@@ -788,16 +798,14 @@
     <span class="n">solution</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">count</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="nb">complex</span><span class="p">)</span>
     <span class="n">measures</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">measures</span>
     <span class="n">rhs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">count</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="nb">complex</span><span class="p">)</span>
-    <span class="n">matrix</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">local</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">active</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
         <span class="n">phase</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">wave</span> <span class="o">*</span> <span class="p">((</span><span class="n">vertices</span> <span class="o">@</span> <span class="n">propagation</span><span class="p">)</span> <span class="o">@</span> <span class="n">barycentric</span><span class="o">.</span><span class="n">T</span><span class="p">))</span>
         <span class="n">local</span><span class="p">,</span> <span class="n">force</span> <span class="o">=</span> <span class="n">assemble_elements</span><span class="p">(</span><span class="n">gradients</span><span class="o">=</span><span class="n">gradients</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="n">metric</span><span class="p">,</span> <span class="n">measures</span><span class="o">=</span><span class="n">measures</span><span class="p">,</span> <span class="n">reaction</span><span class="o">=</span><span class="n">vacuum</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">epsilon</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="p">(</span><span class="n">vacuum</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">contrast</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">])</span> <span class="o">*</span> <span class="n">phase</span><span class="p">,</span> <span class="n">polarization</span><span class="o">=</span><span class="n">electric</span><span class="p">,</span> <span class="n">coordinates</span><span class="o">=</span><span class="n">barycentric</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="n">weights</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="n">order</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">)</span>
-        <span class="n">rows</span><span class="p">,</span> <span class="n">columns</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">broadcast_arrays</span><span class="p">(</span><span class="n">dofs</span><span class="p">[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">],</span> <span class="n">dofs</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:])</span>
-        <span class="n">keep</span> <span class="o">=</span> <span class="p">(</span><span class="n">rows</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">columns</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">)</span>
-        <span class="n">matrix</span> <span class="o">=</span> <span class="n">coo_matrix</span><span class="p">((</span><span class="n">local</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="n">columns</span><span class="p">[</span><span class="n">keep</span><span class="p">])),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="n">count</span><span class="p">))</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
         <span class="n">np</span><span class="o">.</span><span class="n">add</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">rhs</span><span class="p">,</span> <span class="n">dofs</span><span class="p">,</span> <span class="n">force</span><span class="p">)</span>
-        <span class="k">del</span> <span class="n">local</span><span class="p">,</span> <span class="n">force</span><span class="p">,</span> <span class="n">phase</span><span class="p">,</span> <span class="n">keep</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">columns</span>
-    <span class="n">solution</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">residual</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">iterations</span> <span class="o">=</span> <span class="n">solve_edges</span><span class="p">(</span><span class="n">matrix</span><span class="o">=</span><span class="n">matrix</span><span class="p">,</span> <span class="n">rhs</span><span class="o">=</span><span class="n">rhs</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">cells</span><span class="o">=</span><span class="n">cells</span><span class="p">,</span> <span class="n">dofs</span><span class="o">=</span><span class="n">dofs</span><span class="p">,</span> <span class="n">solver</span><span class="o">=</span><span class="n">solver</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="n">max_iterations</span><span class="p">)</span>
+        <span class="k">del</span> <span class="n">force</span><span class="p">,</span> <span class="n">phase</span>
+    <span class="n">solution</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">history</span><span class="p">,</span> <span class="n">iterations</span><span class="p">,</span> <span class="n">method</span> <span class="o">=</span> <span class="n">solve_edges</span><span class="p">(</span><span class="n">local</span><span class="o">=</span><span class="n">local</span><span class="p">,</span> <span class="n">rhs</span><span class="o">=</span><span class="n">rhs</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">cells</span><span class="o">=</span><span class="n">cells</span><span class="p">,</span> <span class="n">dofs</span><span class="o">=</span><span class="n">dofs</span><span class="p">,</span> <span class="n">solver</span><span class="o">=</span><span class="n">solver</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="n">max_iterations</span><span class="p">,</span> <span class="n">restart</span><span class="o">=</span><span class="n">restart</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">)</span>
+    <span class="k">del</span> <span class="n">local</span>
     <span class="n">samples</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">reconstruct</span><span class="p">:</span>
         <span class="c1"># Evaluate the polynomial on each side of the material interface.</span>
@@ -822,7 +830,7 @@
     <span class="c1"># Fourier transform of equivalent polarization currents, including forward direction.</span>
     <span class="n">observation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">((</span><span class="n">directions</span><span class="p">,</span> <span class="n">propagation</span><span class="p">))</span>
     <span class="n">amplitude</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">observation</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
-    <span class="n">absorption</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="n">cell_absorption</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">measures</span><span class="p">))</span>
     <span class="n">selected</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">active</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">selected</span><span class="p">),</span> <span class="mi">128</span><span class="p">):</span>
         <span class="n">indices</span> <span class="o">=</span> <span class="n">selected</span><span class="p">[</span><span class="n">start</span> <span class="p">:</span> <span class="n">start</span> <span class="o">+</span> <span class="mi">128</span><span class="p">]</span>
@@ -831,14 +839,14 @@
         <span class="n">total</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"cqia,ci-&gt;cqa"</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">solution</span><span class="p">[</span><span class="n">dofs</span><span class="p">[</span><span class="n">indices</span><span class="p">]])</span>
         <span class="n">total</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">wave</span> <span class="o">*</span> <span class="p">(</span><span class="n">locations</span> <span class="o">@</span> <span class="n">propagation</span><span class="p">))[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">electric</span>
         <span class="n">volume</span> <span class="o">=</span> <span class="n">measures</span><span class="p">[</span><span class="n">indices</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">weights</span>
-        <span class="n">absorption</span> <span class="o">+=</span> <span class="n">vacuum</span> <span class="o">/</span> <span class="n">background_index</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">volume</span> <span class="o">*</span> <span class="n">epsilon</span><span class="p">[</span><span class="n">indices</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span><span class="o">.</span><span class="n">imag</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">total</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+        <span class="n">cell_absorption</span><span class="p">[</span><span class="n">indices</span><span class="p">]</span> <span class="o">=</span> <span class="n">vacuum</span> <span class="o">/</span> <span class="n">background_index</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">volume</span> <span class="o">*</span> <span class="n">epsilon</span><span class="p">[</span><span class="n">indices</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span><span class="o">.</span><span class="n">imag</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">total</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">2</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
         <span class="n">source</span> <span class="o">=</span> <span class="p">(</span><span class="n">volume</span> <span class="o">*</span> <span class="n">contrast</span><span class="p">[</span><span class="n">indices</span><span class="p">,</span> <span class="kc">None</span><span class="p">])[:,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">total</span>
         <span class="n">amplitude</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">wave</span> <span class="o">*</span> <span class="p">(</span><span class="n">observation</span> <span class="o">@</span> <span class="n">locations</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">T</span><span class="p">))</span> <span class="o">@</span> <span class="n">source</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
     <span class="n">amplitude</span> <span class="o">-=</span> <span class="n">observation</span> <span class="o">*</span> <span class="p">(</span><span class="n">observation</span> <span class="o">*</span> <span class="n">amplitude</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">amplitude</span> <span class="o">*=</span> <span class="n">vacuum</span><span class="o">**</span><span class="mi">2</span> <span class="o">/</span> <span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span>
     <span class="n">extinction</span> <span class="o">=</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="n">wave</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">electric</span><span class="p">,</span> <span class="n">amplitude</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span><span class="o">.</span><span class="n">imag</span>
     <span class="n">scattering</span> <span class="o">=</span> <span class="n">solid_angles</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">amplitude</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">FreeSpaceResult</span><span class="p">(</span><span class="n">incident</span><span class="p">,</span> <span class="n">scattered</span><span class="p">,</span> <span class="n">directions</span><span class="p">,</span> <span class="n">amplitude</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">solid_angles</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">scattering</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">absorption</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">extinction</span><span class="p">),</span> <span class="n">count</span><span class="p">,</span> <span class="n">residual</span><span class="p">,</span> <span class="n">samples</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">iterations</span><span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">FreeSpaceResult</span><span class="p">(</span><span class="n">incident</span><span class="p">,</span> <span class="n">scattered</span><span class="p">,</span> <span class="n">directions</span><span class="p">,</span> <span class="n">amplitude</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">solid_angles</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">scattering</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">cell_absorption</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span> <span class="n">cell_absorption</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">extinction</span><span class="p">),</span> <span class="n">count</span><span class="p">,</span> <span class="n">history</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">samples</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">iterations</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">history</span><span class="p">))</span></div>
 
 </pre></div>
 

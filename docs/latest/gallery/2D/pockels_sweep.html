@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Reverse the electro-optic bias &#8212; OptiFEM 0.12.0 documentation</title>
+    <title>Reverse the electro-optic bias &#8212; OptiFEM 0.17.1 documentation</title>
   
   
   
@@ -36,8 +36,8 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_layout.css?v=47ef99a5" />
-    <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_brand.css?v=0a4cfd6e" />
-    <link rel="stylesheet" type="text/css" href="../../_static/gallery.css?v=aade5e2a" />
+    <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_brand.css?v=050412cf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/gallery.css?v=b95f6980" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b7cb6ee7"></script>
+    <script src="../../_static/documentation_options.js?v=320a8d94"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.12.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.17.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -64,12 +64,12 @@
     <link rel="icon" href="../../_static/mesh.svg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="Measure the effect of warm starts" href="sweep_recycling.html" />
+    <link rel="next" title="Watch two hot spots diffuse" href="pulse_diffusion.html" />
     <link rel="prev" title="Choose an absorber for a leaky slab" href="pml_search.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.12.0" />
+  <meta name="docsearch:version" content="0.17.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -328,6 +328,10 @@
   
 
   
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
 </div>
 
     </header>
@@ -525,12 +529,16 @@
 <li class="toctree-l2"><a class="reference internal" href="fiber_launch.html">Match a Gaussian launch to a fiber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fiber_mode.html">Map a guided fiber mode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fiber_parity.html">Check a mirror-reduced polarization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fiber_vortex.html">Reverse an optical vortex in a fiber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="higher_modes.html">Resolve the two orientations of LP11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="joule_heat.html">Heat a resistor with a DC voltage</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mode_convergence.html">Measure mode convergence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="patterned_electrode.html">Select a finite top electrode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pml_search.html">Choose an absorber for a leaky slab</a></li>
 <li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Reverse the electro-optic bias</a></li>
+<li class="toctree-l2"><a class="reference internal" href="pulse_diffusion.html">Watch two hot spots diffuse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rail_transfer.html">Watch light cross between silicon waveguides</a></li>
+<li class="toctree-l2"><a class="reference internal" href="self_heating.html">Find the hot spot in a resistive neck</a></li>
 <li class="toctree-l2"><a class="reference internal" href="sweep_recycling.html">Measure the effect of warm starts</a></li>
 <li class="toctree-l2"><a class="reference internal" href="thermo_optic.html">Tune a strip with a heat source</a></li>
 <li class="toctree-l2"><a class="reference internal" href="vector_fiber.html">Resolve the HE11 polarization pair</a></li>
@@ -538,16 +546,20 @@
 <li class="toctree-l2"><a class="reference internal" href="width_sensitivity.html">Check a fabrication derivative</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../3D/index.html">3D — Localized sources and inclusions</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../3D/index.html">3D — Scattering, transmission and transport</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../3D/absorber_shadow.html">Image the shadow of a buried absorber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/adaptive_source.html">Refine a surface source</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/film_spectrum.html">Find a dielectric film’s transmission peak</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/local_mesh.html">Refine one absorbing inclusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/octree_corner.html">Refine a corner in three dimensions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/ring_heater.html">Look beneath a microscopic ring heater</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/source_scan.html">Scan a source across a slab</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/thermal_slab.html">Cool a three-dimensional slab</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../extra/index.html">Extra — Numerical methods</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/parallel_assembly.html">Time parallel stiffness assembly</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a></li>
@@ -630,15 +642,10 @@ to download the full example code.</p>
 <span id="sphx-glr-gallery-2d-pockels-sweep-py"></span><h1>Reverse the electro-optic bias<a class="headerlink" href="#reverse-the-electro-optic-bias" title="Link to this heading">#</a></h1>
 <p>A uniform dielectric in a conducting guide isolates the yy response to
 an x-directed field. Compare the signed index change with the TE10 formula.</p>
-<iframe src="../../_static/interactive/gallery/2D/pockels_sweep-1.html" title="Interactive figure" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Maximum index error 3.156468686427161e-08
-</pre></div>
-</div>
-<div class="line-block">
-<div class="line"><br /></div>
-</div>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">plotly</span><span class="nn">.</span><span class="nn">graph_objects</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">go</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="nn">.</span><span class="nn">plotting</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.grid_figure" title="OptiFEM.plotting.grid_figure"><span class="n">grid_figure</span></a><span class="w">
 </span><span class="w">
 </span><span class="n">tensor</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="n">tensor</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="mf">30e-12</span>  <span class="c1"># m/V</span><span class="w">
@@ -657,11 +664,20 @@ an x-directed field. Compare the signed index change with the TE10 formula.</p>
 </span><span class="n">expected</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mf">1.5</span><span class="o">*</span><span class="o">*</span><span class="mi">2</span> <span class="o">+</span> <span class="n">tensor</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">voltages</span> <span class="o">/</span> <span class="n">width</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="n">wavelength</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">width</span><span class="p">)</span><span class="p">)</span> <span class="o">*</span><span class="o">*</span> <span class="mi">2</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Maximum index error</span><span class="s2">&quot;</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">indices</span> <span class="o">-</span> <span class="n">expected</span><span class="p">)</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="n">gallery_figure</span> <span class="o">=</span> <span class="n">go</span><span class="o">.</span><span class="n">Figure</span><span class="p">(</span><span class="n">go</span><span class="o">.</span><span class="n">Scatter</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">voltages</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="n">expected</span> <span class="o">-</span> <span class="n">expected</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Analytical</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.VectorModes" title="OptiFEM.VectorModes"><span class="n">mode</span></a><span class="o">=</span><span class="s2">&quot;</span><span class="s2">lines</span><span class="s2">&quot;</span><span class="p">)</span><span class="p">)</span><span class="w">
-</span><span class="n">gallery_figure</span><span class="o">.</span><span class="n">add_scatter</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">voltages</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">indices</span><span class="p">)</span> <span class="o">-</span> <span class="n">indices</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Coupled FEM</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.VectorModes" title="OptiFEM.VectorModes"><span class="n">mode</span></a><span class="o">=</span><span class="s2">&quot;</span><span class="s2">markers</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">marker_size</span><span class="o">=</span><span class="mi">9</span><span class="p">)</span><span class="w">
-</span><span class="n">gallery_figure</span><span class="o">.</span><span class="n">update_layout</span><span class="p">(</span><span class="n">template</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">plotly_white</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">xaxis_title</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Applied voltage (V)</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">yaxis_title</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Effective index change</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
+</span><span class="n">gallery_figure</span><span class="o">.</span><span class="n">add_scatter</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">voltages</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">indices</span><span class="p">)</span> <span class="o">-</span> <span class="n">indices</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Coupled FEM</span><span class="s2">&quot;</span><span class="p">,</span> <a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.VectorModes" title="OptiFEM.VectorModes"><span class="n">mode</span></a><span class="o">=</span><span class="s2">&quot;</span><span class="s2">markers</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">marker_symbol</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">diamond-open</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">marker_size</span><span class="o">=</span><span class="mi">9</span><span class="p">)</span><span class="w">
+</span><span class="n">gallery_figure</span><span class="o">.</span><span class="n">update_layout</span><span class="p">(</span><span class="n">template</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">plotly_white</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">colorway</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">#106b80</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">#d15123</span><span class="s2">&quot;</span><span class="p">,</span> <span class="s2">&quot;</span><span class="s2">#5641a4</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">,</span> <span class="n">margin</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">l</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">t</span><span class="o">=</span><span class="mi">55</span><span class="p">,</span> <span class="n">b</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span><span class="p">,</span> <span class="n">legend</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">orientation</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">h</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="mf">1.15</span><span class="p">)</span><span class="p">,</span> <span class="n">xaxis_title</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Applied voltage (V)</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">yaxis_title</span><span class="o">=</span><span class="s2">&quot;</span><span class="s2">Effective index change</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="n">gallery_figure</span><span class="w">
 </span></pre></div></div>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.284 seconds)</p>
+<iframe src="../../_static/interactive/gallery/2D/pockels_sweep-1.html" title="Interactive figure" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Maximum index error 3.156468686427161e-08
+</pre></div>
+</div>
+<section id="finite-element-grid">
+<h2>Finite-element grid<a class="headerlink" href="#finite-element-grid" title="Link to this heading">#</a></h2>
+<p>Zoom in and select Nodes to inspect individual mesh points.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">mesh_view</span> <span class="o">=</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.grid_figure" title="OptiFEM.plotting.grid_figure"><span class="n">grid_figure</span></a><span class="p">(</span><span class="n">space</span><span class="o">=</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">section</span><span class="o">.</span><span class="n">space</span></a><span class="p">)</span><span class="w">
+</span><span class="n">mesh_view</span><span class="w">
+</span></pre></div></div>
+<iframe src="../../_static/interactive/gallery/2D/pockels_sweep-2.html" title="100 triangles  ·  66 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.195 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-gallery-2d-pockels-sweep-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/4f711d7fd51b9d96d43898a6054b897f/pockels_sweep.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">pockels_sweep.ipynb</span></code></a></p>
@@ -673,6 +689,7 @@ an x-directed field. Compare the signed index change with the TE10 formula.</p>
 <p><a class="reference download internal" download="" href="../../_downloads/54a552b3efa2a4f27e5e131cfc0dd5a8/pockels_sweep.zip"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">zipped:</span> <span class="pre">pockels_sweep.zip</span></code></a></p>
 </div>
 </div>
+</section>
 </section>
 
 
@@ -687,6 +704,24 @@ an x-directed field. Compare the signed index change with the TE10 formula.</p>
             </div>
             
             
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#finite-element-grid">Finite-element grid</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
               
             
           </div>

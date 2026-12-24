@@ -21,6 +21,23 @@ while holding the physical problem fixed.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="Drive a rectangular air-filled guide along +z. Compare fixed and flexible GMRES on identical tetrahedra. Each marker is a fresh evaluation of the relative residual against the original matrix at a restart or at exit.">
+
+.. only:: html
+
+  .. image:: /gallery/extra/images/thumb/sphx_glr_maxwell_restarts_thumb.png
+    :alt:
+
+  :doc:`/gallery/extra/maxwell_restarts`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Compare two paths to the same transmitted field</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="Measure matrix assembly on a fixed quadratic mesh. The node coordinates and element data are ready before the timer starts. Worker counts are upper limits. The fastest choice depends on the mesh and hardware.">
 
 .. only:: html
@@ -114,6 +131,7 @@ while holding the physical problem fixed.
 .. toctree::
    :hidden:
 
+   /gallery/extra/maxwell_restarts
    /gallery/extra/parallel_assembly
    /gallery/extra/preconditioned_diffusion
    /gallery/extra/quadratic_tetrahedra

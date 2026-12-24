@@ -32,7 +32,7 @@ Track the LP01 effective index and the residual indicator separately as the tria
     import matplotlib.pyplot as plt
     import numpy as np
     from OptiFEM import fiber_mesh, solve_mode_adaptive
-    from OptiFEM.plotting import mode_figure
+    from OptiFEM.plotting import grid_figure, mode_figure
 
     radius = 4.1e-6  # m
     wavelength = 1550e-9  # m
@@ -109,12 +109,13 @@ it if the physical inputs change.
 
 Inspect the normalized intensity on the final adaptive grid.
 
-.. GENERATED FROM PYTHON SOURCE LINES 51-53
+.. GENERATED FROM PYTHON SOURCE LINES 51-54
 
 .. code-block:: Python
 
-    gallery_figure = mode_figure(space=result.space, field=result.field, radius=radius, show_edges=True)
+    gallery_figure = mode_figure(space=result.space, field=result.field, radius=radius)
     gallery_figure
+
 
 
 
@@ -127,10 +128,37 @@ Inspect the normalized intensity on the final adaptive grid.
 
 
 
+.. GENERATED FROM PYTHON SOURCE LINES 55-60
+
+Finite-element grid
+-------------------
+
+The final adaptive mesh resolves the fiber core.
+Zoom in and select Nodes to inspect individual mesh points.
+
+.. GENERATED FROM PYTHON SOURCE LINES 60-63
+
+.. code-block:: Python
+
+
+    mesh_view = grid_figure(space=result.space)
+    mesh_view
+
+
+
+.. raw:: html
+
+   <iframe src="../../_static/interactive/gallery/2D/mode_convergence-2.html" title="2,608 triangles  ·  1,321 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe>
+
+
+
+
+
+
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.338 seconds)
+   **Total running time of the script:** (0 minutes 0.228 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_mode_convergence.py:

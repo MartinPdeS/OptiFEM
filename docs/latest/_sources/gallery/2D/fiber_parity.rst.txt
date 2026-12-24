@@ -24,28 +24,7 @@ Check a mirror-reduced polarization
 An electric mirror normal to x permits Ex. A magnetic mirror normal to
 y selects the complementary parity. Compare the full and reduced areas.
 
-.. GENERATED FROM PYTHON SOURCE LINES 8-22
-
-
-
-.. raw:: html
-
-   <iframe src="../../_static/interactive/gallery/2D/fiber_parity-1.html" title="Mode 1 · Ex magnitude · n_eff = 1.447483-7.678277e-15j" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe>
-
-
-
-.. rst-class:: sphx-glr-script-out
-
- .. code-block:: none
-
-    Triangles 704 176
-
-
-
-
-
-
-|
+.. GENERATED FROM PYTHON SOURCE LINES 8-24
 
 .. code-block:: Python
 
@@ -53,6 +32,7 @@ y selects the complementary parity. Compare the full and reduced areas.
 
     import numpy as np
     import OptiFEM as fem
+    from OptiFEM.plotting import grid_figure
 
     fiber = fem.geometries.StepIndexFiber(core_radius=4.1e-6, outer_radius=32.8e-6, core=np.hypot(1.444023621703261, 0.14), cladding=1.444023621703261, resolution=4)
     wavelength = 1550e-9  # m
@@ -65,9 +45,54 @@ y selects the complementary parity. Compare the full and reduced areas.
     gallery_figure
 
 
+
+
+.. raw:: html
+
+   <iframe src="../../_static/interactive/gallery/2D/fiber_parity-1.html" title="Mode 1 · Ex magnitude · n&lt;sub&gt;eff&lt;/sub&gt; = 1.447483" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe>
+
+
+
+.. rst-class:: sphx-glr-script-out
+
+ .. code-block:: none
+
+    Triangles 704 176
+
+
+
+
+.. GENERATED FROM PYTHON SOURCE LINES 26-31
+
+Finite-element grid
+-------------------
+
+The quarter domain uses the two symmetry boundaries.
+Zoom in and select Nodes to inspect individual mesh points.
+
+.. GENERATED FROM PYTHON SOURCE LINES 31-34
+
+.. code-block:: Python
+
+
+    mesh_view = grid_figure(space=quarter.space)
+    mesh_view
+
+
+
+.. raw:: html
+
+   <iframe src="../../_static/interactive/gallery/2D/fiber_parity-2.html" title="176 triangles  ·  387 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe>
+
+
+
+
+
+
+
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.413 seconds)
+   **Total running time of the script:** (0 minutes 0.333 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_fiber_parity.py:

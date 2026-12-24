@@ -10,7 +10,7 @@ Prescribe a Gaussian boundary load, then let the discrete residual select tetrah
 import matplotlib.pyplot as plt
 import numpy as np
 from OptiFEM import DiffusionSolver, Sample
-from OptiFEM.plotting import mesh_figure
+from OptiFEM.plotting import grid_figure, mesh_figure
 
 sample = Sample(size=(2e-3, 2e-3, 2e-3), origin=(-1e-3, -1e-3, 0))
 sample.add_layer(name="Skin", thickness=0.4e-3)
@@ -46,6 +46,16 @@ axes[0].set_ylabel("y (mm)")
 plt.show()
 
 # %%
-# Inspect the concentration of elements near the peak fluence rate on the refined mesh.
-gallery_figure = mesh_figure(space=result.space, values=result.field, label="Fluence rate (W/m²)")
+# Compare the peak fluence rate with the refined mesh below.
+gallery_figure = mesh_figure(show_edges=False, space=result.space, values=result.field, label="Fluence rate (W/m²)")
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# This is the final grid after residual-driven refinement.
+# Rotate the box or choose Cutaway to expose whole tetrahedron faces.
+
+mesh_view = grid_figure(space=result.space)
+mesh_view

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Time parallel stiffness assembly &#8212; OptiFEM 0.12.0 documentation</title>
+    <title>Time parallel stiffness assembly &#8212; OptiFEM 0.17.1 documentation</title>
   
   
   
@@ -36,8 +36,8 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_layout.css?v=47ef99a5" />
-    <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_brand.css?v=0a4cfd6e" />
-    <link rel="stylesheet" type="text/css" href="../../_static/gallery.css?v=aade5e2a" />
+    <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_brand.css?v=050412cf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/gallery.css?v=b95f6980" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b7cb6ee7"></script>
+    <script src="../../_static/documentation_options.js?v=320a8d94"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.12.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.17.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -65,11 +65,11 @@
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
     <link rel="next" title="Compare preconditioners for diffusion" href="preconditioned_diffusion.html" />
-    <link rel="prev" title="Extra — Numerical methods" href="index.html" />
+    <link rel="prev" title="Compare two paths to the same transmitted field" href="maxwell_restarts.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.12.0" />
+  <meta name="docsearch:version" content="0.17.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -525,12 +525,16 @@
 <li class="toctree-l2"><a class="reference internal" href="../2D/fiber_launch.html">Match a Gaussian launch to a fiber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/fiber_mode.html">Map a guided fiber mode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/fiber_parity.html">Check a mirror-reduced polarization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/higher_modes.html">Resolve the two orientations of LP11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/joule_heat.html">Heat a resistor with a DC voltage</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/mode_convergence.html">Measure mode convergence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/patterned_electrode.html">Select a finite top electrode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/pml_search.html">Choose an absorber for a leaky slab</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/pockels_sweep.html">Reverse the electro-optic bias</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/pulse_diffusion.html">Watch two hot spots diffuse</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/rail_transfer.html">Watch light cross between silicon waveguides</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/self_heating.html">Find the hot spot in a resistive neck</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/sweep_recycling.html">Measure the effect of warm starts</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/thermo_optic.html">Tune a strip with a heat source</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/vector_fiber.html">Resolve the HE11 polarization pair</a></li>
@@ -538,16 +542,20 @@
 <li class="toctree-l2"><a class="reference internal" href="../2D/width_sensitivity.html">Check a fabrication derivative</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../3D/index.html">3D — Localized sources and inclusions</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../3D/index.html">3D — Scattering, transmission and transport</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../3D/absorber_shadow.html">Image the shadow of a buried absorber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/adaptive_source.html">Refine a surface source</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/film_spectrum.html">Find a dielectric film’s transmission peak</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/local_mesh.html">Refine one absorbing inclusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/octree_corner.html">Refine a corner in three dimensions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/ring_heater.html">Look beneath a microscopic ring heater</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/source_scan.html">Scan a source across a slab</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/thermal_slab.html">Cool a three-dimensional slab</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">Extra — Numerical methods</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="maxwell_restarts.html">Compare two paths to the same transmitted field</a></li>
 <li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Time parallel stiffness assembly</a></li>
 <li class="toctree-l2"><a class="reference internal" href="preconditioned_diffusion.html">Compare preconditioners for diffusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a></li>
@@ -635,7 +643,7 @@ upper limits. The fastest choice depends on the mesh and hardware.</p>
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span><span class="nn">.</span><span class="nn">pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span><span class="w">
 </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="w">
 </span><span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.box_mesh" title="OptiFEM.box_mesh"><span class="n">box_mesh</span></a><span class="w">
-</span><span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="nn">.</span><span class="nn">plotting</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.mesh_figure" title="OptiFEM.plotting.mesh_figure"><span class="n">mesh_figure</span></a><span class="w">
+</span><span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="nn">.</span><span class="nn">plotting</span><span class="w"> </span><span class="kn">import</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.grid_figure" title="OptiFEM.plotting.grid_figure"><span class="n">grid_figure</span></a><span class="w">
 </span><span class="w">
 </span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">space</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.box_mesh" title="OptiFEM.box_mesh"><span class="n">box_mesh</span></a><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">4e-3</span><span class="p">,</span> <span class="mf">4e-3</span><span class="p">,</span> <span class="mf">4e-3</span><span class="p">)</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">14</span><span class="p">,</span> <span class="mi">14</span><span class="p">,</span> <span class="mi">14</span><span class="p">)</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="w">
 </span><span class="n">diffusion</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">3060</span>  <span class="c1"># m</span><span class="w">
@@ -665,11 +673,12 @@ same field outside the timed interval, without forming a dense matrix.</p>
 </span><span class="p">)</span><span class="w">
 </span><span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">(</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<img src="../../_images/sphx_glr_parallel_assembly_001.png" srcset="../../_images/sphx_glr_parallel_assembly_001.png" alt="Quadratic stiffness on 19,683 nodes" class = "sphx-glr-single-img"/><p>The mesh stays fixed for every timing run. The surface shows the boundary triangles.</p>
-<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">gallery_figure</span> <span class="o">=</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.mesh_figure" title="OptiFEM.plotting.mesh_figure"><span class="n">mesh_figure</span></a><span class="p">(</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">space</span></a><span class="o">=</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">space</span></a><span class="p">)</span><span class="w">
+<img src="../../_images/sphx_glr_parallel_assembly_001.png" srcset="../../_images/sphx_glr_parallel_assembly_001.png" alt="Quadratic stiffness on 19,683 nodes" class = "sphx-glr-single-img"/><p>The mesh stays fixed for every timing run. The surface shows the boundary triangles.
+Choose Cutaway to expose the faces of the interior tetrahedra.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">gallery_figure</span> <span class="o">=</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.grid_figure" title="OptiFEM.plotting.grid_figure"><span class="n">grid_figure</span></a><span class="p">(</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">space</span></a><span class="o">=</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">space</span></a><span class="p">)</span><span class="w">
 </span><span class="n">gallery_figure</span><span class="w">
 </span></pre></div></div>
-<iframe src="../../_static/interactive/gallery/extra/parallel_assembly-1.html" title="Interactive figure" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.534 seconds)</p>
+<iframe src="../../_static/interactive/gallery/extra/parallel_assembly-1.html" title="13,182 tetrahedra  ·  19,683 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.412 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-gallery-extra-parallel-assembly-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/e6d72d413c35128048ceabe8c49b3b44/parallel_assembly.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">parallel_assembly.ipynb</span></code></a></p>

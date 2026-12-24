@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Index &#8212; OptiFEM 0.12.0 documentation</title>
+    <title>Index &#8212; OptiFEM 0.17.1 documentation</title>
   
   
   
@@ -35,8 +35,8 @@
     <link rel="stylesheet" type="text/css" href="_static/sg_gallery-rendered-html.css?v=1277b6f3" />
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="_static/martinpdes_layout.css?v=47ef99a5" />
-    <link rel="stylesheet" type="text/css" href="_static/martinpdes_brand.css?v=0a4cfd6e" />
-    <link rel="stylesheet" type="text/css" href="_static/gallery.css?v=aade5e2a" />
+    <link rel="stylesheet" type="text/css" href="_static/martinpdes_brand.css?v=050412cf" />
+    <link rel="stylesheet" type="text/css" href="_static/gallery.css?v=b95f6980" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=b7cb6ee7"></script>
+    <script src="_static/documentation_options.js?v=320a8d94"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.12.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.17.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.12.0" />
+  <meta name="docsearch:version" content="0.17.1" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -581,10 +581,10 @@
 </li>
       <li><a href="reference.html#OptiFEM.Waveguide.add_rectangle">add_rectangle() (Waveguide method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference.html#OptiFEM.Sample.add_rotated_box">add_rotated_box() (Sample method)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference.html#OptiFEM.multiphysics.SteadySolver.add_source">add_source() (SteadySolver method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.Sample.add_sphere">add_sphere() (Sample method)</a>
@@ -606,7 +606,11 @@
       <ul>
         <li><a href="reference.html#OptiFEM.AssemblyPlan.assemble">(AssemblyPlan method)</a>
 </li>
+        <li><a href="reference.html#OptiFEM.MixedSpace.assemble">(MixedSpace method)</a>
+</li>
       </ul></li>
+      <li><a href="reference.html#OptiFEM.MixedSpace.assemble_load">assemble_load() (MixedSpace method)</a>
+</li>
       <li><a href="reference.html#OptiFEM.FunctionSpace.assembly_plan">assembly_plan() (FunctionSpace method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.AssemblyPlan">AssemblyPlan (class in OptiFEM)</a>
@@ -617,14 +621,18 @@
 <h2 id="B">B</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference.html#OptiFEM.StaticField.backend">backend (StaticField attribute)</a>
+</li>
       <li><a href="reference.html#OptiFEM.VectorModes.beat_length">beat_length (VectorModes property)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.AffineElements.bilinear">bilinear() (AffineElements method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.VectorModes.birefringence">birefringence (VectorModes property)</a>
 </li>
-      <li><a href="reference.html#OptiFEM.FunctionSpace.boundary_facets">boundary_facets (FunctionSpace property)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference.html#OptiFEM.FunctionSpace.boundary_facets">boundary_facets (FunctionSpace property)</a>
+</li>
       <li><a href="reference.html#OptiFEM.FunctionSpace.boundary_mass">boundary_mass() (FunctionSpace method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.FunctionSpace.boundary_measures">boundary_measures (FunctionSpace property)</a>
@@ -639,6 +647,8 @@
 <h2 id="C">C</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference.html#OptiFEM.FreeSpaceResult.cell_absorption">cell_absorption (FreeSpaceResult attribute)</a>
+</li>
       <li><a href="reference.html#OptiFEM.AdaptiveResult.cell_counts">cell_counts (AdaptiveResult attribute)</a>
 </li>
       <li><a href="reference.html#OptiFEM.FunctionSpace.cell_labels">cell_labels (FunctionSpace property)</a>
@@ -687,6 +697,8 @@
 </li>
       <li><a href="reference.html#OptiFEM.SensitivityResult.connectivity_changed">connectivity_changed (SensitivityResult attribute)</a>
 </li>
+      <li><a href="reference.html#OptiFEM.ConstrainedSystem">ConstrainedSystem (class in OptiFEM)</a>
+</li>
       <li><a href="reference.html#OptiFEM.AdaptiveResult.converged">converged (AdaptiveResult attribute)</a>
 
       <ul>
@@ -701,8 +713,6 @@
 </li>
       <li><a href="reference.html#OptiFEM.VectorModes.coupling_length">coupling_length (VectorModes property)</a>
 </li>
-      <li><a href="reference.html#OptiFEM.studio.create_app">create_app() (in module OptiFEM.studio)</a>
-</li>
       <li><a href="reference.html#OptiFEM.AffineElements.curl">curl() (AffineElements method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.CurrentSolver">CurrentSolver (class in OptiFEM)</a>
@@ -713,6 +723,8 @@
 <h2 id="D">D</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="evolution.html#OptiFEM.PDEState.damping">damping (PDEState attribute)</a>
+</li>
       <li><a href="reference.html#OptiFEM.delaunay_mesh">delaunay_mesh() (in module OptiFEM)</a>
 </li>
       <li><a href="reference.html#OptiFEM.DiffusionSolver">DiffusionSolver (class in OptiFEM)</a>
@@ -730,6 +742,8 @@
       <li><a href="reference.html#OptiFEM.StaticField.dissipated_power">dissipated_power (StaticField property)</a>
 </li>
       <li><a href="reference.html#OptiFEM.AffineElements.divergence">divergence() (AffineElements method)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.MixedSpace.dofs">dofs() (MixedSpace method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.geometries.DShapedFiber">DShapedFiber (class in OptiFEM.geometries)</a>
 </li>
@@ -825,11 +839,13 @@
 </li>
       <li><a href="reference.html#OptiFEM.geometries.GradedIndexFiber">GradedIndexFiber (class in OptiFEM.geometries)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference.html#OptiFEM.StaticField.gradient">gradient (StaticField attribute)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference.html#OptiFEM.AffineElements.gradient">gradient() (AffineElements method)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.plotting.grid_figure">grid_figure() (in module OptiFEM.plotting)</a>
 </li>
       <li><a href="reference.html#OptiFEM.group_index">group_index() (in module OptiFEM)</a>
 </li>
@@ -863,8 +879,12 @@
         <li><a href="reference.html#OptiFEM.VerificationCheck.index_change">(VerificationCheck attribute)</a>
 </li>
       </ul></li>
+      <li><a href="reference.html#OptiFEM.FunctionSpace.integral_weights">integral_weights() (FunctionSpace method)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="evolution.html#OptiFEM.PDEProblem.integrate">integrate() (PDEProblem method)</a>
+</li>
       <li><a href="reference.html#OptiFEM.AffineElements.interface_mass">interface_mass() (AffineElements method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.DiffusionSolver.iterations">iterations (DiffusionSolver property)</a>
@@ -903,10 +923,16 @@
 </li>
       <li><a href="reference.html#OptiFEM.EMEResult.left_count">left_count (EMEResult attribute)</a>
 </li>
+      <li><a href="reference.html#OptiFEM.AffineElements.linear">linear() (AffineElements method)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.LinearResult">LinearResult (class in OptiFEM)</a>
+</li>
       <li><a href="reference.html#OptiFEM.LinearSolver">LinearSolver (class in OptiFEM)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference.html#OptiFEM.MixedSpace.load">load() (MixedSpace method)</a>
+</li>
       <li><a href="reference.html#OptiFEM.VerificationCheck.loss_change">loss_change (VerificationCheck attribute)</a>
 </li>
       <li><a href="reference.html#OptiFEM.ConvergenceStudy.loss_db_per_m">loss_db_per_m (ConvergenceStudy attribute)</a>
@@ -959,6 +985,8 @@
 </li>
       <li><a href="reference.html#OptiFEM.EMEResult.mismatch">mismatch (EMEResult attribute)</a>
 </li>
+      <li><a href="reference.html#OptiFEM.MixedSpace">MixedSpace (class in OptiFEM)</a>
+</li>
       <li><a href="reference.html#OptiFEM.VectorModes.mode_field_diameter">mode_field_diameter (VectorModes property)</a>
 </li>
       <li><a href="reference.html#OptiFEM.VectorModes.mode_field_diameters">mode_field_diameters (VectorModes property)</a>
@@ -992,6 +1020,8 @@
       <li><a href="reference.html#OptiFEM.VectorModes.nonlinear_coefficient">nonlinear_coefficient() (VectorModes method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.VectorModes.normalized">normalized() (VectorModes method)</a>
+</li>
+      <li><a href="evolution.html#OptiFEM.PDEState.norms">norms (PDEState attribute)</a>
 </li>
       <li><a href="reference.html#OptiFEM.VectorModes.numerical_aperture">numerical_aperture (VectorModes property)</a>
 </li>
@@ -1043,6 +1073,10 @@
 </li>
       <li><a href="reference.html#OptiFEM.VerificationCheck.passed">passed (VerificationCheck attribute)</a>
 </li>
+      <li><a href="evolution.html#OptiFEM.PDEProblem">PDEProblem (class in OptiFEM)</a>
+</li>
+      <li><a href="evolution.html#OptiFEM.PDEState">PDEState (class in OptiFEM)</a>
+</li>
       <li><a href="reference.html#OptiFEM.AnisotropicMaterial.permittivity">permittivity (AnisotropicMaterial attribute)</a>
 </li>
       <li><a href="reference.html#OptiFEM.WaveguideMesh.permittivity">permittivity() (WaveguideMesh method)</a>
@@ -1053,10 +1087,10 @@
 </li>
       <li><a href="reference.html#OptiFEM.VectorModes.physical_cells">physical_cells (VectorModes attribute)</a>
 </li>
-      <li><a href="reference.html#OptiFEM.VectorModes.physical_power">physical_power (VectorModes property)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference.html#OptiFEM.VectorModes.physical_power">physical_power (VectorModes property)</a>
+</li>
       <li><a href="reference.html#OptiFEM.VectorModes.physical_weights">physical_weights (VectorModes property)</a>
 </li>
       <li><a href="reference.html#OptiFEM.ConvergenceStudy.plot">plot() (ConvergenceStudy method)</a>
@@ -1082,6 +1116,8 @@
       <li><a href="reference.html#OptiFEM.VectorModes.power_fraction">power_fraction() (VectorModes method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.VectorModes.power_fractions">power_fractions (VectorModes property)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.StaticField.precision">precision (StaticField attribute)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1139,10 +1175,12 @@
         <li><a href="reference.html#OptiFEM.VectorModes.region_names">(VectorModes attribute)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference.html#OptiFEM.ElectricalProperties.relative_permittivity">relative_permittivity (ElectricalProperties attribute)</a>
 </li>
+      <li><a href="reference.html#OptiFEM.LinearResult.relative_residual">relative_residual (LinearResult attribute)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference.html#OptiFEM.DiffusionSolver.relative_residuals">relative_residuals (DiffusionSolver property)</a>
 </li>
       <li><a href="reference.html#OptiFEM.VerificationResult.report">report() (VerificationResult method)</a>
@@ -1150,6 +1188,10 @@
       <li><a href="reference.html#OptiFEM.FreeSpaceResult.residual">residual (FreeSpaceResult attribute)</a>
 
       <ul>
+        <li><a href="reference.html#OptiFEM.LinearResult.residual">(LinearResult attribute)</a>
+</li>
+        <li><a href="evolution.html#OptiFEM.PDEState.residual">(PDEState attribute)</a>
+</li>
         <li><a href="reference.html#OptiFEM.Scattering3D.residual">(Scattering3D attribute)</a>
 </li>
         <li><a href="reference.html#OptiFEM.StaticField.residual">(StaticField attribute)</a>
@@ -1157,8 +1199,14 @@
         <li><a href="reference.html#OptiFEM.VerificationCheck.residual">(VerificationCheck attribute)</a>
 </li>
       </ul></li>
-      <li><a href="reference.html#OptiFEM.VectorModes.residual_history">residual_history (VectorModes attribute)</a>
+      <li><a href="reference.html#OptiFEM.FreeSpaceResult.residual_history">residual_history (FreeSpaceResult attribute)</a>
+
+      <ul>
+        <li><a href="reference.html#OptiFEM.Scattering3D.residual_history">(Scattering3D attribute)</a>
 </li>
+        <li><a href="reference.html#OptiFEM.VectorModes.residual_history">(VectorModes attribute)</a>
+</li>
+      </ul></li>
       <li><a href="reference.html#OptiFEM.ConvergenceStudy.residuals">residuals (ConvergenceStudy attribute)</a>
 
       <ul>
@@ -1243,14 +1291,18 @@
 </li>
       <li><a href="reference.html#OptiFEM.geometries.SlotWaveguide">SlotWaveguide (class in OptiFEM.geometries)</a>
 </li>
-      <li><a href="reference.html#OptiFEM.DiffusionSolver.solve">solve() (DiffusionSolver method)</a>
+      <li><a href="reference.html#OptiFEM.ConstrainedSystem.solve">solve() (ConstrainedSystem method)</a>
 
       <ul>
+        <li><a href="reference.html#OptiFEM.DiffusionSolver.solve">(DiffusionSolver method)</a>
+</li>
         <li><a href="reference.html#OptiFEM.ElementOperator.solve">(ElementOperator method)</a>
 </li>
         <li><a href="reference.html#OptiFEM.LinearSolver.solve">(LinearSolver method)</a>
 </li>
         <li><a href="reference.html#OptiFEM.MaxwellSolver.solve">(MaxwellSolver method)</a>
+</li>
+        <li><a href="evolution.html#OptiFEM.PDEProblem.solve">(PDEProblem method)</a>
 </li>
         <li><a href="reference.html#OptiFEM.SparseLU.solve">(SparseLU method)</a>
 </li>
@@ -1331,6 +1383,8 @@
 </li>
       <li><a href="reference.html#OptiFEM.Waveguide.sweep_bending_radius">sweep_bending_radius() (Waveguide method)</a>
 </li>
+      <li><a href="reference.html#OptiFEM.sweep_maxwell_3d">sweep_maxwell_3d() (in module OptiFEM)</a>
+</li>
       <li><a href="reference.html#OptiFEM.sweep_vector_modes">sweep_vector_modes() (in module OptiFEM)</a>
 </li>
       <li><a href="reference.html#OptiFEM.MaxwellSolver.symmetry_x">symmetry_x (MaxwellSolver attribute)</a>
@@ -1359,9 +1413,11 @@
 </li>
       <li><a href="reference.html#OptiFEM.ThermalProperties.thermo_optic_coefficient">thermo_optic_coefficient (ThermalProperties attribute)</a>
 </li>
+      <li><a href="reference.html#OptiFEM.PMLResult.thickness">thickness (PMLResult attribute)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="reference.html#OptiFEM.PMLResult.thickness">thickness (PMLResult attribute)</a>
+      <li><a href="evolution.html#OptiFEM.PDEState.time">time (PDEState attribute)</a>
 </li>
       <li><a href="reference.html#OptiFEM.SparseMatrix.to_scipy">to_scipy() (SparseMatrix method)</a>
 </li>
@@ -1370,6 +1426,8 @@
       <li><a href="reference.html#OptiFEM.track_modes">track_modes() (in module OptiFEM)</a>
 </li>
       <li><a href="reference.html#OptiFEM.VectorModes.tracking_confidence">tracking_confidence (VectorModes attribute)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.ThermalSolver.transient_problem">transient_problem() (ThermalSolver method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.EMEResult.transmission">transmission (EMEResult property)</a>
 </li>
@@ -1401,14 +1459,20 @@
 <h2 id="V">V</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="reference.html#OptiFEM.StaticField.values">values (StaticField attribute)</a>
+      <li><a href="reference.html#OptiFEM.LinearResult.values">values (LinearResult attribute)</a>
+
+      <ul>
+        <li><a href="evolution.html#OptiFEM.PDEState.values">(PDEState attribute)</a>
 </li>
+        <li><a href="reference.html#OptiFEM.StaticField.values">(StaticField attribute)</a>
+</li>
+      </ul></li>
       <li><a href="reference.html#OptiFEM.VectorModes">VectorModes (class in OptiFEM)</a>
-</li>
-      <li><a href="reference.html#OptiFEM.PMLResult.verification">verification (PMLResult attribute)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference.html#OptiFEM.PMLResult.verification">verification (PMLResult attribute)</a>
+</li>
       <li><a href="reference.html#OptiFEM.VerificationCheck">VerificationCheck (class in OptiFEM)</a>
 </li>
       <li><a href="reference.html#OptiFEM.VerificationResult">VerificationResult (class in OptiFEM)</a>

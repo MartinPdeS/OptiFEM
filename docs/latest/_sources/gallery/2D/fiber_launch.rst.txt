@@ -24,7 +24,30 @@ Match a Gaussian launch to a fiber
 Find a waist that maximizes the transverse electric projection on the
 finite computational aperture. This ignores end-face reflections.
 
-.. GENERATED FROM PYTHON SOURCE LINES 8-23
+.. GENERATED FROM PYTHON SOURCE LINES 8-28
+
+.. code-block:: Python
+
+
+
+    import numpy as np
+    import plotly.graph_objects as go
+    import OptiFEM as fem
+    from OptiFEM.plotting import grid_figure
+
+    fiber = fem.geometries.StepIndexFiber(core_radius=4.1e-6, outer_radius=32.8e-6, core=np.hypot(1.444023621703261, 0.14), cladding=1.444023621703261, resolution=4)
+    wavelength = 1550e-9  # m
+    modes = fiber.solve(wavelength=wavelength, target_index=1.4475, count=2, order=2)
+    waists = np.linspace(2e-6, 8e-6, 31)
+    overlaps = [modes.gaussian_overlap(waist=waist)[0] for waist in waists]
+    print("Best sampled waist (µm)", waists[np.argmax(overlaps)] * 1e6)
+    gallery_figure = go.Figure(go.Scatter(x=waists * 1e6, y=overlaps, mode="lines+markers", marker_size=5))
+    gallery_figure.update_layout(template="plotly_white", colorway=["#106b80", "#d15123", "#5641a4"], margin=dict(l=80, r=30, t=55, b=60), legend=dict(orientation="h", y=1.15), xaxis_title="Gaussian field waist (µm)", yaxis_title="Squared projection")
+    best = int(np.argmax(overlaps))
+    gallery_figure.add_annotation(x=waists[best] * 1e6, y=overlaps[best], text=f"Best sample · {waists[best] * 1e6:.1f} µm", ax=0, ay=48, arrowcolor="#c8572b")
+    gallery_figure.update_yaxes(tickformat=".0%")
+    gallery_figure
+
 
 
 
@@ -43,32 +66,36 @@ finite computational aperture. This ignores end-face reflections.
 
 
 
+.. GENERATED FROM PYTHON SOURCE LINES 30-34
 
+Finite-element grid
+-------------------
 
-|
+Zoom in and select Nodes to inspect individual mesh points.
+
+.. GENERATED FROM PYTHON SOURCE LINES 34-37
 
 .. code-block:: Python
 
 
+    mesh_view = grid_figure(space=modes.space)
+    mesh_view
 
-    import numpy as np
-    import plotly.graph_objects as go
-    import OptiFEM as fem
 
-    fiber = fem.geometries.StepIndexFiber(core_radius=4.1e-6, outer_radius=32.8e-6, core=np.hypot(1.444023621703261, 0.14), cladding=1.444023621703261, resolution=4)
-    wavelength = 1550e-9  # m
-    modes = fiber.solve(wavelength=wavelength, target_index=1.4475, count=2, order=2)
-    waists = np.linspace(2e-6, 8e-6, 31)
-    overlaps = [modes.gaussian_overlap(waist=waist)[0] for waist in waists]
-    print("Best sampled waist (µm)", waists[np.argmax(overlaps)] * 1e6)
-    gallery_figure = go.Figure(go.Scatter(x=waists * 1e6, y=overlaps, mode="lines+markers", marker_size=5))
-    gallery_figure.update_layout(xaxis_title="Gaussian field waist (µm)", yaxis_title="Squared projection", template="plotly_white")
-    gallery_figure
+
+.. raw:: html
+
+   <iframe src="../../_static/interactive/gallery/2D/fiber_launch-2.html" title="704 triangles  ·  1,441 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe>
+
+
+
+
+
 
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.351 seconds)
+   **Total running time of the script:** (0 minutes 0.330 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_fiber_launch.py:

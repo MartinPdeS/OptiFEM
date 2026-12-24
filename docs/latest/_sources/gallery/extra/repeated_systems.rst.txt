@@ -24,7 +24,7 @@ Reuse a mesh while changing absorption
 A scattering slab becomes more absorbing during a scan. Keep the same
 source, connectivity and symbolic ordering throughout the scan.
 
-.. GENERATED FROM PYTHON SOURCE LINES 8-23
+.. GENERATED FROM PYTHON SOURCE LINES 8-24
 
 .. code-block:: Python
 
@@ -33,6 +33,7 @@ source, connectivity and symbolic ordering throughout the scan.
     import numpy as np
     import plotly.graph_objects as go
     import OptiFEM as fem
+    from OptiFEM.plotting import grid_figure
 
     depth = 8e-3  # m
     space = fem.box_mesh(size=(2e-3, 2e-3, depth), shape=(5, 5, 33))
@@ -50,13 +51,13 @@ source, connectivity and symbolic ordering throughout the scan.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 25-28
+.. GENERATED FROM PYTHON SOURCE LINES 26-29
 
 Use reflecting walls and nonzero absorption. Each new absorption
 changes the numerical factors. Reusing the old factors would give
 exactly the same profile at every step.
 
-.. GENERATED FROM PYTHON SOURCE LINES 28-44
+.. GENERATED FROM PYTHON SOURCE LINES 29-46
 
 .. code-block:: Python
 
@@ -74,8 +75,9 @@ exactly the same profile at every step.
         np.testing.assert_allclose(matrix @ fluence, load, atol=1e-17)
         gallery_figure.add_scatter(x=z[line] * 1e3, y=fluence[line], name=f"{rate} m⁻¹", mode="lines+markers")
         print(f"{rate} m⁻¹   exit fluence rate {fluence[line[-1]]:.3f} W/m²")
-    gallery_figure.update_layout(xaxis_title="Depth (mm)", yaxis_title="Fluence rate (W/m²)", legend_title="Absorption", template="plotly_white")
+    gallery_figure.update_layout(template="plotly_white", colorway=["#106b80", "#d15123", "#5641a4"], margin=dict(l=80, r=30, t=55, b=60), legend=dict(orientation="h", y=1.15), xaxis_title="Depth (mm)", yaxis_title="Fluence rate (W/m²)", legend_title="Absorption")
     gallery_figure
+
 
 
 
@@ -96,10 +98,36 @@ exactly the same profile at every step.
 
 
 
+.. GENERATED FROM PYTHON SOURCE LINES 47-51
+
+Finite-element grid
+-------------------
+
+Rotate the box or choose Cutaway to expose whole tetrahedron faces.
+
+.. GENERATED FROM PYTHON SOURCE LINES 51-54
+
+.. code-block:: Python
+
+
+    mesh_view = grid_figure(space=space, horizontal=True)
+    mesh_view
+
+
+
+.. raw:: html
+
+   <iframe src="../../_static/interactive/gallery/extra/repeated_systems-2.html" title="3,072 tetrahedra  ·  825 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe>
+
+
+
+
+
+
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.025 seconds)
+   **Total running time of the script:** (0 minutes 0.047 seconds)
 
 
 .. _sphx_glr_download_gallery_extra_repeated_systems.py:

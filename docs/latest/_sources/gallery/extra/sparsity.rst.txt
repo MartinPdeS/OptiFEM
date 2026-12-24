@@ -25,7 +25,7 @@ Compare the mass matrices of linear and quadratic tetrahedra on the
 same corner grid. An edge midpoint adds a degree of freedom shared by
 all tetrahedra meeting that edge.
 
-.. GENERATED FROM PYTHON SOURCE LINES 9-25
+.. GENERATED FROM PYTHON SOURCE LINES 9-26
 
 .. code-block:: Python
 
@@ -34,6 +34,7 @@ all tetrahedra meeting that edge.
     import matplotlib.pyplot as plt
     import numpy as np
     from OptiFEM import box_mesh
+    from OptiFEM.plotting import grid_figure
     import plotly.graph_objects as go
 
     size = (1e-3, 1e-3, 1e-3)  # m
@@ -59,13 +60,13 @@ all tetrahedra meeting that edge.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 27-30
+.. GENERATED FROM PYTHON SOURCE LINES 28-31
 
 Dense conversion is practical here because the larger matrix has only
 125 rows. Keep production matrices sparse. Each dot marks a nonzero
 entry, regardless of magnitude or sign.
 
-.. GENERATED FROM PYTHON SOURCE LINES 30-36
+.. GENERATED FROM PYTHON SOURCE LINES 31-37
 
 .. code-block:: Python
 
@@ -87,30 +88,30 @@ entry, regardless of magnitude or sign.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 37-38
+.. GENERATED FROM PYTHON SOURCE LINES 38-39
 
 Zoom in to inspect the nonzero pattern of the quadratic mass matrix.
 
-.. GENERATED FROM PYTHON SOURCE LINES 38-54
+.. GENERATED FROM PYTHON SOURCE LINES 39-55
 
 .. code-block:: Python
 
     gallery_figure = go.Figure(
         go.Heatmap(
             z=(matrices[1].toarray() != 0).astype(int),
-            colorscale="Viridis",
+            colorscale=["#eef5f7", "#134c68"],
             showscale=False,
             hovertemplate="Row %{y}, column %{x}<br>Nonzero = %{z}<extra></extra>",
         )
     )
     gallery_figure.update_layout(
-        template="plotly_dark",
-        margin=dict(l=0, r=0, t=0, b=0),
-        paper_bgcolor="#08152b",
-        xaxis=dict(visible=False, constrain="domain"),
-        yaxis=dict(visible=False, scaleanchor="x", constrain="domain"),
+        template="plotly_white",
+        margin=dict(l=65, r=25, t=15, b=60),
+        xaxis=dict(title="Column", constrain="domain"),
+        yaxis=dict(title="Row", scaleanchor="x", constrain="domain"),
     )
     gallery_figure
+
 
 
 
@@ -123,10 +124,37 @@ Zoom in to inspect the nonzero pattern of the quadratic mass matrix.
 
 
 
+.. GENERATED FROM PYTHON SOURCE LINES 56-61
+
+Finite-element grid
+-------------------
+
+The quadratic case includes nodes on tetrahedron edges.
+Rotate the box or choose Cutaway to expose whole tetrahedron faces.
+
+.. GENERATED FROM PYTHON SOURCE LINES 61-64
+
+.. code-block:: Python
+
+
+    mesh_view = grid_figure(space=space)
+    mesh_view
+
+
+
+.. raw:: html
+
+   <iframe src="../../_static/interactive/gallery/extra/sparsity-2.html" title="48 tetrahedra  ·  125 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe>
+
+
+
+
+
+
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.195 seconds)
+   **Total running time of the script:** (0 minutes 0.142 seconds)
 
 
 .. _sphx_glr_download_gallery_extra_sparsity.py:
