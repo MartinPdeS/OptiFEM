@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-24
+
 - Add thirteen interactive Python examples for the digital laboratory and scalable solver workflows.
 
 - Add native edge numbering, element-by-element Maxwell GMRES, parallel frequency sweeps and incremental Whitney integration for moving meshes.
@@ -171,7 +173,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.21.0
 [0.20.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.20.0
 [0.19.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.19.0
 [0.18.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.18.0
