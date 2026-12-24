@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Measure loss in a sealed cavity &#8212; OptiFEM 0.20.0 documentation</title>
+    <title>Measure loss in a sealed cavity &#8212; OptiFEM 0.21.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=ec2b1084"></script>
+    <script src="../../_static/documentation_options.js?v=88e4c0c0"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.20.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.21.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.20.0" />
+  <meta name="docsearch:version" content="0.21.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -209,18 +209,35 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../native.html">
+  <a class="nav-link nav-internal" href="../../scalability.html">
+    Solver benchmarks
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../native.html">
     C++
   </a>
 </li>
 
 
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="../../reference.html">
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../reference.html">
     Reference
   </a>
 </li>
 
+                </ul>
+            </li>
+            
   </ul>
 </nav></div>
       
@@ -389,6 +406,13 @@
 
 
 <li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../scalability.html">
+    Solver benchmarks
+  </a>
+</li>
+
+
+<li class="nav-item ">
   <a class="nav-link nav-internal" href="../../native.html">
     C++
   </a>
@@ -521,6 +545,7 @@
 <li class="toctree-l2"><a class="reference internal" href="birefringent_cell.html">Rotate a birefringent crystal</a></li>
 <li class="toctree-l2"><a class="reference internal" href="bragg_bands.html">Open a photonic stop band</a></li>
 <li class="toctree-l2"><a class="reference internal" href="capacitor_field.html">Resolve a dielectric interface</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cooling_map.html">Cool a pair of chip hot spots</a></li>
 <li class="toctree-l2"><a class="reference internal" href="core_confinement.html">Track how light leaves the core</a></li>
 <li class="toctree-l2"><a class="reference internal" href="coupler_modes.html">Inspect coupled silicon rails</a></li>
 <li class="toctree-l2"><a class="reference internal" href="crystal_tilt.html">Tilt a uniaxial crystal</a></li>
@@ -532,6 +557,7 @@
 <li class="toctree-l2"><a class="reference internal" href="fiber_mode.html">Map a guided fiber mode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fiber_parity.html">Check a mirror-reduced polarization</a></li>
 <li class="toctree-l2"><a class="reference internal" href="fiber_vortex.html">Reverse an optical vortex in a fiber</a></li>
+<li class="toctree-l2"><a class="reference internal" href="heated_bus.html">Switch off a microring heater</a></li>
 <li class="toctree-l2"><a class="reference internal" href="higher_modes.html">Resolve the two orientations of LP11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="joule_heat.html">Heat a resistor with a DC voltage</a></li>
 <li class="toctree-l2 current active"><a aria-current="page" class="current reference internal" href="#">Measure loss in a sealed cavity</a></li>
@@ -546,6 +572,8 @@
 <li class="toctree-l2"><a class="reference internal" href="pulse_diffusion.html">Watch two hot spots diffuse</a></li>
 <li class="toctree-l2"><a class="reference internal" href="rail_transfer.html">Watch light cross between silicon waveguides</a></li>
 <li class="toctree-l2"><a class="reference internal" href="self_heating.html">Find the hot spot in a resistive neck</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sensor_archive.html">Locate a hidden heater with two sensors</a></li>
+<li class="toctree-l2"><a class="reference internal" href="splitter_design.html">Shape a 70/30 photonic mode splitter</a></li>
 <li class="toctree-l2"><a class="reference internal" href="sweep_recycling.html">Measure the effect of warm starts</a></li>
 <li class="toctree-l2"><a class="reference internal" href="thermal_layout.html">Design a conductive path to a cold wall</a></li>
 <li class="toctree-l2"><a class="reference internal" href="thermo_optic.html">Tune a strip with a heat source</a></li>
@@ -557,11 +585,14 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../3D/index.html">3D — Scattering, transmission and transport</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../3D/absorber_shadow.html">Image the shadow of a buried absorber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/adaptive_source.html">Refine a surface source</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/bragg_scan.html">Build a three-pair Bragg reflector</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/field_benchmarks.html">Check three analytical solutions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/film_spectrum.html">Find a dielectric film’s transmission peak</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/guided_volume.html">Measure reflections in a straight guide</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/heated_ring.html">Tune a silicon microring with heat</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/local_mesh.html">Refine one absorbing inclusion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/lossy_window.html">Track energy through a lossy window</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/moving_film.html">Read displacement from reflected phase</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/octree_corner.html">Refine a corner in three dimensions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/resonant_film.html">Track absorption through a dispersive film</a></li>
@@ -572,16 +603,22 @@
 <li class="toctree-l2"><a class="reference internal" href="../3D/vector_cavity.html">Resolve the loss of a dielectric cavity</a></li>
 </ul>
 </details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="../extra/index.html">Extra — Numerical methods</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../extra/index.html">Extra — Laboratory and numerical methods</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../extra/adaptive_heater.html">Control time steps during warm-up</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/alignment_budget.html">Find a fiber alignment tolerance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/array_lobes.html">Steer scattering with a nanoparticle array</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/bead_capture.html">Watch a bead relax into an optical trap</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/coupled_newton.html">Compare nonlinear heater iterations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/defect_light.html">Localize light inside a Bragg nanocavity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/dipole_array.html">Steer a three-element optical antenna</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/metal_dispersion.html">Resolve a damped optical resonance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/mirror_sag.html">Bend a micromirror with voltage</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/parallel_assembly.html">Time parallel stiffness assembly</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/repeated_systems.html">Reuse a mesh while changing absorption</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/sorting_speed.html">Choose a flow speed for acoustic sorting</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/sparsity.html">See which nodes share a matrix entry</a></li>
 </ul>
 </details></li>
@@ -687,7 +724,7 @@ separable standing wave. The quality factor includes material loss only.</p>
 </span></pre></div></div>
 <iframe src="../../_static/interactive/gallery/2D/lossy_cavity-1.html" title="Interactive figure" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>7 (121.47237151862805-0.6073466743058613j) THz, Q 100.00249993750212
 11 (119.70539617445009-0.5985120184457011j) THz, Q 100.00249993752642
-17 (119.00447265616265-0.5950074884660207j) THz, Q 100.00249993740934
+17 (119.00447265614277-0.5950074884655777j) THz, Q 100.00249993746708
 </pre></div>
 </div>
 <section id="finite-element-grid">
@@ -696,7 +733,7 @@ separable standing wave. The quality factor includes material loss only.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">mesh_view</span> <span class="o">=</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.grid_figure" title="OptiFEM.plotting.grid_figure"><span class="n">grid_figure</span></a><span class="p">(</span><span class="n">space</span><span class="o">=</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">mesh</span></a><span class="p">)</span><span class="w">
 </span><span class="n">mesh_view</span><span class="w">
 </span></pre></div></div>
-<iframe src="../../_static/interactive/gallery/2D/lossy_cavity-2.html" title="578 triangles  ·  324 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.106 seconds)</p>
+<iframe src="../../_static/interactive/gallery/2D/lossy_cavity-2.html" title="578 triangles  ·  324 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.086 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-gallery-2d-lossy-cavity-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/5dc1bc74ac4f0679223fe4fbc44361dd/lossy_cavity.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">lossy_cavity.ipynb</span></code></a></p>

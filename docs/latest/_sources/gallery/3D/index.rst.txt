@@ -58,6 +58,23 @@ transmitted field.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="Stack alternating quarter-wave layers of index 2 and 1 in an air-filled TEM guide. Run two frequencies concurrently and locate the reflection band. Each 125 nm high-index layer and 250 nm air gap adds a half wave of optical path at 1 µm.">
+
+.. only:: html
+
+  .. image:: /gallery/3D/images/thumb/sphx_glr_bragg_scan_thumb.png
+    :alt:
+
+  :doc:`/gallery/3D/bragg_scan`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Build a three-pair Bragg reflector</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="A small residual alone cannot establish spatial accuracy. Compare pressure in a rigid duct and magnetic flux in a current sheet on three meshes. The clamped bar then checks the scale and sign of displacement.">
 
 .. only:: html
@@ -138,6 +155,40 @@ transmitted field.
 .. raw:: html
 
       <div class="sphx-glr-thumbnail-title">Refine one absorbing inclusion</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="A 300 nm absorbing window interrupts a 1.2 µm air channel. Where does the incident power go? Compare two loss levels using element-by-element Maxwell GMRES, then check the electric field against sparse LU.">
+
+.. only:: html
+
+  .. image:: /gallery/3D/images/thumb/sphx_glr_lossy_window_thumb.png
+    :alt:
+
+  :doc:`/gallery/3D/lossy_window`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Track energy through a lossy window</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Track a 200 nm thick dielectric film as it moves through a guide. The round trip to the film shifts reflected phase by twice the free-space wavenumber times displacement. Preserve connectivity and update only the cells touched by each moving interface.">
+
+.. only:: html
+
+  .. image:: /gallery/3D/images/thumb/sphx_glr_moving_film_thumb.png
+    :alt:
+
+  :doc:`/gallery/3D/moving_film`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Read displacement from reflected phase</div>
     </div>
 
 
@@ -289,11 +340,14 @@ transmitted field.
 
    /gallery/3D/absorber_shadow
    /gallery/3D/adaptive_source
+   /gallery/3D/bragg_scan
    /gallery/3D/field_benchmarks
    /gallery/3D/film_spectrum
    /gallery/3D/guided_volume
    /gallery/3D/heated_ring
    /gallery/3D/local_mesh
+   /gallery/3D/lossy_window
+   /gallery/3D/moving_film
    /gallery/3D/octree_corner
    /gallery/3D/polarized_cube
    /gallery/3D/resonant_film

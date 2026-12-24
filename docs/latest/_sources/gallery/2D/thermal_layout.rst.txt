@@ -78,7 +78,7 @@ any manufactured binary layout before comparing its performance.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.331 seconds)
+   **Total running time of the script:** (0 minutes 0.287 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_thermal_layout.py:

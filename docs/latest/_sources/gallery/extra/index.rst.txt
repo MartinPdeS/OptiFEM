@@ -1,11 +1,11 @@
 :orphan:
 
-Extra — Numerical methods
-==========================
+Extra — Laboratory and numerical methods
+=========================================
 
-Inspect the sparse system and compare spatial accuracy, solver iterations
-and parallel assembly time. Each experiment changes one numerical choice
-while holding the physical problem fixed.
+Explore optical trapping, interference, alignment tolerances, mechanical
+deformation and acoustic sorting. Compare numerical methods on controlled
+problems with reference solutions.
 
 
 .. raw:: html
@@ -38,6 +38,57 @@ while holding the physical problem fixed.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="A fiber faces a 640 nm period grating coupler. At 1550 nm, how far can it miss the best position before losing 1 dB? Scan lateral offset and tilt together for a Gaussian mode of radius 5.2 µm.">
+
+.. only:: html
+
+  .. image:: /gallery/extra/images/thumb/sphx_glr_alignment_budget_thumb.png
+    :alt:
+
+  :doc:`/gallery/extra/alignment_budget`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Find a fiber alignment tolerance</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Nine glass beads form a square array in air. A 532 nm plane wave illuminates the array along z with x polarization. Switch the pitch to see interference reshape the angular scattering pattern.">
+
+.. only:: html
+
+  .. image:: /gallery/extra/images/thumb/sphx_glr_array_lobes_thumb.png
+    :alt:
+
+  :doc:`/gallery/extra/array_lobes`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Steer scattering with a nanoparticle array</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Release a 40 nm radius polystyrene bead 330 nm from the center of a Gaussian beam in water. How does laser power change the return time? This transverse Rayleigh model includes Stokes drag and omits Brownian motion and axial scattering.">
+
+.. only:: html
+
+  .. image:: /gallery/extra/images/thumb/sphx_glr_bead_capture_thumb.png
+    :alt:
+
+  :doc:`/gallery/extra/bead_capture`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Watch a bead relax into an optical trap</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="A 10 V bias drives a resistor with R = 1 + 0.02 ΔT ohms. A thermal conductance of 1 W/K closes the loop. Compare Newton and segregated updates with the positive root of the heat balance. Each marker shows the worst field defect divided by its tolerance.">
 
 .. only:: html
@@ -50,6 +101,23 @@ while holding the physical problem fixed.
 .. raw:: html
 
       <div class="sphx-glr-thumbnail-title">Compare nonlinear heater iterations</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Sandwich a half-wave defect between two identical four-pair mirrors. Look inside a transmission peak to see how a transparent resonator can store a large field. This one-dimensional model assumes normal incidence.">
+
+.. only:: html
+
+  .. image:: /gallery/extra/images/thumb/sphx_glr_defect_light_thumb.png
+    :alt:
+
+  :doc:`/gallery/extra/defect_light`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Localize light inside a Bragg nanocavity</div>
     </div>
 
 
@@ -101,6 +169,23 @@ while holding the physical problem fixed.
 .. raw:: html
 
       <div class="sphx-glr-thumbnail-title">Resolve a damped optical resonance</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="A clamped silicon mirror spans a circular electrode. Predict the reflected phase error under a 40 V bias. The 100 µm radius plate has a 2.5 µm gap and a 2 µm thickness.">
+
+.. only:: html
+
+  .. image:: /gallery/extra/images/thumb/sphx_glr_mirror_sag_thumb.png
+    :alt:
+
+  :doc:`/gallery/extra/mirror_sag`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Bend a micromirror with voltage</div>
     </div>
 
 
@@ -174,6 +259,23 @@ while holding the physical problem fixed.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="A standing acoustic wave drives beads toward the center of a 100 µm channel. The large beads arrive first. At very low flow speeds the small beads catch up. Find the best sampled speed for each pair.">
+
+.. only:: html
+
+  .. image:: /gallery/extra/images/thumb/sphx_glr_sorting_speed_thumb.png
+    :alt:
+
+  :doc:`/gallery/extra/sorting_speed`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Choose a flow speed for acoustic sorting</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="Compare the mass matrices of linear and quadratic tetrahedra on the same corner grid. An edge midpoint adds a degree of freedom shared by all tetrahedra meeting that edge.">
 
 .. only:: html
@@ -200,13 +302,19 @@ while holding the physical problem fixed.
    :hidden:
 
    /gallery/extra/adaptive_heater
+   /gallery/extra/alignment_budget
+   /gallery/extra/array_lobes
+   /gallery/extra/bead_capture
    /gallery/extra/coupled_newton
+   /gallery/extra/defect_light
    /gallery/extra/dipole_array
    /gallery/extra/maxwell_restarts
    /gallery/extra/metal_dispersion
+   /gallery/extra/mirror_sag
    /gallery/extra/parallel_assembly
    /gallery/extra/preconditioned_diffusion
    /gallery/extra/quadratic_tetrahedra
    /gallery/extra/repeated_systems
+   /gallery/extra/sorting_speed
    /gallery/extra/sparsity
 

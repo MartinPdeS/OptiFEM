@@ -29,6 +29,7 @@ start with :doc:`getting_started` or :doc:`assemble a coupled weak form <weak_fo
    Guide <guide>
    Examples <gallery/index>
    Verification <verification>
+   Solver benchmarks <scalability>
    C++ <native>
    Reference <reference>
 

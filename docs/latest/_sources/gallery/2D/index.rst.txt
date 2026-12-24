@@ -89,6 +89,23 @@ predict reflection and transmission through layered guides.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="Two heaters share a 4 mm by 2 mm conducting sheet. How much does a stronger substrate sink reduce their temperature? Reuse one multigrid hierarchy while the distributed cooling coefficient changes.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_cooling_map_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/cooling_map`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Cool a pair of chip hot spots</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="Sweep the vacuum wavelength while holding both material indices fixed. Integrating the squared scalar field over the core gives a confinement fraction. This is a scalar intensity measure, without vector corrections.">
 
 .. only:: html
@@ -271,6 +288,23 @@ predict reflection and transmission through layered guides.
 .. raw:: html
 
       <div class="sphx-glr-thumbnail-title">Reverse an optical vortex in a fiber</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Can an illuminated ring cool back to ambient when the electrical heater turns off? Couple a planar electric field to steady heat transfer. Absorption raises temperature, which feeds back into the refractive index.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_heated_bus_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/heated_bus`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Switch off a microring heater</div>
     </div>
 
 
@@ -514,6 +548,40 @@ predict reflection and transmission through layered guides.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="Move a narrow heater across a 6 mm substrate. Store each steady temperature field on disk and reconstruct the sensor imbalance by reading just two entries per case. Stop midway and resume the scan.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_sensor_archive_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/sensor_archive`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Locate a hidden heater with two sensors</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Convert a single guided input into a prescribed mixture of two output modes. Compare the inverse-designed dielectric with the field it produces at 1 µm. Both modes leave through the same conducting channel.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_splitter_design_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/splitter_design`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Shape a 70/30 photonic mode splitter</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="Count subspace iterations for a small wavelength change. The factors are recomputed at each wavelength, so iteration counts alone do not measure the total runtime.">
 
 .. only:: html
@@ -628,6 +696,7 @@ predict reflection and transmission through layered guides.
    /gallery/2D/birefringent_cell
    /gallery/2D/bragg_bands
    /gallery/2D/capacitor_field
+   /gallery/2D/cooling_map
    /gallery/2D/core_confinement
    /gallery/2D/coupler_modes
    /gallery/2D/crystal_tilt
@@ -639,6 +708,7 @@ predict reflection and transmission through layered guides.
    /gallery/2D/fiber_mode
    /gallery/2D/fiber_parity
    /gallery/2D/fiber_vortex
+   /gallery/2D/heated_bus
    /gallery/2D/higher_modes
    /gallery/2D/joule_heat
    /gallery/2D/lossy_cavity
@@ -653,6 +723,8 @@ predict reflection and transmission through layered guides.
    /gallery/2D/pulse_diffusion
    /gallery/2D/rail_transfer
    /gallery/2D/self_heating
+   /gallery/2D/sensor_archive
+   /gallery/2D/splitter_design
    /gallery/2D/sweep_recycling
    /gallery/2D/thermal_layout
    /gallery/2D/thermo_optic

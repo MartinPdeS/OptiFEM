@@ -57,7 +57,7 @@ electric intensity of one member, including its longitudinal component.
  .. code-block:: none
 
     Effective indices [1.44747351 1.44747351]
-    Eigenpair residuals [1.27430818e-09 1.84594229e-09]
+    Eigenpair residuals [1.27430818e-09 1.84594227e-09]
 
 
 
@@ -155,7 +155,7 @@ Zoom in and select Nodes to inspect individual mesh points.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.156 seconds)
+   **Total running time of the script:** (0 minutes 0.136 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_vector_fiber.py:

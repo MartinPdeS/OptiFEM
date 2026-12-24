@@ -57,8 +57,8 @@ field. Estimate the first complete transfer length for identical rails.
 
  .. code-block:: none
 
-    Effective indices [2.46004784+9.97622198e-16j 2.43975747-2.05823914e-14j]
-    Transfer length (µm) 38.195454379781665
+    Effective indices [2.46004784+9.97855516e-16j 2.43975747-2.05808123e-14j]
+    Transfer length (µm) 38.195454379780834
 
 
 
@@ -92,7 +92,7 @@ Zoom in and select Nodes to inspect individual mesh points.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.471 seconds)
+   **Total running time of the script:** (0 minutes 1.166 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_coupler_modes.py:

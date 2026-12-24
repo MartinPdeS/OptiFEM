@@ -56,7 +56,33 @@ Boolean operations use signed distance combinations and create a
 single replacement material. STL imports require consistent orientation,
 matching edges and no self-intersections. The importer checks edge incidence
 but does not detect self-intersections. For complex CAD meshes,
-``from_gmsh`` accepts an already generated linear tetrahedral model.
+``from_gmsh`` accepts a uniform mesh of either four-node or ten-node
+tetrahedra. Physical volume tags carry the material names.
+
+Sizing a narrow gap
+-------------------
+
+For two separated spheres, set ``feature_sizing(intervals=3)`` before
+meshing. When the gap is smaller than the smaller radius and the largest
+base step, the engine targets a spacing of one third of the gap near
+the closest points and grades the spacing back toward the bulk. Check
+the actual local edge lengths after fitting. This rule also works for
+centres on a diagonal.
+
+.. code-block:: python
+
+    import OptiFEM as fem
+
+    sample = fem.Sample(size=(3e-6, 2e-6, 2e-6))
+    sample.add_sphere(name="left", center=(1.1e-6, 0.7e-6, 1e-6), radius=450e-9)
+    sample.add_sphere(name="right", center=(1.82e-6, 1.24e-6, 1e-6), radius=350e-9)
+    sample.feature_sizing(intervals=3, chord_error=8e-9)
+    mesh = sample.mesh(resolution=350e-9, optimize=2)
+    print(mesh.quality_report())
+
+For thin planar films, target only the normal direction with
+``set_spacing``. Use ``boundary_layers`` to grade intervals at a box face.
+When exact layer spacing matters, leave smoothing off.
 
 
 Quadratic tetrahedra
@@ -70,10 +96,35 @@ the enriched mesh because the field has more degrees of freedom.
 
 Each tetrahedron has four vertices followed by six shared edge midpoints
 in local order 01, 12, 20, 03, 13, 23. Exterior triangles have three
-vertices followed by the midpoints of 01, 12, 20. The field uses quadratic
-polynomials on straight tetrahedra. Curved interfaces retain the mesh's
+vertices followed by the midpoints of 01, 12, 20. The straight enrichment uses quadratic
+polynomials on affine tetrahedra. Curved interfaces retain the mesh's
 piecewise planar approximation. For a sphere, refine the geometry before
 raising the field order.
+
+To fit curved mid-edge nodes at internal interfaces, install the optional
+**cad** extra. The following model embeds a sphere in a cube. The host
+and inclusion share the same nodes along their interface.
+
+.. code-block:: python
+
+    import numpy as np
+    import OptiFEM as fem
+
+    with fem.CAD(unit=1e-6) as cad:
+        host = cad.occ.addBox(-1, -1, -1, 2, 2, 2)
+        bead = cad.occ.addSphere(0.12, 0, 0, 0.55)
+        mesh = cad.mesh(regions={"host": [host], "bead": [bead]},
+                        spacing=0.3, curvature=8, order=2)
+    inside = mesh.cell_labels == list(mesh.region_names).index("bead")
+    volume = mesh.measures[inside].sum()
+    print("Relative volume error", abs(volume / (4*np.pi*(550e-9)**3/3) - 1))
+
+The default optimizer adjusts high-order nodes before integration.
+The engine rejects folded elements detected at quadrature points.
+Refine the base mesh if this happens. Thermal conduction, electrostatics
+and DC conduction accept the enriched space. The vector edge-element
+solver requires a linear geometry. Studio's interactive tetrahedral
+preview also uses linear geometry.
 
 In barycentric coordinates the vertex functions are
 :math:`L_i(2L_i-1)` and the edge functions are :math:`4L_iL_j`.

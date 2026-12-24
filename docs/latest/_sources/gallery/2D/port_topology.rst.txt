@@ -60,7 +60,7 @@ The fabrication scenarios span ±2% contrast.
 
  .. code-block:: none
 
-    Power objective (0.14644517392507844, 0.06917743045932684, 0.014259426384421178, 0.00028246072976893436, 0.0002681071097112612, 0.0002664938078389481, 0.00026539040262564485)
+    Power objective (0.14644517392507844, 0.06917743045932676, 0.01425942638442116, 0.00028246072976892325, 0.0002681071097112478, 0.0002664938078389482, 0.00026539040262563493)
     Channel powers [[0.50133017 0.48310271]
      [0.47632268 0.50790106]
      [0.50986463 0.47021551]
@@ -97,7 +97,7 @@ requires another solve to measure the change in performance.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.252 seconds)
+   **Total running time of the script:** (0 minutes 0.205 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_port_topology.py:
