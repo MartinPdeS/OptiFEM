@@ -27,9 +27,29 @@ from .fullwave import Scattering3D, solve_maxwell_3d, sweep_maxwell_3d
 from .coupling import CoupledSystem, CoupledState, FieldTransfer
 from .photonics import PlanarMaxwell, GuidedPorts, Resonances, connect_ports, drude_lorentz
 from .photothermal import PhotothermalResult, solve_photothermal
+from .cad import CAD
+from .resonator import MaxwellVolume, VectorResonances, radial_stretch, gaussian_sheet
+from .continuum import EnthalpyHeat, FlowResult, laminar_flow
+from .inverse_design import PortOptimizer, PortDesign
+from .schwarz import SchwarzSolver
+from .envelope import propagate_envelope
+from .ring import Microring
 from . import geometries
 
 __all__ = [
+    "CAD",
+    "MaxwellVolume",
+    "VectorResonances",
+    "EnthalpyHeat",
+    "FlowResult",
+    "laminar_flow",
+    "PortOptimizer",
+    "PortDesign",
+    "SchwarzSolver",
+    "propagate_envelope",
+    "Microring",
+    "radial_stretch",
+    "gaussian_sheet",
     "CoupledSystem",
     "CoupledState",
     "FieldTransfer",

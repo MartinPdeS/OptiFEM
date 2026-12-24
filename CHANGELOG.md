@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Add optional CAD construction, STEP import and fitted region meshes through Gmsh.
+- Solve tetrahedral Maxwell resonances, periodic cells, waveguide ports and driven sources. Add single-mode pulse propagation and planar port design.
+- Model heated rings, phase change, thermal contacts, laminar flow and finite strain. Add reusable overlapping subdomain solves.
+- Add four executable device studies and 100 analytical comparisons across ten families.
+
 ## [0.19.0] - 2026-12-24
 
 - Connect real and complex responses on different meshes, track convergence and adapt time steps. Add steady 3D photothermal and strain feedback.

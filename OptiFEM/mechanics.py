@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 from .forms import AffineElements
 from .mixed import MixedSpace, ConstrainedSystem
-from .space import FunctionSpace, _real, _workers
+from .space import FunctionSpace, SparseMatrix, _real, _numeric, _workers
 
 
 @dataclass(frozen=True)
@@ -233,3 +233,142 @@ class ElasticSolid:
             if np.all(np.linalg.norm(error, axis=0) <= tolerance * np.linalg.norm(force, axis=0)):
                 return np.sqrt(eigenvalues[:count]) / (2 * np.pi), vectors[self.indices, :count]
         raise RuntimeError("Mechanical modes did not converge")
+
+    def harmonic(self, *, forces, frequency, density, loss=0.0):
+        """Return complex displacement (N,3) in metres under exp(-i omega t).
+
+        Parameters
+        ----------
+        forces : array_like
+            Nodal force amplitudes (N,3) in N.
+        frequency, density, loss : float
+            Frequency in Hz, mass density in kg/m³ and dimensionless
+            structural loss factor. Requires the direct formulation.
+        """
+        force = _numeric(values=forces, name="forces")
+        if self.method != "direct" or force.shape != self.space.points.shape or not (0 <= frequency < np.inf and 0 < density < np.inf and 0 <= loss < np.inf):
+            raise ValueError("Check load, loss, frequency, density and choose direct elasticity")
+        mass = self.space.mass(coefficient=density)
+        zero = mass * 0.0
+        inertia = SparseMatrix.from_blocks(blocks=[[mass if i == j else zero for i in range(3)] for j in range(3)])
+        operator = self.matrix * (1 - 1j * loss) - inertia * (2 * np.pi * frequency) ** 2
+        response = ConstrainedSystem(matrix=operator, dofs=self.fixed).solve(rhs=force.T.ravel())
+        return response.values[self.indices]
+
+    def buckling(self, *, stress, count=1):
+        """Find linear buckling multipliers of a given equilibrium prestress.
+
+        Parameters
+        ----------
+        stress : array_like
+            Symmetric tensile-positive (T,3,3) reference stress in Pa.
+        count : int
+            Number of positive factors.
+
+        Returns
+        -------
+        tuple
+            Critical factors and displacement shapes (N,3,count) of a
+            small direct model. Follower loads are excluded.
+        """
+        sigma = _real(values=stress, name="stress")
+        if self.method != "direct" or self.indices.size > 2000 or sigma.shape != (len(self.space.cells), 3, 3) or not np.allclose(sigma, sigma.transpose(0, 2, 1)) or type(count) is not int or count < 1:
+            raise ValueError("Use direct elasticity with up to 2000 unknowns and symmetric cell stresses")
+        free = np.setdiff1d(np.arange(self.indices.size), self.fixed)
+        inv = np.linalg.inv(np.linalg.cholesky(self.matrix.toarray()[np.ix_(free, free)]))
+        geometric = AffineElements(space=self.space).tensor_stiffness(tensor=sigma).toarray()
+        matrix = np.kron(np.eye(3), geometric)[np.ix_(free, free)]
+        values, vectors = np.linalg.eigh(-inv @ matrix @ inv.T)
+        if count > len(values) or values[-count] <= 1e-12 * np.max(abs(values)):
+            raise ValueError("Insufficient compressive modes")
+        modes = np.zeros((self.indices.size, count))
+        modes[free] = inv.T @ vectors[:, -count:][:, ::-1]
+        return 1 / values[-count:][::-1], modes[self.indices]
+
+    def finite_strain(self, *, forces, wall=None, steps=4, iterations=30):
+        """Compressible neo-Hookean equilibrium with optional plane contact.
+
+        Parameters
+        ----------
+        forces : array_like
+            Fixed nodal loads (N,3) in N in the reference configuration.
+        wall : tuple, optional
+            (unit normal, offset in m, penalty in Pa/m). Exterior nodes
+            must satisfy normal dot position <= offset. The frictionless
+            penalty permits finite penetration.
+        steps, iterations : int
+            Load increments and Newton iterations per increment.
+
+        Returns
+        -------
+        ElasticResult
+            Displacement, Cauchy stress, von Mises stress and support
+            reactions. Use moderate compressibility to avoid P1 locking.
+        """
+        force = _real(values=forces, name="forces")
+        mesh = self.space
+        if force.shape != mesh.points.shape or type(steps) is not int or steps < 1 or type(iterations) is not int or iterations < 1:
+            raise ValueError("Check force and Newton controls")
+        areas = mesh.integral_weights(boundary=True)
+        if wall is not None:
+            normal, offset, penalty = wall
+            normal = _real(values=normal, name="normal")
+            if normal.shape != (3,) or not np.isclose(normal @ normal, 1) or not np.isfinite(offset) or not 0 < penalty < np.inf or np.max(mesh.points @ normal) > offset:
+                raise ValueError("Check contact data and initial clearance")
+        free = np.setdiff1d(np.arange(force.size), self.fixed)
+        reference = np.linalg.norm(force.T.ravel()[free])
+        mu = self.mu[:, None, None]
+        lam = self.lam[:, None, None]
+        volume = mesh.measures[:, None, None]
+        gradients = self.gradients
+        displacement = np.zeros_like(force)
+
+        def evaluate(trial, load, tangent):
+            """Assemble total Lagrangian forces and consistent material tangent."""
+            F = np.eye(3) + np.einsum("tni,tnj->tij", trial[mesh.cells], gradients)
+            J = np.linalg.det(F)[:, None, None]
+            if np.min(J) <= 0:
+                return None
+            inverse = np.linalg.inv(F).transpose(0, 2, 1)
+            coefficient = mu - lam * np.log(J)
+            P = mu * F - coefficient * inverse
+            local = volume * (P @ gradients.transpose(0, 2, 1))
+            residual = self.fields.assemble_load(blocks={"u": local.reshape(-1, 12)}) - load.T.ravel()
+            if wall is not None:
+                gap = (mesh.points + trial) @ normal - offset
+                contact = areas * penalty * np.maximum(0, gap)
+                residual[self.indices] += contact[:, None] * normal
+            matrix = None
+            if tangent:
+                projected = inverse @ gradients.transpose(0, 2, 1)
+                blocks = np.einsum("ij,tab->tiajb", np.eye(3), mu * (gradients @ gradients.transpose(0, 2, 1)))
+                blocks += np.einsum("tia,tjb->tiajb", lam * projected, projected)
+                blocks += np.einsum("tib,tja->tiajb", coefficient * projected, projected)
+                matrix = self.fields.assemble(blocks={("u", "u"): volume * blocks.reshape(-1, 12, 12)})
+                if wall is not None:
+                    nodes = self.indices[(gap > 0) & (areas > 0)]
+                    if len(nodes):
+                        weights = areas[(gap > 0) & (areas > 0)] * penalty
+                        matrix = matrix + SparseMatrix.from_coo(size=force.size, rows=np.repeat(nodes, 3, axis=1).ravel(), columns=np.tile(nodes, (1, 3)).ravel(), values=(weights[:, None, None] * np.outer(normal, normal)).ravel())
+            return residual, matrix, (P @ F.transpose(0, 2, 1)) / J
+
+        for step in range(1, steps + 1):
+            load = force * (step / steps)
+            for _ in range(iterations):
+                residual, matrix, stress = evaluate(displacement, load, True)
+                norm = np.linalg.norm(residual[free])
+                if norm <= self.rtol * reference:
+                    break
+                correction = ConstrainedSystem(matrix=matrix, dofs=self.fixed).solve(rhs=-residual).values[self.indices]
+                for damping in 0.5 ** np.arange(16):
+                    trial = displacement + damping * correction
+                    state = evaluate(trial, load, False)
+                    if state is not None and np.linalg.norm(state[0][free]) < norm:
+                        displacement = trial
+                        break
+                else:
+                    raise RuntimeError("Finite strain line search failed. Increase load steps")
+            else:
+                raise RuntimeError("Finite strain Newton iteration did not converge")
+        deviator = stress - np.trace(stress, axis1=1, axis2=2)[:, None, None] * np.eye(3) / 3
+        return ElasticResult(displacement, stress, np.sqrt(1.5 * np.sum(deviator**2, axis=(1, 2))), residual[self.indices])
