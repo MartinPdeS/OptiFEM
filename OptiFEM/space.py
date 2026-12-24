@@ -791,6 +791,38 @@ class LinearSolver:
             return np.concatenate([factor.solve(rhs=vector[part]) for part, factor in self._blocks])
         return vector
 
+    def solve_into(self, *, rhs: np.ndarray, output: np.ndarray, batch_size: int = 1, start: int = 0, progress=None) -> None:
+        """Stream source columns into an existing array or disk-backed memory map.
+
+        Parameters
+        ----------
+        rhs, output : ndarray, shape (N,S)
+            Separate loads and writable solution storage. Use float64 for
+            real problems or complex128 for complex loads or operators.
+        batch_size : int
+            Maximum simultaneous source columns. The operator stays in RAM.
+        start : int
+            First unfinished column after an interrupted solve.
+        progress : callable, optional
+            Called with the number of completed columns after each write.
+            Raise an exception here to interrupt between batches. Solver
+            diagnostics describe only the last batch.
+        """
+        if not isinstance(rhs, np.ndarray) or not isinstance(output, np.ndarray) or rhs.ndim != 2 or not rhs.size or rhs.shape[0] != self._matrix.shape[0] or output.shape != rhs.shape:
+            raise ValueError("Expected matching nonempty load and output matrices")
+        if type(batch_size) is not int or batch_size < 1 or type(start) is not int or not 0 <= start <= rhs.shape[1]:
+            raise ValueError("Invalid batch size or starting column")
+        dtype = np.complex128 if np.iscomplexobj(rhs) or self._matrix.dtype.kind == "c" else np.float64
+        if not output.flags.writeable or output.dtype != dtype or np.may_share_memory(rhs, output):
+            raise ValueError("Use a separate writable output with matching precision")
+        for first in range(start, rhs.shape[1], batch_size):
+            stop = min(first + batch_size, rhs.shape[1])
+            output[:, first:stop] = self.solve(rhs=rhs[:, first:stop])
+            if isinstance(output, np.memmap):
+                output.flush()
+            if progress is not None:
+                progress(stop)
+
     def solve(self, *, rhs: ArrayLike, initial: ArrayLike | None = None) -> np.ndarray:
         """Solve for assembled nodal loads.
 

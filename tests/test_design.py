@@ -144,3 +144,22 @@ def test_auto_pml():
         guide.solve(**settings, pml="auto")
     with pytest.raises(ValueError):
         guide.optimize_pml(**(settings | {"strengths": [-1]}))
+
+
+def test_thermal_adjoint():
+    """Check a volume-preserving direction on unequal tetrahedra."""
+    mesh = fem.box_mesh(size=(1, 1, 1), shape=(5, 4, 4), grading=(2, 1, 1))
+    loads = np.zeros(len(mesh.points))
+    loads[-1] = 1
+    inputs = dict(space=mesh, sink="x_min", conductivity=(1, 10), load=loads, fraction=0.4)
+    baseline = fem.thermal_topology(**inputs, iterations=0)
+    direction = np.random.default_rng(42).normal(size=len(mesh.cells))
+    direction -= np.average(direction, weights=mesh.measures)
+    step = 1e-5
+    plus, minus = [fem.thermal_topology(**inputs, iterations=0, initial=0.4 + sign * step * direction).history[0] for sign in (1, -1)]
+    np.testing.assert_allclose(baseline.gradient @ direction, (plus - minus) / (2 * step), rtol=1e-6)
+    result = fem.thermal_topology(**inputs, iterations=8)
+    np.testing.assert_allclose(np.average(result.density, weights=mesh.measures), 0.4)
+    assert np.all((result.density >= 0) & (result.density <= 1))
+    assert np.all(np.diff(result.history) < 0)
+    assert result.history[-1] < 0.9 * baseline.history[0]

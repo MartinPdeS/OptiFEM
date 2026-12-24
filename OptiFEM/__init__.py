@@ -4,6 +4,9 @@ from .backends import available_backends
 from ._version import __version__
 from .space import AssemblyPlan, FunctionSpace, SparseLU, SparseMatrix, LinearSolver, ElementOperator
 from .forms import AffineElements
+from .transport import duct_flow, carrier_transport
+from .potential import acoustic_pressure, magnetostatic_2d
+from .mechanics import ElasticSolid, ElasticResult
 from .mixed import MixedSpace, ConstrainedSystem, LinearResult
 from .evolution import PDEProblem, PDEState
 from .refinement import Octree, delaunay_mesh
@@ -14,8 +17,8 @@ from .multiphysics import ThermalProperties, ElectricalProperties, MultiphysicsM
 from .waveguide import Waveguide, WaveguideMesh, ConvergenceStudy, parameter_sweep
 from .maxwell import MaxwellSolver, sweep_vector_modes, VectorModes, solve_vector_modes, dispersion, group_index, chromatic_dispersion, dispersion_slope
 from .meshes import rectangle_mesh, Sample, box_mesh, fiber_mesh, from_gmsh
-from .solvers import AdaptiveResult, solve_mode_adaptive, DiffusionSolver, solve_diffusion, solve_modes
-from .design import sensitivity, SensitivityResult, PMLResult, optimize_pml
+from .solvers import solve_kerr_mode, AdaptiveResult, solve_mode_adaptive, DiffusionSolver, solve_diffusion, solve_modes
+from .design import thermal_topology, ThermalDesign, sensitivity, SensitivityResult, PMLResult, optimize_pml
 from .symmetry import Rotation, sector_mesh
 from .eme import EMEResult, eigenmode_expansion
 from .scattering import FreeSpaceResult, solve_scattering_3d
@@ -64,6 +67,15 @@ __all__ = [
     "rectangle_mesh",
     "sweep_vector_modes",
     "AffineElements",
+    "acoustic_pressure",
+    "magnetostatic_2d",
+    "thermal_topology",
+    "ThermalDesign",
+    "duct_flow",
+    "carrier_transport",
+    "solve_kerr_mode",
+    "ElasticSolid",
+    "ElasticResult",
     "MixedSpace",
     "ConstrainedSystem",
     "LinearResult",

@@ -23,6 +23,7 @@ featured = {
 }
 # Topic order controls the gallery while source folders keep published links stable.
 topics = {
+    "Mechanical and field validation": ["field_benchmarks", "thermal_layout"],
     "Fiber modes and optical vortices": ["fiber_mode", "higher_modes", "fiber_vortex", "fiber_launch", "core_confinement"],
     "Polarization and symmetry": ["vector_fiber", "crystal_tilt", "fiber_parity", "cyclic_fiber", "angular_classes"],
     "Waveguides and directional couplers": ["vector_waveguide", "coupler_modes", "rail_transfer", "width_sensitivity", "pml_search"],

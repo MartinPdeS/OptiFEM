@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add small-strain elasticity and thermal expansion on tetrahedral meshes.
+- Add acoustic pressure, magnetostatics, duct flow and carrier transport models.
+- Extend mesh refinement and design optimization, with new field benchmarks and thermal layout examples.
+
 ## [0.17.1] - 2026-12-24
 
 - Run installed-wheel examples in UTF-8 mode so Windows can print numerical reports on Python 3.12–3.14.

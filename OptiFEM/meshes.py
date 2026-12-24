@@ -8,7 +8,7 @@ from . import _native
 from .space import FunctionSpace, _real
 
 
-def box_mesh(*, size: ArrayLike, shape: tuple[int, int, int], order: int = 1) -> FunctionSpace:
+def box_mesh(*, size: ArrayLike, shape: tuple[int, int, int], order: int = 1, grading: ArrayLike = (1, 1, 1)) -> FunctionSpace:
     """Discretize a rectangular box starting at the origin.
 
     Parameters
@@ -19,6 +19,9 @@ def box_mesh(*, size: ArrayLike, shape: tuple[int, int, int], order: int = 1) ->
         Number of corner grid nodes along each axis, each at least two.
     order : {1, 2}
         Linear or quadratic spatial basis on straight tetrahedra.
+    grading : array_like, shape (3,)
+        Per-axis power exponents in [1, 4]. Values above one cluster
+        layers at both end faces. Shape counts include both endpoints.
 
     Returns
     -------
@@ -34,6 +37,14 @@ def box_mesh(*, size: ArrayLike, shape: tuple[int, int, int], order: int = 1) ->
     if isinstance(order, bool) or order not in (1, 2):
         raise ValueError("order must be 1 or 2")
     space = FunctionSpace._from_native(space=_native.Space.box(lengths, counts))
+    exponents = _real(values=grading, name="grading")
+    if exponents.shape != (3,) or np.any((exponents < 1) | (exponents > 4)):
+        raise ValueError("grading requires three powers in [1, 4]")
+    if np.any(exponents != 1):
+        coordinates = space.points / lengths
+        distance = np.minimum(coordinates, 1 - coordinates).clip(0, 0.5)
+        graded = 0.5 * (2 * distance) ** exponents
+        space = FunctionSpace(points=lengths * np.where(coordinates <= 0.5, graded, 1 - graded), cells=space.cells)
     return space if order == 1 else space.quadratic()
 
 

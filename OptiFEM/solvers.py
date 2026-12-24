@@ -432,3 +432,53 @@ def solve_modes(
     if isinstance(count, bool) or not isinstance(count, (int, np.integer)):
         raise ValueError("count must be a positive integer")
     return space._space.modes(float(wavelength), index, count, _workers(workers=workers))
+
+
+def solve_kerr_mode(*, space: FunctionSpace, wavelength: float, refractive_index: ArrayLike, nonlinear_index: ArrayLike, power: float, tolerance: float = 1e-9, iterations: int = 60, relaxation: float = 0.5):
+    """Iterate the fundamental scalar mode with a local Kerr index shift.
+
+    Parameters
+    ----------
+    space : FunctionSpace
+        Linear triangular cross section in metres.
+    wavelength : float
+        Vacuum wavelength in metres.
+    refractive_index, nonlinear_index : array_like
+        Linear index and Kerr coefficient in m²/W, scalar or per triangle.
+    power : float
+        Nonnegative guided power in W. Scalar intensity is power times
+        the squared mass-normalized field. Polarization effects are excluded.
+    tolerance : float
+        Maximum absolute index defect at convergence.
+    iterations : int
+        Maximum mode solves.
+    relaxation : float
+        Fraction of the updated index applied per step in (0,1].
+
+    Returns
+    -------
+    tuple
+        Effective index, real nodal mode, cell indices and defect history.
+    """
+    if space.points.shape[1] != 2 or space.cells.shape[1] != 3:
+        raise ValueError("Kerr modes require linear triangles")
+    if not np.all(np.isfinite([power, tolerance, relaxation])) or power < 0 or tolerance <= 0 or not 0 < relaxation <= 1 or type(iterations) is not int or iterations < 1:
+        raise ValueError("Invalid Kerr power or iteration settings")
+    linear = _coefficient(values=refractive_index, count=len(space.cells), name="refractive_index")
+    nonlinear = _coefficient(values=nonlinear_index, count=len(space.cells), name="nonlinear_index")
+    index = linear.copy()
+    history = []
+    for _ in range(iterations):
+        effective, modes = solve_modes(space=space, wavelength=wavelength, refractive_index=index)
+        mode = modes[:, 0]
+        if not np.isfinite(effective[0]) or effective[0] <= 0:
+            raise ValueError("Expected a propagating mode")
+        local = mode[space.cells]
+        # Exact triangle mean of the squared linear interpolant.
+        intensity = power * (np.sum(local**2, axis=1) + np.sum(local, axis=1) ** 2) / 12
+        shift = linear + nonlinear * intensity - index
+        history.append(float(np.max(abs(shift))))
+        if history[-1] <= tolerance:
+            return float(effective[0]), mode, index, np.asarray(history)
+        index += relaxation * shift
+    raise RuntimeError("Kerr mode did not reach the requested index tolerance")

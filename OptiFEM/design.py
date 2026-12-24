@@ -5,7 +5,9 @@ from copy import copy
 from dataclasses import dataclass
 import numpy as np
 from .maxwell import VectorModes
-from .space import _real
+from .forms import AffineElements
+from .mixed import ConstrainedSystem
+from .space import FunctionSpace, _real
 from .tracking import track_modes
 from .verification import VerificationResult, verify_modes
 
@@ -171,3 +173,101 @@ def optimize_pml(*, guide, wavelength: float, target_index: complex, thicknesses
     if best is None:
         raise RuntimeError("No PML candidate produced a converged eigenpair")
     return PMLResult(thickness=best[1], strength=best[2], verification=best[3], scores=tuple(scores))
+
+
+@dataclass(frozen=True, kw_only=True)
+class ThermalDesign:
+    """Cell fractions, nodal rise in K, cell objective gradient and compliance history in W K."""
+
+    density: np.ndarray
+    temperature: np.ndarray
+    gradient: np.ndarray
+    history: np.ndarray
+
+
+def thermal_topology(*, space: FunctionSpace, load, sink: str, conductivity: tuple[float, float], fraction: float, initial=None, iterations: int = 20, penalty: float = 3.0, progress=None) -> ThermalDesign:
+    """Minimize thermal compliance at fixed conductive volume by projected descent.
+
+    Parameters
+    ----------
+    space : FunctionSpace
+        Linear triangles (unit depth) or tetrahedra in metres.
+    load : array_like
+        Fixed assembled nodal heat loads (W). For planar models use W/m.
+    sink : str
+        Plane held at zero temperature rise. Other boundaries are insulated.
+    conductivity : tuple
+        Increasing positive background and solid conductivities (W/m/K).
+    fraction : float
+        Prescribed volume-weighted mean density strictly between zero and one.
+    initial : array_like, optional
+        Feasible cell densities, uniform by default.
+    iterations : int
+        Maximum accepted updates. Zero evaluates the design and derivative only.
+    penalty : float
+        Density interpolation exponent, at least one.
+    progress : callable, optional
+        Receives each accepted ThermalDesign, including the initial point.
+
+    Returns
+    -------
+    ThermalDesign
+        Best accepted density and self-adjoint sensitivity. This unfiltered
+        relaxation has no minimum feature size and may be mesh dependent.
+    """
+    volumes = space.measures
+    lower, upper = conductivity
+    if not np.all(np.isfinite([lower, upper, fraction, penalty])) or not 0 < lower < upper or not 0 < fraction < 1 or penalty < 1:
+        raise ValueError("Check conductivities, volume fraction and penalty")
+    if type(iterations) is not int or iterations < 0:
+        raise ValueError("Expected nonnegative iteration count")
+    source = _real(values=load, name="load")
+    if source.shape != (len(space.points),):
+        raise ValueError("Expected one fixed load per node")
+    fixed = np.unique(space.boundary_facets[space.face_indices(name=sink)])
+    if not len(fixed):
+        raise ValueError("Sink has no boundary facets")
+    basis = AffineElements(space=space)
+    weights = volumes / volumes.sum()
+    design = np.full(len(volumes), fraction) if initial is None else _real(values=initial, name="initial").copy()
+    if design.shape != volumes.shape or np.any((design < 0) | (design > 1)) or abs(weights @ design - fraction) > 1e-10:
+        raise ValueError("Initial density must satisfy bounds and volume fraction")
+    history = []
+    step = 0.2
+    trial = design
+    while True:
+        coefficient = lower + (upper - lower) * trial**penalty
+        solution = ConstrainedSystem(matrix=space.stiffness(coefficient=coefficient), dofs=fixed).solve(rhs=source)
+        objective = float(source @ solution.values)
+        if history and objective >= history[-1]:
+            step *= 0.5
+            if step < 1e-7:
+                break
+        else:
+            design = trial
+            history.append(objective)
+            # K is symmetric and the objective uses the same load as the state.
+            # The adjoint therefore equals the computed temperature.
+            gradients = basis.gradient(values=solution.values)
+            gradient = -volumes * penalty * (upper - lower) * design ** (penalty - 1) * np.sum(gradients**2, axis=1)
+            result = ThermalDesign(density=design.copy(), temperature=solution.values, gradient=gradient.copy(), history=np.asarray(history))
+            if progress is not None:
+                progress(result)
+            if len(history) > iterations or not np.any(gradient):
+                break
+            direction = -gradient / weights
+            direction /= direction.max()
+            step = min(0.2, step * 1.25)
+        # One scalar Lagrange multiplier imposes volume after box projection.
+        shifted = design + step * direction
+        left, right = shifted.min() - 1, shifted.max()
+        for _ in range(50):
+            midpoint = (left + right) / 2
+            trial = np.clip(shifted - midpoint, 0, 1)
+            if weights @ trial > fraction:
+                left = midpoint
+            else:
+                right = midpoint
+        if np.max(abs(trial - design)) < 1e-9:
+            break
+    return result
