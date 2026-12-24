@@ -35,5 +35,5 @@ jobs:
         run: |
           python -I -c "import OptiFEM as f; print(f.__file__, f._native.__file__)"
           for example in "$GITHUB_WORKSPACE"/examples/*.py; do
-            python -I "$example"
+            python -I -X utf8 "$example"
           done

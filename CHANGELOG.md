@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Run installed-wheel examples in UTF-8 mode so Windows can print numerical reports on Python 3.12–3.14.
+- Pass the PYPI_API_TOKEN repository secret to the release workflow.
+
 ## [0.17.0] - 2026-12-24
 
 - Fit curved section interfaces with shared edge root searches and optimize tetrahedra while preserving overlapping material masks.
