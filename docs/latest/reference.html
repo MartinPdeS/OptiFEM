@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>API &#8212; OptiFEM 0.21.0 documentation</title>
+    <title>API &#8212; OptiFEM 0.22.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=88e4c0c0"></script>
+    <script src="_static/documentation_options.js?v=25b4b00c"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.21.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.22.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.21.0" />
+  <meta name="docsearch:version" content="0.22.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -221,6 +221,13 @@
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="periodic_cells.html">
+    Periodic cells and validation
+  </a>
+</li>
+
+
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="native.html">
     C++
@@ -407,6 +414,13 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="scalability.html">
     Solver benchmarks
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="periodic_cells.html">
+    Periodic cells and validation
   </a>
 </li>
 
@@ -651,6 +665,7 @@
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="verification.html">Verification</a></li>
 <li class="toctree-l1"><a class="reference internal" href="scalability.html">Solver benchmarks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="periodic_cells.html">Periodic cells and validation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="native.html">C++</a></li>
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Reference</a></li>
 </ul>
@@ -2525,7 +2540,9 @@ solver and its coefficient snapshots remain reusable.</p>
 <td><p>Maximum native assembly and sparse product threads, from 1 to 64.</p></td>
 </tr>
 <tr class="row-even"><td><p><strong>solver</strong> (<em>str</em>)</p></td>
-<td><p>“direct” for sparse LU, “iterative” for vertex-patch GMRES,
+<td><p>“auxiliary” uses optional SciPy for first-order edge GMRES with
+nodal gradient and vector corrections. Other choices follow.
+“direct” for sparse LU, “iterative” for vertex-patch GMRES,
 “matrix_free” for element-by-element GMRES,
 “fgmres” for flexible two-sweep preconditioning or
 “auto” for GMRES from 10,000 free unknowns and LU below.</p></td>
@@ -2735,7 +2752,9 @@ are PEC and the x faces PMC. Excitation travels along +z with exp(-iωt).</p></t
 <td><p>Maximum native assembly and sparse product threads, from 1 to 64.</p></td>
 </tr>
 <tr class="row-even"><td><p><strong>solver</strong> (<em>str</em>)</p></td>
-<td><p>“direct” for sparse LU, “iterative” for vertex-patch GMRES,
+<td><p>“auxiliary” uses optional SciPy for first-order edge GMRES with
+nodal gradient and vector corrections. Other choices follow.
+“direct” for sparse LU, “iterative” for vertex-patch GMRES,
 “matrix_free” for element-by-element GMRES without global assembly,
 “fgmres” for flexible two-sweep preconditioning or
 “auto” for GMRES from 10,000 free unknowns and LU below.</p></td>
@@ -2817,7 +2836,9 @@ with jobs greater than one. Results retain input order.</p></td>
 <td><p>Prepared blocks for this exact mesh. Prefer geometry.sweep().</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>solver</strong> (<em>str</em>)</p></td>
-<td><p>“auto”, “direct”, “iterative”, “matrix_free” or “fgmres” as in solve_maxwell_3d.</p></td>
+<td><p>“auxiliary” uses optional SciPy for first-order edge GMRES with
+nodal gradient and vector corrections. Other choices follow.
+“auto”, “direct”, “iterative”, “matrix_free” or “fgmres” as in solve_maxwell_3d.</p></td>
 </tr>
 <tr class="row-even"><td><p><strong>rtol</strong> (<em>float</em>)</p></td>
 <td><p>Required relative linear residual.</p></td>
@@ -3233,7 +3254,7 @@ Mirrors restrict all fields and integrals to the retained portion.</p>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.maxwell.VectorModes"><em>VectorModes</em></a></p>
+<dd class="field-even"><p><a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.vector_modes.VectorModes"><em>VectorModes</em></a></p>
 </dd>
 </dl>
 <p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/angular_classes.html">Compare angular phase classes</a> · <a class="reference internal" href="gallery/2D/coupler_modes.html">Inspect coupled silicon rails</a> · <a class="reference internal" href="gallery/2D/crystal_tilt.html">Tilt a uniaxial crystal</a> · <a class="reference internal" href="gallery/2D/cyclic_fiber.html">Solve one sixth of a circular fiber</a> · <a class="reference internal" href="gallery/2D/fiber_launch.html">Match a Gaussian launch to a fiber</a> · <a class="reference internal" href="gallery/2D/fiber_parity.html">Check a mirror-reduced polarization</a> · <a class="reference internal" href="gallery/2D/rail_transfer.html">Watch light cross between silicon waveguides</a></p>
@@ -3252,7 +3273,7 @@ Mirrors restrict all fields and integrals to the retained portion.</p>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p>list[<a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.maxwell.VectorModes"><em>VectorModes</em></a>]</p>
+<dd class="field-even"><p>list[<a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.vector_modes.VectorModes"><em>VectorModes</em></a>]</p>
 </dd>
 </dl>
 <p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/sweep_recycling.html">Measure the effect of warm starts</a></p>
@@ -3277,7 +3298,7 @@ a mesh, the native Maxwell plan and the same vacuum wavelength in meters.</p>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p>list[<a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.maxwell.VectorModes"><em>VectorModes</em></a>]</p>
+<dd class="field-even"><p>list[<a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.vector_modes.VectorModes"><em>VectorModes</em></a>]</p>
 </dd>
 </dl>
 </dd></dl>
@@ -3421,7 +3442,7 @@ to inverse permittivity. All tensor axes are Cartesian lab axes.</p>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.maxwell.VectorModes"><em>VectorModes</em></a></p>
+<dd class="field-even"><p><a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.vector_modes.VectorModes"><em>VectorModes</em></a></p>
 </dd>
 </dl>
 <p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/pockels_sweep.html">Reverse the electro-optic bias</a> · <a class="reference internal" href="gallery/2D/thermo_optic.html">Tune a strip with a heat source</a></p>
@@ -3513,7 +3534,7 @@ to inverse permittivity. All tensor axes are Cartesian lab axes.</p>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.maxwell.VectorModes"><em>VectorModes</em></a></p>
+<dd class="field-even"><p><a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.vector_modes.VectorModes"><em>VectorModes</em></a></p>
 </dd>
 </dl>
 <p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a> · <a class="reference internal" href="gallery/2D/modal_network.html">Join two guided-mode cavities</a></p>
@@ -4110,7 +4131,7 @@ be lost. Inspect successive overlaps before differentiating.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="OptiFEM.group_index">
-<span class="sig-name descname"><span class="pre">group_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelengths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effective_indices</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/maxwell.html#group_index"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.group_index" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">group_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelengths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effective_indices</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/_dispersion.html#group_index"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.group_index" title="Link to this definition">#</a></dt>
 <dd><p>Calculate dimensionless group indices from tracked propagation phases.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4142,7 +4163,7 @@ be lost. Inspect successive overlaps before differentiating.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="OptiFEM.dispersion">
-<span class="sig-name descname"><span class="pre">dispersion</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelengths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effective_indices</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/maxwell.html#dispersion"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.dispersion" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">dispersion</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelengths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effective_indices</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/_dispersion.html#dispersion"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.dispersion" title="Link to this definition">#</a></dt>
 <dd><p>Estimate group velocity and group velocity dispersion of tracked branches.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4175,7 +4196,7 @@ Endpoint estimates are one-sided. Check wavelength-grid convergence.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="OptiFEM.chromatic_dispersion">
-<span class="sig-name descname"><span class="pre">chromatic_dispersion</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelengths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effective_indices</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/maxwell.html#chromatic_dispersion"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.chromatic_dispersion" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">chromatic_dispersion</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelengths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effective_indices</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/_dispersion.html#chromatic_dispersion"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.chromatic_dispersion" title="Link to this definition">#</a></dt>
 <dd><p>Calculate D = −λ nʺ/c for tracked optical branches.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4208,7 +4229,7 @@ Uses up to five neighboring samples with one-sided endpoint stencils.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="OptiFEM.dispersion_slope">
-<span class="sig-name descname"><span class="pre">dispersion_slope</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelengths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effective_indices</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/maxwell.html#dispersion_slope"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.dispersion_slope" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">dispersion_slope</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelengths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">effective_indices</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/_dispersion.html#dispersion_slope"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.dispersion_slope" title="Link to this definition">#</a></dt>
 <dd><p>Calculate the wavelength derivative of chromatic dispersion.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4242,7 +4263,7 @@ amplifies numerical noise and mode tracking errors.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="OptiFEM.VectorModes">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">VectorModes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">effective_indices</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">electric</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">magnetic</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residuals</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelength</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">space</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">physical_cells</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracking_confidence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_interpolation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">recycled_vectors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_eme_compatible</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_boundaries</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residual_history</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">system_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/maxwell.html#VectorModes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">VectorModes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">effective_indices</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">electric</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">magnetic</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residuals</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelength</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">space</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">physical_cells</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tracking_confidence</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_interpolation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_labels</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">recycled_vectors</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_eme_compatible</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">_boundaries</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residual_history</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">system_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/vector_modes.html#VectorModes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Forward modes for exp(i beta z - i omega t).</p>
 <dl class="field-list simple">
@@ -4358,7 +4379,7 @@ one V/m across sampled centroids before power normalization. Fields inside the P
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.VectorModes.plot">
-<span class="sig-name descname"><span class="pre">plot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">component</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'intensity'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">part</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'magnitude'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_edges</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/maxwell.html#VectorModes.plot"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.plot" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">plot</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">component</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'intensity'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mode</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">part</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'magnitude'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_edges</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/vector_modes.html#VectorModes.plot"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.plot" title="Link to this definition">#</a></dt>
 <dd><p>Return a Plotly field explorer for a zero-based mode and component.</p>
 <p>Choose Ex, Ey, Ez, Hx, Hy, Hz, intensity, poynting or polarization.
 Phasor parts are magnitude, real, imaginary or phase (radians).
@@ -4427,7 +4448,7 @@ the material acceptance NA of an index step.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.VectorModes.confinement_factor">
-<span class="sig-name descname"><span class="pre">confinement_factor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">region</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/maxwell.html#VectorModes.confinement_factor"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.confinement_factor" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">confinement_factor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">region</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/vector_modes.html#VectorModes.confinement_factor"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.confinement_factor" title="Link to this definition">#</a></dt>
 <dd><p>Return the electric intensity fraction per mode in a named region or cell mask.</p>
 <p>Integrates all three electric components outside the PML, without
 refractive-index weighting or material gain factors.</p>
@@ -4443,7 +4464,7 @@ refractive-index weighting or material gain factors.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.VectorModes.power_fraction">
-<span class="sig-name descname"><span class="pre">power_fraction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">region</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/maxwell.html#VectorModes.power_fraction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.power_fraction" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">power_fraction</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">region</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/vector_modes.html#VectorModes.power_fraction"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.power_fraction" title="Link to this definition">#</a></dt>
 <dd><p>Return signed axial power fractions for a named region or Boolean cell mask.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4465,7 +4486,7 @@ in several regions are reported separately.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.VectorModes.nonlinear_coefficient">
-<span class="sig-name descname"><span class="pre">nonlinear_coefficient</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">n2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/maxwell.html#VectorModes.nonlinear_coefficient"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.nonlinear_coefficient" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">nonlinear_coefficient</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">n2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/vector_modes.html#VectorModes.nonlinear_coefficient"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.nonlinear_coefficient" title="Link to this definition">#</a></dt>
 <dd><p>Estimate the scalar Kerr coefficient for weak guidance.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4499,7 +4520,7 @@ vectorial and material-dispersion corrections.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.VectorModes.gaussian_overlap">
-<span class="sig-name descname"><span class="pre">gaussian_overlap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">waist</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">center</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(0.0,</span> <span class="pre">0.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">polarization</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/maxwell.html#VectorModes.gaussian_overlap"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.gaussian_overlap" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">gaussian_overlap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">waist</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">center</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(0.0,</span> <span class="pre">0.0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">polarization</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/vector_modes.html#VectorModes.gaussian_overlap"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.gaussian_overlap" title="Link to this definition">#</a></dt>
 <dd><p>Estimate coupling to a flat-phase paraxial Gaussian on the physical mesh.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4537,7 +4558,7 @@ mismatch are excluded.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.VectorModes.pair">
-<span class="sig-name descname"><span class="pre">pair</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">first</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">second</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/maxwell.html#VectorModes.pair"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.pair" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">pair</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">first</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">second</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/vector_modes.html#VectorModes.pair"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.pair" title="Link to this definition">#</a></dt>
 <dd><p>Return two distinct zero-based modes in the requested order for pair analysis.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4547,7 +4568,7 @@ mismatch are excluded.</p>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.maxwell.VectorModes"><em>VectorModes</em></a></p>
+<dd class="field-even"><p><a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.vector_modes.VectorModes"><em>VectorModes</em></a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -4581,7 +4602,7 @@ mismatch are excluded.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.VectorModes.normalized">
-<span class="sig-name descname"><span class="pre">normalized</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">power</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/maxwell.html#VectorModes.normalized"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.normalized" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">normalized</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">power</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/vector_modes.html#VectorModes.normalized"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.normalized" title="Link to this definition">#</a></dt>
 <dd><p>Scale both phasors to the same positive physical power per mode.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4598,7 +4619,7 @@ mismatch are excluded.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.VectorModes.coupling">
-<span class="sig-name descname"><span class="pre">coupling</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">other</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/maxwell.html#VectorModes.coupling"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.coupling" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">coupling</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">other</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/vector_modes.html#VectorModes.coupling"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.coupling" title="Link to this definition">#</a></dt>
 <dd><p>Project other fields onto these modes using the symmetric power overlap.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4617,7 +4638,7 @@ orthogonal forward modes. Lossy modes may require adjoint fields.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.VectorModes.overlap">
-<span class="sig-name descname"><span class="pre">overlap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">other</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/maxwell.html#VectorModes.overlap"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.overlap" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">overlap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">other</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/vector_modes.html#VectorModes.overlap"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.overlap" title="Link to this definition">#</a></dt>
 <dd><p>Compare electric fields on a fixed mesh by normalized inner products.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4701,7 +4722,7 @@ metric is for tracking, not a power coupling coefficient.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="OptiFEM.SparseMatrix">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">SparseMatrix</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">operator</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#SparseMatrix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">SparseMatrix</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">operator</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#SparseMatrix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>An owned Eigen sparse operator, with explicit dense and CSR exports.</p>
 <dl class="field-list simple">
@@ -4711,7 +4732,7 @@ metric is for tracking, not a power coupling coefficient.</p>
 </dl>
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.SparseMatrix.from_coo">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_coo</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rows</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">columns</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#SparseMatrix.from_coo"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix.from_coo" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_coo</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rows</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">columns</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#SparseMatrix.from_coo"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix.from_coo" title="Link to this definition">#</a></dt>
 <dd><p>Assemble a square matrix by summing duplicate entries.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4749,7 +4770,7 @@ metric is for tracking, not a power coupling coefficient.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.SparseMatrix.from_blocks">
-<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_blocks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">blocks</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#SparseMatrix.from_blocks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix.from_blocks" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_blocks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">blocks</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#SparseMatrix.from_blocks"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix.from_blocks" title="Link to this definition">#</a></dt>
 <dd><p>Join a square grid of equally sized sparse blocks.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4772,7 +4793,7 @@ metric is for tracking, not a power coupling coefficient.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.SparseMatrix.factorize">
-<span class="sig-name descname"><span class="pre">factorize</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lu'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preconditioner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">positive_definite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">restart</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">blocks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'cpu'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">precision</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'float64'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#SparseMatrix.factorize"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix.factorize" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">factorize</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'lu'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preconditioner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">positive_definite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">restart</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">blocks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'cpu'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">precision</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'float64'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#SparseMatrix.factorize"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix.factorize" title="Link to this definition">#</a></dt>
 <dd><p>Prepare a sparse solver for repeated right-hand sides.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4851,7 +4872,7 @@ BiCGSTAB accept none, jacobi, block_jacobi or block_lower.</p></td>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.SparseMatrix.toarray">
-<span class="sig-name descname"><span class="pre">toarray</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#SparseMatrix.toarray"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix.toarray" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">toarray</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#SparseMatrix.toarray"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix.toarray" title="Link to this definition">#</a></dt>
 <dd><p>Return a dense copy in the stored dtype. Storage grows quadratically.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -4863,13 +4884,13 @@ BiCGSTAB accept none, jacobi, block_jacobi or block_lower.</p></td>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.SparseMatrix.to_scipy">
-<span class="sig-name descname"><span class="pre">to_scipy</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#SparseMatrix.to_scipy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix.to_scipy" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">to_scipy</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#SparseMatrix.to_scipy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix.to_scipy" title="Link to this definition">#</a></dt>
 <dd><p>Export a CSR copy. Requires the optional scipy extra.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.SparseMatrix.sum">
-<span class="sig-name descname"><span class="pre">sum</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">axis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#SparseMatrix.sum"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix.sum" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">sum</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">axis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#SparseMatrix.sum"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix.sum" title="Link to this definition">#</a></dt>
 <dd><p>Return the scalar sum or a row/column of sums for axis 0 or 1.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4881,7 +4902,7 @@ BiCGSTAB accept none, jacobi, block_jacobi or block_lower.</p></td>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.SparseMatrix.solve">
-<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rhs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#SparseMatrix.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix.solve" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rhs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#SparseMatrix.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseMatrix.solve" title="Link to this definition">#</a></dt>
 <dd><p>Solve a real or complex linear system with sparse LU.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4905,7 +4926,7 @@ RuntimeError.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="OptiFEM.SparseLU">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">SparseLU</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">operator</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#SparseLU"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseLU" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">SparseLU</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">operator</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#SparseLU"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseLU" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Owned sparse LU factors returned by SparseMatrix.factorize.</p>
 <dl class="field-list simple">
@@ -4915,7 +4936,7 @@ RuntimeError.</p>
 </dl>
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.SparseLU.solve">
-<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rhs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#SparseLU.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseLU.solve" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rhs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#SparseLU.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.SparseLU.solve" title="Link to this definition">#</a></dt>
 <dd><p>Solve additional systems without factoring again.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -4934,7 +4955,7 @@ RuntimeError.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="OptiFEM.LinearSolver">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">LinearSolver</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preconditioner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">restart</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">blocks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'cpu'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">precision</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'float64'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#LinearSolver"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.LinearSolver" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">LinearSolver</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preconditioner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">restart</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">blocks</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'cpu'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">precision</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'float64'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#LinearSolver"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.LinearSolver" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Prepared solver returned by SparseMatrix.factorize with per-source diagnostics.</p>
 <p>The last successful call sets iterations and relative_residuals. Direct
@@ -4987,7 +5008,7 @@ use the worker count set when creating the element operator.</p></td>
 </dl>
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.LinearSolver.refactor">
-<span class="sig-name descname"><span class="pre">refactor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#LinearSolver.refactor"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.LinearSolver.refactor" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">refactor</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#LinearSolver.refactor"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.LinearSolver.refactor" title="Link to this definition">#</a></dt>
 <dd><p>Reuse the LDLT symbolic ordering for new matrix values.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -5003,7 +5024,7 @@ numerical factorization requires a successful refactor before use.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.LinearSolver.solve_into">
-<span class="sig-name descname"><span class="pre">solve_into</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rhs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">progress</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#LinearSolver.solve_into"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.LinearSolver.solve_into" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">solve_into</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rhs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">batch_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">progress</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#LinearSolver.solve_into"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.LinearSolver.solve_into" title="Link to this definition">#</a></dt>
 <dd><p>Stream source columns into an existing array or disk-backed memory map.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -5045,7 +5066,7 @@ diagnostics describe only the last batch.</p></td>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.LinearSolver.solve">
-<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rhs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#LinearSolver.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.LinearSolver.solve" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rhs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#LinearSolver.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.LinearSolver.solve" title="Link to this definition">#</a></dt>
 <dd><p>Solve for assembled nodal loads.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -5151,13 +5172,13 @@ diagnostics describe only the last batch.</p></td>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="OptiFEM.ElementOperator">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">ElementOperator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">space</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">diffusion</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reaction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#ElementOperator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.ElementOperator" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">ElementOperator</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">space</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">diffusion</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reaction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#ElementOperator"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.ElementOperator" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Matrix-free scalar forms created by FunctionSpace.matrix_free.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>space</strong> (<a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.space.FunctionSpace"><em>FunctionSpace</em></a>)</p></li>
+<li><p><strong>space</strong> (<a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><em>FunctionSpace</em></a>)</p></li>
 <li><p><strong>diffusion</strong> (<em>ArrayLike</em>)</p></li>
 <li><p><strong>reaction</strong> (<em>ArrayLike</em>)</p></li>
 <li><p><strong>boundary</strong> (<em>ArrayLike</em>)</p></li>
@@ -5167,7 +5188,7 @@ diagnostics describe only the last batch.</p></td>
 </dl>
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.ElementOperator.diagonal">
-<span class="sig-name descname"><span class="pre">diagonal</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#ElementOperator.diagonal"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.ElementOperator.diagonal" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">diagonal</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#ElementOperator.diagonal"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.ElementOperator.diagonal" title="Link to this definition">#</a></dt>
 <dd><p>Return the scalar form diagonal in node order without CSR assembly.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -5178,7 +5199,7 @@ diagnostics describe only the last batch.</p></td>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.ElementOperator.solve">
-<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rhs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preconditioner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'jacobi'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#ElementOperator.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.ElementOperator.solve" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rhs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preconditioner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'jacobi'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/core/operators.html#ElementOperator.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.ElementOperator.solve" title="Link to this definition">#</a></dt>
 <dd><p>Solve an SPD system using matrix-free CG.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>

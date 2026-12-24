@@ -138,7 +138,7 @@ Rotate the box or choose Cutaway to expose whole tetrahedron faces.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.139 seconds)
+   **Total running time of the script:** (0 minutes 1.168 seconds)
 
 
 .. _sphx_glr_download_gallery_3D_film_spectrum.py:

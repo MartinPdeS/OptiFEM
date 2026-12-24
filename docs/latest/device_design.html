@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Device design and verification &#8212; OptiFEM 0.21.0 documentation</title>
+    <title>Device design and verification &#8212; OptiFEM 0.22.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=88e4c0c0"></script>
+    <script src="_static/documentation_options.js?v=25b4b00c"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.21.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.22.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.21.0" />
+  <meta name="docsearch:version" content="0.22.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -222,6 +222,13 @@
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="periodic_cells.html">
+    Periodic cells and validation
+  </a>
+</li>
+
+
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="native.html">
     C++
@@ -408,6 +415,13 @@
 <li class="nav-item ">
   <a class="nav-link nav-internal" href="scalability.html">
     Solver benchmarks
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="periodic_cells.html">
+    Periodic cells and validation
   </a>
 </li>
 
@@ -694,6 +708,78 @@ and factor memory against a direct solve. An optional MPI communicator
 distributes local factorizations. Each rank still holds the global
 matrix and vectors.</p>
 </section>
+<section id="bounded-inverse-design">
+<h2>Bounded inverse design<a class="headerlink" href="#bounded-inverse-design" title="Link to this heading">#</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">optimize_design</span></code> when a model provides both loss and derivatives.
+It minimizes the largest sampled loss across nominal and perturbed designs.
+Each row of <code class="docutils literal notranslate"><span class="pre">offsets</span></code> is an additive manufacturing error in the original
+parameter units. The optimizer shrinks the admissible box so that every
+scenario remains feasible. Here a positive 20 nm process bias shifts the
+best nominal width from 600 nm to 590 nm.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">target</span> <span class="o">=</span> <span class="mf">600e-9</span>  <span class="c1"># m</span>
+<span class="n">scale</span> <span class="o">=</span> <span class="mf">100e-9</span>  <span class="c1"># m</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">mismatch</span><span class="p">(</span><span class="n">width</span><span class="p">):</span>
+    <span class="n">error</span> <span class="o">=</span> <span class="p">(</span><span class="n">width</span> <span class="o">-</span> <span class="n">target</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">error</span> <span class="o">@</span> <span class="n">error</span><span class="p">),</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">error</span> <span class="o">/</span> <span class="n">scale</span>
+
+<span class="n">design</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">optimize_design</span><span class="p">(</span>
+    <span class="n">evaluate</span><span class="o">=</span><span class="n">mismatch</span><span class="p">,</span>
+    <span class="n">initial</span><span class="o">=</span><span class="p">[</span><span class="mf">550e-9</span><span class="p">],</span>
+    <span class="n">bounds</span><span class="o">=</span><span class="p">[[</span><span class="mf">400e-9</span><span class="p">,</span> <span class="mf">800e-9</span><span class="p">]],</span>
+    <span class="n">offsets</span><span class="o">=</span><span class="p">[[</span><span class="mf">20e-9</span><span class="p">]],</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">design</span><span class="o">.</span><span class="n">parameters</span> <span class="o">*</span> <span class="mf">1e9</span><span class="p">,</span> <span class="n">design</span><span class="o">.</span><span class="n">cases</span><span class="p">,</span> <span class="n">design</span><span class="o">.</span><span class="n">status</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The method uses projected limited-memory BFGS with backtracking.
+Inspect the termination reason. At a tie, the worst-case envelope may
+have a corner where the line search stalls. The accepted history and each
+final scenario loss remain available. Neither global optimality nor
+robustness between sampled scenarios follows from this calculation.</p>
+<p>For a filtered topology problem, connect a configured <code class="docutils literal notranslate"><span class="pre">PortOptimizer</span></code>
+to the same method. Its first two outputs are loss and gradient. Starting
+from a feasible fill vector <code class="docutils literal notranslate"><span class="pre">seed</span></code>, use</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">result</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">optimize_design</span><span class="p">(</span>
+    <span class="n">evaluate</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">variables</span><span class="o">=</span><span class="n">x</span><span class="p">)[:</span><span class="mi">2</span><span class="p">],</span>
+    <span class="n">initial</span><span class="o">=</span><span class="n">seed</span><span class="p">,</span>
+    <span class="n">bounds</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">tile</span><span class="p">([</span><span class="mf">0.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">],</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">seed</span><span class="p">),</span> <span class="mi">1</span><span class="p">)),</span>
+    <span class="n">iterations</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span>
+<span class="p">)</span>
+</pre></div>
+</div>
+<p>For a custom discrete system F(u,p) = 0, <code class="docutils literal notranslate"><span class="pre">adjoint_gradient</span></code> accepts
+the state derivative, an adjoint solve and a residual pullback. With
+dJ = Re(gᴴ du), solve F_uᴴ λ = g and subtract Re(F_pᴴ λ) from the
+explicit derivative. This needs one adjoint solve per scalar objective.
+A nonsymmetric complex system requires the conjugate transpose.</p>
+<p>For linear scalar triangles and tetrahedra, <code class="docutils literal notranslate"><span class="pre">shape_gradient</span></code> returns
+the nodal contribution from the volume residual, including its minus sign.
+Contract this array with a coordinate velocity to differentiate with
+respect to a shape parameter. Keep connectivity fixed. Include explicit
+objective, boundary and spatial material derivatives separately. Verify
+the signed derivative with a centered difference before optimizing.</p>
+</section>
+<section id="assembly-exchange">
+<h2>Assembly exchange<a class="headerlink" href="#assembly-exchange" title="Link to this heading">#</a></h2>
+<p>With the optional CAD extra, build solids using <code class="docutils literal notranslate"><span class="pre">profile</span></code> and
+<code class="docutils literal notranslate"><span class="pre">extrude</span></code>, <code class="docutils literal notranslate"><span class="pre">sweep</span></code> or <code class="docutils literal notranslate"><span class="pre">revolve</span></code>. Check separate parts for shared
+volume before fragmenting the geometry for meshing.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">fem</span><span class="o">.</span><span class="n">CAD</span><span class="p">(</span><span class="n">unit</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">)</span> <span class="k">as</span> <span class="n">cad</span><span class="p">:</span>
+    <span class="n">first</span> <span class="o">=</span> <span class="n">cad</span><span class="o">.</span><span class="n">occ</span><span class="o">.</span><span class="n">addBox</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">second</span> <span class="o">=</span> <span class="n">cad</span><span class="o">.</span><span class="n">occ</span><span class="o">.</span><span class="n">addBox</span><span class="p">(</span><span class="mf">1.5</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">cad</span><span class="o">.</span><span class="n">interferences</span><span class="p">(</span><span class="n">groups</span><span class="o">=</span><span class="p">[[</span><span class="n">first</span><span class="p">],</span> <span class="p">[</span><span class="n">second</span><span class="p">]]))</span>  <span class="c1"># 0.5 µm³</span>
+    <span class="n">cad</span><span class="o">.</span><span class="n">export_step</span><span class="p">(</span><span class="n">path</span><span class="o">=</span><span class="s2">"assembly.step"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Each group must contain solids with disjoint interiors. Touching faces
+do not count as overlap. Export scales a temporary copy to millimetres
+and leaves the live geometry unchanged. Import with <code class="docutils literal notranslate"><span class="pre">CAD(unit=1e-3)</span></code>
+to recover the physical scale. STEP carries geometry only.</p>
+</section>
 </section>
 
 
@@ -725,6 +811,8 @@ matrix and vectors.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choose-a-field-model">Choose a field model</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#thermal-and-mechanical-limits">Thermal and mechanical limits</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#repeatable-checks">Repeatable checks</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bounded-inverse-design">Bounded inverse design</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#assembly-exchange">Assembly exchange</a></li>
 </ul>
   </nav></div>
 

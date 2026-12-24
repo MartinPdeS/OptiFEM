@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:01.714** total execution time for 16 files **from gallery/extra**:
+**00:01.767** total execution time for 16 files **from gallery/extra**:
 
 .. container::
 
@@ -33,46 +33,46 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_gallery_extra_sorting_speed.py` (``sorting_speed.py``)
-     - 00:00.533
+     - 00:00.559
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_parallel_assembly.py` (``parallel_assembly.py``)
-     - 00:00.358
+     - 00:00.347
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_quadratic_tetrahedra.py` (``quadratic_tetrahedra.py``)
-     - 00:00.218
+     - 00:00.232
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_preconditioned_diffusion.py` (``preconditioned_diffusion.py``)
-     - 00:00.215
+     - 00:00.225
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_sparsity.py` (``sparsity.py``)
-     - 00:00.115
+     - 00:00.120
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_maxwell_restarts.py` (``maxwell_restarts.py``)
-     - 00:00.057
+     - 00:00.058
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_repeated_systems.py` (``repeated_systems.py``)
-     - 00:00.040
+     - 00:00.042
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_array_lobes.py` (``array_lobes.py``)
-     - 00:00.035
+     - 00:00.036
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_adaptive_heater.py` (``adaptive_heater.py``)
      - 00:00.033
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_alignment_budget.py` (``alignment_budget.py``)
-     - 00:00.023
+     - 00:00.022
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_mirror_sag.py` (``mirror_sag.py``)
-     - 00:00.019
+     - 00:00.021
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_bead_capture.py` (``bead_capture.py``)
-     - 00:00.018
+     - 00:00.019
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_defect_light.py` (``defect_light.py``)
-     - 00:00.015
+     - 00:00.016
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_coupled_newton.py` (``coupled_newton.py``)
-     - 00:00.013
+     - 00:00.014
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_metal_dispersion.py` (``metal_dispersion.py``)
      - 00:00.012

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Solver scalability and benchmarks &#8212; OptiFEM 0.21.0 documentation</title>
+    <title>Solver scalability and benchmarks &#8212; OptiFEM 0.22.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=88e4c0c0"></script>
+    <script src="_static/documentation_options.js?v=25b4b00c"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.21.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.22.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -64,12 +64,12 @@
     <link rel="icon" href="_static/mesh.svg"/>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Native engine" href="native.html" />
+    <link rel="next" title="Periodic cells and validation" href="periodic_cells.html" />
     <link rel="prev" title="Numerical verification" href="verification.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.21.0" />
+  <meta name="docsearch:version" content="0.22.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -222,6 +222,13 @@
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="periodic_cells.html">
+    Periodic cells and validation
+  </a>
+</li>
+
+
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="native.html">
     C++
@@ -408,6 +415,13 @@
 <li class="nav-item current active">
   <a class="nav-link nav-internal" href="#" aria-current="page">
     Solver benchmarks
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="periodic_cells.html">
+    Periodic cells and validation
   </a>
 </li>
 
@@ -652,6 +666,7 @@
 </details></li>
 <li class="toctree-l1"><a class="reference internal" href="verification.html">Verification</a></li>
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Solver benchmarks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="periodic_cells.html">Periodic cells and validation</a></li>
 <li class="toctree-l1"><a class="reference internal" href="native.html">C++</a></li>
 <li class="toctree-l1"><a class="reference internal" href="reference.html">Reference</a></li>
 </ul>
@@ -747,7 +762,9 @@ in the test suite.</p>
 <p>The default guide measures 0.2 × 0.2 × 1 m and contains 7 × 7 × 15
 vertices and 3,024 linear tetrahedra. The vacuum wavelength is 1 m for
 GMRES and spans 0.97 to 1.03 m for four independent direct solves.
-Restart is 80 with relative residual tolerance 10⁻⁸. Geometry updates
+The original timings used restart 80 and a relative residual tolerance of 10⁻⁸.
+The current benchmark tightens this to 10⁻¹⁰ for comparing transmission
+phase and includes auxiliary GMRES when SciPy is present. Geometry updates
 alternate between two positions of one interior vertex. The timed section
 excludes mesh creation and numerical comparisons. Peak RSS includes the
 interpreter, mesh, initialization, outputs and all repetitions.

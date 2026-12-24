@@ -97,7 +97,7 @@ requires another solve to measure the change in performance.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.205 seconds)
+   **Total running time of the script:** (0 minutes 0.236 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_port_topology.py:

@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.fullwave &#8212; OptiFEM 0.21.0 documentation</title>
+    <title>OptiFEM.fullwave &#8212; OptiFEM 0.22.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=88e4c0c0"></script>
+    <script src="../../_static/documentation_options.js?v=25b4b00c"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.21.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.22.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.21.0" />
+  <meta name="docsearch:version" content="0.22.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -219,6 +219,13 @@
                 </button>
                 <ul id="pst-nav-more-links" class="dropdown-menu">
                     
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../periodic_cells.html">
+    Periodic cells and validation
+  </a>
+</li>
+
+
 <li class=" ">
   <a class="nav-link dropdown-item nav-internal" href="../../native.html">
     C++
@@ -408,6 +415,13 @@
 
 
 <li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../periodic_cells.html">
+    Periodic cells and validation
+  </a>
+</li>
+
+
+<li class="nav-item ">
   <a class="nav-link nav-internal" href="../../native.html">
     C++
   </a>
@@ -572,7 +586,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.space</span><span class="w"> </span><span class="kn">import</span> <span class="n">FunctionSpace</span><span class="p">,</span> <span class="n">_workers</span><span class="p">,</span> <span class="n">_real</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.space</span><span class="w"> </span><span class="kn">import</span> <span class="n">FunctionSpace</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_workers</span><span class="p">,</span> <span class="n">_real</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_native</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._edge_system</span><span class="w"> </span><span class="kn">import</span> <span class="n">assemble_elements</span><span class="p">,</span> <span class="n">solve_edges</span>
 
@@ -701,6 +716,8 @@
 <span class="sd">    workers : int</span>
 <span class="sd">        Maximum native assembly and sparse product threads, from 1 to 64.</span>
 <span class="sd">    solver : str</span>
+<span class="sd">        "auxiliary" uses optional SciPy for first-order edge GMRES with</span>
+<span class="sd">        nodal gradient and vector corrections. Other choices follow.</span>
 <span class="sd">        "direct" for sparse LU, "iterative" for vertex-patch GMRES,</span>
 <span class="sd">        "matrix_free" for element-by-element GMRES without global assembly,</span>
 <span class="sd">        "fgmres" for flexible two-sweep preconditioning or</span>
@@ -760,6 +777,8 @@
 <span class="sd">    geometry : MaxwellGeometry, optional</span>
 <span class="sd">        Prepared blocks for this exact mesh. Prefer geometry.sweep().</span>
 <span class="sd">    solver : str</span>
+<span class="sd">        "auxiliary" uses optional SciPy for first-order edge GMRES with</span>
+<span class="sd">        nodal gradient and vector corrections. Other choices follow.</span>
 <span class="sd">        "auto", "direct", "iterative", "matrix_free" or "fgmres" as in solve_maxwell_3d.</span>
 <span class="sd">    rtol : float</span>
 <span class="sd">        Required relative linear residual.</span>
@@ -909,7 +928,7 @@
             <span class="n">local</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span> <span class="o">-=</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">beta</span> <span class="o">*</span> <span class="n">trace_mass</span>
         <span class="n">rhs</span> <span class="o">=</span> <span class="o">-</span><span class="mi">2</span><span class="n">j</span> <span class="o">*</span> <span class="n">beta</span> <span class="o">*</span> <span class="n">ports</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="n">free</span><span class="p">]</span>
         <span class="n">solution</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">edges</span><span class="p">),</span> <span class="nb">complex</span><span class="p">)</span>
-        <span class="n">solution</span><span class="p">[</span><span class="n">free</span><span class="p">],</span> <span class="n">history</span><span class="p">,</span> <span class="n">iterations</span><span class="p">,</span> <span class="n">method</span> <span class="o">=</span> <span class="n">solve_edges</span><span class="p">(</span><span class="n">local</span><span class="o">=</span><span class="n">local</span><span class="p">,</span> <span class="n">rhs</span><span class="o">=</span><span class="n">rhs</span><span class="p">,</span> <span class="n">cells</span><span class="o">=</span><span class="n">cells</span><span class="p">,</span> <span class="n">dofs</span><span class="o">=</span><span class="n">dofs</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
+        <span class="n">solution</span><span class="p">[</span><span class="n">free</span><span class="p">],</span> <span class="n">history</span><span class="p">,</span> <span class="n">iterations</span><span class="p">,</span> <span class="n">method</span> <span class="o">=</span> <span class="n">solve_edges</span><span class="p">(</span><span class="n">points</span><span class="o">=</span><span class="n">points</span><span class="p">,</span> <span class="n">local</span><span class="o">=</span><span class="n">local</span><span class="p">,</span> <span class="n">rhs</span><span class="o">=</span><span class="n">rhs</span><span class="p">,</span> <span class="n">cells</span><span class="o">=</span><span class="n">cells</span><span class="p">,</span> <span class="n">dofs</span><span class="o">=</span><span class="n">dofs</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
         <span class="n">field</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ti,tij-&gt;tj"</span><span class="p">,</span> <span class="n">solution</span><span class="p">[</span><span class="n">ids</span><span class="p">],</span> <span class="n">centroid_basis</span><span class="p">)</span>
         <span class="n">magnetic</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ti,tij-&gt;tj"</span><span class="p">,</span> <span class="n">solution</span><span class="p">[</span><span class="n">ids</span><span class="p">],</span> <span class="n">curl</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">k</span> <span class="o">*</span> <span class="mf">376.730313668</span><span class="p">)</span>
         <span class="n">reflection</span><span class="p">,</span> <span class="n">transmission</span> <span class="o">=</span> <span class="p">[</span><span class="nb">complex</span><span class="p">(</span><span class="n">v</span> <span class="o">@</span> <span class="n">solution</span> <span class="o">/</span> <span class="p">(</span><span class="n">sizes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">sizes</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">ports</span><span class="p">]</span>
