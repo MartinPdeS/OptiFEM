@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:01.335** total execution time for 6 files **from gallery/extra**:
+**00:01.170** total execution time for 10 files **from gallery/extra**:
 
 .. container::
 
@@ -33,20 +33,32 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_gallery_extra_parallel_assembly.py` (``parallel_assembly.py``)
-     - 00:00.433
+     - 00:00.382
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_preconditioned_diffusion.py` (``preconditioned_diffusion.py``)
-     - 00:00.308
+     - 00:00.240
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_quadratic_tetrahedra.py` (``quadratic_tetrahedra.py``)
-     - 00:00.301
+     - 00:00.235
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_sparsity.py` (``sparsity.py``)
-     - 00:00.151
+     - 00:00.126
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_maxwell_restarts.py` (``maxwell_restarts.py``)
-     - 00:00.091
+     - 00:00.067
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_repeated_systems.py` (``repeated_systems.py``)
-     - 00:00.050
+     - 00:00.042
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_adaptive_heater.py` (``adaptive_heater.py``)
+     - 00:00.037
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_coupled_newton.py` (``coupled_newton.py``)
+     - 00:00.015
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_metal_dispersion.py` (``metal_dispersion.py``)
+     - 00:00.014
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_dipole_array.py` (``dipole_array.py``)
+     - 00:00.012
      - 0.0

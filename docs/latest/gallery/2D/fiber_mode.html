@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Map a guided fiber mode &#8212; OptiFEM 0.18.0 documentation</title>
+    <title>Map a guided fiber mode &#8212; OptiFEM 0.19.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=eec840cd"></script>
+    <script src="../../_static/documentation_options.js?v=8a079089"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.18.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.19.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.18.0" />
+  <meta name="docsearch:version" content="0.19.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -518,6 +518,8 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a class="reference internal" href="index.html">2D — Waveguides and fibers</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="angular_classes.html">Compare angular phase classes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="birefringent_cell.html">Rotate a birefringent crystal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="bragg_bands.html">Open a photonic stop band</a></li>
 <li class="toctree-l2"><a class="reference internal" href="capacitor_field.html">Resolve a dielectric interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="core_confinement.html">Track how light leaves the core</a></li>
 <li class="toctree-l2"><a class="reference internal" href="coupler_modes.html">Inspect coupled silicon rails</a></li>
@@ -532,7 +534,11 @@
 <li class="toctree-l2"><a class="reference internal" href="fiber_vortex.html">Reverse an optical vortex in a fiber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="higher_modes.html">Resolve the two orientations of LP11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="joule_heat.html">Heat a resistor with a DC voltage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="lossy_cavity.html">Measure loss in a sealed cavity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mesh_exchange.html">Transfer a hot spot across two grids</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modal_network.html">Join two guided-mode cavities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mode_convergence.html">Measure mode convergence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mode_converter.html">Convert guided modes with an offset insert</a></li>
 <li class="toctree-l2"><a class="reference internal" href="patterned_electrode.html">Select a finite top electrode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pml_search.html">Choose an absorber for a leaky slab</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pockels_sweep.html">Reverse the electro-optic bias</a></li>
@@ -555,13 +561,19 @@
 <li class="toctree-l2"><a class="reference internal" href="../3D/local_mesh.html">Refine one absorbing inclusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/octree_corner.html">Refine a corner in three dimensions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/resonant_film.html">Track absorption through a dispersive film</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/ring_heater.html">Look beneath a microscopic ring heater</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/source_scan.html">Scan a source across a slab</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/thermal_feedback.html">Close an optical heating loop</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/thermal_slab.html">Cool a three-dimensional slab</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../extra/index.html">Extra — Numerical methods</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../extra/adaptive_heater.html">Control time steps during warm-up</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/coupled_newton.html">Compare nonlinear heater iterations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/dipole_array.html">Steer a three-element optical antenna</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/metal_dispersion.html">Resolve a damped optical resonance</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/parallel_assembly.html">Time parallel stiffness assembly</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a></li>
@@ -693,7 +705,7 @@ amplitude by its peak for the display. The dashed circle marks the core.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">mesh_view</span> <span class="o">=</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.grid_figure" title="OptiFEM.plotting.grid_figure"><span class="n">grid_figure</span></a><span class="p">(</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">space</span></a><span class="o">=</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">space</span></a><span class="p">)</span><span class="w">
 </span><span class="n">mesh_view</span><span class="w">
 </span></pre></div></div>
-<iframe src="../../_static/interactive/gallery/2D/fiber_mode-2.html" title="2,688 triangles  ·  5,441 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.211 seconds)</p>
+<iframe src="../../_static/interactive/gallery/2D/fiber_mode-2.html" title="2,688 triangles  ·  5,441 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.170 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-gallery-2d-fiber-mode-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/f11474865ddc97f83b51fa211b7e3169/fiber_mode.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">fiber_mode.ipynb</span></code></a></p>

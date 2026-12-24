@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>3D — Scattering, transmission and transport &#8212; OptiFEM 0.18.0 documentation</title>
+    <title>3D — Scattering, transmission and transport &#8212; OptiFEM 0.19.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=eec840cd"></script>
+    <script src="../../_static/documentation_options.js?v=8a079089"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.18.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.19.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.18.0" />
+  <meta name="docsearch:version" content="0.19.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -514,6 +514,8 @@
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../2D/index.html">2D — Waveguides and fibers</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../2D/angular_classes.html">Compare angular phase classes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/birefringent_cell.html">Rotate a birefringent crystal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/bragg_bands.html">Open a photonic stop band</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/capacitor_field.html">Resolve a dielectric interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/core_confinement.html">Track how light leaves the core</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/coupler_modes.html">Inspect coupled silicon rails</a></li>
@@ -528,7 +530,11 @@
 <li class="toctree-l2"><a class="reference internal" href="../2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/higher_modes.html">Resolve the two orientations of LP11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/joule_heat.html">Heat a resistor with a DC voltage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/lossy_cavity.html">Measure loss in a sealed cavity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/mesh_exchange.html">Transfer a hot spot across two grids</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/modal_network.html">Join two guided-mode cavities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/mode_convergence.html">Measure mode convergence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../2D/mode_converter.html">Convert guided modes with an offset insert</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/patterned_electrode.html">Select a finite top electrode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/pml_search.html">Choose an absorber for a leaky slab</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../2D/pockels_sweep.html">Reverse the electro-optic bias</a></li>
@@ -551,13 +557,19 @@
 <li class="toctree-l2"><a class="reference internal" href="local_mesh.html">Refine one absorbing inclusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="octree_corner.html">Refine a corner in three dimensions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a></li>
+<li class="toctree-l2"><a class="reference internal" href="resonant_film.html">Track absorption through a dispersive film</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ring_heater.html">Look beneath a microscopic ring heater</a></li>
 <li class="toctree-l2"><a class="reference internal" href="source_scan.html">Scan a source across a slab</a></li>
+<li class="toctree-l2"><a class="reference internal" href="thermal_feedback.html">Close an optical heating loop</a></li>
 <li class="toctree-l2"><a class="reference internal" href="thermal_slab.html">Cool a three-dimensional slab</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../extra/index.html">Extra — Numerical methods</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../extra/adaptive_heater.html">Control time steps during warm-up</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/coupled_newton.html">Compare nonlinear heater iterations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/dipole_array.html">Steer a three-element optical antenna</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/metal_dispersion.html">Resolve a damped optical resonance</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/parallel_assembly.html">Time parallel stiffness assembly</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a></li>
@@ -656,12 +668,18 @@ transmitted field.</p>
 </div><div class="sphx-glr-thumbcontainer" tooltip="Illuminate a lossy cube along +x. Switch between linear and circular polarization, then drag the surface to inspect the angular distribution. The radius is proportional to the square root of the differential scattering cross section. Color gives the cross section per steradian."><img alt="" src="../../_images/sphx_glr_polarized_cube_thumb.png" />
 <p><a class="reference internal" href="polarized_cube.html"><span class="doc">Rotate the radiation pattern of a dielectric cube</span></a></p>
   <div class="sphx-glr-thumbnail-title">Rotate the radiation pattern of a dielectric cube</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="A 100 nm film in vacuum contains a damped oscillator at 800 nm. Follow the absorbed fraction across resonance. Compare the power lost between two TEM ports with the exact normal-incidence slab result. All coefficients here are illustrative."><img alt="" src="../../_images/sphx_glr_resonant_film_thumb.png" />
+<p><a class="reference internal" href="resonant_film.html"><span class="doc">Track absorption through a dispersive film</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Track absorption through a dispersive film</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="Where does a ring of heat become a single hot spot? Inspect horizontal slices through a glass substrate beneath a 1 mW annular heater. The height and color of the surface both show temperature rise."><img alt="" src="../../_images/sphx_glr_ring_heater_thumb.png" />
 <p><a class="reference internal" href="ring_heater.html"><span class="doc">Look beneath a microscopic ring heater</span></a></p>
   <div class="sphx-glr-thumbnail-title">Look beneath a microscopic ring heater</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="Reuse a single factorization to compare eight source positions at a fixed probe on the opposite face."><img alt="" src="../../_images/sphx_glr_source_scan_thumb.png" />
 <p><a class="reference internal" href="source_scan.html"><span class="doc">Scan a source across a slab</span></a></p>
   <div class="sphx-glr-thumbnail-title">Scan a source across a slab</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Illuminate an absorbing cubic inclusion in a solid matrix. Compute absorbed power, conduct it to the outer walls and let the solid expand against a fixed bottom face. Thermal and volumetric strain shifts feed back into scattering. The box is coarse to keep the example quick. Check the energy balance before refining the optical grid and PML."><img alt="" src="../../_images/sphx_glr_thermal_feedback_thumb.png" />
+<p><a class="reference internal" href="thermal_feedback.html"><span class="doc">Close an optical heating loop</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Close an optical heating loop</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="Apply a uniform inward surface heat flux and a convective boundary at the opposite face. Verify the temperature at every tetrahedral degree of freedom."><img alt="" src="../../_images/sphx_glr_thermal_slab_thumb.png" />
 <p><a class="reference internal" href="thermal_slab.html"><span class="doc">Cool a three-dimensional slab</span></a></p>
   <div class="sphx-glr-thumbnail-title">Cool a three-dimensional slab</div>

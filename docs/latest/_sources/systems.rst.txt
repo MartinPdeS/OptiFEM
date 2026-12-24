@@ -70,9 +70,9 @@ corrects the residual on coarser levels. Compare setup plus solve time
 on your own mesh. A lower iteration count may cost more per iteration.
 
 GMRES stores a basis of up to ``restart`` directions. BiCGSTAB uses a
-short recurrence and can break down. Both support ``jacobi`` and
-``block_jacobi``. The latter factors ``blocks`` equally sized contiguous
-diagonal blocks. Order unknowns by field before using it. The general
+short recurrence and can break down. Both support ``jacobi``,
+``block_jacobi`` and ``block_lower``. Both block methods cache diagonal
+factors. The lower sweep also applies the coupling from earlier blocks. Order unknowns by field before using it. The general
 Krylov iterations use NumPy with native sparse operations.
 
 Budget memory
@@ -89,9 +89,35 @@ process memory or LU fill-in. For a single application try
    operator = mesh.matrix_free(diffusion=3e-4, reaction=21, boundary=0.5)
    print(np.linalg.norm(operator @ second - load) / np.linalg.norm(load))
 
-Matrix-free products use stored element matrices. The current iterative
-solve uses unpreconditioned CG. Compare convergence before switching a
-large source scan to this path.
+Matrix-free products use stored element matrices. For a positive definite
+operator, ``operator.solve(rhs=load)`` uses Jacobi scaling by default.
+Set ``preconditioner="none"`` for a comparison. The steady heat,
+electrostatic and current solvers accept ``solve(matrix_free=True)`` on
+the CPU. Use ``reuse=True`` for changing loads on a fixed operator.
+For static linear tetrahedral elasticity use ``ElasticSolid`` with
+``method="cg"`` for a matrix-free solve with a 3 by 3 block per free node.
+
+For a positive definite scalar problem on nested linear meshes, construct
+a hierarchy before computing the load on its finest space.
+
+.. code-block:: python
+
+   from OptiFEM import GeometricMultigrid, box_mesh
+
+   coarse = box_mesh(size=(1, 1, 1), shape=(3, 3, 3))
+   hierarchy = GeometricMultigrid(coarse=coarse, levels=4, reaction=1)
+   load = hierarchy.space.mass() @ np.ones(len(hierarchy.space.points))
+   values = hierarchy.solve(rhs=load)
+   np.testing.assert_allclose(values, 1, atol=1e-8)
+
+Each V-cycle uses damped Jacobi smoothing and a cached coarse solve.
+Supply a positive reaction or Robin term. This interface builds its own
+hierarchy and does not impose essential boundary conditions.
+
+Run ``python validation/scaling_targets.py`` from an installed checkout
+to reproduce the scalar, bar and uniform waveguide workloads. The long
+narrow guide keeps sparse fill small. A general scattering problem with
+the same number of elements may require considerably more memory.
 
 Custom weak forms
 -----------------

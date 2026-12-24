@@ -11,6 +11,7 @@ positions follow the mesh ordering.
    weak_forms
    evolution
    multiphysics
+   coupled_photonics
    modes
    vector
    maxwell_3d

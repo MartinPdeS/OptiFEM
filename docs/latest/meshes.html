@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Layered samples &#8212; OptiFEM 0.18.0 documentation</title>
+    <title>Layered samples &#8212; OptiFEM 0.19.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=eec840cd"></script>
+    <script src="_static/documentation_options.js?v=8a079089"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.18.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.19.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.18.0" />
+  <meta name="docsearch:version" content="0.19.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -513,6 +513,7 @@
 <li class="toctree-l1"><a class="reference internal" href="weak_forms.html">Build a coupled weak form</a></li>
 <li class="toctree-l1"><a class="reference internal" href="evolution.html">Stationary and transient PDEs</a></li>
 <li class="toctree-l1"><a class="reference internal" href="multiphysics.html">Steady multiphysics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="coupled_photonics.html">Photonic bands and thermal feedback</a></li>
 <li class="toctree-l1"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="maxwell_3d.html">Three-dimensional Maxwell studies</a></li>
@@ -685,6 +686,36 @@ the same symbol for an angular expansion of radiance. Changing the
 element order leaves the optical diffusion equation unchanged.</p>
 <p>See <a class="reference internal" href="gallery/extra/quadratic_tetrahedra.html"><span class="doc">Compare linear and quadratic tetrahedra</span></a> for a comparison at equal node count.</p>
 </section>
+<section id="resolving-gaps-and-walls">
+<h2>Resolving gaps and walls<a class="headerlink" href="#resolving-gaps-and-walls" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="kn">import</span> <span class="n">Sample</span>
+
+<span class="n">sample</span> <span class="o">=</span> <span class="n">Sample</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+<span class="n">sample</span><span class="o">.</span><span class="n">add_box</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"left"</span><span class="p">,</span> <span class="n">origin</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">0.49</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+<span class="n">sample</span><span class="o">.</span><span class="n">add_box</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"right"</span><span class="p">,</span> <span class="n">origin</span><span class="o">=</span><span class="p">(</span><span class="mf">0.51</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">0.49</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+<span class="n">sample</span><span class="o">.</span><span class="n">feature_sizing</span><span class="p">(</span><span class="n">intervals</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">chord_error</span><span class="o">=</span><span class="mf">0.001</span><span class="p">)</span>
+<span class="n">sample</span><span class="o">.</span><span class="n">boundary_layers</span><span class="p">(</span><span class="n">face</span><span class="o">=</span><span class="s2">"z_max"</span><span class="p">,</span> <span class="n">first</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">growth</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">sample</span><span class="o">.</span><span class="n">mesh</span><span class="p">(</span><span class="n">resolution</span><span class="o">=</span><span class="mf">0.25</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The 0.02 m gap receives three intervals along x. The wall contributes
+planes at depths 0.01, 0.03 and 0.07 m. Other cuts can subdivide them.
+Plane spacing affects the whole cross section. For spheres, chord error
+in metres sets a curvature-dependent size target before fitting.
+Use mesh optimization separately to improve unconstrained vertices and
+inspect element quality after fitting.</p>
+</section>
+<section id="curved-scalar-elements">
+<h2>Curved scalar elements<a class="headerlink" href="#curved-scalar-elements" title="Link to this heading">#</a></h2>
+<p>On a linear tetrahedral mesh, <code class="docutils literal notranslate"><span class="pre">mesh.curved_boundary(project=project)</span></code>
+returns a quadratic space. The callback receives exterior edge midpoints
+as an array of shape (edges, 3) in metres and returns their projected
+positions. Leave midpoints on planar faces unchanged. Volume and surface
+integration use the mapped basis. A failed Jacobian check at a quadrature
+point rejects the projection. Check convergence under refinement because
+sampled checks cannot exclude every fold. This mapping applies to scalar
+elements and does not curve Maxwell edge elements.</p>
+</section>
 </section>
 
 
@@ -715,6 +746,8 @@ element order leaves the optical diffusion equation unchanged.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#local-mesh-control">Local mesh control</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quality-and-limits">Quality and limits</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quadratic-tetrahedra">Quadratic tetrahedra</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#resolving-gaps-and-walls">Resolving gaps and walls</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#curved-scalar-elements">Curved scalar elements</a></li>
 </ul>
   </nav></div>
 

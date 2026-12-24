@@ -17,9 +17,15 @@ Choose the experiment
 * :func:`OptiFEM.sweep_maxwell_3d` reuses the geometry, edge numbering,
   curl, dielectric mass and port integrals of that fixture. At each vacuum
   wavenumber it combines these blocks, assembles a new sparse matrix and
-  solves independently. Use a fixed permittivity and impedance terminations.
-  Each result retains its fields, so split large scans into smaller batches.
-  For dispersion or an output PML, use separate single-wavelength solves.
+  solves independently. Use impedance terminations.
+  Pass ``field_directory="scan"`` to create a new directory and retain
+  read-only memory maps of the electric and magnetic fields. Each
+  wavelength writes one NumPy file with shape (2, tetrahedra, 3).
+  Keep these files until the results have been released. The solve
+  itself still needs working memory for one wavelength.
+  For dispersion, supply a permittivity callback of vacuum wavelength
+  in metres. Only the cell weights change, preserving the curl, mass
+  and port integrals. For an output PML, use single-wavelength solves.
 * :func:`OptiFEM.solve_scattering_3d` illuminates a passive inclusion
   with a plane wave. Keep the inclusion out of all six perfectly matched
   layers (PMLs). First- and second-order edge elements are available.

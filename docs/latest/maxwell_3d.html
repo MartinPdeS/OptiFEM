@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Three-dimensional Maxwell studies &#8212; OptiFEM 0.18.0 documentation</title>
+    <title>Three-dimensional Maxwell studies &#8212; OptiFEM 0.19.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=eec840cd"></script>
+    <script src="_static/documentation_options.js?v=8a079089"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.18.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.19.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.18.0" />
+  <meta name="docsearch:version" content="0.19.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -512,6 +512,7 @@
 <li class="toctree-l1"><a class="reference internal" href="weak_forms.html">Build a coupled weak form</a></li>
 <li class="toctree-l1"><a class="reference internal" href="evolution.html">Stationary and transient PDEs</a></li>
 <li class="toctree-l1"><a class="reference internal" href="multiphysics.html">Steady multiphysics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="coupled_photonics.html">Photonic bands and thermal feedback</a></li>
 <li class="toctree-l1"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Three-dimensional Maxwell studies</a></li>
@@ -606,9 +607,15 @@ leads at both ports. The projections report the fundamental mode only.</p></li>
 <li><p><a class="reference internal" href="reference.html#OptiFEM.sweep_maxwell_3d" title="OptiFEM.sweep_maxwell_3d"><code class="xref py py-func docutils literal notranslate"><span class="pre">OptiFEM.sweep_maxwell_3d()</span></code></a> reuses the geometry, edge numbering,
 curl, dielectric mass and port integrals of that fixture. At each vacuum
 wavenumber it combines these blocks, assembles a new sparse matrix and
-solves independently. Use a fixed permittivity and impedance terminations.
-Each result retains its fields, so split large scans into smaller batches.
-For dispersion or an output PML, use separate single-wavelength solves.</p></li>
+solves independently. Use impedance terminations.
+Pass <code class="docutils literal notranslate"><span class="pre">field_directory=&quot;scan&quot;</span></code> to create a new directory and retain
+read-only memory maps of the electric and magnetic fields. Each
+wavelength writes one NumPy file with shape (2, tetrahedra, 3).
+Keep these files until the results have been released. The solve
+itself still needs working memory for one wavelength.
+For dispersion, supply a permittivity callback of vacuum wavelength
+in metres. Only the cell weights change, preserving the curl, mass
+and port integrals. For an output PML, use single-wavelength solves.</p></li>
 <li><p><a class="reference internal" href="reference.html#OptiFEM.solve_scattering_3d" title="OptiFEM.solve_scattering_3d"><code class="xref py py-func docutils literal notranslate"><span class="pre">OptiFEM.solve_scattering_3d()</span></code></a> illuminates a passive inclusion
 with a plane wave. Keep the inclusion out of all six perfectly matched
 layers (PMLs). First- and second-order edge elements are available.

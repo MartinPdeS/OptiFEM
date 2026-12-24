@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.meshes &#8212; OptiFEM 0.18.0 documentation</title>
+    <title>OptiFEM.meshes &#8212; OptiFEM 0.19.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=eec840cd"></script>
+    <script src="../../_static/documentation_options.js?v=8a079089"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.18.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.19.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.18.0" />
+  <meta name="docsearch:version" content="0.19.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -653,6 +653,46 @@
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">size</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">origin</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sample</span> <span class="o">=</span> <span class="n">_native</span><span class="o">.</span><span class="n">Sample</span><span class="p">(</span><span class="n">_geometry</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">size</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"size"</span><span class="p">),</span> <span class="n">_geometry</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">origin</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"origin"</span><span class="p">))</span>
+
+<div class="viewcode-block" id="Sample.boundary_layers">
+<a class="viewcode-back" href="../../reference.html#OptiFEM.Sample.boundary_layers">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">boundary_layers</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">face</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">first</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">count</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">growth</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.4</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Insert planes parallel to a sample wall, preserving tangential spacing.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        face : str</span>
+<span class="sd">            Domain face, e.g. x_min or z_max.</span>
+<span class="sd">        first : float</span>
+<span class="sd">            First thickness in metres. Base spacing may subdivide a layer.</span>
+<span class="sd">        count : int</span>
+<span class="sd">            Number of layers, between 1 and 256.</span>
+<span class="sd">        growth : float</span>
+<span class="sd">            Successive thickness ratio, at least one.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Layer count must be an integer"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sample</span><span class="o">.</span><span class="n">boundary_layers</span><span class="p">(</span><span class="n">face</span><span class="p">,</span> <span class="n">_length</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">first</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">count</span><span class="p">),</span> <span class="n">growth</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Sample.feature_sizing">
+<a class="viewcode-back" href="../../reference.html#OptiFEM.Sample.feature_sizing">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">feature_sizing</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">intervals</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2</span><span class="p">,</span> <span class="n">chord_error</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Resolve narrow axis-aligned features and spherical interfaces.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        intervals : int</span>
+<span class="sd">            Minimum subdivisions between distinct box, layer and domain</span>
+<span class="sd">            planes along their normal. Use 1 to disable.</span>
+<span class="sd">        chord_error : float</span>
+<span class="sd">            Target spherical sagitta in metres, zero to disable. This is</span>
+<span class="sd">            a sizing heuristic before fitting, not a geometric error bound.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">intervals</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">intervals</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Intervals must be an integer"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sample</span><span class="o">.</span><span class="n">feature_sizing</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">intervals</span><span class="p">),</span> <span class="n">chord_error</span><span class="p">)</span></div>
+
 
 <div class="viewcode-block" id="Sample.add_layer">
 <a class="viewcode-back" href="../../reference.html#OptiFEM.Sample.add_layer">[docs]</a>

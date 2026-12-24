@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Numerical verification &#8212; OptiFEM 0.18.0 documentation</title>
+    <title>Numerical verification &#8212; OptiFEM 0.19.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=eec840cd"></script>
+    <script src="_static/documentation_options.js?v=8a079089"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.18.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.19.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.18.0" />
+  <meta name="docsearch:version" content="0.19.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -517,6 +517,7 @@
 <li class="toctree-l2"><a class="reference internal" href="weak_forms.html">Build a coupled weak form</a></li>
 <li class="toctree-l2"><a class="reference internal" href="evolution.html">Stationary and transient PDEs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="multiphysics.html">Steady multiphysics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coupled_photonics.html">Photonic bands and thermal feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="maxwell_3d.html">Three-dimensional Maxwell studies</a></li>
@@ -543,6 +544,8 @@
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="gallery/2D/index.html">2D — Waveguides and fibers</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/angular_classes.html">Compare angular phase classes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/birefringent_cell.html">Rotate a birefringent crystal</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/bragg_bands.html">Open a photonic stop band</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/capacitor_field.html">Resolve a dielectric interface</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/core_confinement.html">Track how light leaves the core</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/coupler_modes.html">Inspect coupled silicon rails</a></li>
@@ -557,7 +560,11 @@
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/joule_heat.html">Heat a resistor with a DC voltage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/lossy_cavity.html">Measure loss in a sealed cavity</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/mesh_exchange.html">Transfer a hot spot across two grids</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/modal_network.html">Join two guided-mode cavities</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/mode_convergence.html">Measure mode convergence</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/mode_converter.html">Convert guided modes with an offset insert</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/patterned_electrode.html">Select a finite top electrode</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/pml_search.html">Choose an absorber for a leaky slab</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/pockels_sweep.html">Reverse the electro-optic bias</a></li>
@@ -580,13 +587,19 @@
 <li class="toctree-l3"><a class="reference internal" href="gallery/3D/local_mesh.html">Refine one absorbing inclusion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/3D/octree_corner.html">Refine a corner in three dimensions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/resonant_film.html">Track absorption through a dispersive film</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/3D/ring_heater.html">Look beneath a microscopic ring heater</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/3D/source_scan.html">Scan a source across a slab</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/thermal_feedback.html">Close an optical heating loop</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/3D/thermal_slab.html">Cool a three-dimensional slab</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="gallery/extra/index.html">Extra — Numerical methods</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/adaptive_heater.html">Control time steps during warm-up</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/coupled_newton.html">Compare nonlinear heater iterations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/dipole_array.html">Steer a three-element optical antenna</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/metal_dispersion.html">Resolve a damped optical resonance</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/extra/parallel_assembly.html">Time parallel stiffness assembly</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a></li>
@@ -994,9 +1007,9 @@ storage for mesh coordinates and connectivity only. Timing depends on
 hardware and the latter excludes solver workspace.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="OptiFEM.ElasticSolid">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">ElasticSolid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">space</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">young</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">poisson</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clamp</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/mechanics.html#ElasticSolid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.ElasticSolid" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">ElasticSolid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">space</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">young</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">poisson</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clamp</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'direct'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-09</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/mechanics.html#ElasticSolid"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.ElasticSolid" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
-<p>Factor a clamped, isotropic solid for repeated static or modal studies.</p>
+<p>Prepare a clamped, isotropic solid for repeated static or modal studies.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
@@ -1017,6 +1030,15 @@ hardware and the latter excludes solver workspace.</p>
 </tr>
 <tr class="row-odd"><td><p><strong>clamp</strong> (<em>str</em>)</p></td>
 <td><p>Exterior plane with zero displacement.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>method</strong> (<em>str</em>)</p></td>
+<td><p>“direct” for static or modal analysis, “cg” for matrix-free statics.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>workers</strong> (<em>int</em>)</p></td>
+<td><p>Native threads for matrix-free element products.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>rtol</strong> (<em>float</em>)</p></td>
+<td><p>Relative free-force residual tolerance for CG.</p></td>
 </tr>
 </tbody>
 </table>

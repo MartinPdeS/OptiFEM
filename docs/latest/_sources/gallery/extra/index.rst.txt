@@ -21,6 +21,57 @@ while holding the physical problem fixed.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="A lumped heater with heat capacity 1 J/K and conductance 1 W/K receives 10 W. The two implicit half steps estimate temporal error against a full step. Compare the accepted endpoints with the exact exponential response.">
+
+.. only:: html
+
+  .. image:: /gallery/extra/images/thumb/sphx_glr_adaptive_heater_thumb.png
+    :alt:
+
+  :doc:`/gallery/extra/adaptive_heater`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Control time steps during warm-up</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="A 10 V bias drives a resistor with R = 1 + 0.02 ΔT ohms. A thermal conductance of 1 W/K closes the loop. Compare Newton and segregated updates with the positive root of the heat balance. Each marker shows the worst field defect divided by its tolerance.">
+
+.. only:: html
+
+  .. image:: /gallery/extra/images/thumb/sphx_glr_coupled_newton_thumb.png
+    :alt:
+
+  :doc:`/gallery/extra/coupled_newton`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Compare nonlinear heater iterations</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Phase the polarization of three y-directed sources a quarter wavelength apart along x. The outgoing Fourier phase subtracts the source position phase. An incoming phase gradient therefore steers the maximum toward positive angles measured from z.">
+
+.. only:: html
+
+  .. image:: /gallery/extra/images/thumb/sphx_glr_dipole_array_thumb.png
+    :alt:
+
+  :doc:`/gallery/extra/dipole_array`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Steer a three-element optical antenna</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="Drive a rectangular air-filled guide along +z. Compare fixed and flexible GMRES on identical tetrahedra. Each marker is a fresh evaluation of the relative residual against the original matrix at a restart or at exit.">
 
 .. only:: html
@@ -33,6 +84,23 @@ while holding the physical problem fixed.
 .. raw:: html
 
       <div class="sphx-glr-thumbnail-title">Compare two paths to the same transmitted field</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Combine a free-electron response with a single bound oscillator. These illustrative parameters do not represent a measured metal. Evaluate the complex relative permittivity separately at each wavelength before passing it to a frequency-domain scattering solve.">
+
+.. only:: html
+
+  .. image:: /gallery/extra/images/thumb/sphx_glr_metal_dispersion_thumb.png
+    :alt:
+
+  :doc:`/gallery/extra/metal_dispersion`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Resolve a damped optical resonance</div>
     </div>
 
 
@@ -131,7 +199,11 @@ while holding the physical problem fixed.
 .. toctree::
    :hidden:
 
+   /gallery/extra/adaptive_heater
+   /gallery/extra/coupled_newton
+   /gallery/extra/dipole_array
    /gallery/extra/maxwell_restarts
+   /gallery/extra/metal_dispersion
    /gallery/extra/parallel_assembly
    /gallery/extra/preconditioned_diffusion
    /gallery/extra/quadratic_tetrahedra

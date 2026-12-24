@@ -38,6 +38,40 @@ predict reflection and transmission through layered guides.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="Send an in-plane Bloch wave along x and rotate the optical axes. For a longitudinal magnetic field the inverse permittivity along y sets the squared phase speed. Check that the off-diagonal terms of the rotated tensor are retained.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_birefringent_cell_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/birefringent_cell`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Rotate a birefringent crystal</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Fold the dispersion of alternating dielectric layers into the first Brillouin zone. At normal incidence the two lowest branches separate near the zone edge. The thin transverse period pushes higher transverse orders above the plotted bands. Compare against the empty lattice.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_bragg_bands_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/bragg_bands`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Open a photonic stop band</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="The normal displacement is continuous at the interface. The field in the lower-permittivity layer is twice as large.">
 
 .. only:: html
@@ -276,6 +310,57 @@ predict reflection and transmission through layered guides.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="A uniform dielectric fills a 2 by 1 µm conducting box. For the lowest longitudinal electric mode, compare the complex frequency with the separable standing wave. The quality factor includes material loss only.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_lossy_cavity_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/lossy_cavity`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Measure loss in a sealed cavity</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Map temperature from a thermal section to a finer optical grid. Send a distributed optical load back with the transpose map. Verify that the total power and the discrete work are preserved even when the grid planes do not coincide.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_mesh_exchange_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/mesh_exchange`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Transfer a hot spot across two grids</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Use two conducting guide modes as ports. Chain the output of one dielectric insert to the input of another. Compare a phase-sensitive complex transmission with a single five-section calculation. The mode expansion omits radiation and evanescent waves.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_modal_network_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/modal_network`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Join two guided-mode cavities</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="Track the LP01 effective index and the residual indicator separately as the triangle count increases.">
 
 .. only:: html
@@ -288,6 +373,23 @@ predict reflection and transmission through layered guides.
 .. raw:: html
 
       <div class="sphx-glr-thumbnail-title">Measure mode convergence</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="A 1.2 µm wide conducting channel carries two propagating modes at a vacuum wavelength of 1 µm. Launch the first mode from the left. A dielectric insert breaks mirror symmetry and couples power into the second mode. Move it to the centre to suppress conversion.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_mode_converter_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/mode_converter`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Convert guided modes with an offset insert</div>
     </div>
 
 
@@ -506,6 +608,8 @@ predict reflection and transmission through layered guides.
    :hidden:
 
    /gallery/2D/angular_classes
+   /gallery/2D/birefringent_cell
+   /gallery/2D/bragg_bands
    /gallery/2D/capacitor_field
    /gallery/2D/core_confinement
    /gallery/2D/coupler_modes
@@ -520,7 +624,11 @@ predict reflection and transmission through layered guides.
    /gallery/2D/fiber_vortex
    /gallery/2D/higher_modes
    /gallery/2D/joule_heat
+   /gallery/2D/lossy_cavity
+   /gallery/2D/mesh_exchange
+   /gallery/2D/modal_network
    /gallery/2D/mode_convergence
+   /gallery/2D/mode_converter
    /gallery/2D/patterned_electrode
    /gallery/2D/pml_search
    /gallery/2D/pockels_sweep

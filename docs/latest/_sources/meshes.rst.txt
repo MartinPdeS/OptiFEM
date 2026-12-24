@@ -88,3 +88,36 @@ the same symbol for an angular expansion of radiance. Changing the
 element order leaves the optical diffusion equation unchanged.
 
 See :doc:`gallery/extra/quadratic_tetrahedra` for a comparison at equal node count.
+
+Resolving gaps and walls
+------------------------
+
+.. code-block:: python
+
+   from OptiFEM import Sample
+
+   sample = Sample(size=(1, 1, 1))
+   sample.add_box(name="left", origin=(0, 0, 0), size=(0.49, 1, 1))
+   sample.add_box(name="right", origin=(0.51, 0, 0), size=(0.49, 1, 1))
+   sample.feature_sizing(intervals=3, chord_error=0.001)
+   sample.boundary_layers(face="z_max", first=0.01, count=3, growth=2)
+   mesh = sample.mesh(resolution=0.25)
+
+The 0.02 m gap receives three intervals along x. The wall contributes
+planes at depths 0.01, 0.03 and 0.07 m. Other cuts can subdivide them.
+Plane spacing affects the whole cross section. For spheres, chord error
+in metres sets a curvature-dependent size target before fitting.
+Use mesh optimization separately to improve unconstrained vertices and
+inspect element quality after fitting.
+
+Curved scalar elements
+----------------------
+
+On a linear tetrahedral mesh, ``mesh.curved_boundary(project=project)``
+returns a quadratic space. The callback receives exterior edge midpoints
+as an array of shape (edges, 3) in metres and returns their projected
+positions. Leave midpoints on planar faces unchanged. Volume and surface
+integration use the mapped basis. A failed Jacobian check at a quadrature
+point rejects the projection. Check convergence under refinement because
+sampled checks cannot exclude every fold. This mapping applies to scalar
+elements and does not curve Maxwell edge elements.

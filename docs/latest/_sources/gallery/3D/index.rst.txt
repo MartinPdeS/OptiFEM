@@ -143,6 +143,23 @@ transmitted field.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="A 100 nm film in vacuum contains a damped oscillator at 800 nm. Follow the absorbed fraction across resonance. Compare the power lost between two TEM ports with the exact normal-incidence slab result. All coefficients here are illustrative.">
+
+.. only:: html
+
+  .. image:: /gallery/3D/images/thumb/sphx_glr_resonant_film_thumb.png
+    :alt:
+
+  :doc:`/gallery/3D/resonant_film`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Track absorption through a dispersive film</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="Where does a ring of heat become a single hot spot? Inspect horizontal slices through a glass substrate beneath a 1 mW annular heater. The height and color of the surface both show temperature rise.">
 
 .. only:: html
@@ -172,6 +189,23 @@ transmitted field.
 .. raw:: html
 
       <div class="sphx-glr-thumbnail-title">Scan a source across a slab</div>
+    </div>
+
+
+.. raw:: html
+
+    <div class="sphx-glr-thumbcontainer" tooltip="Illuminate an absorbing cubic inclusion in a solid matrix. Compute absorbed power, conduct it to the outer walls and let the solid expand against a fixed bottom face. Thermal and volumetric strain shifts feed back into scattering. The box is coarse to keep the example quick. Check the energy balance before refining the optical grid and PML.">
+
+.. only:: html
+
+  .. image:: /gallery/3D/images/thumb/sphx_glr_thermal_feedback_thumb.png
+    :alt:
+
+  :doc:`/gallery/3D/thermal_feedback`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Close an optical heating loop</div>
     </div>
 
 
@@ -209,7 +243,9 @@ transmitted field.
    /gallery/3D/local_mesh
    /gallery/3D/octree_corner
    /gallery/3D/polarized_cube
+   /gallery/3D/resonant_film
    /gallery/3D/ring_heater
    /gallery/3D/source_scan
+   /gallery/3D/thermal_feedback
    /gallery/3D/thermal_slab
 

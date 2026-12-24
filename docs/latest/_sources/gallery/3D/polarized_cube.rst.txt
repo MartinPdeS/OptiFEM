@@ -128,7 +128,7 @@ poles are outside the Gauss quadrature nodes and are left unsampled.
 
  .. code-block:: none
 
-    Linear y scattering (µm²) 0.08501678154922099 relative imbalance -0.03865327563632562
+    Linear y scattering (µm²) 0.08501678154922099 relative imbalance -0.03865327563632591
     Circular scattering (µm²) 0.08501678154922103 relative imbalance -0.038653275636332717
 
 
@@ -170,7 +170,7 @@ Rotate the box or choose Cutaway to expose whole tetrahedron faces.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.580 seconds)
+   **Total running time of the script:** (0 minutes 0.419 seconds)
 
 
 .. _sphx_glr_download_gallery_3D_polarized_cube.py:

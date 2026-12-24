@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>API &#8212; OptiFEM 0.18.0 documentation</title>
+    <title>API &#8212; OptiFEM 0.19.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=eec840cd"></script>
+    <script src="_static/documentation_options.js?v=8a079089"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.18.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.19.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.18.0" />
+  <meta name="docsearch:version" content="0.19.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -515,6 +515,7 @@
 <li class="toctree-l2"><a class="reference internal" href="weak_forms.html">Build a coupled weak form</a></li>
 <li class="toctree-l2"><a class="reference internal" href="evolution.html">Stationary and transient PDEs</a></li>
 <li class="toctree-l2"><a class="reference internal" href="multiphysics.html">Steady multiphysics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coupled_photonics.html">Photonic bands and thermal feedback</a></li>
 <li class="toctree-l2"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="maxwell_3d.html">Three-dimensional Maxwell studies</a></li>
@@ -541,6 +542,8 @@
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="gallery/2D/index.html">2D — Waveguides and fibers</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/angular_classes.html">Compare angular phase classes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/birefringent_cell.html">Rotate a birefringent crystal</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/bragg_bands.html">Open a photonic stop band</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/capacitor_field.html">Resolve a dielectric interface</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/core_confinement.html">Track how light leaves the core</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/coupler_modes.html">Inspect coupled silicon rails</a></li>
@@ -555,7 +558,11 @@
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/joule_heat.html">Heat a resistor with a DC voltage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/lossy_cavity.html">Measure loss in a sealed cavity</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/mesh_exchange.html">Transfer a hot spot across two grids</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/modal_network.html">Join two guided-mode cavities</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/mode_convergence.html">Measure mode convergence</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/mode_converter.html">Convert guided modes with an offset insert</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/patterned_electrode.html">Select a finite top electrode</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/pml_search.html">Choose an absorber for a leaky slab</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/2D/pockels_sweep.html">Reverse the electro-optic bias</a></li>
@@ -578,13 +585,19 @@
 <li class="toctree-l3"><a class="reference internal" href="gallery/3D/local_mesh.html">Refine one absorbing inclusion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/3D/octree_corner.html">Refine a corner in three dimensions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/resonant_film.html">Track absorption through a dispersive film</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/3D/ring_heater.html">Look beneath a microscopic ring heater</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/3D/source_scan.html">Scan a source across a slab</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/thermal_feedback.html">Close an optical heating loop</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/3D/thermal_slab.html">Cool a three-dimensional slab</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="gallery/extra/index.html">Extra — Numerical methods</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/adaptive_heater.html">Control time steps during warm-up</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/coupled_newton.html">Compare nonlinear heater iterations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/dipole_array.html">Steer a three-element optical antenna</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/metal_dispersion.html">Resolve a damped optical resonance</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/extra/parallel_assembly.html">Time parallel stiffness assembly</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a></li>
 <li class="toctree-l3"><a class="reference internal" href="gallery/extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a></li>
@@ -766,6 +779,28 @@
     
     <li class="nav-item"><a class="nav-link" href="#OptiFEM.StaticField">StaticField</a></li>
     
+    <li class="nav-item"><a class="nav-link" href="#OptiFEM.CoupledSystem">CoupledSystem</a></li>
+    
+    <li class="nav-item"><a class="nav-link" href="#OptiFEM.CoupledState">CoupledState</a></li>
+    
+    <li class="nav-item"><a class="nav-link" href="#OptiFEM.FieldTransfer">FieldTransfer</a></li>
+    
+    <li class="nav-item"><a class="nav-link" href="#OptiFEM.solve_photothermal">solve_photothermal</a></li>
+    
+    <li class="nav-item"><a class="nav-link" href="#OptiFEM.PhotothermalResult">PhotothermalResult</a></li>
+    
+    <li class="nav-item"><a class="nav-link" href="#OptiFEM.PlanarMaxwell">PlanarMaxwell</a></li>
+    
+    <li class="nav-item"><a class="nav-link" href="#OptiFEM.GuidedPorts">GuidedPorts</a></li>
+    
+    <li class="nav-item"><a class="nav-link" href="#OptiFEM.Resonances">Resonances</a></li>
+    
+    <li class="nav-item"><a class="nav-link" href="#OptiFEM.connect_ports">connect_ports</a></li>
+    
+    <li class="nav-item"><a class="nav-link" href="#OptiFEM.drude_lorentz">drude_lorentz</a></li>
+    
+    <li class="nav-item"><a class="nav-link" href="#OptiFEM.polarization_far_field">polarization_far_field</a></li>
+    
   </ul>
   
 </nav></div>
@@ -841,6 +876,7 @@
 <li><p><a class="reference internal" href="#optical-design" id="id8">Optical design</a></p></li>
 <li><p><a class="reference internal" href="#symmetry-and-propagation" id="id9">Symmetry and propagation</a></p></li>
 <li><p><a class="reference internal" href="#steady-multiphysics" id="id10">Steady multiphysics</a></p></li>
+<li><p><a class="reference internal" href="#coupled-systems-and-photonics" id="id11">Coupled systems and photonics</a></p></li>
 </ul>
 </nav>
 <section id="geometry-and-mesh-data">
@@ -873,6 +909,72 @@
 <p class="rubric">Notes</p>
 <p>Regions must fit inside the sample. Later regions take priority
 where materials overlap. Label zero denotes the remaining background.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.Sample.boundary_layers">
+<span class="sig-name descname"><span class="pre">boundary_layers</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">face</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">first</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">count</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">growth</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/meshes.html#Sample.boundary_layers"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.Sample.boundary_layers" title="Link to this definition">#</a></dt>
+<dd><p>Insert planes parallel to a sample wall, preserving tangential spacing.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>face</strong> (<em>str</em>)</p></td>
+<td><p>Domain face, e.g. x_min or z_max.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>first</strong> (<em>float</em>)</p></td>
+<td><p>First thickness in metres. Base spacing may subdivide a layer.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>count</strong> (<em>int</em>)</p></td>
+<td><p>Number of layers, between 1 and 256.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>growth</strong> (<em>float</em>)</p></td>
+<td><p>Successive thickness ratio, at least one.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.Sample.feature_sizing">
+<span class="sig-name descname"><span class="pre">feature_sizing</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">intervals</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">chord_error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/meshes.html#Sample.feature_sizing"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.Sample.feature_sizing" title="Link to this definition">#</a></dt>
+<dd><p>Resolve narrow axis-aligned features and spherical interfaces.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>intervals</strong> (<em>int</em>)</p></td>
+<td><p>Minimum subdivisions between distinct box, layer and domain
+planes along their normal. Use 1 to disable.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>chord_error</strong> (<em>float</em>)</p></td>
+<td><p>Target spherical sagitta in metres, zero to disable. This is
+a sizing heuristic before fitting, not a geometric error bound.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>None</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.Sample.add_layer">
 <span class="sig-name descname"><span class="pre">add_layer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">thickness</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">resolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/meshes.html#Sample.add_layer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.Sample.add_layer" title="Link to this definition">#</a></dt>
@@ -1408,7 +1510,7 @@ Features smaller than the local spacing may be missed.</p>
 <dd class="field-odd"><p><a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace">FunctionSpace</a></p>
 </dd>
 </dl>
-<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/capacitor_field.html">Resolve a dielectric interface</a> · <a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a> · <a class="reference internal" href="gallery/2D/joule_heat.html">Heat a resistor with a DC voltage</a> · <a class="reference internal" href="gallery/2D/patterned_electrode.html">Select a finite top electrode</a> · <a class="reference internal" href="gallery/2D/pulse_diffusion.html">Watch two hot spots diffuse</a> · <a class="reference internal" href="gallery/2D/self_heating.html">Find the hot spot in a resistive neck</a> · <a class="reference internal" href="gallery/2D/thermal_layout.html">Design a conductive path to a cold wall</a> · <a class="reference internal" href="gallery/2D/vector_waveguide.html">Find the fundamental vector mode</a> · <a class="reference internal" href="gallery/2D/width_sensitivity.html">Check a fabrication derivative</a> · <a class="reference internal" href="gallery/3D/field_benchmarks.html">Check three analytical solutions</a></p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/birefringent_cell.html">Rotate a birefringent crystal</a> · <a class="reference internal" href="gallery/2D/bragg_bands.html">Open a photonic stop band</a> · <a class="reference internal" href="gallery/2D/capacitor_field.html">Resolve a dielectric interface</a> · <a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a> · <a class="reference internal" href="gallery/2D/joule_heat.html">Heat a resistor with a DC voltage</a> · <a class="reference internal" href="gallery/2D/lossy_cavity.html">Measure loss in a sealed cavity</a> · <a class="reference internal" href="gallery/2D/mesh_exchange.html">Transfer a hot spot across two grids</a> · <a class="reference internal" href="gallery/2D/modal_network.html">Join two guided-mode cavities</a> · <a class="reference internal" href="gallery/2D/mode_converter.html">Convert guided modes with an offset insert</a> · <a class="reference internal" href="gallery/2D/patterned_electrode.html">Select a finite top electrode</a> · <a class="reference internal" href="gallery/2D/pulse_diffusion.html">Watch two hot spots diffuse</a> · <a class="reference internal" href="gallery/2D/self_heating.html">Find the hot spot in a resistive neck</a> · <a class="reference internal" href="gallery/2D/thermal_layout.html">Design a conductive path to a cold wall</a> · <a class="reference internal" href="gallery/2D/vector_waveguide.html">Find the fundamental vector mode</a> · <a class="reference internal" href="gallery/2D/width_sensitivity.html">Check a fabrication derivative</a> · <a class="reference internal" href="gallery/3D/field_benchmarks.html">Check three analytical solutions</a></p>
 </dd></dl>
 
 <dl class="py class">
@@ -1574,7 +1676,7 @@ layers at both end faces. Shape counts include both endpoints.</p></td>
 <dd class="field-odd"><p><a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace">FunctionSpace</a></p>
 </dd>
 </dl>
-<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/1D/harmonic_diffusion.html">Measure phase lag in a modulated slab</a> · <a class="reference internal" href="gallery/1D/internal_source.html">Find the peak of an internally illuminated slab</a> · <a class="reference internal" href="gallery/1D/layered_slab.html">Locate a change in scattering</a> · <a class="reference internal" href="gallery/1D/slab_balance.html">Verify diffusion against a slab solution</a> · <a class="reference internal" href="gallery/3D/field_benchmarks.html">Check three analytical solutions</a> · <a class="reference internal" href="gallery/3D/film_spectrum.html">Find a dielectric film’s transmission peak</a> · <a class="reference internal" href="gallery/3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a> · <a class="reference internal" href="gallery/3D/ring_heater.html">Look beneath a microscopic ring heater</a> · <a class="reference internal" href="gallery/3D/source_scan.html">Scan a source across a slab</a> · <a class="reference internal" href="gallery/3D/thermal_slab.html">Cool a three-dimensional slab</a> · <a class="reference internal" href="gallery/extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a> · <a class="reference internal" href="gallery/extra/parallel_assembly.html">Time parallel stiffness assembly</a> · <a class="reference internal" href="gallery/extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a> · <a class="reference internal" href="gallery/extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a> · <a class="reference internal" href="gallery/extra/repeated_systems.html">Reuse a mesh while changing absorption</a> · <a class="reference internal" href="gallery/extra/sparsity.html">See which nodes share a matrix entry</a></p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/1D/harmonic_diffusion.html">Measure phase lag in a modulated slab</a> · <a class="reference internal" href="gallery/1D/internal_source.html">Find the peak of an internally illuminated slab</a> · <a class="reference internal" href="gallery/1D/layered_slab.html">Locate a change in scattering</a> · <a class="reference internal" href="gallery/1D/slab_balance.html">Verify diffusion against a slab solution</a> · <a class="reference internal" href="gallery/3D/field_benchmarks.html">Check three analytical solutions</a> · <a class="reference internal" href="gallery/3D/film_spectrum.html">Find a dielectric film’s transmission peak</a> · <a class="reference internal" href="gallery/3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a> · <a class="reference internal" href="gallery/3D/resonant_film.html">Track absorption through a dispersive film</a> · <a class="reference internal" href="gallery/3D/ring_heater.html">Look beneath a microscopic ring heater</a> · <a class="reference internal" href="gallery/3D/source_scan.html">Scan a source across a slab</a> · <a class="reference internal" href="gallery/3D/thermal_feedback.html">Close an optical heating loop</a> · <a class="reference internal" href="gallery/3D/thermal_slab.html">Cool a three-dimensional slab</a> · <a class="reference internal" href="gallery/extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a> · <a class="reference internal" href="gallery/extra/parallel_assembly.html">Time parallel stiffness assembly</a> · <a class="reference internal" href="gallery/extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a> · <a class="reference internal" href="gallery/extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a> · <a class="reference internal" href="gallery/extra/repeated_systems.html">Reuse a mesh while changing absorption</a> · <a class="reference internal" href="gallery/extra/sparsity.html">See which nodes share a matrix entry</a></p>
 </dd></dl>
 
 <dl class="py function">
@@ -1689,14 +1791,14 @@ int64 arrays. Supply a nonoverlapping mesh with matching shared faces.</p>
 <dt class="sig sig-object py" id="OptiFEM.FunctionSpace.points">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">points</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#OptiFEM.FunctionSpace.points" title="Link to this definition">#</a></dt>
 <dd><p>Read-only nodal coordinates in meters, shape (N, d).</p>
-<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/1D/harmonic_diffusion.html">Measure phase lag in a modulated slab</a> · <a class="reference internal" href="gallery/1D/internal_source.html">Find the peak of an internally illuminated slab</a> · <a class="reference internal" href="gallery/1D/layered_slab.html">Locate a change in scattering</a> · <a class="reference internal" href="gallery/1D/slab_balance.html">Verify diffusion against a slab solution</a> · <a class="reference internal" href="gallery/2D/capacitor_field.html">Resolve a dielectric interface</a> · <a class="reference internal" href="gallery/2D/core_confinement.html">Track how light leaves the core</a> · <a class="reference internal" href="gallery/2D/fiber_mode.html">Map a guided fiber mode</a> · <a class="reference internal" href="gallery/2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a> · <a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a> · <a class="reference internal" href="gallery/2D/mode_convergence.html">Measure mode convergence</a> · <a class="reference internal" href="gallery/2D/patterned_electrode.html">Select a finite top electrode</a> · <a class="reference internal" href="gallery/2D/pulse_diffusion.html">Watch two hot spots diffuse</a> · <a class="reference internal" href="gallery/2D/rail_transfer.html">Watch light cross between silicon waveguides</a> · <a class="reference internal" href="gallery/2D/self_heating.html">Find the hot spot in a resistive neck</a> · <a class="reference internal" href="gallery/2D/thermal_layout.html">Design a conductive path to a cold wall</a> · <a class="reference internal" href="gallery/2D/vector_fiber.html">Resolve the HE11 polarization pair</a> · <a class="reference internal" href="gallery/2D/vector_waveguide.html">Find the fundamental vector mode</a> · <a class="reference internal" href="gallery/3D/absorber_shadow.html">Image the shadow of a buried absorber</a> · <a class="reference internal" href="gallery/3D/adaptive_source.html">Refine a surface source</a> · <a class="reference internal" href="gallery/3D/field_benchmarks.html">Check three analytical solutions</a> · <a class="reference internal" href="gallery/3D/film_spectrum.html">Find a dielectric film’s transmission peak</a> · <a class="reference internal" href="gallery/3D/local_mesh.html">Refine one absorbing inclusion</a> · <a class="reference internal" href="gallery/3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a> · <a class="reference internal" href="gallery/3D/ring_heater.html">Look beneath a microscopic ring heater</a> · <a class="reference internal" href="gallery/3D/source_scan.html">Scan a source across a slab</a> · <a class="reference internal" href="gallery/3D/thermal_slab.html">Cool a three-dimensional slab</a> · <a class="reference internal" href="gallery/extra/parallel_assembly.html">Time parallel stiffness assembly</a> · <a class="reference internal" href="gallery/extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a> · <a class="reference internal" href="gallery/extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a> · <a class="reference internal" href="gallery/extra/repeated_systems.html">Reuse a mesh while changing absorption</a></p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/1D/harmonic_diffusion.html">Measure phase lag in a modulated slab</a> · <a class="reference internal" href="gallery/1D/internal_source.html">Find the peak of an internally illuminated slab</a> · <a class="reference internal" href="gallery/1D/layered_slab.html">Locate a change in scattering</a> · <a class="reference internal" href="gallery/1D/slab_balance.html">Verify diffusion against a slab solution</a> · <a class="reference internal" href="gallery/2D/bragg_bands.html">Open a photonic stop band</a> · <a class="reference internal" href="gallery/2D/capacitor_field.html">Resolve a dielectric interface</a> · <a class="reference internal" href="gallery/2D/core_confinement.html">Track how light leaves the core</a> · <a class="reference internal" href="gallery/2D/fiber_mode.html">Map a guided fiber mode</a> · <a class="reference internal" href="gallery/2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a> · <a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a> · <a class="reference internal" href="gallery/2D/lossy_cavity.html">Measure loss in a sealed cavity</a> · <a class="reference internal" href="gallery/2D/mesh_exchange.html">Transfer a hot spot across two grids</a> · <a class="reference internal" href="gallery/2D/mode_convergence.html">Measure mode convergence</a> · <a class="reference internal" href="gallery/2D/mode_converter.html">Convert guided modes with an offset insert</a> · <a class="reference internal" href="gallery/2D/patterned_electrode.html">Select a finite top electrode</a> · <a class="reference internal" href="gallery/2D/pulse_diffusion.html">Watch two hot spots diffuse</a> · <a class="reference internal" href="gallery/2D/rail_transfer.html">Watch light cross between silicon waveguides</a> · <a class="reference internal" href="gallery/2D/self_heating.html">Find the hot spot in a resistive neck</a> · <a class="reference internal" href="gallery/2D/thermal_layout.html">Design a conductive path to a cold wall</a> · <a class="reference internal" href="gallery/2D/vector_fiber.html">Resolve the HE11 polarization pair</a> · <a class="reference internal" href="gallery/2D/vector_waveguide.html">Find the fundamental vector mode</a> · <a class="reference internal" href="gallery/3D/absorber_shadow.html">Image the shadow of a buried absorber</a> · <a class="reference internal" href="gallery/3D/adaptive_source.html">Refine a surface source</a> · <a class="reference internal" href="gallery/3D/field_benchmarks.html">Check three analytical solutions</a> · <a class="reference internal" href="gallery/3D/film_spectrum.html">Find a dielectric film’s transmission peak</a> · <a class="reference internal" href="gallery/3D/local_mesh.html">Refine one absorbing inclusion</a> · <a class="reference internal" href="gallery/3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a> · <a class="reference internal" href="gallery/3D/resonant_film.html">Track absorption through a dispersive film</a> · <a class="reference internal" href="gallery/3D/ring_heater.html">Look beneath a microscopic ring heater</a> · <a class="reference internal" href="gallery/3D/source_scan.html">Scan a source across a slab</a> · <a class="reference internal" href="gallery/3D/thermal_feedback.html">Close an optical heating loop</a> · <a class="reference internal" href="gallery/3D/thermal_slab.html">Cool a three-dimensional slab</a> · <a class="reference internal" href="gallery/extra/parallel_assembly.html">Time parallel stiffness assembly</a> · <a class="reference internal" href="gallery/extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a> · <a class="reference internal" href="gallery/extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a> · <a class="reference internal" href="gallery/extra/repeated_systems.html">Reuse a mesh while changing absorption</a></p>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="OptiFEM.FunctionSpace.cells">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">cells</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#OptiFEM.FunctionSpace.cells" title="Link to this definition">#</a></dt>
 <dd><p>Read-only nodal connectivity, one row per element.</p>
-<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/1D/layered_slab.html">Locate a change in scattering</a> · <a class="reference internal" href="gallery/2D/capacitor_field.html">Resolve a dielectric interface</a> · <a class="reference internal" href="gallery/2D/core_confinement.html">Track how light leaves the core</a> · <a class="reference internal" href="gallery/2D/fiber_mode.html">Map a guided fiber mode</a> · <a class="reference internal" href="gallery/2D/fiber_parity.html">Check a mirror-reduced polarization</a> · <a class="reference internal" href="gallery/2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a> · <a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a> · <a class="reference internal" href="gallery/2D/mode_convergence.html">Measure mode convergence</a> · <a class="reference internal" href="gallery/2D/rail_transfer.html">Watch light cross between silicon waveguides</a> · <a class="reference internal" href="gallery/2D/self_heating.html">Find the hot spot in a resistive neck</a> · <a class="reference internal" href="gallery/2D/thermal_layout.html">Design a conductive path to a cold wall</a> · <a class="reference internal" href="gallery/2D/vector_fiber.html">Resolve the HE11 polarization pair</a> · <a class="reference internal" href="gallery/2D/vector_waveguide.html">Find the fundamental vector mode</a> · <a class="reference internal" href="gallery/3D/field_benchmarks.html">Check three analytical solutions</a> · <a class="reference internal" href="gallery/3D/film_spectrum.html">Find a dielectric film’s transmission peak</a> · <a class="reference internal" href="gallery/3D/octree_corner.html">Refine a corner in three dimensions</a> · <a class="reference internal" href="gallery/3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a> · <a class="reference internal" href="gallery/3D/ring_heater.html">Look beneath a microscopic ring heater</a></p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/1D/layered_slab.html">Locate a change in scattering</a> · <a class="reference internal" href="gallery/2D/bragg_bands.html">Open a photonic stop band</a> · <a class="reference internal" href="gallery/2D/capacitor_field.html">Resolve a dielectric interface</a> · <a class="reference internal" href="gallery/2D/core_confinement.html">Track how light leaves the core</a> · <a class="reference internal" href="gallery/2D/fiber_mode.html">Map a guided fiber mode</a> · <a class="reference internal" href="gallery/2D/fiber_parity.html">Check a mirror-reduced polarization</a> · <a class="reference internal" href="gallery/2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a> · <a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a> · <a class="reference internal" href="gallery/2D/mode_convergence.html">Measure mode convergence</a> · <a class="reference internal" href="gallery/2D/mode_converter.html">Convert guided modes with an offset insert</a> · <a class="reference internal" href="gallery/2D/rail_transfer.html">Watch light cross between silicon waveguides</a> · <a class="reference internal" href="gallery/2D/self_heating.html">Find the hot spot in a resistive neck</a> · <a class="reference internal" href="gallery/2D/thermal_layout.html">Design a conductive path to a cold wall</a> · <a class="reference internal" href="gallery/2D/vector_fiber.html">Resolve the HE11 polarization pair</a> · <a class="reference internal" href="gallery/2D/vector_waveguide.html">Find the fundamental vector mode</a> · <a class="reference internal" href="gallery/3D/field_benchmarks.html">Check three analytical solutions</a> · <a class="reference internal" href="gallery/3D/film_spectrum.html">Find a dielectric film’s transmission peak</a> · <a class="reference internal" href="gallery/3D/octree_corner.html">Refine a corner in three dimensions</a> · <a class="reference internal" href="gallery/3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a> · <a class="reference internal" href="gallery/3D/resonant_film.html">Track absorption through a dispersive film</a> · <a class="reference internal" href="gallery/3D/ring_heater.html">Look beneath a microscopic ring heater</a> · <a class="reference internal" href="gallery/3D/thermal_feedback.html">Close an optical heating loop</a></p>
 </dd></dl>
 
 <dl class="py property">
@@ -1771,6 +1873,40 @@ Use only for triangles conforming to those interfaces.</p>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>Six-node triangles or ten-node tetrahedra. Original nodes come
 first. Cell order and material labels are preserved.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace">FunctionSpace</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.FunctionSpace.curved_boundary">
+<span class="sig-name descname"><span class="pre">curved_boundary</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">project</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#FunctionSpace.curved_boundary"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.FunctionSpace.curved_boundary" title="Link to this definition">#</a></dt>
+<dd><p>Enrich linear tetrahedra and project exterior edge nodes once.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>project</strong> (<em>callable</em>)</p></td>
+<td><p>Receives midpoint coordinates (M, 3) in metres and returns new
+positions of the same shape. Leave unselected rows unchanged.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>workers</strong> (<em>int</em>)</p></td>
+<td><p>Native threads for isoparametric integration.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Ten-node scalar elements. Jacobians are checked at quadrature
+points only. Use a sufficiently fine starting mesh.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace">FunctionSpace</a></p>
@@ -1903,7 +2039,7 @@ first. Cell order and material labels are preserved.</p>
 <dd class="field-odd"><p><a class="reference internal" href="#OptiFEM.SparseMatrix" title="OptiFEM.SparseMatrix">SparseMatrix</a></p>
 </dd>
 </dl>
-<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/1D/harmonic_diffusion.html">Measure phase lag in a modulated slab</a> · <a class="reference internal" href="gallery/1D/layered_slab.html">Locate a change in scattering</a> · <a class="reference internal" href="gallery/1D/slab_balance.html">Verify diffusion against a slab solution</a> · <a class="reference internal" href="gallery/2D/core_confinement.html">Track how light leaves the core</a> · <a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a> · <a class="reference internal" href="gallery/2D/pulse_diffusion.html">Watch two hot spots diffuse</a> · <a class="reference internal" href="gallery/extra/sparsity.html">See which nodes share a matrix entry</a></p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/1D/harmonic_diffusion.html">Measure phase lag in a modulated slab</a> · <a class="reference internal" href="gallery/1D/layered_slab.html">Locate a change in scattering</a> · <a class="reference internal" href="gallery/1D/slab_balance.html">Verify diffusion against a slab solution</a> · <a class="reference internal" href="gallery/2D/core_confinement.html">Track how light leaves the core</a> · <a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a> · <a class="reference internal" href="gallery/2D/mesh_exchange.html">Transfer a hot spot across two grids</a> · <a class="reference internal" href="gallery/2D/pulse_diffusion.html">Watch two hot spots diffuse</a> · <a class="reference internal" href="gallery/extra/sparsity.html">See which nodes share a matrix entry</a></p>
 </dd></dl>
 
 <dl class="py method">
@@ -2012,7 +2148,7 @@ the inverse coordinate map fails to converge are NaN.</p>
 <dd class="field-odd"><p>ndarray, <a class="reference internal" href="#OptiFEM.SparseMatrix.shape" title="OptiFEM.SparseMatrix.shape">shape</a> (len(y), len(x))</p>
 </dd>
 </dl>
-<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/fiber_mode.html">Map a guided fiber mode</a> · <a class="reference internal" href="gallery/2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a> · <a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a></p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/fiber_mode.html">Map a guided fiber mode</a> · <a class="reference internal" href="gallery/2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a> · <a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a> · <a class="reference internal" href="gallery/2D/mode_converter.html">Convert guided modes with an offset insert</a></p>
 </dd></dl>
 
 <dl class="py property">
@@ -2087,7 +2223,7 @@ assigned coefficients because connectivity can change.</p>
 </dl>
 </dd></dl>
 
-<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/1D/harmonic_diffusion.html">Measure phase lag in a modulated slab</a> · <a class="reference internal" href="gallery/1D/internal_source.html">Find the peak of an internally illuminated slab</a> · <a class="reference internal" href="gallery/1D/layered_slab.html">Locate a change in scattering</a> · <a class="reference internal" href="gallery/1D/slab_balance.html">Verify diffusion against a slab solution</a> · <a class="reference internal" href="gallery/2D/angular_classes.html">Compare angular phase classes</a> · <a class="reference internal" href="gallery/2D/capacitor_field.html">Resolve a dielectric interface</a> · <a class="reference internal" href="gallery/2D/core_confinement.html">Track how light leaves the core</a> · <a class="reference internal" href="gallery/2D/coupler_modes.html">Inspect coupled silicon rails</a> · <a class="reference internal" href="gallery/2D/cyclic_fiber.html">Solve one sixth of a circular fiber</a> · <a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a> · <a class="reference internal" href="gallery/2D/fiber_launch.html">Match a Gaussian launch to a fiber</a> · <a class="reference internal" href="gallery/2D/fiber_mode.html">Map a guided fiber mode</a> · <a class="reference internal" href="gallery/2D/fiber_parity.html">Check a mirror-reduced polarization</a> · <a class="reference internal" href="gallery/2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a> · <a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a> · <a class="reference internal" href="gallery/2D/joule_heat.html">Heat a resistor with a DC voltage</a> · <a class="reference internal" href="gallery/2D/mode_convergence.html">Measure mode convergence</a> · <a class="reference internal" href="gallery/2D/patterned_electrode.html">Select a finite top electrode</a> · <a class="reference internal" href="gallery/2D/pml_search.html">Choose an absorber for a leaky slab</a> · <a class="reference internal" href="gallery/2D/pockels_sweep.html">Reverse the electro-optic bias</a> · <a class="reference internal" href="gallery/2D/pulse_diffusion.html">Watch two hot spots diffuse</a> · <a class="reference internal" href="gallery/2D/rail_transfer.html">Watch light cross between silicon waveguides</a> · <a class="reference internal" href="gallery/2D/self_heating.html">Find the hot spot in a resistive neck</a> · <a class="reference internal" href="gallery/2D/thermal_layout.html">Design a conductive path to a cold wall</a> · <a class="reference internal" href="gallery/2D/thermo_optic.html">Tune a strip with a heat source</a> · <a class="reference internal" href="gallery/2D/vector_fiber.html">Resolve the HE11 polarization pair</a> · <a class="reference internal" href="gallery/2D/vector_waveguide.html">Find the fundamental vector mode</a> · <a class="reference internal" href="gallery/3D/absorber_shadow.html">Image the shadow of a buried absorber</a> · <a class="reference internal" href="gallery/3D/adaptive_source.html">Refine a surface source</a> · <a class="reference internal" href="gallery/3D/field_benchmarks.html">Check three analytical solutions</a> · <a class="reference internal" href="gallery/3D/film_spectrum.html">Find a dielectric film’s transmission peak</a> · <a class="reference internal" href="gallery/3D/local_mesh.html">Refine one absorbing inclusion</a> · <a class="reference internal" href="gallery/3D/octree_corner.html">Refine a corner in three dimensions</a> · <a class="reference internal" href="gallery/3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a> · <a class="reference internal" href="gallery/3D/ring_heater.html">Look beneath a microscopic ring heater</a> · <a class="reference internal" href="gallery/3D/source_scan.html">Scan a source across a slab</a> · <a class="reference internal" href="gallery/3D/thermal_slab.html">Cool a three-dimensional slab</a> · <a class="reference internal" href="gallery/extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a> · <a class="reference internal" href="gallery/extra/parallel_assembly.html">Time parallel stiffness assembly</a> · <a class="reference internal" href="gallery/extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a> · <a class="reference internal" href="gallery/extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a> · <a class="reference internal" href="gallery/extra/repeated_systems.html">Reuse a mesh while changing absorption</a> · <a class="reference internal" href="gallery/extra/sparsity.html">See which nodes share a matrix entry</a></p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/1D/harmonic_diffusion.html">Measure phase lag in a modulated slab</a> · <a class="reference internal" href="gallery/1D/internal_source.html">Find the peak of an internally illuminated slab</a> · <a class="reference internal" href="gallery/1D/layered_slab.html">Locate a change in scattering</a> · <a class="reference internal" href="gallery/1D/slab_balance.html">Verify diffusion against a slab solution</a> · <a class="reference internal" href="gallery/2D/angular_classes.html">Compare angular phase classes</a> · <a class="reference internal" href="gallery/2D/birefringent_cell.html">Rotate a birefringent crystal</a> · <a class="reference internal" href="gallery/2D/bragg_bands.html">Open a photonic stop band</a> · <a class="reference internal" href="gallery/2D/capacitor_field.html">Resolve a dielectric interface</a> · <a class="reference internal" href="gallery/2D/core_confinement.html">Track how light leaves the core</a> · <a class="reference internal" href="gallery/2D/coupler_modes.html">Inspect coupled silicon rails</a> · <a class="reference internal" href="gallery/2D/cyclic_fiber.html">Solve one sixth of a circular fiber</a> · <a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a> · <a class="reference internal" href="gallery/2D/fiber_launch.html">Match a Gaussian launch to a fiber</a> · <a class="reference internal" href="gallery/2D/fiber_mode.html">Map a guided fiber mode</a> · <a class="reference internal" href="gallery/2D/fiber_parity.html">Check a mirror-reduced polarization</a> · <a class="reference internal" href="gallery/2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a> · <a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a> · <a class="reference internal" href="gallery/2D/joule_heat.html">Heat a resistor with a DC voltage</a> · <a class="reference internal" href="gallery/2D/lossy_cavity.html">Measure loss in a sealed cavity</a> · <a class="reference internal" href="gallery/2D/mesh_exchange.html">Transfer a hot spot across two grids</a> · <a class="reference internal" href="gallery/2D/modal_network.html">Join two guided-mode cavities</a> · <a class="reference internal" href="gallery/2D/mode_convergence.html">Measure mode convergence</a> · <a class="reference internal" href="gallery/2D/mode_converter.html">Convert guided modes with an offset insert</a> · <a class="reference internal" href="gallery/2D/patterned_electrode.html">Select a finite top electrode</a> · <a class="reference internal" href="gallery/2D/pml_search.html">Choose an absorber for a leaky slab</a> · <a class="reference internal" href="gallery/2D/pockels_sweep.html">Reverse the electro-optic bias</a> · <a class="reference internal" href="gallery/2D/pulse_diffusion.html">Watch two hot spots diffuse</a> · <a class="reference internal" href="gallery/2D/rail_transfer.html">Watch light cross between silicon waveguides</a> · <a class="reference internal" href="gallery/2D/self_heating.html">Find the hot spot in a resistive neck</a> · <a class="reference internal" href="gallery/2D/thermal_layout.html">Design a conductive path to a cold wall</a> · <a class="reference internal" href="gallery/2D/thermo_optic.html">Tune a strip with a heat source</a> · <a class="reference internal" href="gallery/2D/vector_fiber.html">Resolve the HE11 polarization pair</a> · <a class="reference internal" href="gallery/2D/vector_waveguide.html">Find the fundamental vector mode</a> · <a class="reference internal" href="gallery/3D/absorber_shadow.html">Image the shadow of a buried absorber</a> · <a class="reference internal" href="gallery/3D/adaptive_source.html">Refine a surface source</a> · <a class="reference internal" href="gallery/3D/field_benchmarks.html">Check three analytical solutions</a> · <a class="reference internal" href="gallery/3D/film_spectrum.html">Find a dielectric film’s transmission peak</a> · <a class="reference internal" href="gallery/3D/local_mesh.html">Refine one absorbing inclusion</a> · <a class="reference internal" href="gallery/3D/octree_corner.html">Refine a corner in three dimensions</a> · <a class="reference internal" href="gallery/3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a> · <a class="reference internal" href="gallery/3D/resonant_film.html">Track absorption through a dispersive film</a> · <a class="reference internal" href="gallery/3D/ring_heater.html">Look beneath a microscopic ring heater</a> · <a class="reference internal" href="gallery/3D/source_scan.html">Scan a source across a slab</a> · <a class="reference internal" href="gallery/3D/thermal_feedback.html">Close an optical heating loop</a> · <a class="reference internal" href="gallery/3D/thermal_slab.html">Cool a three-dimensional slab</a> · <a class="reference internal" href="gallery/extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a> · <a class="reference internal" href="gallery/extra/parallel_assembly.html">Time parallel stiffness assembly</a> · <a class="reference internal" href="gallery/extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a> · <a class="reference internal" href="gallery/extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a> · <a class="reference internal" href="gallery/extra/repeated_systems.html">Reuse a mesh while changing absorption</a> · <a class="reference internal" href="gallery/extra/sparsity.html">See which nodes share a matrix entry</a></p>
 </dd></dl>
 
 </section>
@@ -2597,8 +2733,8 @@ are excluded from reported powers.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="OptiFEM.sweep_maxwell_3d">
-<span class="sig-name descname"><span class="pre">sweep_maxwell_3d</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelengths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">permittivity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">port_index</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solver</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-08</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2400</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">restart</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">140</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/fullwave.html#sweep_maxwell_3d"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.sweep_maxwell_3d" title="Link to this definition">#</a></dt>
-<dd><p>Reuse a nondispersive TEM fixture across vacuum wavelengths.</p>
+<span class="sig-name descname"><span class="pre">sweep_maxwell_3d</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelengths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">permittivity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">port_index</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solver</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-08</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2400</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">restart</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">140</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field_directory</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/fullwave.html#sweep_maxwell_3d"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.sweep_maxwell_3d" title="Link to this definition">#</a></dt>
+<dd><p>Reuse a TEM fixture across vacuum wavelengths.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
@@ -2614,8 +2750,10 @@ are excluded from reported powers.</p>
 <tr class="row-odd"><td><p><strong>wavelengths</strong> (<em>array_like</em><em>, </em><a class="reference internal" href="#OptiFEM.SparseMatrix.shape" title="OptiFEM.SparseMatrix.shape"><em>shape</em></a><em> (</em><em>N</em><em>,</em><em>)</em>)</p></td>
 <td><p>Positive vacuum wavelengths in meters, in the requested order.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>permittivity</strong> (<em>complex</em><em> or </em><em>array_like</em><em>, </em><a class="reference internal" href="#OptiFEM.SparseMatrix.shape" title="OptiFEM.SparseMatrix.shape"><em>shape</em></a><em> (</em><em>T</em><em>,</em><em>)</em>)</p></td>
-<td><p>Passive relative permittivity per cell, fixed throughout the sweep.</p></td>
+<tr class="row-even"><td><p><strong>permittivity</strong> (<em>complex</em><em>, </em><em>array_like</em><em> or </em><em>callable</em>)</p></td>
+<td><p>Passive relative permittivity, scalar or (T,). A callable receives
+each vacuum wavelength in metres as a positional argument and
+returns the corresponding scalar or cell array.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>port_index</strong> (<em>float</em>)</p></td>
 <td><p>Real refractive index in both uniform leads.</p></td>
@@ -2635,6 +2773,11 @@ are excluded from reported powers.</p>
 <tr class="row-even"><td><p><strong>restart</strong> (<em>int</em>)</p></td>
 <td><p>Total Krylov steps per wavelength and maximum steps per cycle.</p></td>
 </tr>
+<tr class="row-odd"><td><p><strong>field_directory</strong> (<em>str</em><em> or </em><em>Path</em><em>, </em><em>optional</em>)</p></td>
+<td><p>New directory for read-only, memory-mapped electric and magnetic
+arrays. Each completed wavelength writes one NumPy file in SI units,
+shape (2, T, 3), in input order. Existing paths are never replaced.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -2642,14 +2785,14 @@ are excluded from reported powers.</p>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>One result per wavelength, including centroid fields. The curl,
 dielectric and port blocks are reused. Factorizations are independent.
-For a frequency-dependent PML or material, call solve_maxwell_3d
+For a frequency-dependent PML, call solve_maxwell_3d
 separately at each wavelength.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>tuple of <a class="reference internal" href="#OptiFEM.Scattering3D" title="OptiFEM.Scattering3D">Scattering3D</a></p>
 </dd>
 </dl>
-<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/3D/film_spectrum.html">Find a dielectric film’s transmission peak</a></p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/3D/film_spectrum.html">Find a dielectric film’s transmission peak</a> · <a class="reference internal" href="gallery/3D/resonant_film.html">Track absorption through a dispersive film</a></p>
 </dd></dl>
 
 <dl class="py class">
@@ -3318,10 +3461,10 @@ to inverse permittivity. All tensor axes are Cartesian lab axes.</p>
 <dd class="field-even"><p><a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.maxwell.VectorModes"><em>VectorModes</em></a></p>
 </dd>
 </dl>
-<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a></p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a> · <a class="reference internal" href="gallery/2D/modal_network.html">Join two guided-mode cavities</a></p>
 </dd></dl>
 
-<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a></p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a> · <a class="reference internal" href="gallery/2D/modal_network.html">Join two guided-mode cavities</a></p>
 </dd></dl>
 
 <dl class="py class">
@@ -4435,7 +4578,7 @@ metric is for tracking, not a power coupling coefficient.</p>
 </dl>
 </dd></dl>
 
-<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/angular_classes.html">Compare angular phase classes</a> · <a class="reference internal" href="gallery/2D/coupler_modes.html">Inspect coupled silicon rails</a> · <a class="reference internal" href="gallery/2D/cyclic_fiber.html">Solve one sixth of a circular fiber</a> · <a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a> · <a class="reference internal" href="gallery/2D/fiber_launch.html">Match a Gaussian launch to a fiber</a> · <a class="reference internal" href="gallery/2D/fiber_parity.html">Check a mirror-reduced polarization</a> · <a class="reference internal" href="gallery/2D/pockels_sweep.html">Reverse the electro-optic bias</a> · <a class="reference internal" href="gallery/2D/rail_transfer.html">Watch light cross between silicon waveguides</a> · <a class="reference internal" href="gallery/2D/thermo_optic.html">Tune a strip with a heat source</a> · <a class="reference internal" href="gallery/2D/vector_fiber.html">Resolve the HE11 polarization pair</a> · <a class="reference internal" href="gallery/2D/vector_waveguide.html">Find the fundamental vector mode</a></p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/angular_classes.html">Compare angular phase classes</a> · <a class="reference internal" href="gallery/2D/coupler_modes.html">Inspect coupled silicon rails</a> · <a class="reference internal" href="gallery/2D/cyclic_fiber.html">Solve one sixth of a circular fiber</a> · <a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a> · <a class="reference internal" href="gallery/2D/fiber_launch.html">Match a Gaussian launch to a fiber</a> · <a class="reference internal" href="gallery/2D/fiber_parity.html">Check a mirror-reduced polarization</a> · <a class="reference internal" href="gallery/2D/modal_network.html">Join two guided-mode cavities</a> · <a class="reference internal" href="gallery/2D/pockels_sweep.html">Reverse the electro-optic bias</a> · <a class="reference internal" href="gallery/2D/rail_transfer.html">Watch light cross between silicon waveguides</a> · <a class="reference internal" href="gallery/2D/thermo_optic.html">Tune a strip with a heat source</a> · <a class="reference internal" href="gallery/2D/vector_fiber.html">Resolve the HE11 polarization pair</a> · <a class="reference internal" href="gallery/2D/vector_waveguide.html">Find the fundamental vector mode</a></p>
 </dd></dl>
 
 </section>
@@ -4591,7 +4734,7 @@ positive definite matrices. Auto uses CG only when declared SPD.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>preconditioner</strong> (<em>str</em>)</p></td>
 <td><p>CG accepts none, jacobi, incomplete_cholesky or amg. GMRES and
-BiCGSTAB accept none, jacobi or block_jacobi.</p></td>
+BiCGSTAB accept none, jacobi, block_jacobi or block_lower.</p></td>
 </tr>
 <tr class="row-even"><td><p><strong>positive_definite</strong> (<em>bool</em>)</p></td>
 <td><p>Assert the real SPD contract for automatic selection.</p></td>
@@ -4968,9 +5111,20 @@ diagnostics describe only the last batch.</p></td>
 </dd>
 </dl>
 <dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.ElementOperator.diagonal">
+<span class="sig-name descname"><span class="pre">diagonal</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#ElementOperator.diagonal"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.ElementOperator.diagonal" title="Link to this definition">#</a></dt>
+<dd><p>Return the scalar form diagonal in node order without CSR assembly.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><em>ndarray</em></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.ElementOperator.solve">
-<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rhs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#ElementOperator.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.ElementOperator.solve" title="Link to this definition">#</a></dt>
-<dd><p>Solve an SPD system using unpreconditioned matrix-free CG.</p>
+<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">rhs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preconditioner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'jacobi'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#ElementOperator.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.ElementOperator.solve" title="Link to this definition">#</a></dt>
+<dd><p>Solve an SPD system using matrix-free CG.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
@@ -4991,6 +5145,9 @@ diagnostics describe only the last batch.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>max_iterations</strong> (<em>int</em><em>, </em><em>optional</em>)</p></td>
 <td><p>Iteration limit per source.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>preconditioner</strong> (<em>str</em>)</p></td>
+<td><p>Symmetric diagonal scaling (“jacobi”) or “none”.</p></td>
 </tr>
 </tbody>
 </table>
@@ -5472,7 +5629,7 @@ with an optional cutaway. Counts always describe the full mesh.</p>
 <p>Quadratic edges are drawn as two segments through the edge node.
 The cutaway hides whole tetrahedra by centroid position. The exposed
 faces are original element boundaries, not a resampled plane.</p>
-<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/1D/harmonic_diffusion.html">Measure phase lag in a modulated slab</a> · <a class="reference internal" href="gallery/1D/internal_source.html">Find the peak of an internally illuminated slab</a> · <a class="reference internal" href="gallery/1D/layered_slab.html">Locate a change in scattering</a> · <a class="reference internal" href="gallery/1D/slab_balance.html">Verify diffusion against a slab solution</a> · <a class="reference internal" href="gallery/2D/angular_classes.html">Compare angular phase classes</a> · <a class="reference internal" href="gallery/2D/capacitor_field.html">Resolve a dielectric interface</a> · <a class="reference internal" href="gallery/2D/core_confinement.html">Track how light leaves the core</a> · <a class="reference internal" href="gallery/2D/coupler_modes.html">Inspect coupled silicon rails</a> · <a class="reference internal" href="gallery/2D/crystal_tilt.html">Tilt a uniaxial crystal</a> · <a class="reference internal" href="gallery/2D/cyclic_fiber.html">Solve one sixth of a circular fiber</a> · <a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a> · <a class="reference internal" href="gallery/2D/fiber_launch.html">Match a Gaussian launch to a fiber</a> · <a class="reference internal" href="gallery/2D/fiber_mode.html">Map a guided fiber mode</a> · <a class="reference internal" href="gallery/2D/fiber_parity.html">Check a mirror-reduced polarization</a> · <a class="reference internal" href="gallery/2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a> · <a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a> · <a class="reference internal" href="gallery/2D/joule_heat.html">Heat a resistor with a DC voltage</a> · <a class="reference internal" href="gallery/2D/mode_convergence.html">Measure mode convergence</a> · <a class="reference internal" href="gallery/2D/patterned_electrode.html">Select a finite top electrode</a> · <a class="reference internal" href="gallery/2D/pml_search.html">Choose an absorber for a leaky slab</a> · <a class="reference internal" href="gallery/2D/pockels_sweep.html">Reverse the electro-optic bias</a> · <a class="reference internal" href="gallery/2D/pulse_diffusion.html">Watch two hot spots diffuse</a> · <a class="reference internal" href="gallery/2D/rail_transfer.html">Watch light cross between silicon waveguides</a> · <a class="reference internal" href="gallery/2D/self_heating.html">Find the hot spot in a resistive neck</a> · <a class="reference internal" href="gallery/2D/sweep_recycling.html">Measure the effect of warm starts</a> · <a class="reference internal" href="gallery/2D/thermo_optic.html">Tune a strip with a heat source</a> · <a class="reference internal" href="gallery/2D/vector_fiber.html">Resolve the HE11 polarization pair</a> · <a class="reference internal" href="gallery/2D/vector_waveguide.html">Find the fundamental vector mode</a> · <a class="reference internal" href="gallery/2D/width_sensitivity.html">Check a fabrication derivative</a> · <a class="reference internal" href="gallery/3D/absorber_shadow.html">Image the shadow of a buried absorber</a> · <a class="reference internal" href="gallery/3D/adaptive_source.html">Refine a surface source</a> · <a class="reference internal" href="gallery/3D/film_spectrum.html">Find a dielectric film’s transmission peak</a> · <a class="reference internal" href="gallery/3D/local_mesh.html">Refine one absorbing inclusion</a> · <a class="reference internal" href="gallery/3D/octree_corner.html">Refine a corner in three dimensions</a> · <a class="reference internal" href="gallery/3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a> · <a class="reference internal" href="gallery/3D/ring_heater.html">Look beneath a microscopic ring heater</a> · <a class="reference internal" href="gallery/3D/source_scan.html">Scan a source across a slab</a> · <a class="reference internal" href="gallery/3D/thermal_slab.html">Cool a three-dimensional slab</a> · <a class="reference internal" href="gallery/extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a> · <a class="reference internal" href="gallery/extra/parallel_assembly.html">Time parallel stiffness assembly</a> · <a class="reference internal" href="gallery/extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a> · <a class="reference internal" href="gallery/extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a> · <a class="reference internal" href="gallery/extra/repeated_systems.html">Reuse a mesh while changing absorption</a> · <a class="reference internal" href="gallery/extra/sparsity.html">See which nodes share a matrix entry</a></p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/1D/harmonic_diffusion.html">Measure phase lag in a modulated slab</a> · <a class="reference internal" href="gallery/1D/internal_source.html">Find the peak of an internally illuminated slab</a> · <a class="reference internal" href="gallery/1D/layered_slab.html">Locate a change in scattering</a> · <a class="reference internal" href="gallery/1D/slab_balance.html">Verify diffusion against a slab solution</a> · <a class="reference internal" href="gallery/2D/angular_classes.html">Compare angular phase classes</a> · <a class="reference internal" href="gallery/2D/birefringent_cell.html">Rotate a birefringent crystal</a> · <a class="reference internal" href="gallery/2D/bragg_bands.html">Open a photonic stop band</a> · <a class="reference internal" href="gallery/2D/capacitor_field.html">Resolve a dielectric interface</a> · <a class="reference internal" href="gallery/2D/core_confinement.html">Track how light leaves the core</a> · <a class="reference internal" href="gallery/2D/coupler_modes.html">Inspect coupled silicon rails</a> · <a class="reference internal" href="gallery/2D/crystal_tilt.html">Tilt a uniaxial crystal</a> · <a class="reference internal" href="gallery/2D/cyclic_fiber.html">Solve one sixth of a circular fiber</a> · <a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a> · <a class="reference internal" href="gallery/2D/fiber_launch.html">Match a Gaussian launch to a fiber</a> · <a class="reference internal" href="gallery/2D/fiber_mode.html">Map a guided fiber mode</a> · <a class="reference internal" href="gallery/2D/fiber_parity.html">Check a mirror-reduced polarization</a> · <a class="reference internal" href="gallery/2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a> · <a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a> · <a class="reference internal" href="gallery/2D/joule_heat.html">Heat a resistor with a DC voltage</a> · <a class="reference internal" href="gallery/2D/lossy_cavity.html">Measure loss in a sealed cavity</a> · <a class="reference internal" href="gallery/2D/mesh_exchange.html">Transfer a hot spot across two grids</a> · <a class="reference internal" href="gallery/2D/modal_network.html">Join two guided-mode cavities</a> · <a class="reference internal" href="gallery/2D/mode_convergence.html">Measure mode convergence</a> · <a class="reference internal" href="gallery/2D/mode_converter.html">Convert guided modes with an offset insert</a> · <a class="reference internal" href="gallery/2D/patterned_electrode.html">Select a finite top electrode</a> · <a class="reference internal" href="gallery/2D/pml_search.html">Choose an absorber for a leaky slab</a> · <a class="reference internal" href="gallery/2D/pockels_sweep.html">Reverse the electro-optic bias</a> · <a class="reference internal" href="gallery/2D/pulse_diffusion.html">Watch two hot spots diffuse</a> · <a class="reference internal" href="gallery/2D/rail_transfer.html">Watch light cross between silicon waveguides</a> · <a class="reference internal" href="gallery/2D/self_heating.html">Find the hot spot in a resistive neck</a> · <a class="reference internal" href="gallery/2D/sweep_recycling.html">Measure the effect of warm starts</a> · <a class="reference internal" href="gallery/2D/thermo_optic.html">Tune a strip with a heat source</a> · <a class="reference internal" href="gallery/2D/vector_fiber.html">Resolve the HE11 polarization pair</a> · <a class="reference internal" href="gallery/2D/vector_waveguide.html">Find the fundamental vector mode</a> · <a class="reference internal" href="gallery/2D/width_sensitivity.html">Check a fabrication derivative</a> · <a class="reference internal" href="gallery/3D/absorber_shadow.html">Image the shadow of a buried absorber</a> · <a class="reference internal" href="gallery/3D/adaptive_source.html">Refine a surface source</a> · <a class="reference internal" href="gallery/3D/film_spectrum.html">Find a dielectric film’s transmission peak</a> · <a class="reference internal" href="gallery/3D/local_mesh.html">Refine one absorbing inclusion</a> · <a class="reference internal" href="gallery/3D/octree_corner.html">Refine a corner in three dimensions</a> · <a class="reference internal" href="gallery/3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a> · <a class="reference internal" href="gallery/3D/resonant_film.html">Track absorption through a dispersive film</a> · <a class="reference internal" href="gallery/3D/ring_heater.html">Look beneath a microscopic ring heater</a> · <a class="reference internal" href="gallery/3D/source_scan.html">Scan a source across a slab</a> · <a class="reference internal" href="gallery/3D/thermal_feedback.html">Close an optical heating loop</a> · <a class="reference internal" href="gallery/3D/thermal_slab.html">Cool a three-dimensional slab</a> · <a class="reference internal" href="gallery/extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a> · <a class="reference internal" href="gallery/extra/parallel_assembly.html">Time parallel stiffness assembly</a> · <a class="reference internal" href="gallery/extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a> · <a class="reference internal" href="gallery/extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a> · <a class="reference internal" href="gallery/extra/repeated_systems.html">Reuse a mesh while changing absorption</a> · <a class="reference internal" href="gallery/extra/sparsity.html">See which nodes share a matrix entry</a></p>
 </dd></dl>
 
 <dl class="py function">
@@ -6200,7 +6357,7 @@ even when the scattering matrix conserves power.</p>
 <dd class="field-odd"><p><a class="reference internal" href="#OptiFEM.EMEResult" title="OptiFEM.EMEResult">EMEResult</a></p>
 </dd>
 </dl>
-<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a></p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a> · <a class="reference internal" href="gallery/2D/modal_network.html">Join two guided-mode cavities</a></p>
 </dd></dl>
 
 <dl class="py class">
@@ -6261,7 +6418,7 @@ inputs per interface. Compare at increased mode count.</p></li>
 <p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a></p>
 </dd></dl>
 
-<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a></p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a> · <a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a> · <a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a> · <a class="reference internal" href="gallery/2D/modal_network.html">Join two guided-mode cavities</a></p>
 </dd></dl>
 
 </section>
@@ -6475,7 +6632,7 @@ value or a positive Robin coefficient.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.multiphysics.SteadySolver.solve">
-<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">precision</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'float64'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reuse</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preconditioner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/multiphysics.html#SteadySolver.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.multiphysics.SteadySolver.solve" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">precision</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'float64'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reuse</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preconditioner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix_free</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/multiphysics.html#SteadySolver.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.multiphysics.SteadySolver.solve" title="Link to this definition">#</a></dt>
 <dd><p>Return steady-state values, gradients and constrained reactions.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -6500,6 +6657,10 @@ inputs on every solve. Disable to release the retained state.</p></td>
 <tr class="row-odd"><td><p><strong>preconditioner</strong> (<em>str</em>)</p></td>
 <td><p>CPU CG accepts jacobi, incomplete_cholesky, amg or none. Auto
 selects multigrid for CPU float64 systems with 10000+ nodes.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>matrix_free</strong> (<em>bool</em>)</p></td>
+<td><p>Apply native element products with CPU float64 CG and Jacobi
+scaling instead of forming a global sparse matrix.</p></td>
 </tr>
 </tbody>
 </table>
@@ -6575,6 +6736,25 @@ integrate. Sources, film coefficients and boundaries stay fixed.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="evolution.html#OptiFEM.PDEProblem" title="OptiFEM.PDEProblem">PDEProblem</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.ThermalSolver.goal_weights">
+<span class="sig-name descname"><span class="pre">goal_weights</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">nodes</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/multiphysics.html#ThermalSolver.goal_weights"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.ThermalSolver.goal_weights" title="Link to this definition">#</a></dt>
+<dd><p>Estimate cell influence on a mean nodal temperature using an adjoint.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>nodes</strong> (<em>array_like</em>) – Distinct indices of monitored nodes. Prescribed values have
+zero differential. Use the current maximizers for a frozen peak.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Normalized range of the unit-output dual field in each cell.
+Use as a marking weight, not a bound on output error.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
 </dd>
 </dl>
 </dd></dl>
@@ -6845,6 +7025,654 @@ show the exterior facets of the tetrahedral mesh.</p>
 </dd></dl>
 
 </section>
+<section id="coupled-systems-and-photonics">
+<h2><a class="toc-backref" href="#id11" role="doc-backlink">Coupled systems and photonics</a><a class="headerlink" href="#coupled-systems-and-photonics" title="Link to this heading">#</a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="OptiFEM.CoupledSystem">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">CoupledSystem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">responses</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meshes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/coupling.html#CoupledSystem"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.CoupledSystem" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Connect named real or complex response maps in insertion order.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>responses</strong> (<em>dict</em>)</p></td>
+<td><p>Each callback accepts (fields, previous, time, dt) and returns its
+updated scalar or array. Use the same units as its initial value.
+Time and step are seconds. For steady problems dt is None.
+Callbacks may evaluate nonlinear material laws and transfer fields.
+They must support repeated evaluations and rejected steps.
+Use complex initial values for complex response fields.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>meshes</strong> (<em>dict</em><em>, </em><em>optional</em>)</p></td>
+<td><p>Assign meshes to nodal fields sharing a domain. Each response
+receives all meshed fields interpolated onto its own mesh.
+Unmeshed inputs keep their original layout. Use FieldTransfer.transpose
+explicitly for integrated loads.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.CoupledSystem.solve">
+<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'segregated'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-07</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">atol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relaxation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">50</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/coupling.html#CoupledSystem.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.CoupledSystem.solve" title="Link to this definition">#</a></dt>
+<dd><p>Solve a steady state or one implicit step with frozen previous fields.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>initial</strong> (<em>dict</em>)</p></td>
+<td><p>Starting fields and previous accepted state for a time step.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>method</strong> (<em>str</em>)</p></td>
+<td><p>‘segregated’ for sequential updates or ‘newton’ for a dense
+finite-difference Jacobian of up to 256 real unknowns.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>rtol</strong> (<em>float</em>)</p></td>
+<td><p>Relative and absolute infinity-norm tolerances per field.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>atol</strong> (<em>float</em>)</p></td>
+<td><p>Relative and absolute infinity-norm tolerances per field.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>relaxation</strong> (<em>float</em>)</p></td>
+<td><p>Damping in (0, 1].</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>iterations</strong> (<em>int</em>)</p></td>
+<td><p>Maximum residual evaluations excluding Jacobian probes.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>time</strong> (<em>float</em>)</p></td>
+<td><p>End time and optional step length in seconds.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>dt</strong> (<em>float</em>)</p></td>
+<td><p>End time and optional step length in seconds.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Each normalized field defect must reach one or less.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#OptiFEM.CoupledState" title="OptiFEM.CoupledState">CoupledState</a></p>
+</dd>
+</dl>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/extra/coupled_newton.html">Compare nonlinear heater iterations</a></p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.CoupledSystem.evolve">
+<span class="sig-name descname"><span class="pre">evolve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">duration</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">step</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tolerance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">absolute</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-08</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_steps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10000</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/coupling.html#CoupledSystem.evolve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.CoupledSystem.evolve" title="Link to this definition">#</a></dt>
+<dd><p>Advance first-order implicit responses with step doubling.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>initial</strong> (<em>dict</em>)</p></td>
+<td><p>Fields at zero seconds.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>duration</strong> (<em>float</em>)</p></td>
+<td><p>Final time and starting step in seconds.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>step</strong> (<em>float</em>)</p></td>
+<td><p>Final time and starting step in seconds.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>tolerance</strong> (<em>float</em>)</p></td>
+<td><p>Relative and absolute temporal error targets across fields.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>absolute</strong> (<em>float</em>)</p></td>
+<td><p>Relative and absolute temporal error targets across fields.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>max_steps</strong> (<em>int</em>)</p></td>
+<td><p>Maximum number of attempted steps including rejections.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>**options</strong></p></td>
+<td><p>Nonlinear solve controls passed to solve.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Accepted endpoints excluding the initial condition.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>tuple of <a class="reference internal" href="#OptiFEM.CoupledState" title="OptiFEM.CoupledState">CoupledState</a></p>
+</dd>
+</dl>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/extra/adaptive_heater.html">Control time steps during warm-up</a></p>
+</dd></dl>
+
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/extra/adaptive_heater.html">Control time steps during warm-up</a> · <a class="reference internal" href="gallery/extra/coupled_newton.html">Compare nonlinear heater iterations</a></p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="OptiFEM.CoupledState">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">CoupledState</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fields</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">time</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">history</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/coupling.html#CoupledState"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.CoupledState" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Accepted fields, time in seconds and per-iteration scaled defects.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>fields</strong> (<em>dict</em>)</p></li>
+<li><p><strong>time</strong> (<em>float</em>)</p></li>
+<li><p><strong>history</strong> (<em>tuple</em>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.CoupledState.fields">
+<span class="sig-name descname"><span class="pre">fields</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span></span><a class="headerlink" href="#OptiFEM.CoupledState.fields" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.CoupledState.time">
+<span class="sig-name descname"><span class="pre">time</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><a class="headerlink" href="#OptiFEM.CoupledState.time" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.CoupledState.history">
+<span class="sig-name descname"><span class="pre">history</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span></span><a class="headerlink" href="#OptiFEM.CoupledState.history" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/extra/coupled_newton.html">Compare nonlinear heater iterations</a></p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="OptiFEM.FieldTransfer">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">FieldTransfer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">source</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/coupling.html#FieldTransfer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.FieldTransfer" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Cache barycentric transfer between overlapping P1 simplex meshes.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>source</strong> (<a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><em>FunctionSpace</em></a>)</p></td>
+<td><p>Meshes in metres. All target nodes must lie in the source domain.
+The transpose maps integrated nodal loads back conservatively.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>target</strong> (<a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><em>FunctionSpace</em></a>)</p></td>
+<td><p>Meshes in metres. All target nodes must lie in the source domain.
+The transpose maps integrated nodal loads back conservatively.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.FieldTransfer.apply">
+<span class="sig-name descname"><span class="pre">apply</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/coupling.html#FieldTransfer.apply"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.FieldTransfer.apply" title="Link to this definition">#</a></dt>
+<dd><p>Interpolate scalar or vector nodal values (N, …) to target nodes.</p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/mesh_exchange.html">Transfer a hot spot across two grids</a></p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.FieldTransfer.transpose">
+<span class="sig-name descname"><span class="pre">transpose</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">loads</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/coupling.html#FieldTransfer.transpose"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.FieldTransfer.transpose" title="Link to this definition">#</a></dt>
+<dd><p>Return source loads preserving discrete work for target loads (M, …).</p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/mesh_exchange.html">Transfer a hot spot across two grids</a></p>
+</dd></dl>
+
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/mesh_exchange.html">Transfer a hot spot across two grids</a></p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="OptiFEM.solve_photothermal">
+<span class="sig-name descname"><span class="pre">solve_photothermal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelength</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pml_depth</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conductivity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">irradiance</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bath</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">293.15</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">thermo_optic</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">expansion</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">strain_optic</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">young</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">70000000000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">poisson</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clamp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'z_min'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">thermal_slope</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tolerance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-07</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relaxation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">25</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">progress</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photothermal.html#solve_photothermal"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.solve_photothermal" title="Link to this definition">#</a></dt>
+<dd><p>Solve optical heating with a fixed geometry and optional strain feedback.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>mesh</strong> (<a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><em>FunctionSpace</em></a>)</p></td>
+<td><p>Tetrahedral box including conforming PML layers.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>wavelength</strong> (<em>float</em><em> or </em><em>array_like</em>)</p></td>
+<td><p>Vacuum wavelength and PML thicknesses in metres.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>pml_depth</strong> (<em>float</em><em> or </em><em>array_like</em>)</p></td>
+<td><p>Vacuum wavelength and PML thicknesses in metres.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>index</strong> (<em>array_like</em>)</p></td>
+<td><p>Passive complex refractive index at the bath temperature.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>conductivity</strong> (<em>array_like</em>)</p></td>
+<td><p>Thermal conductivity in W/(m K) at the bath temperature.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>irradiance</strong> (<em>float</em>)</p></td>
+<td><p>Incident W/m² and temperature in K imposed on all six physical faces.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>bath</strong> (<em>float</em>)</p></td>
+<td><p>Incident W/m² and temperature in K imposed on all six physical faces.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>thermo_optic</strong> (<em>array_like</em>)</p></td>
+<td><p>dn/dT, linear expansion and fractional conductivity slope in 1/K.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>expansion</strong> (<em>array_like</em>)</p></td>
+<td><p>dn/dT, linear expansion and fractional conductivity slope in 1/K.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>thermal_slope</strong> (<em>array_like</em>)</p></td>
+<td><p>dn/dT, linear expansion and fractional conductivity slope in 1/K.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>strain_optic</strong> (<em>array_like</em>)</p></td>
+<td><p>Real index change per unit volumetric strain. No moving interfaces.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>young</strong> (<em>array_like</em><em> or </em><em>str</em>)</p></td>
+<td><p>Elastic modulus in Pa, Poisson ratio and clamped plane. Mechanics
+covers the entire physical solid whenever expansion is nonzero.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>poisson</strong> (<em>array_like</em><em> or </em><em>str</em>)</p></td>
+<td><p>Elastic modulus in Pa, Poisson ratio and clamped plane. Mechanics
+covers the entire physical solid whenever expansion is nonzero.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>clamp</strong> (<em>array_like</em><em> or </em><em>str</em>)</p></td>
+<td><p>Elastic modulus in Pa, Poisson ratio and clamped plane. Mechanics
+covers the entire physical solid whenever expansion is nonzero.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>tolerance</strong> (<em>float</em><em> or </em><em>int</em>)</p></td>
+<td><p>Absolute index and relative conductivity defect target, damping and budget.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>relaxation</strong> (<em>float</em><em> or </em><em>int</em>)</p></td>
+<td><p>Absolute index and relative conductivity defect target, damping and budget.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>iterations</strong> (<em>float</em><em> or </em><em>int</em>)</p></td>
+<td><p>Absolute index and relative conductivity defect target, damping and budget.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>progress</strong> (<em>callable</em><em>, </em><em>optional</em>)</p></td>
+<td><p>Receives the one-based optical solve number.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>**options</strong></p></td>
+<td><p>Remaining solve_scattering_3d options including background_index.
+Cellwise inputs must include the PML cells.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Cell mask maps physical cells to the full mesh. Defects are maximum
+absolute index and fractional conductivity updates per iteration.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#OptiFEM.PhotothermalResult" title="OptiFEM.PhotothermalResult">PhotothermalResult</a></p>
+</dd>
+</dl>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/3D/thermal_feedback.html">Close an optical heating loop</a></p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="OptiFEM.PhotothermalResult">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">PhotothermalResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">optical</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">temperature</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">deformation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">physical</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defects</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photothermal.html#PhotothermalResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.PhotothermalResult" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Full optical mesh fields, physical-domain temperature, mechanics and index defects.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>optical</strong> (<a class="reference internal" href="#OptiFEM.FreeSpaceResult" title="OptiFEM.scattering.FreeSpaceResult"><em>FreeSpaceResult</em></a>)</p></li>
+<li><p><strong>temperature</strong> (<a class="reference internal" href="#OptiFEM.StaticField" title="OptiFEM.multiphysics.StaticField"><em>StaticField</em></a>)</p></li>
+<li><p><strong>deformation</strong> (<em>ElasticResult</em><em> | </em><em>None</em>)</p></li>
+<li><p><strong>physical</strong> (<em>ndarray</em>)</p></li>
+<li><p><strong>index</strong> (<em>ndarray</em>)</p></li>
+<li><p><strong>defects</strong> (<em>tuple</em>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.PhotothermalResult.optical">
+<span class="sig-name descname"><span class="pre">optical</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#OptiFEM.FreeSpaceResult" title="OptiFEM.scattering.FreeSpaceResult"><span class="pre">FreeSpaceResult</span></a></span><a class="headerlink" href="#OptiFEM.PhotothermalResult.optical" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.PhotothermalResult.temperature">
+<span class="sig-name descname"><span class="pre">temperature</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#OptiFEM.StaticField" title="OptiFEM.multiphysics.StaticField"><span class="pre">StaticField</span></a></span><a class="headerlink" href="#OptiFEM.PhotothermalResult.temperature" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.PhotothermalResult.deformation">
+<span class="sig-name descname"><span class="pre">deformation</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ElasticResult</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#OptiFEM.PhotothermalResult.deformation" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.PhotothermalResult.physical">
+<span class="sig-name descname"><span class="pre">physical</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#OptiFEM.PhotothermalResult.physical" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.PhotothermalResult.index">
+<span class="sig-name descname"><span class="pre">index</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#OptiFEM.PhotothermalResult.index" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.PhotothermalResult.defects">
+<span class="sig-name descname"><span class="pre">defects</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span></span><a class="headerlink" href="#OptiFEM.PhotothermalResult.defects" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/3D/thermal_feedback.html">Close an optical heating loop</a></p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="OptiFEM.PlanarMaxwell">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">PlanarMaxwell</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">permittivity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">polarization</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'Ez'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photonics.html#PlanarMaxwell"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.PlanarMaxwell" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Prepare small invariant-z Maxwell cells with exp(-i omega t).</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>mesh</strong> (<a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><em>FunctionSpace</em></a>)</p></td>
+<td><p>Linear triangular mesh in metres with at most 1600 vertices.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>permittivity</strong> (<em>array_like</em>)</p></td>
+<td><p>Relative, nondispersive scalar or cellwise permittivity. For Hz
+also accepts symmetric in-plane tensors (2,2) or (T,2,2).
+Positive real part and nonnegative imaginary part are required.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>polarization</strong> (<em>str</em>)</p></td>
+<td><p>‘Ez’ for longitudinal electric or ‘Hz’ for longitudinal magnetic
+field. Uses dense algebra for small unit cells.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.PlanarMaxwell.solve">
+<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">count</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavevector</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photonics.html#PlanarMaxwell.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.PlanarMaxwell.solve" title="Link to this definition">#</a></dt>
+<dd><p>Find lowest frequencies with PEC walls or rectangular Bloch seams.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>count</strong> (<em>int</em>)</p></td>
+<td><p>Number of modes. Periodic Gamma includes the zero mode.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>wavevector</strong> (<em>array_like</em><em>, </em><em>optional</em>)</p></td>
+<td><p>(kx, ky) in radians per metre. Opposite boundaries require
+matching nodes with u(x+L)=exp(i k L) u(x).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Peak-normalized modes in ascending real frequency. Infinite
+Q denotes no material decay. PEC Hz excludes the static mode.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#OptiFEM.Resonances" title="OptiFEM.Resonances">Resonances</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.PlanarMaxwell.ports">
+<span class="sig-name descname"><span class="pre">ports</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelength</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photonics.html#PlanarMaxwell.ports"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.PlanarMaxwell.ports" title="Link to this definition">#</a></dt>
+<dd><p>Excite every propagating Ez channel of a two-ended planar device.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>wavelength</strong> (<em>float</em>) – Positive vacuum wavelength in metres. The x-normal ports
+must span the transverse interval and touch lossless leads.
+The remaining exterior is a perfect electric conductor.
+Lead permittivity follows the cells incident on the end edges.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Incoming columns and outgoing rows ordered left then right,
+decreasing propagation constant at each port. Each incident
+mode carries one W/m of time-averaged power per unit z.
+Evanescent channels enter the radiation operator only.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#OptiFEM.GuidedPorts" title="OptiFEM.GuidedPorts">GuidedPorts</a></p>
+</dd>
+</dl>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/mode_converter.html">Convert guided modes with an offset insert</a></p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.PlanarMaxwell.bands">
+<span class="sig-name descname"><span class="pre">bands</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavevectors</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">count</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photonics.html#PlanarMaxwell.bands"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.PlanarMaxwell.bands" title="Link to this definition">#</a></dt>
+<dd><p>Return sorted frequencies in Hz (samples, count) for (samples, 2) rad/m.</p>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/bragg_bands.html">Open a photonic stop band</a></p>
+</dd></dl>
+
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/birefringent_cell.html">Rotate a birefringent crystal</a> · <a class="reference internal" href="gallery/2D/bragg_bands.html">Open a photonic stop band</a> · <a class="reference internal" href="gallery/2D/lossy_cavity.html">Measure loss in a sealed cavity</a> · <a class="reference internal" href="gallery/2D/mode_converter.html">Convert guided modes with an offset insert</a></p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="OptiFEM.GuidedPorts">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">GuidedPorts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">scattering</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">left_count</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fields</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photonics.html#GuidedPorts"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.GuidedPorts" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Power-wave S matrix, left channel count, propagation constants (rad/m) and nodal Ez fields by excitation.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>scattering</strong> (<em>ndarray</em>)</p></li>
+<li><p><strong>left_count</strong> (<em>int</em>)</p></li>
+<li><p><strong>beta</strong> (<em>ndarray</em>)</p></li>
+<li><p><strong>fields</strong> (<em>ndarray</em>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.GuidedPorts.scattering">
+<span class="sig-name descname"><span class="pre">scattering</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#OptiFEM.GuidedPorts.scattering" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.GuidedPorts.left_count">
+<span class="sig-name descname"><span class="pre">left_count</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#OptiFEM.GuidedPorts.left_count" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.GuidedPorts.beta">
+<span class="sig-name descname"><span class="pre">beta</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#OptiFEM.GuidedPorts.beta" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.GuidedPorts.fields">
+<span class="sig-name descname"><span class="pre">fields</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#OptiFEM.GuidedPorts.fields" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/mode_converter.html">Convert guided modes with an offset insert</a></p>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="OptiFEM.Resonances">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Resonances</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">frequency</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">quality</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fields</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residual</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photonics.html#Resonances"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.Resonances" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Complex frequencies in Hz, material Q, nodal modes (N, M) and reduced residuals.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>frequency</strong> (<em>ndarray</em>)</p></li>
+<li><p><strong>quality</strong> (<em>ndarray</em>)</p></li>
+<li><p><strong>fields</strong> (<em>ndarray</em>)</p></li>
+<li><p><strong>residual</strong> (<em>ndarray</em>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.Resonances.frequency">
+<span class="sig-name descname"><span class="pre">frequency</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#OptiFEM.Resonances.frequency" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.Resonances.quality">
+<span class="sig-name descname"><span class="pre">quality</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#OptiFEM.Resonances.quality" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.Resonances.fields">
+<span class="sig-name descname"><span class="pre">fields</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#OptiFEM.Resonances.fields" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.Resonances.residual">
+<span class="sig-name descname"><span class="pre">residual</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#OptiFEM.Resonances.residual" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/birefringent_cell.html">Rotate a birefringent crystal</a> · <a class="reference internal" href="gallery/2D/lossy_cavity.html">Measure loss in a sealed cavity</a></p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="OptiFEM.connect_ports">
+<span class="sig-name descname"><span class="pre">connect_ports</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">scattering</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">links</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photonics.html#connect_ports"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.connect_ports" title="Link to this definition">#</a></dt>
+<dd><p>Eliminate internal guided channels with all multiple reflections.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>scattering</strong> (<em>sequence</em>)</p></td>
+<td><p>Square power-normalized scattering matrices at a common frequency.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>links</strong> (<em>sequence</em>)</p></td>
+<td><p>Pairs of distinct channel indices in concatenated order. Connect
+like modes at coincident reference planes, each at most once.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Complex S matrix in original order of remaining external channels.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/2D/modal_network.html">Join two guided-mode cavities</a></p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="OptiFEM.drude_lorentz">
+<span class="sig-name descname"><span class="pre">drude_lorentz</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelength</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">background</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">plasma</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">damping</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">oscillators</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photonics.html#drude_lorentz"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.drude_lorentz" title="Link to this definition">#</a></dt>
+<dd><p>Evaluate passive relative permittivity for exp(-i omega t).</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>wavelength</strong> (<em>array_like</em>)</p></td>
+<td><p>Positive vacuum wavelengths in metres.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>background</strong> (<em>float</em>)</p></td>
+<td><p>High-frequency relative permittivity.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>plasma</strong> (<em>float</em>)</p></td>
+<td><p>Free-carrier plasma and damping angular frequencies in rad/s.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>damping</strong> (<em>float</em>)</p></td>
+<td><p>Free-carrier plasma and damping angular frequencies in rad/s.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>oscillators</strong> (<em>sequence</em>)</p></td>
+<td><p>Triples (dimensionless strength, resonance rad/s, linewidth rad/s).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Complex relative permittivity at each wavelength.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/3D/resonant_film.html">Track absorption through a dispersive film</a> · <a class="reference internal" href="gallery/extra/metal_dispersion.html">Resolve a damped optical resonance</a></p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="OptiFEM.polarization_far_field">
+<span class="sig-name descname"><span class="pre">polarization_far_field</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">locations</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">moments</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">directions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelength</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">background_index</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/scattering.html#polarization_far_field"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.polarization_far_field" title="Link to this definition">#</a></dt>
+<dd><p>Transform integrated polarization samples to outgoing electric amplitudes.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>locations</strong> (<em>array_like</em><em>, </em><a class="reference internal" href="#OptiFEM.SparseMatrix.shape" title="OptiFEM.SparseMatrix.shape"><em>shape</em></a><em> (</em><em>N</em><em>, </em><em>3</em><em>)</em>)</p></td>
+<td><p>Quadrature coordinates in metres.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>moments</strong> (<em>array_like</em><em>, </em><a class="reference internal" href="#OptiFEM.SparseMatrix.shape" title="OptiFEM.SparseMatrix.shape"><em>shape</em></a><em> (</em><em>N</em><em>, </em><em>3</em><em>)</em>)</p></td>
+<td><p>Volume-weighted relative permittivity contrast times the total
+electric field, normalized to the incident field (m³).</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>directions</strong> (<em>array_like</em><em>, </em><a class="reference internal" href="#OptiFEM.SparseMatrix.shape" title="OptiFEM.SparseMatrix.shape"><em>shape</em></a><em> (</em><em>M</em><em>, </em><em>3</em><em>)</em>)</p></td>
+<td><p>Unit observation vectors in a uniform lossless exterior.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>wavelength</strong> (<em>float</em>)</p></td>
+<td><p>Vacuum wavelength in metres and exterior refractive index.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>background_index</strong> (<em>float</em>)</p></td>
+<td><p>Vacuum wavelength in metres and exterior refractive index.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Complex transverse amplitudes (M, 3) in metres multiplying exp(ikr)/r.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+<p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/extra/dipole_array.html">Steer a three-element optical antenna</a></p>
+</dd></dl>
+
+</section>
 </section>
 
 
@@ -6874,6 +7702,8 @@ show the exterior facets of the tetrahedral mesh.</p>
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#geometry-and-mesh-data">Geometry and mesh data</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Sample"><code class="docutils literal notranslate"><span class="pre">Sample</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Sample.boundary_layers"><code class="docutils literal notranslate"><span class="pre">Sample.boundary_layers()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Sample.feature_sizing"><code class="docutils literal notranslate"><span class="pre">Sample.feature_sizing()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Sample.add_layer"><code class="docutils literal notranslate"><span class="pre">Sample.add_layer()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Sample.set_spacing"><code class="docutils literal notranslate"><span class="pre">Sample.set_spacing()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Sample.add_box"><code class="docutils literal notranslate"><span class="pre">Sample.add_box()</span></code></a></li>
@@ -6914,6 +7744,7 @@ show the exterior facets of the tetrahedral mesh.</p>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FunctionSpace.boundary_facets"><code class="docutils literal notranslate"><span class="pre">FunctionSpace.boundary_facets</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FunctionSpace.boundary_measures"><code class="docutils literal notranslate"><span class="pre">FunctionSpace.boundary_measures</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FunctionSpace.quadratic"><code class="docutils literal notranslate"><span class="pre">FunctionSpace.quadratic()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FunctionSpace.curved_boundary"><code class="docutils literal notranslate"><span class="pre">FunctionSpace.curved_boundary()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FunctionSpace.element_bytes"><code class="docutils literal notranslate"><span class="pre">FunctionSpace.element_bytes</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FunctionSpace.assembly_plan"><code class="docutils literal notranslate"><span class="pre">FunctionSpace.assembly_plan()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FunctionSpace.matrix_free"><code class="docutils literal notranslate"><span class="pre">FunctionSpace.matrix_free()</span></code></a></li>
@@ -7144,6 +7975,7 @@ show the exterior facets of the tetrahedral mesh.</p>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.ElementOperator"><code class="docutils literal notranslate"><span class="pre">ElementOperator</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.ElementOperator.diagonal"><code class="docutils literal notranslate"><span class="pre">ElementOperator.diagonal()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.ElementOperator.solve"><code class="docutils literal notranslate"><span class="pre">ElementOperator.solve()</span></code></a></li>
 </ul>
 </li>
@@ -7290,6 +8122,7 @@ show the exterior facets of the tetrahedral mesh.</p>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.ThermalSolver"><code class="docutils literal notranslate"><span class="pre">ThermalSolver</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.ThermalSolver.transient_problem"><code class="docutils literal notranslate"><span class="pre">ThermalSolver.transient_problem()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.ThermalSolver.goal_weights"><code class="docutils literal notranslate"><span class="pre">ThermalSolver.goal_weights()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.ThermalSolver.set_temperature"><code class="docutils literal notranslate"><span class="pre">ThermalSolver.set_temperature()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.ThermalSolver.add_heat_source"><code class="docutils literal notranslate"><span class="pre">ThermalSolver.add_heat_source()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.ThermalSolver.add_joule_heating"><code class="docutils literal notranslate"><span class="pre">ThermalSolver.add_joule_heating()</span></code></a></li>
@@ -7325,6 +8158,58 @@ show the exterior facets of the tetrahedral mesh.</p>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.StaticField.plot"><code class="docutils literal notranslate"><span class="pre">StaticField.plot()</span></code></a></li>
 </ul>
 </li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#coupled-systems-and-photonics">Coupled systems and photonics</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.CoupledSystem"><code class="docutils literal notranslate"><span class="pre">CoupledSystem</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.CoupledSystem.solve"><code class="docutils literal notranslate"><span class="pre">CoupledSystem.solve()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.CoupledSystem.evolve"><code class="docutils literal notranslate"><span class="pre">CoupledSystem.evolve()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.CoupledState"><code class="docutils literal notranslate"><span class="pre">CoupledState</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.CoupledState.fields"><code class="docutils literal notranslate"><span class="pre">CoupledState.fields</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.CoupledState.time"><code class="docutils literal notranslate"><span class="pre">CoupledState.time</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.CoupledState.history"><code class="docutils literal notranslate"><span class="pre">CoupledState.history</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FieldTransfer"><code class="docutils literal notranslate"><span class="pre">FieldTransfer</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FieldTransfer.apply"><code class="docutils literal notranslate"><span class="pre">FieldTransfer.apply()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FieldTransfer.transpose"><code class="docutils literal notranslate"><span class="pre">FieldTransfer.transpose()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.solve_photothermal"><code class="docutils literal notranslate"><span class="pre">solve_photothermal()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PhotothermalResult"><code class="docutils literal notranslate"><span class="pre">PhotothermalResult</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PhotothermalResult.optical"><code class="docutils literal notranslate"><span class="pre">PhotothermalResult.optical</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PhotothermalResult.temperature"><code class="docutils literal notranslate"><span class="pre">PhotothermalResult.temperature</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PhotothermalResult.deformation"><code class="docutils literal notranslate"><span class="pre">PhotothermalResult.deformation</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PhotothermalResult.physical"><code class="docutils literal notranslate"><span class="pre">PhotothermalResult.physical</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PhotothermalResult.index"><code class="docutils literal notranslate"><span class="pre">PhotothermalResult.index</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PhotothermalResult.defects"><code class="docutils literal notranslate"><span class="pre">PhotothermalResult.defects</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PlanarMaxwell"><code class="docutils literal notranslate"><span class="pre">PlanarMaxwell</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PlanarMaxwell.solve"><code class="docutils literal notranslate"><span class="pre">PlanarMaxwell.solve()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PlanarMaxwell.ports"><code class="docutils literal notranslate"><span class="pre">PlanarMaxwell.ports()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PlanarMaxwell.bands"><code class="docutils literal notranslate"><span class="pre">PlanarMaxwell.bands()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.GuidedPorts"><code class="docutils literal notranslate"><span class="pre">GuidedPorts</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.GuidedPorts.scattering"><code class="docutils literal notranslate"><span class="pre">GuidedPorts.scattering</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.GuidedPorts.left_count"><code class="docutils literal notranslate"><span class="pre">GuidedPorts.left_count</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.GuidedPorts.beta"><code class="docutils literal notranslate"><span class="pre">GuidedPorts.beta</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.GuidedPorts.fields"><code class="docutils literal notranslate"><span class="pre">GuidedPorts.fields</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Resonances"><code class="docutils literal notranslate"><span class="pre">Resonances</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Resonances.frequency"><code class="docutils literal notranslate"><span class="pre">Resonances.frequency</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Resonances.quality"><code class="docutils literal notranslate"><span class="pre">Resonances.quality</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Resonances.fields"><code class="docutils literal notranslate"><span class="pre">Resonances.fields</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Resonances.residual"><code class="docutils literal notranslate"><span class="pre">Resonances.residual</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.connect_ports"><code class="docutils literal notranslate"><span class="pre">connect_ports()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.drude_lorentz"><code class="docutils literal notranslate"><span class="pre">drude_lorentz()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.polarization_far_field"><code class="docutils literal notranslate"><span class="pre">polarization_far_field()</span></code></a></li>
 </ul>
 </li>
 </ul>

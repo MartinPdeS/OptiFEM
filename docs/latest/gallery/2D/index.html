@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>2D — Waveguides and fibers &#8212; OptiFEM 0.18.0 documentation</title>
+    <title>2D — Waveguides and fibers &#8212; OptiFEM 0.19.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=eec840cd"></script>
+    <script src="../../_static/documentation_options.js?v=8a079089"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.18.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.19.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.18.0" />
+  <meta name="docsearch:version" content="0.19.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -514,6 +514,8 @@
 </details></li>
 <li class="toctree-l1 current active has-children"><a aria-current="page" class="current reference internal" href="#">2D — Waveguides and fibers</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="angular_classes.html">Compare angular phase classes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="birefringent_cell.html">Rotate a birefringent crystal</a></li>
+<li class="toctree-l2"><a class="reference internal" href="bragg_bands.html">Open a photonic stop band</a></li>
 <li class="toctree-l2"><a class="reference internal" href="capacitor_field.html">Resolve a dielectric interface</a></li>
 <li class="toctree-l2"><a class="reference internal" href="core_confinement.html">Track how light leaves the core</a></li>
 <li class="toctree-l2"><a class="reference internal" href="coupler_modes.html">Inspect coupled silicon rails</a></li>
@@ -528,7 +530,11 @@
 <li class="toctree-l2"><a class="reference internal" href="fiber_vortex.html">Reverse an optical vortex in a fiber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="higher_modes.html">Resolve the two orientations of LP11</a></li>
 <li class="toctree-l2"><a class="reference internal" href="joule_heat.html">Heat a resistor with a DC voltage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="lossy_cavity.html">Measure loss in a sealed cavity</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mesh_exchange.html">Transfer a hot spot across two grids</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modal_network.html">Join two guided-mode cavities</a></li>
 <li class="toctree-l2"><a class="reference internal" href="mode_convergence.html">Measure mode convergence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mode_converter.html">Convert guided modes with an offset insert</a></li>
 <li class="toctree-l2"><a class="reference internal" href="patterned_electrode.html">Select a finite top electrode</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pml_search.html">Choose an absorber for a leaky slab</a></li>
 <li class="toctree-l2"><a class="reference internal" href="pockels_sweep.html">Reverse the electro-optic bias</a></li>
@@ -551,13 +557,19 @@
 <li class="toctree-l2"><a class="reference internal" href="../3D/local_mesh.html">Refine one absorbing inclusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/octree_corner.html">Refine a corner in three dimensions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/resonant_film.html">Track absorption through a dispersive film</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/ring_heater.html">Look beneath a microscopic ring heater</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/source_scan.html">Scan a source across a slab</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/thermal_feedback.html">Close an optical heating loop</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/thermal_slab.html">Cool a three-dimensional slab</a></li>
 </ul>
 </details></li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="../extra/index.html">Extra — Numerical methods</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="../extra/adaptive_heater.html">Control time steps during warm-up</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/coupled_newton.html">Compare nonlinear heater iterations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/dipole_array.html">Steer a three-element optical antenna</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../extra/metal_dispersion.html">Resolve a damped optical resonance</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/parallel_assembly.html">Time parallel stiffness assembly</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a></li>
@@ -636,6 +648,12 @@ predict reflection and transmission through layered guides.</p>
 <div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="The same target index selects different eigenvalues in different cyclic classes. Opposite helical orders form pairs in this reciprocal fiber."><img alt="" src="../../_images/sphx_glr_angular_classes_thumb.png" />
 <p><a class="reference internal" href="angular_classes.html"><span class="doc">Compare angular phase classes</span></a></p>
   <div class="sphx-glr-thumbnail-title">Compare angular phase classes</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Send an in-plane Bloch wave along x and rotate the optical axes. For a longitudinal magnetic field the inverse permittivity along y sets the squared phase speed. Check that the off-diagonal terms of the rotated tensor are retained."><img alt="" src="../../_images/sphx_glr_birefringent_cell_thumb.png" />
+<p><a class="reference internal" href="birefringent_cell.html"><span class="doc">Rotate a birefringent crystal</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Rotate a birefringent crystal</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Fold the dispersion of alternating dielectric layers into the first Brillouin zone. At normal incidence the two lowest branches separate near the zone edge. The thin transverse period pushes higher transverse orders above the plotted bands. Compare against the empty lattice."><img alt="" src="../../_images/sphx_glr_bragg_bands_thumb.png" />
+<p><a class="reference internal" href="bragg_bands.html"><span class="doc">Open a photonic stop band</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Open a photonic stop band</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="The normal displacement is continuous at the interface. The field in the lower-permittivity layer is twice as large."><img alt="" src="../../_images/sphx_glr_capacitor_field_thumb.png" />
 <p><a class="reference internal" href="capacitor_field.html"><span class="doc">Resolve a dielectric interface</span></a></p>
   <div class="sphx-glr-thumbnail-title">Resolve a dielectric interface</div>
@@ -678,9 +696,21 @@ predict reflection and transmission through layered guides.</p>
 </div><div class="sphx-glr-thumbcontainer" tooltip="Drive a uniform strip across its width. Transfer its electrical power to the heat equation and compare the temperature with a parabolic solution."><img alt="" src="../../_images/sphx_glr_joule_heat_thumb.png" />
 <p><a class="reference internal" href="joule_heat.html"><span class="doc">Heat a resistor with a DC voltage</span></a></p>
   <div class="sphx-glr-thumbnail-title">Heat a resistor with a DC voltage</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="A uniform dielectric fills a 2 by 1 µm conducting box. For the lowest longitudinal electric mode, compare the complex frequency with the separable standing wave. The quality factor includes material loss only."><img alt="" src="../../_images/sphx_glr_lossy_cavity_thumb.png" />
+<p><a class="reference internal" href="lossy_cavity.html"><span class="doc">Measure loss in a sealed cavity</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Measure loss in a sealed cavity</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Map temperature from a thermal section to a finer optical grid. Send a distributed optical load back with the transpose map. Verify that the total power and the discrete work are preserved even when the grid planes do not coincide."><img alt="" src="../../_images/sphx_glr_mesh_exchange_thumb.png" />
+<p><a class="reference internal" href="mesh_exchange.html"><span class="doc">Transfer a hot spot across two grids</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Transfer a hot spot across two grids</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Use two conducting guide modes as ports. Chain the output of one dielectric insert to the input of another. Compare a phase-sensitive complex transmission with a single five-section calculation. The mode expansion omits radiation and evanescent waves."><img alt="" src="../../_images/sphx_glr_modal_network_thumb.png" />
+<p><a class="reference internal" href="modal_network.html"><span class="doc">Join two guided-mode cavities</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Join two guided-mode cavities</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="Track the LP01 effective index and the residual indicator separately as the triangle count increases."><img alt="" src="../../_images/sphx_glr_mode_convergence_thumb.png" />
 <p><a class="reference internal" href="mode_convergence.html"><span class="doc">Measure mode convergence</span></a></p>
   <div class="sphx-glr-thumbnail-title">Measure mode convergence</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="A 1.2 µm wide conducting channel carries two propagating modes at a vacuum wavelength of 1 µm. Launch the first mode from the left. A dielectric insert breaks mirror symmetry and couples power into the second mode. Move it to the centre to suppress conversion."><img alt="" src="../../_images/sphx_glr_mode_converter_thumb.png" />
+<p><a class="reference internal" href="mode_converter.html"><span class="doc">Convert guided modes with an offset insert</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Convert guided modes with an offset insert</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="Select exterior facets by their midpoints. The uncontacted top surface is insulating. Inspect the fringing potential near the electrode edges."><img alt="" src="../../_images/sphx_glr_patterned_electrode_thumb.png" />
 <p><a class="reference internal" href="patterned_electrode.html"><span class="doc">Select a finite top electrode</span></a></p>
   <div class="sphx-glr-thumbnail-title">Select a finite top electrode</div>
