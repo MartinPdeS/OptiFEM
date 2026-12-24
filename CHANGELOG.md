@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-24
+
 - Run installed-wheel examples in UTF-8 mode so Windows can print numerical reports on Python 3.12–3.14.
 - Pass the PYPI_API_TOKEN repository secret to the release workflow.
 
@@ -136,7 +138,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.17.1...HEAD
+[0.17.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.17.1
 [0.17.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.17.0
 [0.16.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.16.0
 [0.15.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.15.1
