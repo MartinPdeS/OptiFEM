@@ -82,3 +82,8 @@ doctor --strict` before a release. The versioned tag workflow uses the
 shared MPSActions release pipeline. Branch and pull request builds do not
 publish packages. Keep an Unreleased section and its link in CHANGELOG.md
 so the maintenance tool can roll entries into the next version.
+
+Run `make help` for developer commands. Use `make quality` for Ruff and README
+checks, `make coverage` for the terminal and XML reports, and `make build`
+to build and validate both distributions. `make clean` removes build outputs,
+coverage reports and tool caches.

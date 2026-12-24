@@ -17,3 +17,6 @@ include docs/source/gallery/index.rst
 prune docs/source/generated
 prune docs/source/_static/interactive
 exclude docs/source/sg_execution_times.rst
+include ruff.toml AGENTS.md
+include Makefile
+recursive-include tools *.py

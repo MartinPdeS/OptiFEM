@@ -2,7 +2,18 @@
 PYTHON ?= python3
 RELEASE_KIND := $(filter major minor patch,$(MAKECMDGOALS))
 
-.PHONY: editable test quality check docs thumbnails native readme release-check tag release major minor patch
+.PHONY: help coverage clean readme-check editable build test quality check docs thumbnails native readme release-check tag release major minor patch
+
+help:
+	@echo "Development: editable quality test coverage check docs build clean"
+	@echo "Maintenance: readme readme-check release-check tag release"
+	@echo "Engine: native thumbnails"
+
+coverage:
+	$(PYTHON) -m pytest --cov=OptiFEM --cov-report=term-missing --cov-report=xml:coverage.xml
+
+clean:
+	$(RM) -r build dist htmlcov .pytest_cache .ruff_cache .coverage coverage.xml
 
 editable:
 	$(PYTHON) -m pip install -e ".[dev,documentation]"
@@ -10,12 +21,18 @@ editable:
 test:
 	$(PYTHON) -m pytest
 
-quality:
-	$(PYTHON) -m ruff check OptiFEM tests examples validation docs/examples docs/cover.py docs/thumbnails.py docs/source/conf.py setup.py
-	$(PYTHON) -m ruff format --check OptiFEM tests examples validation docs/examples docs/cover.py docs/thumbnails.py docs/source/conf.py setup.py
+quality: readme-check
+	$(PYTHON) -m ruff check OptiFEM tests tools examples validation docs/examples docs/cover.py docs/thumbnails.py docs/source/conf.py setup.py
+	$(PYTHON) -m ruff format --check OptiFEM tests tools examples validation docs/examples docs/cover.py docs/thumbnails.py docs/source/conf.py setup.py
+
+readme-check:
 	$(PYTHON) -m martinpdes_maintenance.cli readme --check
 
 check: quality test release-check
+
+build:
+	$(PYTHON) -m build
+	$(PYTHON) -m twine check --strict dist/*
 
 native:
 	cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release

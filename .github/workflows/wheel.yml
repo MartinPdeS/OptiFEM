@@ -33,7 +33,4 @@ jobs:
       - name: Run numerical examples outside the checkout with NumPy alone
         working-directory: ${{ runner.temp }}
         run: |
-          python -I -c "import OptiFEM as f; print(f.__file__, f._native.__file__)"
-          for example in "$GITHUB_WORKSPACE"/examples/*.py; do
-            python -I -X utf8 "$example"
-          done
+          python -I "$GITHUB_WORKSPACE/tools/check_wheel.py"
