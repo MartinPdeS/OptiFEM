@@ -4,7 +4,8 @@ from itertools import product
 import numpy as np
 from numpy.typing import ArrayLike
 from .space import FunctionSpace
-from .core.arrays import _real
+from .core.arrays import _real, _coefficient
+from .core.tetrahedra import TetrahedralMesh
 
 
 class Octree:
@@ -166,3 +167,64 @@ def delaunay_mesh(*, points: ArrayLike, optimize: int = 0) -> FunctionSpace:
         raise ValueError("Expected distinct points in 2D or 3D")
     space = FunctionSpace(points=coordinates, cells=Delaunay(coordinates).simplices)
     return space.optimized(passes=optimize) if optimize else space
+
+
+def goal_refine(*, mesh, diffusion, reaction, source, detector, fraction=0.5):
+    """Refine linear tetrahedra for a weighted integral of a screened Poisson field.
+
+    Parameters
+    ----------
+    mesh : FunctionSpace
+        P1 tetrahedra in metres with homogeneous Neumann exterior.
+    diffusion, reaction : float or ndarray, shape (T,)
+        Positive piecewise constant coefficients. For heat use W/(m K)
+        and W/(m³ K) with temperature rise measured relative to ambient.
+    source, detector : float or ndarray, shape (T,)
+        Volume load density and quantity-of-interest weight. In the heat
+        example use W/m³ and inverse detector volume (1/m³).
+    fraction : float
+        Fraction of absolute local dual residuals to mark in (0,1].
+
+    Returns
+    -------
+    tuple
+        Adapted space, coarse observable and signed contributions per
+        original cell. The sum estimates the change to a uniformly bisected
+        solve with inherited cell data. It is not a continuous error bound.
+        The enriched adjoint requires a temporary refined grid.
+    """
+    if mesh.order != 1 or mesh.points.shape[1] != 3 or not 0 < fraction <= 1:
+        raise ValueError("Use linear tetrahedra and a marking fraction in (0,1].")
+    count = len(mesh.cells)
+    k, r, q, g = (_coefficient(values=value, name=name, count=count) for name, value in (("diffusion", diffusion), ("reaction", reaction), ("source", source), ("detector", detector)))
+    if np.min(k) <= 0 or np.min(r) <= 0:
+        raise ValueError("Use positive coefficients for a coercive scalar problem.")
+    load = mesh.integral_weights(coefficient=q)
+    goal = mesh.integral_weights(coefficient=g)
+    factors = mesh.assembly_plan().assemble(diffusion=k, reaction=r).factorize()
+    primal = factors.solve(rhs=load)
+    dual = factors.solve(rhs=goal)
+    fine = mesh.refine(marked=np.arange(count))
+    parents = fine.parent_cells
+    enriched = fine.matrix_free(diffusion=k[parents], reaction=r[parents]).solve(rhs=fine.integral_weights(coefficient=g[parents]), rtol=1e-11)
+    indicators = np.zeros(count)
+    # Interpolate through each parent directly instead of spatial searches.
+    for start in range(0, len(parents), 16384):
+        part = slice(start, start + 16384)
+        index = parents[part]
+        vertices = mesh.cells[index]
+        points = mesh.points[vertices]
+        child = fine.cells[part]
+        xyz = fine.points[child]
+        local = (xyz - points[:, :1]) @ np.linalg.inv(points[:, 1:] - points[:, :1])
+        bary = np.concatenate((1 - local.sum(axis=2, keepdims=True), local), axis=2)
+        u = np.einsum("ijk,ik->ij", bary, primal[vertices])
+        z = enriched[child] - np.einsum("ijk,ik->ij", bary, dual[vertices])
+        gradients = np.linalg.inv(xyz[:, 1:] - xyz[:, :1]) @ np.stack((u[:, 1:] - u[:, :1], z[:, 1:] - z[:, :1]), axis=2)
+        stiffness = np.sum(gradients[:, :, 0] * gradients[:, :, 1], axis=1)
+        mass = (u.sum(1) * z.sum(1) + (u * z).sum(1)) / 20
+        residual = fine.measures[part] * (q[index] * z.mean(1) - k[index] * stiffness - r[index] * mass)
+        np.add.at(indicators, index, residual)
+    snapshot = TetrahedralMesh(points=mesh.points, cells=mesh.cells, labels=mesh.cell_labels, names=mesh.region_names)
+    marked = snapshot.mark(residual=indicators, adjoint=np.ones(count), fraction=fraction)
+    return mesh.refine(marked=marked) if len(marked) else mesh, float(goal @ primal), indicators

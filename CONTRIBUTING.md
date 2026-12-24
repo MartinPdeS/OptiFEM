@@ -87,3 +87,11 @@ Run `make help` for developer commands. Use `make quality` for Ruff and README
 checks, `make coverage` for the terminal and XML reports, and `make build`
 to build and validate both distributions. `make clean` removes build outputs,
 coverage reports and tool caches.
+
+## Geometry sources
+
+Edit the corresponding package's model.py in a sibling Scientific-CAD or
+Scientific-Mesh checkout. Run its tests, then run `python tools/sync_geometry.py --refresh`
+from OptiFEM with both checkouts present. Review the snapshots and
+`tools/geometry.json` together. The normal check verifies the recorded
+hashes offline. Users need neither checkout to install OptiFEM.

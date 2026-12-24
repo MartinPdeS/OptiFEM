@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add a separable box solver, goal-driven refinement and coupled scheduling with unit checks.
+- Support coherent ports, fill-constrained robust design and PackLab sphere transfer.
+- Share CAD and tetrahedral mesh sources with Scientific-CAD and Scientific-Mesh.
+
 ## [0.22.0] - 2026-12-24
 
 - Separate sparse operators, array validation, vector mode analysis and dispersion from space construction and Maxwell solves.

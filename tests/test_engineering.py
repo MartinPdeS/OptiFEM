@@ -280,3 +280,39 @@ def test_cad_assembly_exchange(tmp_path):
         parts = cad.import_step(path=tmp_path / "parts.step")
         assert len(parts) == 3
         assert sum(cad.occ.getMass(3, tag) for tag in parts) == pytest.approx(6e-9, rel=1e-5, abs=0)
+
+
+def test_coherent_ports():
+    """Reference shifts preserve power and coherent excitation is linear."""
+    mesh = fem.rectangle_mesh(size=(2, 1.2), shape=(20, 12))
+    ports = fem.PlanarMaxwell(mesh=mesh, permittivity=1).ports(wavelength=1)
+    amplitudes = np.array([0.6, 0.8j, 0, 0])
+    output, field = ports.excite(amplitudes=amplitudes)
+    assert np.linalg.norm(output) == pytest.approx(1)
+    np.testing.assert_allclose(field, 0.6 * ports.fields[:, 0] + 0.8j * ports.fields[:, 1], atol=1e-13)
+    shifted = ports.reference_planes(left=0.1, right=-0.2)
+    np.testing.assert_allclose(abs(shifted), abs(ports.scattering), atol=1e-14)
+    assert shifted[2, 0] == pytest.approx(ports.scattering[2, 0] * np.exp(-0.1j * ports.beta[0]))
+    with pytest.raises(ValueError):
+        ports.excite(amplitudes=[1])
+
+
+def test_robust_fill():
+    """Check the active worst-case derivative and projected physical volume."""
+    mesh = fem.rectangle_mesh(size=(2, 1.2), shape=(12, 8))
+    x, y = mesh.points[mesh.cells].mean(1).T
+    design = (x > 0.6) & (x < 1.3) & (y > 0.32)
+    optimizer = fem.PortOptimizer(mesh=mesh, design=design, background=1, material=2, wavelengths=[1], targets={2: 0.6, 3: 0.4}, radius=0.25, variations=[-0.1, 0.1], aggregation="worst")
+    initial = np.full(design.sum(), 0.45)
+    loss, gradient, powers = optimizer.evaluate(variables=initial)
+    assert loss == pytest.approx(np.max(np.mean((powers - [0.6, 0.4]) ** 2, axis=1)))
+    direction = np.random.default_rng(42).normal(size=len(initial))
+    difference = (optimizer.evaluate(variables=initial + 1e-6 * direction)[0] - optimizer.evaluate(variables=initial - 1e-6 * direction)[0]) / 2e-6
+    assert gradient @ direction == pytest.approx(difference, rel=1e-5, abs=1e-8)
+    steps = []
+    result = optimizer.optimize(initial=initial, max_fill=0.27, iterations=3, checkpoint=steps.append)
+    assert len(steps) > 1
+    for step in steps:
+        assert np.average(step.density, weights=mesh.measures[design]) <= 0.27 + 1e-12
+    resumed = optimizer.optimize(initial=steps[1].variables, max_fill=0.27, iterations=2)
+    np.testing.assert_allclose(result.variables, resumed.variables, atol=1e-10)

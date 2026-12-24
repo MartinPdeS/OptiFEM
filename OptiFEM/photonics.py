@@ -25,6 +25,36 @@ class GuidedPorts:
     beta: np.ndarray
     fields: np.ndarray
 
+    def excite(self, *, amplitudes):
+        """Superpose coherent port inputs and return outgoing waves and nodal Ez.
+
+        Parameters
+        ----------
+        amplitudes : complex array, shape (channels,)
+            Incident amplitudes in square root W/m, in scattering column order.
+
+        Returns
+        -------
+        tuple of ndarray
+            Complex outgoing amplitudes and the combined Ez field (V/m).
+        """
+        values = np.asarray(amplitudes, dtype=complex)
+        if values.shape != self.beta.shape or not np.isfinite(values).all():
+            raise ValueError("Provide one finite complex amplitude per channel.")
+        return self.scattering @ values, self.fields @ values
+
+    def reference_planes(self, *, left=0.0, right=0.0):
+        """Return the S matrix at signed outward lead offsets in metres.
+
+        Assume unchanged lossless leads and exp(-i omega t). Negative offsets
+        remove propagation phase without changing channel power.
+        """
+        if not np.isfinite([left, right]).all() or np.ndim(left) or np.ndim(right):
+            raise ValueError("Expected finite scalar offsets in metres.")
+        offsets = np.where(np.arange(len(self.beta)) < self.left_count, left, right)
+        phase = np.exp(1j * self.beta * offsets)
+        return phase[:, None] * self.scattering * phase
+
 
 class PlanarMaxwell:
     """Prepare small invariant-z Maxwell cells with exp(-i omega t).

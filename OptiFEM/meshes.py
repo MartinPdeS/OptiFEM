@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from pathlib import Path
 import numpy as np
+from .core.tetrahedra import TetrahedralMesh
 from numpy.typing import ArrayLike
 from . import _native
 from .space import FunctionSpace
@@ -103,6 +104,38 @@ class Sample:
 
     def __init__(self, *, size: ArrayLike, origin: ArrayLike = (0, 0, 0)) -> None:
         self._sample = _native.Sample(_geometry(values=size, name="size"), _geometry(values=origin, name="origin"))
+
+    @classmethod
+    def from_packing(cls, *, packing, chord_fraction=None):
+        """Convert an explicit nonperiodic PackLab packing into named spheres.
+
+        Parameters
+        ----------
+        packing : PackLab Monte Carlo result
+            Box lengths, positions (N,3) and radii (N,) with physical units.
+            Periodic images require a different boundary model.
+        chord_fraction : float, optional
+            Interface sagitta target relative to each sphere radius.
+
+        Returns
+        -------
+        Sample
+            Coordinates in metres, origin zero. Particle i is particle_i.
+        """
+        domain = packing.domain
+        if domain.use_periodic_boundaries:
+            raise ValueError("Periodic packings need periodic images and boundary conditions.")
+        size = np.array([v.to("meter").magnitude for v in (domain.length_x, domain.length_y, domain.length_z)])
+        centers = _real(values=packing.positions.to("meter").magnitude, name="centers")
+        radii = _real(values=packing.radii.to("meter").magnitude, name="radii")
+        if radii.ndim != 1 or centers.shape != (len(radii), 3) or np.any(radii <= 0) or np.any(centers < radii[:, None]) or np.any(centers + radii[:, None] > size):
+            raise ValueError("Expected complete positive-radius spheres inside the box.")
+        if chord_fraction is not None and not 0 < chord_fraction < 1:
+            raise ValueError("Use a chord fraction between zero and one.")
+        sample = cls(size=size)
+        for i, (center, radius) in enumerate(zip(centers, radii)):
+            sample.add_sphere(name=f"particle_{i}", center=center, radius=radius, chord_error=None if chord_fraction is None else chord_fraction * radius)
+        return sample
 
     def boundary_layers(self, *, face: str, first: float, count: int, growth: float = 1.4) -> None:
         """Insert planes parallel to a sample wall, preserving tangential spacing.
@@ -441,50 +474,29 @@ def from_gmsh(*, model, scale: float = 1.0) -> FunctionSpace:
         Independent mesh with compact node numbering and volume labels.
         Ungrouped volumes get label zero. Surface groups are omitted.
     """
-    scale = _length(value=scale)
-    if scale <= 0:
-        raise ValueError("Expected positive scale")
-    tags, coordinates, _ = model.mesh.getNodes()
-    names = ["background"]
-    groups = {}
-    blocks = []
-    labels = []
-    for _, volume in model.getEntities(3):
-        kinds, _, nodes = model.mesh.getElements(3, volume)
-        memberships = model.getPhysicalGroupsForEntity(3, volume)
-        if len(memberships) > 1:
-            raise ValueError("Ambiguous material groups")
-        label = 0
-        if len(memberships):
-            group = int(memberships[0])
-            if group not in groups:
-                groups[group] = len(names)
-                names.append(model.getPhysicalName(3, group) or f"volume_{group}")
-            label = groups[group]
-        for kind, block in zip(kinds, nodes):
-            if kind not in (4, 11):
-                raise ValueError("Expected linear or quadratic Gmsh tetrahedra")
-            width = 4 if kind == 4 else 10
-            if blocks and blocks[0].shape[1] != width:
-                raise ValueError("Mixed tetrahedron orders are unsupported")
-            blocks.append(np.asarray(block).reshape(-1, width))
-            labels.append(np.full(len(block) // width, label, dtype=np.int32))
-    if not blocks:
-        raise ValueError("No tetrahedra in Gmsh model")
-    connectivity = np.concatenate(blocks)
-    used, inverse = np.unique(connectivity, return_inverse=True)
-    order = np.argsort(tags)
-    selected = order[np.searchsorted(np.asarray(tags)[order], used)]
-    points = np.asarray(coordinates).reshape(-1, 3)[selected] * scale
-    cells = inverse.reshape(connectivity.shape)
+    return from_tetrahedra(mesh=TetrahedralMesh.from_gmsh(model=model, scale=_length(value=scale)))
+
+
+def from_tetrahedra(*, mesh):
+    """Build a finite element space from a Scientific-Mesh SI snapshot.
+
+    Parameters
+    ----------
+    mesh : TetrahedralMesh
+        Linear or quadratic geometry, including compact volume labels.
+
+    Returns
+    -------
+    FunctionSpace
+        Independent native space. Quadratic midpoints preserve CAD curvature.
+    """
+    points, cells, labels, names = mesh.points, mesh.cells, mesh.labels, list(mesh.names)
     if cells.shape[1] == 4:
-        return FunctionSpace._from_native(space=_native.Space(points, cells, np.concatenate(labels), names))
-    # Gmsh ends with edges 23,13. OptiFEM ends with 13,23.
-    cells[:, [8, 9]] = cells[:, [9, 8]]
+        return FunctionSpace._from_native(space=_native.Space(points, cells, labels, names))
     left, right = np.array([[0, 1], [1, 2], [2, 0], [0, 3], [1, 3], [2, 3]]).T
     straight = points.copy()
     straight[cells[:, 4:]] = (points[cells[:, left]] + points[cells[:, right]]) / 2
-    base = _native.Space(straight, cells, np.concatenate(labels), names)
+    base = _native.Space(straight, cells, labels, names)
     # Ignore rounding noise on straight edges to avoid expensive curved
     # quadrature throughout the bulk of a CAD volume.
     tolerance = 64 * np.finfo(float).eps * np.max(np.abs(points))

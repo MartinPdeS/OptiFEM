@@ -22,6 +22,7 @@ test:
 	$(PYTHON) -m pytest
 
 quality: readme-check
+	$(PYTHON) tools/sync_geometry.py
 	$(PYTHON) -m ruff check OptiFEM tests tools examples validation docs/examples docs/cover.py docs/thumbnails.py docs/source/conf.py setup.py
 	$(PYTHON) -m ruff format --check OptiFEM tests tools examples validation docs/examples docs/cover.py docs/thumbnails.py docs/source/conf.py setup.py
 

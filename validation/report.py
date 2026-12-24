@@ -45,9 +45,35 @@ for case in ("Bragg X edge", "Guide transmission"):
             size = solution.unknowns
             tolerance = (0.07, 0.02, 0.005)[level - 1]
         runs.append(dict(case=case, level=level, unknowns=size, reference=exact, value=value, error=float(error), tolerance=tolerance, seconds=perf_counter() - start, passed=bool(error <= tolerance)))
+if sys.platform != "win32":
+    scales = json.loads(subprocess.check_output([sys.executable, root / "box_scaling.py"], text=True))
+    for level, record in zip((32, 64, 80, 120), scales):
+        runs.append(
+            dict(
+                case="Box peak rise (K)",
+                level=level,
+                unknowns=record["unknowns"],
+                reference=1.0,
+                value=record["peak_K"],
+                error=record["max_error_K"],
+                tolerance=0.84 / level**2,
+                seconds=record["seconds"],
+                peak_bytes=record["process_peak_bytes"],
+                solver=record["solver"],
+                passed=record["max_error_K"] < 0.84 / level**2,
+            )
+        )
+for n in (8, 16, 32):
+    start = perf_counter()
+    mesh = fem.rectangle_mesh(size=(1.0, 1.2), shape=(n, n))
+    guide = fem.PlanarMaxwell(mesh=mesh, permittivity=1).ports(wavelength=1)
+    exact = np.sqrt((2 * np.pi) ** 2 - (2 * np.pi / 1.2) ** 2)
+    value = float(guide.beta[1])
+    error = float(abs(value / exact - 1))
+    runs.append(dict(case="PEC guide mode 2 (rad/m)", level=n, unknowns=len(mesh.points), reference=float(exact), value=value, error=error, tolerance=5 / n**2, seconds=perf_counter() - start, solver="PlanarMaxwell", passed=error < 5 / n**2))
 external = {}
 if args.ecosystem:
-    for name in ("compare", "optical_ecosystem"):
+    for name in ("compare", "optical_ecosystem", "packing"):
         check = subprocess.run([sys.executable, root / (name + ".py")], text=True, capture_output=True)
         external[name] = dict(passed=check.returncode == 0, log=check.stdout + check.stderr)
 passed = suite.returncode == 0 and all(r["passed"] for r in rows + runs + list(external.values()))
@@ -71,11 +97,14 @@ pre{white-space:pre-wrap}meter{width:100%;min-width:60px}b{color:#fcaf67}</style
     "<h2>Convergence</h2>Bars show the share of the allowed error. Δ compares absolute error against the supplied baseline.",
 ]
 for case in dict.fromkeys(r["case"] for r in runs):
-    html.append(f"<section><strong>{case}</strong><table><tr><th>Level<th>DOFs<th>Error<th>Limit<th>Budget<th>Δ<th>Seconds")
+    html.append(f"<section><strong>{case}</strong><table><tr><th>Level<th>DOFs<th>Value<th>Reference<th>Error<th>Limit<th>Budget<th>Δ<th>Seconds<th>Peak MiB")
     for row in (r for r in runs if r["case"] == case):
         level, error, limit = row["level"], row["error"], row["tolerance"]
         change = f"{error - previous[case, level]:+.2e}" if (case, level) in previous else "—"
-        html.append(f"<tr><td>{level}<td>{row['unknowns']}<td>{error:.3%}<td>{limit:.2%}<td><meter value='{error / limit}'></meter>{'' if row['passed'] else '<b>Failed</b>'}<td>{change}<td>{row['seconds']:.3f}")
+        peak = round(row["peak_bytes"] / 2**20, 1) if "peak_bytes" in row else "—"
+        measured = escape(str(row["value"]))
+        reference = escape(str(row["reference"]))
+        html.append(f"<tr><td>{level}<td>{row['unknowns']}<td>{measured}<td>{reference}<td>{error:.3%}<td>{limit:.2%}<td><meter value='{error / limit}'></meter>{'' if row['passed'] else '<b>Failed</b>'}<td>{change}<td>{row['seconds']:.3f}<td>{peak}")
     html.append("</table></section>")
 html.append(f"<h2>{len(rows)} reference checks</h2>")
 for family in dict.fromkeys(r["problem"] for r in rows):

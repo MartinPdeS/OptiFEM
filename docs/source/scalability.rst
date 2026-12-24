@@ -219,3 +219,32 @@ Both met the requested residual. These figures compare configurations
 with different precision and include host-side correction checks.
 Benchmark your device and batch sizes before choosing a backend.
 The existing optional GPU paths apply to scalar assembled CG.
+
+Homogeneous boxes
+-----------------
+
+Use ``BoxPoisson(size=lengths, shape=nodes)`` when a rectangular domain has
+uniform spacing on each axis, a constant scalar coefficient and prescribed
+values on every face. Supply side lengths in metres and node counts in
+x, y, z order. Reuse the instance for new loads with
+``solve(source=density, coefficient=k, boundary=300.0)``. For heat flow,
+density is a nodal array in W/m³, conductivity is in W/(m K) and the
+returned array is in K. The sine transform solves the uniform P1 interior
+operator with lumped loading. It stores no tetrahedral connectivity.
+Use the assembled or matrix-free FEM paths for heterogeneous materials.
+
+Run the following from the engine checkout. The last command requires
+the optional comparison packages and Gmsh.
+
+.. code-block:: console
+
+   mkdir -p build
+   python validation/box_scaling.py
+   python validation/scalability.py > build/scale.json
+   python validation/report.py --benchmarks build/scale.json --ecosystem
+
+The box benchmark reports the equivalent tetrahedron count, elapsed time,
+process peak memory and peak absolute error for a manufactured solution.
+The report in ``build/validation/index.html`` includes reference checks,
+convergence data and comparisons. The PackLab case transfers a nonperiodic
+sphere packing and compares volumes. This checks geometric fidelity only.

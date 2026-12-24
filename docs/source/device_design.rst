@@ -166,3 +166,24 @@ Each group must contain solids with disjoint interiors. Touching faces
 do not count as overlap. Export scales a temporary copy to millimetres
 and leaves the live geometry unchanged. Import with ``CAD(unit=1e-3)``
 to recover the physical scale. STEP carries geometry only.
+
+Coherent excitation and manufacturing tolerances
+-------------------------------------------------
+
+Run ``python examples/port_converter.py`` to combine incident modes with
+a phase difference. The output is the complex scattering matrix times
+the input vector. Square magnitudes after summing amplitudes. Signed offsets
+in ``reference_planes`` apply phase shifts to both ends of each coefficient,
+preserving power in lossless leads.
+
+Set ``aggregation="worst"`` on ``PortOptimizer`` and include zero in
+``variations`` to optimize against the worst sampled permittivity offset
+including the nominal design. The active gradient can switch at ties.
+The fill constraint applies to the filtered design area.
+
+Run ``python examples/goal_refinement.py`` for a scalar sensor integral.
+The adjoint uses a uniformly enriched space, so reserve memory for a
+second mesh. The sum of signed indicators estimates the discrete change
+on that mesh, not a bound on continuum error. The example uses insulated
+faces and a positive volumetric sink and transfers each cell's data to
+its children.

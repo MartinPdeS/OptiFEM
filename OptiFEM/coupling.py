@@ -1,6 +1,8 @@
 """Named fixed-point fields, nonlinear feedback and simplex transfer."""
 
 from dataclasses import dataclass
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from types import MappingProxyType
 import numpy as np
 from .core.arrays import _numeric
@@ -90,12 +92,57 @@ class CoupledSystem:
         receives all meshed fields interpolated onto its own mesh.
         Unmeshed inputs keep their original layout. Use FieldTransfer.transpose
         explicitly for integrated loads.
+    dependencies : mapping, optional
+        Receiver to {input field: expected unit}. An explicit graph exposes
+        just those inputs and the receiving field itself. Cycles retain
+        declaration order within each strongly connected component.
+    units : mapping, optional
+        Output unit string per field. Exact matching, no implicit conversions.
+    workers : int
+        Independent blocks may run concurrently. Callbacks must then be
+        thread-safe. Defaults to one. Nested native parallelism is independent.
     """
 
-    def __init__(self, *, responses, meshes=None):
+    def __init__(self, *, responses, meshes=None, dependencies=None, units=None, workers=1):
         if not responses or not all(isinstance(k, str) and callable(v) for k, v in responses.items()):
             raise ValueError("Name each field and provide its response")
         self.responses = dict(responses)
+        if type(workers) is not int or workers < 1:
+            raise ValueError("Provide a positive worker count")
+        self.workers = workers
+        self.dependencies = None
+        self.stages = tuple((key,) for key in responses)
+        if dependencies is not None:
+            if set(dependencies) != set(responses) or set(units or {}) != set(responses) or not all(isinstance(v, str) and v for v in units.values()):
+                raise ValueError("Declare inputs and output units for every field")
+            self.dependencies = {}
+            for key, sources in dependencies.items():
+                if not isinstance(sources, dict) or any(source not in responses or units[source] != unit for source, unit in sources.items()):
+                    raise ValueError(f"Unknown input or incompatible unit for {key}")
+                self.dependencies[key] = frozenset(sources) | {key}
+            # Reachability identifies feedback groups. Schedule one member
+            # per group at a time so feedback remains Gauss-Seidel.
+            reach = {key: set(sources) for key, sources in self.dependencies.items()}
+            for pivot in responses:
+                for sources in reach.values():
+                    if pivot in sources:
+                        sources.update(reach[pivot])
+            stages = []
+            remaining = set(responses)
+            while remaining:
+                ready = []
+                for key in responses:
+                    if key not in remaining:
+                        continue
+                    group = {name for name in reach[key] if key in reach[name]}
+                    if (reach[key] - group) & remaining or group.intersection(ready):
+                        continue
+                    ready.append(key)
+                stages.append(tuple(ready))
+                remaining.difference_update(ready)
+            self.stages = tuple(stages)
+        elif units is not None:
+            raise ValueError("Specify dependencies with output units")
         self.meshes = dict(meshes or {})
         if self.meshes.keys() - self.responses.keys():
             raise ValueError("Provide meshes only for named fields")
@@ -104,7 +151,7 @@ class CoupledSystem:
         for name, target in self.meshes.items():
             maps = self.transfers[name] = {}
             for key, source in self.meshes.items():
-                if source is target:
+                if source is target or (self.dependencies is not None and key not in self.dependencies[name]):
                     continue
                 pair = (source, target)
                 if pair not in cache:
@@ -113,6 +160,8 @@ class CoupledSystem:
 
     def _inputs(self, *, fields, key):
         """Map nodal fields to a receiving physics block."""
+        if self.dependencies is not None:
+            fields = {name: fields[name] for name in self.dependencies[key]}
         if not self.transfers.get(key):
             return MappingProxyType(fields)
         local = dict(fields)
@@ -169,39 +218,47 @@ class CoupledSystem:
             fields = {key: candidate[offsets[i] : offsets[i + 1]].view(a.dtype).reshape(a.shape) for i, (key, a) in enumerate(frozen.items())}
             for field in fields.values():
                 field.flags.writeable = False
-            updates = []
+            updates = {}
             errors = {}
-            for key, respond in self.responses.items():
-                target = _numeric(values=respond(self._inputs(fields=fields, key=key), previous[key], time, dt), name=key, allow_complex=np.iscomplexobj(fields[key]))
-                old = fields[key]
-                if old.shape != target.shape:
-                    raise ValueError(f"Shape changed for {key}")
-                delta = target - old
-                errors[key] = float(np.max(abs(delta)) / (atol + rtol * max(np.max(abs(target)), np.max(abs(old)))))
-                updates.append(delta.ravel().view(float))
-                if method == "segregated":
-                    fields[key] = np.asarray(old + relaxation * delta)
-                    fields[key].flags.writeable = False
-            return np.concatenate(updates), errors
 
-        for _ in range(iterations):
-            residual, errors = evaluate(vector)
-            history.append(errors)
-            if max(errors.values()) <= 1:
-                result = {key: vector[offsets[i] : offsets[i + 1]].view(a.dtype).reshape(a.shape).copy() for i, (key, a) in enumerate(frozen.items())}
-                return CoupledState(result, time, tuple(history))
-            if method == "newton":
-                jacobian = np.empty((len(vector), len(vector)))
-                for column, value in enumerate(vector):
-                    step = np.sqrt(np.finfo(float).eps) * max(1, abs(value))
-                    perturbed = vector.copy()
-                    perturbed[column] += step
-                    jacobian[:, column] = (evaluate(perturbed)[0] - residual) / step
-                try:
-                    residual = np.linalg.solve(jacobian, -residual)
-                except np.linalg.LinAlgError as error:
-                    raise RuntimeError("Singular coupled Jacobian") from error
-            vector += relaxation * residual
+            def response(key):
+                """Evaluate one block against a fixed stage snapshot."""
+                return _numeric(values=self.responses[key](self._inputs(fields=fields, key=key), previous[key], time, dt), name=key, allow_complex=np.iscomplexobj(fields[key]))
+
+            for stage in self.stages:
+                targets = list(pool.map(response, stage)) if pool is not None and len(stage) > 1 else [response(key) for key in stage]
+                for key, target in zip(stage, targets):
+                    old = fields[key]
+                    if old.shape != target.shape:
+                        raise ValueError(f"Shape changed for {key}")
+                    delta = target - old
+                    errors[key] = float(np.max(abs(delta)) / (atol + rtol * max(np.max(abs(target)), np.max(abs(old)))))
+                    updates[key] = delta.ravel().view(float)
+                    if method == "segregated":
+                        fields[key] = np.asarray(old + relaxation * delta)
+                        fields[key].flags.writeable = False
+            return np.concatenate([updates[key] for key in frozen]), errors
+
+        parallel = self.workers > 1 and any(len(stage) > 1 for stage in self.stages)
+        with ThreadPoolExecutor(max_workers=self.workers) if parallel else nullcontext() as pool:
+            for _ in range(iterations):
+                residual, errors = evaluate(vector)
+                history.append(errors)
+                if max(errors.values()) <= 1:
+                    result = {key: vector[offsets[i] : offsets[i + 1]].view(a.dtype).reshape(a.shape).copy() for i, (key, a) in enumerate(frozen.items())}
+                    return CoupledState(result, time, tuple(history))
+                if method == "newton":
+                    jacobian = np.empty((len(vector), len(vector)))
+                    for column, value in enumerate(vector):
+                        step = np.sqrt(np.finfo(float).eps) * max(1, abs(value))
+                        perturbed = vector.copy()
+                        perturbed[column] += step
+                        jacobian[:, column] = (evaluate(perturbed)[0] - residual) / step
+                    try:
+                        residual = np.linalg.solve(jacobian, -residual)
+                    except np.linalg.LinAlgError as error:
+                        raise RuntimeError("Singular coupled Jacobian") from error
+                vector += relaxation * residual
         raise RuntimeError(f"Coupling did not converge: {history[-1]}")
 
     def evolve(self, *, initial, duration, step, tolerance=1e-3, absolute=1e-8, max_steps=10000, **options):

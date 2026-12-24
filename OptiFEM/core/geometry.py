@@ -1,0 +1,323 @@
+"""Optional OpenCASCADE solids and conforming tetrahedra through Gmsh."""
+
+from pathlib import Path
+from threading import Lock
+from tempfile import TemporaryDirectory
+import numpy as np
+
+
+_session = Lock()
+
+
+class CAD:
+    """Own a temporary Gmsh session for constructing and meshing solids.
+
+    Parameters
+    ----------
+    unit : float
+        Metres per model unit. Coordinates and lengths use model units
+        throughout the context, including STEP exchange. The default
+        represents one micrometre. The generated mesh uses model units.
+        Use an independent process when another Gmsh session is active.
+    """
+
+    def __init__(self, *, unit=1e-6):
+        if not 0 < unit < np.inf:
+            raise ValueError("Provide a positive model unit")
+        self.unit = unit
+
+    def __enter__(self):
+        """Start the optional modeller without changing a caller's live model."""
+        import gmsh
+
+        if not _session.acquire(blocking=False):
+            raise RuntimeError("CAD session already active")
+        owned = False
+        try:
+            if gmsh.isInitialized():
+                raise RuntimeError("Close the existing Gmsh session first")
+            gmsh.initialize(readConfigFiles=False, interruptible=False)
+            owned = True
+            gmsh.option.setNumber("General.Terminal", 0)
+            self.gmsh = gmsh
+            self.model = gmsh.model
+            self.model.add("Scientific-CAD")
+            self.occ = self.model.occ
+            return self
+        except BaseException:
+            if owned:
+                gmsh.finalize()
+            _session.release()
+            raise
+
+    def __exit__(self, *exc):
+        """Free the current model after exporting the independent mesh."""
+        try:
+            self.gmsh.finalize()
+        finally:
+            _session.release()
+
+    def wire(self, *, points, closed=False):
+        """Join ordered 3D points by straight segments, returning an OCC wire."""
+        xyz = np.asarray(points)
+        if xyz.dtype.kind not in "iuf" or not np.isfinite(xyz).all():
+            raise ValueError("Provide real finite coordinates")
+        xyz = xyz.astype(float, copy=False)
+        if xyz.ndim != 2 or xyz.shape[1] != 3 or len(xyz) < 2 + int(closed) or np.any(np.linalg.norm(np.diff(xyz, axis=0), axis=1) == 0):
+            raise ValueError("Provide distinct successive 3D points")
+        ids = [self.occ.addPoint(*point) for point in xyz]
+        if closed:
+            ids.append(ids[0])
+        return self.occ.addWire([self.occ.addLine(a, b) for a, b in zip(ids, ids[1:])], checkClosed=closed)
+
+    def profile(self, *, points, holes=()):
+        """Return a planar OCC surface with optional interior polygon loops."""
+        wires = [self.wire(points=loop, closed=True) for loop in (points, *holes)]
+        return self.occ.addPlaneSurface(wires)
+
+    def sweep(self, *, surface, path):
+        """Sweep a transverse profile along a 3D polyline and return solid tags."""
+        wire = self.wire(points=path)
+        return [v for dim, v in self.occ.addPipe([(2, surface)], wire, "DiscreteTrihedron") if dim == 3]
+
+    def revolve(self, *, surface, origin=(0, 0, 0), axis=(0, 0, 1), angle=2 * np.pi):
+        """Revolve a profile around an axis by an angle in radians."""
+        return [v for d, v in self.occ.revolve([(2, surface)], *origin, *axis, angle) if d == 3]
+
+    def extrude(self, *, surface, vector):
+        """Extrude a planar surface along the supplied vector."""
+        return [v for d, v in self.occ.extrude([(2, surface)], *vector) if d == 3]
+
+    def combine(self, *, first, second, operation):
+        """Consume two solid lists by union, difference or intersection."""
+        methods = {"union": self.occ.fuse, "difference": self.occ.cut, "intersection": self.occ.intersect}
+        if operation not in methods or not first or not second:
+            raise ValueError("Select two nonempty operands and a Boolean operation")
+        result, _ = methods[operation]([(3, v) for v in first], [(3, v) for v in second])
+        return [v for d, v in result if d == 3]
+
+    def pattern(self, *, solids, count, step=(0, 0, 0), angle=0, origin=(0, 0, 0), axis=(0, 0, 1)):
+        """Return originals plus translated or rotated copies with angular step in radians."""
+        if type(count) is not int or count < 1 or (count > 1 and not angle and not np.any(step)):
+            raise ValueError("Provide distinct pattern positions")
+        result = list(solids)
+        for i in range(1, count):
+            copy = self.occ.copy([(3, v) for v in solids])
+            if angle:
+                self.occ.rotate(copy, *origin, *axis, i * angle)
+            self.occ.translate(copy, *(i * np.asarray(step)))
+            result.extend(v for d, v in copy if d == 3)
+        return result
+
+    def bevel(self, *, solids, edges, size, faces=None):
+        """Fillet selected OCC edges or chamfer them against corresponding faces."""
+        if not 0 < size < np.inf or not edges:
+            raise ValueError("Specify edges and a positive bevel size")
+        result = self.occ.fillet(solids, edges, [size]) if faces is None else self.occ.chamfer(solids, edges, faces, [size])
+        return [v for d, v in result if d == 3]
+
+    def interferences(self, *, groups, minimum_volume=0.0):
+        """Measure positive-volume overlaps between disjoint lists of solid tags.
+
+        Parameters
+        ----------
+        groups : sequence of sequences of int
+            Assembly parts. Solids within one part must have disjoint interiors.
+        minimum_volume : float
+            Ignore intersections up to this volume in cubed model units.
+
+        Returns
+        -------
+        list of tuple
+            Zero-based part indices and common volume in cubed model units.
+            Face contact alone does not count. Original solid tags survive.
+        """
+        if not 0 <= minimum_volume < np.inf or any(not group for group in groups):
+            raise ValueError("Provide nonempty parts and a finite nonnegative threshold.")
+        boxes = {tag: self.occ.getBoundingBox(3, tag) for part in groups for tag in part}
+        results = []
+        for i, first in enumerate(groups):
+            for j in range(i + 1, len(groups)):
+                volume = 0.0
+                for a in first:
+                    for b in groups[j]:
+                        if any(boxes[a][axis + 3] <= boxes[b][axis] or boxes[b][axis + 3] <= boxes[a][axis] for axis in range(3)):
+                            continue
+                        left = self.occ.copy([(3, a)])
+                        right = self.occ.copy([(3, b)])
+                        common, _ = self.occ.intersect(left, right)
+                        volume += sum(self.occ.getMass(dim, tag) for dim, tag in common if dim == 3)
+                        if common:
+                            self.occ.remove(common, recursive=True)
+                if volume > minimum_volume:
+                    results.append((i, j, volume))
+        return results
+
+    def export_step(self, *, path):
+        """Write all solids to a STEP file in millimetres, preserving the live model.
+
+        Parameters
+        ----------
+        path : path-like
+            Destination ending in .step or .stp. The STEP shape uses physical
+            dimensions. Read its numeric coordinates with CAD(unit=1e-3).
+            Model parameters and solver assignments are not exported.
+        """
+        destination = Path(path)
+        if destination.suffix.lower() not in (".step", ".stp"):
+            raise ValueError("Use a .step or .stp destination.")
+        self.occ.synchronize()
+        if not self.model.getEntities(3):
+            raise ValueError("Export requires at least one solid.")
+        original = self.model.getCurrent()
+        with TemporaryDirectory() as folder:
+            snapshot = str(Path(folder) / "geometry.brep")
+            self.gmsh.write(snapshot)
+            self.model.add("Scientific-CAD STEP copy")
+            try:
+                solids = self.occ.importShapes(snapshot, highestDimOnly=True)
+                factor = self.unit * 1e3
+                if factor != 1:
+                    self.occ.dilate(solids, 0, 0, 0, factor, factor, factor)
+                self.occ.synchronize()
+                self.gmsh.write(str(destination))
+            finally:
+                self.model.remove()
+                self.model.setCurrent(original)
+
+    def import_step(self, *, path, tolerance=None):
+        """Import STEP solids, optionally sewing and repairing at a model-unit tolerance."""
+        source = Path(path)
+        if source.suffix.lower() not in (".step", ".stp") or not source.is_file():
+            raise ValueError("Provide a local STEP file")
+        parts = self.occ.importShapes(str(source), format="step")
+        if tolerance is not None:
+            if not 0 < tolerance < np.inf:
+                raise ValueError("Use a positive healing tolerance")
+            parts = self.occ.healShapes(parts, tolerance=tolerance)
+        solids = [v for d, v in parts if d == 3]
+        if not solids:
+            raise ValueError("No solid volume in STEP file")
+        return solids
+
+    def loft(self, *, profiles, ruled=False):
+        """Join closed 3D polygon loops into an OCC solid in model units."""
+        if len(profiles) < 2:
+            raise ValueError("A loft needs two or more closed profiles")
+        wires = [self.wire(points=points, closed=True) for points in profiles]
+        return [v for dim, v in self.occ.addThruSections(wires, makeSolid=True, makeRuled=ruled) if dim == 3]
+
+    def mirror(self, *, solids, normal, offset=0.0):
+        """Reflect copies across the plane normal dot position plus offset equals zero."""
+        vector = np.asarray(normal, dtype=float)
+        if vector.shape != (3,) or not np.isfinite(vector).all() or not np.linalg.norm(vector) or not np.isfinite(offset):
+            raise ValueError("A finite plane with a nonzero normal is required.")
+        parts = self.occ.copy([(3, tag) for tag in solids])
+        self.occ.mirror(parts, *vector, offset)
+        return [tag for dim, tag in parts if dim == 3]
+
+    def face(self, *, solid, direction, tolerance=1e-6):
+        """Resolve a unique planar support face along a signed Cartesian axis.
+
+        Store the semantic direction with the solid's name and resolve after
+        edits. Fail on split, absent or ambiguous support faces.
+        """
+        if direction not in ("+x", "-x", "+y", "-y", "+z", "-z") or not 0 < tolerance < np.inf:
+            raise ValueError("Specify a signed axis and a positive model-unit tolerance.")
+        self.occ.synchronize()
+        axis = "xyz".index(direction[1])
+        edge = self.model.getBoundingBox(3, solid)[axis + (3 if direction[0] == "+" else 0)]
+        candidates = []
+        for _, tag in self.model.getBoundary([(3, solid)], oriented=False):
+            bounds = self.model.getBoundingBox(2, tag)
+            if self.model.getType(2, tag) == "Plane" and max(abs(bounds[i] - edge) for i in (axis, axis + 3)) <= tolerance:
+                candidates.append(tag)
+        if len(candidates) != 1:
+            raise ValueError("Support face is absent or ambiguous.")
+        return candidates[0]
+
+    def generate(self, *, regions, spacing, sizes=None, curvature=24, optimize=True, order=1, workers=1, gaps=()):
+        """Fragment overlapping regions and generate conforming Delaunay tetrahedra.
+
+        Parameters
+        ----------
+        regions : dict
+            Names to lists of solid tags. Later entries win overlaps.
+            Include all volumes, including any surrounding matrix.
+        spacing : float
+            Maximum edge length target in model units.
+        sizes : dict, optional
+            Region to local size near its surfaces, graded to the bulk
+            over three bulk intervals. Distances use model units.
+        workers : int
+            Upper bound on Gmsh worker threads.
+        gaps : iterable of (str, str, int)
+            Region pairs and requested intervals across their closest gap.
+            Uses CAD distances before fragmentation. This is a size target.
+        curvature : int
+            Target number of segments per circle.
+        optimize : bool
+            Apply tetrahedral quality optimization.
+        order : {1, 2}
+            Quadratic elements follow CAD surfaces including internal
+            interfaces. Refine the linear grid if curvature folds an element.
+
+        Returns
+        -------
+        gmsh.model
+            Live labelled model. Export it before closing this context.
+        """
+        if type(order) is not int or order not in (1, 2):
+            raise ValueError("Choose element order 1 or 2")
+        if type(workers) is not int or workers < 1:
+            raise ValueError("Use a positive thread count")
+        self.gmsh.option.setNumber("General.NumThreads", workers)
+        sizes = dict(sizes or {})
+        if not regions or not 0 < spacing < np.inf or type(curvature) is not int or curvature < 4 or sizes.keys() - regions.keys() or any(not 0 < x <= spacing for x in sizes.values()):
+            raise ValueError("Check region names and mesh sizes")
+        parts = [(name, v) for name, group in regions.items() for v in group]
+        tags = [(3, v) for _, v in parts]
+        self.occ.synchronize()
+        if not tags or len(set(tags)) != len(tags) or set(tags) != set(self.model.getEntities(3)):
+            raise ValueError("Assign each solid exactly once")
+        for left, right, count in gaps:
+            if left == right or not regions.get(left) or not regions.get(right) or type(count) is not int or count < 1:
+                raise ValueError("Choose distinct regions and a positive gap count.")
+            distance = min(self.occ.getDistance(3, a, 3, b)[0] for a in regions[left] for b in regions[right])
+            if not distance > 0:
+                raise ValueError("Gap refinement requires disjoint regions.")
+            for key in (left, right):
+                sizes[key] = min(sizes.get(key, spacing), distance / count)
+        if len(tags) > 1:
+            _, maps = self.occ.fragment(tags[:1], tags[1:])
+            self.occ.synchronize()
+        else:
+            maps = [tags]
+        owner = {v: name for (name, _), pieces in zip(parts, maps) for d, v in pieces if d == 3}
+        field = self.model.mesh.field
+        thresholds = []
+        for name in regions:
+            solids = [v for v, label in owner.items() if label == name]
+            if not solids:
+                raise ValueError(f"No remaining volume in {name}")
+            self.model.addPhysicalGroup(3, solids, name=name)
+            if name in sizes:
+                surfaces = self.model.getBoundary([(3, v) for v in solids], combined=False, oriented=False)
+                distance = field.add("Distance")
+                field.setNumbers(distance, "SurfacesList", [v for d, v in surfaces])
+                threshold = field.add("Threshold")
+                for key, value in dict(InField=distance, SizeMin=sizes[name], SizeMax=spacing, DistMin=sizes[name], DistMax=3 * spacing).items():
+                    field.setNumber(threshold, key, value)
+                thresholds.append(threshold)
+        if thresholds:
+            minimum = field.add("Min")
+            field.setNumbers(minimum, "FieldsList", thresholds)
+            field.setAsBackgroundMesh(minimum)
+        for key, value in {"Mesh.MeshSizeMax": spacing, "Mesh.MeshSizeFromCurvature": curvature, "Mesh.MeshSizeExtendFromBoundary": 0, "Mesh.Algorithm3D": 1, "Mesh.Optimize": int(optimize)}.items():
+            self.gmsh.option.setNumber(key, value)
+        self.model.mesh.generate(3)
+        if order == 2:
+            self.model.mesh.setOrder(2)
+            if optimize:
+                self.model.mesh.optimize("HighOrder")
+        return self.model

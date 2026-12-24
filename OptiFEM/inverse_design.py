@@ -41,10 +41,13 @@ class PortOptimizer:
         Linear density filter radius in metres. Smooths the design
         without guaranteeing a minimum printable feature.
     variations : array_like
-        Additive permittivity errors at full fill, averaged equally.
+        Additive permittivity errors at full fill.
+    aggregation : {"mean", "worst"}
+        Reduce squared power errors across sampled scenarios. Worst uses
+        the first active gradient at a tie and may stall at a kink.
     """
 
-    def __init__(self, *, mesh, design, background, material, wavelengths, targets, incident=0, radius=0.0, variations=(0.0,)):
+    def __init__(self, *, mesh, design, background, material, wavelengths, targets, incident=0, radius=0.0, variations=(0.0,), aggregation="mean"):
         mask = np.asarray(design)
         self.mesh = mesh
         self.background = np.broadcast_to(_real(values=background, name="background"), (len(mesh.cells),)).copy()
@@ -56,6 +59,9 @@ class PortOptimizer:
             raise ValueError("Check media and design scenarios")
         if not targets or type(incident) is not int or incident < 0 or any(type(i) is not int or i < 0 or not 0 <= value <= 1 for i, value in targets.items()):
             raise ValueError("Specify input and output power targets")
+        if aggregation not in ("mean", "worst"):
+            raise ValueError("Choose mean or worst scenario aggregation.")
+        self.aggregation = aggregation
         self.incident = incident
         self.targets = dict(targets)
         self.mask = mask.copy()
@@ -114,25 +120,32 @@ class PortOptimizer:
                 if max(self.incident, *self.targets) >= len(ports.beta):
                     raise ValueError("A requested channel is below cutoff")
                 forward = ports.fields[self.cells, self.incident]
+                scenario_gradient = np.zeros_like(raw)
+                scenario_loss = 0.0
                 powers = []
                 for output, target in self.targets.items():
                     amplitude = ports.scattering[output, self.incident]
                     power = abs(amplitude) ** 2
                     powers.append(power)
-                    loss += (power - target) ** 2
+                    scenario_loss += (power - target) ** 2
                     # The complex-symmetric weak form uses the reciprocal
                     # excitation without conjugating its internal field.
                     reverse = ports.fields[self.cells, output]
                     overlap = (np.sum(forward * reverse, axis=1) + forward.sum(1) * reverse.sum(1)) * self.mesh.measures[self.mask] / 12
                     derivative = 1j * (2 * np.pi / wavelength) / (4 * 376.730313668) * overlap * contrast
-                    gradient += 4 * (power - target) * np.real(amplitude.conjugate() * derivative)
+                    scenario_gradient += 4 * (power - target) * np.real(amplitude.conjugate() * derivative)
+                if self.aggregation == "mean":
+                    loss += scenario_loss
+                    gradient += scenario_gradient
+                elif not scores or scenario_loss > loss:
+                    loss, gradient = scenario_loss, scenario_gradient
                 scores.append(powers)
         if self.filter is not None:
             gradient = gradient @ self.filter
-        scale = len(scores) * len(self.targets)
+        scale = (len(scores) if self.aggregation == "mean" else 1) * len(self.targets)
         return float(loss / scale), gradient / scale, np.array(scores)
 
-    def optimize(self, *, initial, iterations=10, checkpoint=None):
+    def optimize(self, *, initial, iterations=10, checkpoint=None, max_fill=1.0):
         """Use projected gradient descent and a decreasing-loss line search.
 
         Parameters
@@ -143,6 +156,10 @@ class PortOptimizer:
             Maximum number of accepted steps.
         checkpoint : callable, optional
             Called with a PortDesign for each accepted state including the seed.
+        max_fill : float
+            Upper bound on area-weighted filtered material fraction, in (0,1].
+            Infeasible seeds and trial designs are projected onto the
+            box and volume constraints by scalar bisection.
 
         Returns
         -------
@@ -151,7 +168,31 @@ class PortOptimizer:
         """
         if type(iterations) is not int or iterations < 0:
             raise ValueError("Use a nonnegative iteration count")
+        if not 0 < max_fill <= 1:
+            raise ValueError("Specify a fill limit in (0,1].")
+        weights = self.mesh.measures[self.mask]
+        weights = weights / weights.sum()
+        if self.filter is not None:
+            weights = weights @ self.filter
+
+        def project(values):
+            """Euclidean projection onto a box intersected by one half-space."""
+            clipped = np.clip(values, 0, 1)
+            if max_fill == 1 or weights @ clipped <= max_fill:
+                return clipped
+            low, high = 0.0, max(values / weights)
+            for _ in range(55):
+                middle = 0.5 * (low + high)
+                if weights @ np.clip(values - middle * weights, 0, 1) > max_fill:
+                    low = middle
+                else:
+                    high = middle
+            return np.clip(values - high * weights, 0, 1)
+
         variables = _real(values=initial, name="initial").copy()
+        if variables.shape != weights.shape or np.any((variables < 0) | (variables > 1)):
+            raise ValueError("Provide one fill fraction per design cell")
+        variables = project(variables)
         loss, gradient, powers = self.evaluate(variables=variables)
         history = []
         for iteration in range(iterations + 1):
@@ -164,7 +205,7 @@ class PortOptimizer:
             if iteration == iterations or maximum < 1e-14:
                 break
             for scale in 0.25 * 0.5 ** np.arange(12):
-                trial = np.clip(variables - scale * gradient / maximum, 0, 1)
+                trial = project(variables - scale * gradient / maximum)
                 candidate, slope, result = self.evaluate(variables=trial)
                 if candidate < loss:
                     variables, loss, gradient, powers = trial, candidate, slope, result

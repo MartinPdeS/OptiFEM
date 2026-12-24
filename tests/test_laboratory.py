@@ -1,4 +1,4 @@
-"""Reference checks for the eight digital laboratory studies."""
+"""Reference checks for the digital laboratory studies."""
 
 import json
 import numpy as np
@@ -47,6 +47,18 @@ def test_study(study):
     elif study == "mirror":
         assert values[-1] == pytest.approx(metrics["Linear (nm)"], rel=0.003)
         assert alternate["values"][-1] > 4 * values[-1]
+    elif study == "converter":
+        matrix = np.array(report["scattering"]["real"]) + 1j * np.array(report["scattering"]["imaginary"])
+        np.testing.assert_allclose(matrix.T, matrix, atol=1e-10)
+        np.testing.assert_allclose(matrix.conj().T @ matrix, np.eye(4), atol=1e-10)
+        assert abs(values[-1] - alternate["values"][-1]) > 1
+    elif study == "cooler":
+        errors = abs(np.array(values) - metrics["Exact rise (K)"])
+        assert min(errors[:-1] / errors[1:]) > 3.95
+    elif study == "mzi":
+        expected = (np.sqrt(1 + 4 * 0.0039 * 2100 * 4 / 1000) - 1) / (2 * 0.0039)
+        assert metrics["Temperature rise (K)"] == pytest.approx(expected)
+        assert metrics["Through (%)"] + metrics["Cross (%)"] == pytest.approx(100)
     elif study == "separator":
         assert values[-1] == pytest.approx(metrics["Exact (µm)"], rel=1e-6)
         assert alternate["values"][-1] < values[-1]

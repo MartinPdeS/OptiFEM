@@ -23,6 +23,7 @@ jobs:
         with:
           python-version: "3.13"
           install-command: python -m pip install -e ".[scipy]"
+      - run: python tools/sync_geometry.py
       - run: python validation/scalability.py > scalability.json
       - run: python validation/report.py --benchmarks scalability.json
         env:
