@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-24
+
 - Add small-strain elasticity and thermal expansion on tetrahedral meshes.
 - Add acoustic pressure, magnetostatics, duct flow and carrier transport models.
 - Extend mesh refinement and design optimization, with new field benchmarks and thermal layout examples.
@@ -142,7 +144,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.17.1...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.18.0
 [0.17.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.17.1
 [0.17.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.17.0
 [0.16.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.16.0
