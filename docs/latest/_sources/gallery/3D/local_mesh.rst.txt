@@ -127,7 +127,7 @@ Choose Cutaway to expose the faces of the interior tetrahedra.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.360 seconds)
+   **Total running time of the script:** (0 minutes 0.483 seconds)
 
 
 .. _sphx_glr_download_gallery_3D_local_mesh.py:

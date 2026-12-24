@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Device design and verification &#8212; OptiFEM 0.22.0 documentation</title>
+    <title>Device design and verification &#8212; OptiFEM 0.22.1 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=25b4b00c"></script>
+    <script src="_static/documentation_options.js?v=8cf4c46a"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.22.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.22.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.0" />
+  <meta name="docsearch:version" content="0.22.1" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -780,6 +780,24 @@ do not count as overlap. Export scales a temporary copy to millimetres
 and leaves the live geometry unchanged. Import with <code class="docutils literal notranslate"><span class="pre">CAD(unit=1e-3)</span></code>
 to recover the physical scale. STEP carries geometry only.</p>
 </section>
+<section id="coherent-excitation-and-manufacturing-tolerances">
+<h2>Coherent excitation and manufacturing tolerances<a class="headerlink" href="#coherent-excitation-and-manufacturing-tolerances" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">examples/port_converter.py</span></code> to combine incident modes with
+a phase difference. The output is the complex scattering matrix times
+the input vector. Square magnitudes after summing amplitudes. Signed offsets
+in <code class="docutils literal notranslate"><span class="pre">reference_planes</span></code> apply phase shifts to both ends of each coefficient,
+preserving power in lossless leads.</p>
+<p>Set <code class="docutils literal notranslate"><span class="pre">aggregation=&quot;worst&quot;</span></code> on <code class="docutils literal notranslate"><span class="pre">PortOptimizer</span></code> and include zero in
+<code class="docutils literal notranslate"><span class="pre">variations</span></code> to optimize against the worst sampled permittivity offset
+including the nominal design. The active gradient can switch at ties.
+The fill constraint applies to the filtered design area.</p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">examples/goal_refinement.py</span></code> for a scalar sensor integral.
+The adjoint uses a uniformly enriched space, so reserve memory for a
+second mesh. The sum of signed indicators estimates the discrete change
+on that mesh, not a bound on continuum error. The example uses insulated
+faces and a positive volumetric sink and transfers each cell’s data to
+its children.</p>
+</section>
 </section>
 
 
@@ -813,6 +831,7 @@ to recover the physical scale. STEP carries geometry only.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#repeatable-checks">Repeatable checks</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bounded-inverse-design">Bounded inverse design</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#assembly-exchange">Assembly exchange</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#coherent-excitation-and-manufacturing-tolerances">Coherent excitation and manufacturing tolerances</a></li>
 </ul>
   </nav></div>
 
