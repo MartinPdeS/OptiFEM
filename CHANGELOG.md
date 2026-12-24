@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-24
+
 - Add optional CAD construction, STEP import and fitted region meshes through Gmsh.
 - Solve tetrahedral Maxwell resonances, periodic cells, waveguide ports and driven sources. Add single-mode pulse propagation and planar port design.
 - Model heated rings, phase change, thermal contacts, laminar flow and finite strain. Add reusable overlapping subdomain solves.
@@ -158,7 +160,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.20.0
 [0.19.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.19.0
 [0.18.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.18.0
 [0.17.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.17.1
