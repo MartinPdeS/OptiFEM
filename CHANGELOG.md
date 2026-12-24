@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-24
+
 - Separate sparse operators, array validation, vector mode analysis and dispersion from space construction and Maxwell solves.
 
 - Add bounded worst-case inverse design, adjoint and scalar shape gradients, assembly interference checks and STEP export.
@@ -179,7 +181,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.22.0
 [0.21.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.21.0
 [0.20.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.20.0
 [0.19.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.19.0
