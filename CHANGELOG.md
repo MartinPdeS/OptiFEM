@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-24
+
 - Add a separable box solver, goal-driven refinement and coupled scheduling with unit checks.
 - Support coherent ports, fill-constrained robust design and PackLab sphere transfer.
 - Share CAD and tetrahedral mesh sources with Scientific-CAD and Scientific-Mesh.
@@ -185,7 +187,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.22.1...HEAD
+[0.22.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.22.1
 [0.22.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.22.0
 [0.21.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.21.0
 [0.20.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.20.0
