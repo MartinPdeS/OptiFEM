@@ -64,10 +64,10 @@
         <p class="text">
             <a id="prevFileLink" class="nav" href="z_c148d9c3525abfdf_meshes_py.html">&#xab; prev</a> &nbsp; &nbsp;
             <a id="indexLink" class="nav" href="index.html">&Hat; index</a> &nbsp; &nbsp;
-            <a id="nextFileLink" class="nav" href="z_c148d9c3525abfdf_multiphysics_py.html">&#xbb; next</a>
+            <a id="nextFileLink" class="nav" href="z_c148d9c3525abfdf_multigrid_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-24 15:00 +0000
+            created at 2026-12-24 16:25 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -308,7 +308,7 @@
     <p class="run"><span class="n"><a id="t224" href="#t224">224</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">_shift</span> <span class="op">=</span> <span class="nam">matrix</span> <span class="op">@</span> <span class="nam">self</span><span class="op">.</span><span class="nam">_offset</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t225" href="#t225">225</a></span><span class="t">        <span class="nam">self</span><span class="op">.</span><span class="nam">_solver</span> <span class="op">=</span> <span class="key">None</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t226" href="#t226">226</a></span><span class="t">        <span class="nam">blocks</span> <span class="op">=</span> <span class="nam">options</span><span class="op">.</span><span class="nam">get</span><span class="op">(</span><span class="str">&quot;blocks&quot;</span><span class="op">,</span> <span class="num">1</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t227" href="#t227">227</a></span><span class="t">        <span class="key">if</span> <span class="nam">options</span><span class="op">.</span><span class="nam">get</span><span class="op">(</span><span class="str">&quot;preconditioner&quot;</span><span class="op">)</span> <span class="op">==</span> <span class="str">&quot;block_jacobi&quot;</span> <span class="key">and</span> <span class="key">not</span> <span class="nam">isinstance</span><span class="op">(</span><span class="nam">blocks</span><span class="op">,</span> <span class="op">(</span><span class="nam">int</span><span class="op">,</span> <span class="nam">np</span><span class="op">.</span><span class="nam">integer</span><span class="op">)</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t227" href="#t227">227</a></span><span class="t">        <span class="key">if</span> <span class="nam">options</span><span class="op">.</span><span class="nam">get</span><span class="op">(</span><span class="str">&quot;preconditioner&quot;</span><span class="op">)</span> <span class="key">in</span> <span class="op">(</span><span class="str">&quot;block_jacobi&quot;</span><span class="op">,</span> <span class="str">&quot;block_lower&quot;</span><span class="op">)</span> <span class="key">and</span> <span class="key">not</span> <span class="nam">isinstance</span><span class="op">(</span><span class="nam">blocks</span><span class="op">,</span> <span class="op">(</span><span class="nam">int</span><span class="op">,</span> <span class="nam">np</span><span class="op">.</span><span class="nam">integer</span><span class="op">)</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t228" href="#t228">228</a></span><span class="t">            <span class="nam">widths</span> <span class="op">=</span> <span class="nam">_block_widths</span><span class="op">(</span><span class="nam">blocks</span><span class="op">=</span><span class="nam">blocks</span><span class="op">,</span> <span class="nam">size</span><span class="op">=</span><span class="nam">size</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t229" href="#t229">229</a></span><span class="t">            <span class="nam">counts</span> <span class="op">=</span> <span class="nam">np</span><span class="op">.</span><span class="nam">diff</span><span class="op">(</span><span class="nam">np</span><span class="op">.</span><span class="nam">searchsorted</span><span class="op">(</span><span class="nam">self</span><span class="op">.</span><span class="nam">_free</span><span class="op">,</span> <span class="nam">np</span><span class="op">.</span><span class="nam">cumsum</span><span class="op">(</span><span class="op">[</span><span class="num">0</span><span class="op">,</span> <span class="op">*</span><span class="nam">widths</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t230" href="#t230">230</a></span><span class="t">            <span class="nam">remaining</span> <span class="op">=</span> <span class="nam">counts</span><span class="op">[</span><span class="nam">counts</span> <span class="op">&gt;</span> <span class="num">0</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
@@ -368,10 +368,10 @@
         <p>
             <a class="nav" href="z_c148d9c3525abfdf_meshes_py.html">&#xab; prev</a> &nbsp; &nbsp;
             <a class="nav" href="index.html">&Hat; index</a> &nbsp; &nbsp;
-            <a class="nav" href="z_c148d9c3525abfdf_multiphysics_py.html">&#xbb; next</a>
+            <a class="nav" href="z_c148d9c3525abfdf_multigrid_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-24 15:00 +0000
+            created at 2026-12-24 16:25 +0000
         </p>
     </div>
 </footer>
