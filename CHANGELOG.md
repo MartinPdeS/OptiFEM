@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Fit curved section interfaces with shared edge root searches and optimize tetrahedra while preserving overlapping material masks.
+- Reuse factors for repeated steady loads and warm-start electrothermal CG iterations. Select algebraic multigrid automatically on large CPU systems.
+
 ## [0.16.0] - 2026-12-23
 
 - Control projected grid spacing by shape name in Waveguide.mesh and optionally limit triangle counts before grid allocation.

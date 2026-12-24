@@ -261,7 +261,7 @@ class Waveguide:
             raise ValueError("Expected a nondegenerate convex polygon in perimeter order")
         self._add(name=name, material=material, anchors=[*corners, corners.mean(axis=0)], level_set=lambda points: (points @ normals.T - offsets).max(axis=1))
 
-    def mesh(self, *, resolution: int | None = None, symmetry_x=None, symmetry_y=None, region_operations=None, feature_resolution: int = 1, region_refinement: Mapping[str, int] | None = None, max_triangles: int | None = None) -> WaveguideMesh:
+    def mesh(self, *, resolution: int | None = None, symmetry_x=None, symmetry_y=None, region_operations=None, feature_resolution: int = 1, region_refinement: Mapping[str, int] | None = None, max_triangles: int | None = None, fit_interfaces: bool = False) -> WaveguideMesh:
         """Mesh the domain and split cut triangles along interpolated interfaces.
 
         Parameters
@@ -281,6 +281,9 @@ class Waveguide:
             This refines full grid strips along each coordinate axis.
         max_triangles : int, optional
             Reject larger grids before allocating points and cells.
+        fit_interfaces : bool
+            Locate shared edge crossings by batched bisection of the true
+            level set. Retain straight segments between crossings.
         region_operations : sequence of str, optional
             One operation per shape in insertion order. Each "layer" starts
             a new region. Subsequent "union", "subtract" and "intersect"
@@ -371,6 +374,20 @@ class Waveguide:
                         pieces.append((polygon[0], polygon[j], polygon[j + 1]))
                         owners.append(owner)
             if extra:
+                if fit_interfaces:
+                    # Solve once per shared edge. The two sides of an interface
+                    # must reuse exactly the same vertex even at unequal scales.
+                    a, b = np.asarray(list(intersections)).T
+                    left, right = points[a], points[b]
+                    negative = values[a] < 0
+                    for _ in range(44):
+                        middle = (left + right) / 2
+                        advance = (level_set(middle) < 0) == negative
+                        left[advance] = middle[advance]
+                        right[~advance] = middle[~advance]
+                    extra = (left + right) / 2
+                if max_triangles is not None and len(cells) - int(cut.sum()) + len(pieces) > max_triangles:
+                    raise ValueError(f"Fitted interfaces exceed the limit of {max_triangles:,} triangles.")
                 points = np.vstack((points, extra))
                 cells = np.vstack((cells[~cut], pieces))
                 labels = np.concatenate((labels[~cut], owners))

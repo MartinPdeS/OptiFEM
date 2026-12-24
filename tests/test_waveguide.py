@@ -144,3 +144,19 @@ def test_region_refinement():
             guide.mesh(region_refinement=invalid)
     with pytest.raises(ValueError, match="triangles"):
         guide.mesh(region_refinement={"core": 2}, max_triangles=199)
+
+
+def test_fitted_ellipse():
+    """Converge to an offset ellipse while preserving domain area."""
+    guide = fem.Waveguide(size=(5e-6, 3e-6), background=1)
+    guide.add_ellipse(name="core", radii=(1.1e-6, 0.7e-6), position=(0.2e-6, -0.3e-6), material=1.5)
+    errors = []
+    for resolution in (16, 32, 64):
+        section = guide.mesh(resolution=resolution, fit_interfaces=True)
+        cells = section.space.cells
+        vertices = np.intersect1d(cells[section.labels == 0], cells[section.labels == 1])
+        coordinates = section.space.points[vertices] * 1e6
+        np.testing.assert_allclose(np.linalg.norm((coordinates - [0.2, -0.3]) / [1.1, 0.7], axis=1), 1, atol=1e-11, rtol=0)
+        np.testing.assert_allclose(section.space.measures.sum(), 15e-12, atol=0, rtol=1e-12)
+        errors.append(abs(section.space.measures[section.labels == 1].sum() / (np.pi * 0.77e-12) - 1))
+    assert errors[0] > errors[1] > errors[2] and errors[2] < 0.002

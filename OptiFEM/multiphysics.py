@@ -243,6 +243,8 @@ class SteadySolver:
         self._values = np.zeros(len(self.space.points))
         self._inward = np.zeros(len(self.space.boundary_facets))
         self._robin = np.zeros_like(self._inward)
+        self._prepared = None
+        self._previous = None
 
     def _facets(self, *, boundary):
         """Validate an exterior facet selector."""
@@ -304,7 +306,7 @@ class SteadySolver:
             raise ValueError("Empty source region")
         self.source[mask] += _coefficient(values=density, count=int(mask.sum()), name="source")
 
-    def solve(self, *, backend: str | None = None, precision: str = "float64") -> StaticField:
+    def solve(self, *, backend: str | None = None, precision: str = "float64", reuse: bool = False, preconditioner: str = "auto") -> StaticField:
         """Return steady-state values, gradients and constrained reactions.
 
         Parameters
@@ -313,6 +315,13 @@ class SteadySolver:
             Use CG on cpu, auto, metal or cuda. Omit for direct CPU LU.
         precision : str
             float64, mixed or float32. Metal requires mixed or float32.
+        reuse : bool
+            Retain one factorization for repeated loads and warm-start CG
+            from the previous field. Reassemble loads and check all matrix
+            inputs on every solve. Disable to release the retained state.
+        preconditioner : str
+            CPU CG accepts jacobi, incomplete_cholesky, amg or none. Auto
+            selects multigrid for CPU float64 systems with 10000+ nodes.
 
         Returns
         -------
@@ -323,14 +332,37 @@ class SteadySolver:
         if backend is None and precision != "float64":
             raise ValueError("Select a CG backend for reduced precision")
 
-        def solve_constrained(operator, rhs):
-            """Solve the constrained free-node system supplied by the native assembler."""
-            nonlocal selected
-            solver = SparseMatrix(operator=operator).factorize(method="cg", backend=backend, precision=precision, workers=self.workers, rtol=1e-5 if precision == "float32" else 1e-12)
-            selected = solver.backend
-            return solver.solve(rhs=rhs)
+        if backend is None and preconditioner != "auto":
+            raise ValueError("Choose a CG backend to set a preconditioner")
+        if not reuse:
+            self._prepared = self._previous = None
+        if backend == "cpu" and precision == "float64" and preconditioner == "auto" and len(self.space.points) >= 10000:
+            preconditioner = "amg"
 
-        values, balance, gradient, average, squared = self.space._space.steady(self.coefficient, self.source, self._inward, self._robin, self._fixed, self._values, self.workers, solve_constrained if backend is not None else None)
+        def solve_constrained(operator, rhs):
+            """Reuse only when the constrained matrix inputs match exactly."""
+            nonlocal selected
+            key = None
+            if reuse:
+                key = (self.space, backend, precision, preconditioner, self.workers, self.coefficient.tobytes(), self._robin.tobytes(), self._fixed.tobytes())
+            if reuse and self._prepared is not None and self._prepared[0] == key:
+                solver = self._prepared[1]
+            else:
+                matrix = SparseMatrix(operator=operator)
+                solver = matrix.factorize() if backend is None else matrix.factorize(method="cg", backend=backend, precision=precision, preconditioner=preconditioner, workers=self.workers, rtol=1e-5 if precision == "float32" else 1e-12)
+                if reuse:
+                    self._prepared = (key, solver)
+            if backend is None:
+                return solver.solve(rhs=rhs)
+            selected = solver.backend
+            initial = None
+            if reuse and self._previous is not None and self._previous[0] is self.space:
+                initial = np.where(self._fixed, 0, self._previous[1])
+            return solver.solve(rhs=rhs, initial=initial)
+
+        values, balance, gradient, average, squared = self.space._space.steady(self.coefficient, self.source, self._inward, self._robin, self._fixed, self._values, self.workers, solve_constrained if backend is not None or reuse else None)
+        if reuse and backend is not None:
+            self._previous = (self.space, values.copy())
         return StaticField(
             backend=selected,
             precision=precision,

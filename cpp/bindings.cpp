@@ -319,13 +319,18 @@ PYBIND11_MODULE(_native, module) {
         .def("set_spacing", &Sample::set_spacing)
         .def("add_footprint", &Sample::add_footprint)
         .def("mesh_memberships", [](const Sample &source, Sample::Position resolution, int budget,
-                                     const std::vector<double> &planes) {
+                                     const std::vector<double> &planes, int workers, int passes) {
+            if (passes < 0 || passes > 5)
+                throw std::invalid_argument("Choose zero to five optimization passes");
             Sample snapshot(source);
             std::vector<int> masks;
             py::gil_scoped_release release;
-            auto space = snapshot.mesh(resolution, 1, 0, budget, &masks, planes);
+            auto space = snapshot.mesh(resolution, workers, passes, budget, &masks, planes);
+            if (budget > 0 && masks.size() > static_cast<size_t>(budget))
+                throw std::overflow_error("Optimized mesh exceeds tetrahedron budget");
             return std::make_pair(std::move(space), std::move(masks));
-        })
+        }, py::arg("resolution"), py::arg("budget"), py::arg("planes"),
+           py::arg("workers") = 1, py::arg("passes") = 0)
         .def("mesh", [](const Sample &source, Sample::Position resolution, int workers, int optimize) {
             // Snapshot while holding the GIL so edits cannot race a long mesh build.
             Sample snapshot(source);

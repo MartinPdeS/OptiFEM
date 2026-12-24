@@ -56,9 +56,9 @@ def electrothermal(*, electrical: CurrentSolver, thermal: ThermalSolver, resisti
         if not np.all(np.isfinite(ratio) & (ratio > 0)):
             raise ValueError("Resistivity became nonpositive or nonfinite")
         dc.coefficient = electrical.coefficient / ratio
-        current = dc.solve(backend=backend, precision=precision)
+        current = dc.solve(backend=backend, precision=precision, reuse=True)
         heat.source = thermal.source + current.joule_heating
-        temperature = heat.solve(backend=backend, precision=precision)
+        temperature = heat.solve(backend=backend, precision=precision, reuse=True)
         change = temperature.cell_values - previous
         defects.append(float(np.max(abs(change))))
         if defects[-1] <= tolerance:

@@ -116,3 +116,28 @@ default block iteration supports degenerate groups. With the optional
 iteration. Both paths check the original generalized residual. Increase
 ``subspace_size`` for clustered modes. Arnoldi needs at least two spare
 vectors beyond the requested count and can miss repeated eigenvalues.
+
+Fit a curved material interface
+-------------------------------
+
+Use ``guide.mesh(resolution=32, fit_interfaces=True)`` for a section
+with curved boundaries. Each cut edge is intersected once by bisection
+and the neighboring triangles share the same vertex. This improves the
+location of each vertex while keeping the connecting segment straight.
+Features enclosed entirely within an element still require finer spacing.
+
+For an ellipse with radii 1.1 and 0.7 µm centered at (0.2, −0.3) µm
+in a 5 by 3 µm domain, the area reference is 0.77π µm². The relative
+area errors at fixed element counts were as follows.
+
+========== ========= ============= =========
+Resolution Triangles Interpolation Bisection
+========== ========= ============= =========
+16               628        1.158%    0.577%
+32             1,956        0.332%    0.192%
+64             5,668        0.139%    0.063%
+========== ========= ============= =========
+
+The area error decreases by factors of about three under refinement.
+This test measures geometry accuracy only. Check field convergence
+separately for your operating wavelength.

@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 import OptiFEM as fem
+from OptiFEM import _native
 
 
 def test_layers_and_inclusion() -> None:
@@ -58,3 +59,18 @@ def test_sample_validation() -> None:
         sample.mesh(resolution=0)
     with pytest.raises(ValueError):
         sample.mesh(resolution=1).face_indices(name="far")
+
+
+def test_optimized_memberships():
+    """Keep the overlap volume and cell-mask correspondence after flips."""
+
+    sample = _native.Sample([2, 2, 2], [-1, -1, -1])
+    sample.add_sphere("ball", [0.1, 0, 0], 0.7)
+    sample.add_box("box", [0, -1, -1], [1, 2, 2])
+    volumes = []
+    for passes in (0, 1):
+        space, masks = sample.mesh_memberships([0.3] * 3, 50000, [], workers=2, passes=passes)
+        mesh = fem.FunctionSpace._from_native(space=space)
+        volumes.append(np.bincount(masks, weights=mesh.measures))
+        assert np.all((mesh.points[mesh.cells].mean(axis=1)[:, 0] > 0) == ((np.asarray(masks) & 2) != 0))
+    np.testing.assert_allclose(*volumes, rtol=1e-12)

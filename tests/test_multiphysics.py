@@ -196,3 +196,26 @@ def test_transient_heat_balance():
     np.testing.assert_allclose(thermal.transient_problem(heat_capacity=capacity).solve().values, thermal.solve().values, rtol=1e-10)
     with pytest.raises(ValueError, match="positive"):
         thermal.transient_problem(heat_capacity=0)
+
+
+@pytest.mark.parametrize("backend", [None, "cpu"])
+def test_repeated_loads(backend, monkeypatch):
+    """Reuse the matrix across loads and rebuild it when conductivity changes."""
+    mesh = fem.rectangle_mesh(size=(2, 1), shape=(16, 8))
+    heat = fem.ThermalSolver(mesh=mesh, conductivity=2)
+    heat.set_temperature(boundary="x_min", temperature=300)
+    factors = []
+    original = fem.SparseMatrix.factorize
+
+    def record(matrix, **options):
+        """Count actual setup operations."""
+        factors.append(options)
+        return original(matrix, **options)
+
+    monkeypatch.setattr(fem.SparseMatrix, "factorize", record)
+    for conductivity, flux in ((2, 2), (2, 3), (4, 3)):
+        heat.coefficient.fill(conductivity)
+        heat.set_neumann(boundary="x_max", flux=flux)
+        field = heat.solve(backend=backend, reuse=True, preconditioner="amg" if backend else "auto")
+        np.testing.assert_allclose(field.values, 300 + flux * mesh.points[:, 0] / conductivity, atol=2e-8, rtol=0)
+    assert len(factors) == 2

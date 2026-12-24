@@ -167,3 +167,22 @@ feedback, thermal expansion and mechanical stress. The same-mesh transfer
 does not project 3D fields onto 2D cross sections. Treat sharp electrode
 corners with care as peak fields can depend strongly on mesh resolution.
 Use measured coefficients for your wavelength, temperature and orientation.
+
+Repeated loads on one mesh
+--------------------------
+
+When only source terms or prescribed values change, request
+``solver.solve(reuse=True)`` on the same steady solver. Each call
+assembles the load and constrained system. OptiFEM retains a single
+factorization or preconditioner while the mesh, material coefficients,
+fixed nodes, Robin coefficients and solver settings match. Calling
+``solve()`` with the default reuse setting clears retained state.
+
+For conjugate gradients use ``solver.solve(backend="cpu", reuse=True)``.
+The previous field supplies a starting guess even when conductivity
+changes. Electrothermal iterations use this automatically and can
+reuse the heat matrix while updating the DC conductivity. CPU float64
+CG selects algebraic multigrid at 10,000 nodes, with Jacobi below that
+threshold. Set ``preconditioner="jacobi"`` or ``preconditioner="amg"``
+to compare on your own model. Setup cost and convergence depend on
+geometry and coefficient contrast.
