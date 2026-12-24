@@ -61,7 +61,7 @@ def solve_edges(*, local, rhs, cells, dofs, solver, rtol, max_iterations, restar
     tuple
         Coefficients, true residual history, iteration count and method.
     """
-    if solver not in ("auto", "direct", "iterative", "fgmres") or not 0 < rtol < 1:
+    if solver not in ("auto", "direct", "iterative", "fgmres", "matrix_free") or not 0 < rtol < 1:
         raise ValueError("Check Maxwell solver and tolerance.")
     if any(type(value) is not int or not 1 <= value <= np.iinfo(np.int32).max for value in (max_iterations, restart)):
         raise ValueError("Iteration limit and restart must be positive 32-bit integers.")

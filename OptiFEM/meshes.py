@@ -128,7 +128,9 @@ class Sample:
         ----------
         intervals : int
             Minimum subdivisions between distinct box, layer and domain
-            planes along their normal. Use 1 to disable.
+            planes along their normal. Also target this many intervals
+            across narrow gaps between separated spheres, with a graded
+            transition around the closest approach. Use 1 to disable.
         chord_error : float
             Target spherical sagitta in metres, zero to disable. This is
             a sizing heuristic before fitting, not a geometric error bound.
@@ -427,8 +429,8 @@ def from_gmsh(*, model, scale: float = 1.0) -> FunctionSpace:
     Parameters
     ----------
     model : gmsh.model
-        Live model after mesh generation. Only linear tetrahedra are
-        accepted. A volume may belong to at most one physical group.
+        Live model after mesh generation. Use four-node or ten-node tetrahedra
+        of one uniform order. Quadratic edges retain CAD curvature. A volume may belong to at most one physical group.
     scale : float
         Meters per model unit.
 
@@ -459,17 +461,34 @@ def from_gmsh(*, model, scale: float = 1.0) -> FunctionSpace:
                 names.append(model.getPhysicalName(3, group) or f"volume_{group}")
             label = groups[group]
         for kind, block in zip(kinds, nodes):
-            if kind != 4:
-                raise ValueError("Only linear Gmsh tetrahedra are supported")
-            blocks.append(np.asarray(block).reshape(-1, 4))
-            labels.append(np.full(len(block) // 4, label, dtype=np.int32))
+            if kind not in (4, 11):
+                raise ValueError("Expected linear or quadratic Gmsh tetrahedra")
+            width = 4 if kind == 4 else 10
+            if blocks and blocks[0].shape[1] != width:
+                raise ValueError("Mixed tetrahedron orders are unsupported")
+            blocks.append(np.asarray(block).reshape(-1, width))
+            labels.append(np.full(len(block) // width, label, dtype=np.int32))
     if not blocks:
         raise ValueError("No tetrahedra in Gmsh model")
-    used, inverse = np.unique(np.concatenate(blocks), return_inverse=True)
+    connectivity = np.concatenate(blocks)
+    used, inverse = np.unique(connectivity, return_inverse=True)
     order = np.argsort(tags)
     selected = order[np.searchsorted(np.asarray(tags)[order], used)]
     points = np.asarray(coordinates).reshape(-1, 3)[selected] * scale
-    return FunctionSpace._from_native(space=_native.Space(points, inverse.reshape(-1, 4), np.concatenate(labels), names))
+    cells = inverse.reshape(connectivity.shape)
+    if cells.shape[1] == 4:
+        return FunctionSpace._from_native(space=_native.Space(points, cells, np.concatenate(labels), names))
+    # Gmsh ends with edges 23,13. OptiFEM ends with 13,23.
+    cells[:, [8, 9]] = cells[:, [9, 8]]
+    left, right = np.array([[0, 1], [1, 2], [2, 0], [0, 3], [1, 3], [2, 3]]).T
+    straight = points.copy()
+    straight[cells[:, 4:]] = (points[cells[:, left]] + points[cells[:, right]]) / 2
+    base = _native.Space(straight, cells, np.concatenate(labels), names)
+    # Ignore rounding noise on straight edges to avoid expensive curved
+    # quadrature throughout the bulk of a CAD volume.
+    tolerance = 64 * np.finfo(float).eps * np.max(np.abs(points))
+    moved = np.flatnonzero(np.max(abs(straight - points), axis=1) > tolerance).astype(np.int32)
+    return FunctionSpace._from_native(space=base.curved(moved, points[moved], 1) if moved.size else base)
 
 
 def rectangle_mesh(*, size: ArrayLike, shape: tuple[int, int], workers: int = 1) -> FunctionSpace:

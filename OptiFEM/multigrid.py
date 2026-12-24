@@ -76,13 +76,25 @@ class GeometricMultigrid:
         estimate[n:] += np.sum(weights * update[nodes], axis=1)
         return estimate + scale * (load - operator @ estimate)
 
-    def solve(self, *, rhs, rtol: float = 1e-9, max_iterations: int = 500):
+    def precondition(self, *, residual):
+        """Apply one symmetric V-cycle to a real finest-grid residual vector."""
+        load = _real(values=residual, name="residual")
+        if load.shape != (len(self.space.points),):
+            raise ValueError("Provide one residual value per finest node.")
+        return self._cycle(level=len(self._levels), load=load)
+
+    def solve(self, *, rhs, operator=None, initial=None, rtol: float = 1e-9, max_iterations: int = 500):
         """Solve by V-cycle preconditioned CG with a true residual check.
 
         Parameters
         ----------
         rhs : array_like, shape (N,)
             Real load on the finest level.
+        operator : ElementOperator, optional
+            Updated SPD coefficients on the same finest space. Reuse the
+            original hierarchy as a preconditioner for this new operator.
+        initial : array_like, optional
+            Previous solution on the finest grid for warm starts.
         rtol : float
             Relative Euclidean residual tolerance.
         max_iterations : int
@@ -96,14 +108,22 @@ class GeometricMultigrid:
         load = _real(values=rhs, name="rhs")
         if load.shape != (len(self.space.points),) or not 0 < rtol < 1 or type(max_iterations) is not int or max_iterations < 1:
             raise ValueError("Check load, tolerance and iteration limit")
+        operator = self.operator if operator is None else operator
+        if getattr(operator, "_space", None) is not self.space or operator._fixed is not None:
+            raise ValueError("Expected an unconstrained operator on the finest space.")
         self.iterations = 0
-        solution = np.zeros_like(load)
+        solution = np.zeros_like(load) if initial is None else _real(values=initial, name="initial").copy()
+        if solution.shape != load.shape:
+            raise ValueError("Initial solution must match the load.")
         scale = np.max(abs(load))
         if not scale:
-            return solution
+            return np.zeros_like(load)
         load = load / scale
-        residual = load.copy()
+        solution /= scale
+        residual = load.copy() if initial is None else load - operator @ solution
         target = rtol * np.linalg.norm(load)
+        if np.linalg.norm(residual) <= target:
+            return scale * solution
         previous = 0.0
         direction = None
         for iteration in range(1, max_iterations + 1):
@@ -111,7 +131,7 @@ class GeometricMultigrid:
             energy = residual @ correction
             direction = correction if direction is None else correction + (energy / previous) * direction
             previous = energy
-            product = self.operator @ direction
+            product = operator @ direction
             curvature = direction @ product
             if not np.isfinite(curvature) or curvature <= 0 or energy <= 0:
                 raise RuntimeError("Multigrid CG requires an SPD form")
@@ -119,7 +139,7 @@ class GeometricMultigrid:
             residual -= (energy / curvature) * product
             self.iterations = iteration
             if np.linalg.norm(residual) <= target:
-                residual = load - self.operator @ solution
+                residual = load - operator @ solution
                 if np.linalg.norm(residual) <= target:
                     return scale * solution
                 direction = None

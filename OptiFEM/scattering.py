@@ -168,6 +168,7 @@ def solve_scattering_3d(
         Maximum native assembly and sparse product threads, from 1 to 64.
     solver : str
         "direct" for sparse LU, "iterative" for vertex-patch GMRES,
+        "matrix_free" for element-by-element GMRES,
         "fgmres" for flexible two-sweep preconditioning or
         "auto" for GMRES from 10,000 free unknowns and LU below.
     rtol : float

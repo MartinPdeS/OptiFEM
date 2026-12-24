@@ -16,6 +16,47 @@ struct Patch {
 };
 } // namespace
 
+std::pair<Cells, Cells> tetra_edges(const Cells &cells) {
+    if (cells.cols() != 4 || !cells.rows() || cells.rows() > std::numeric_limits<int>::max() / 6 ||
+        cells.minCoeff() < 0)
+        throw std::invalid_argument("Expected nonnegative tetrahedral connectivity");
+
+    struct Entry {
+        std::int64_t a, b;
+        int offset;
+    };
+    std::vector<Entry> entries;
+    entries.reserve(6 * cells.rows());
+    for (int t = 0; t < cells.rows(); ++t)
+        for (int i = 0; i < 4; ++i)
+            for (int j = i + 1; j < 4; ++j) {
+                auto a = cells(t, i), b = cells(t, j);
+                if (a == b)
+                    throw std::invalid_argument("Duplicate tetrahedron vertex");
+                entries.push_back({std::min(a, b), std::max(a, b), int(entries.size())});
+            }
+    std::sort(entries.begin(), entries.end(),
+              [](const Entry &x, const Entry &y) { return x.a < y.a || (x.a == y.a && x.b < y.b); });
+    Cells ids(cells.rows(), 6);
+    int index = -1;
+    std::int64_t a = -1, b = -1;
+    for (const auto &edge : entries) {
+        if (edge.a != a || edge.b != b) {
+            a = edge.a;
+            b = edge.b;
+            ++index;
+        }
+        ids.data()[edge.offset] = index;
+    }
+    Cells edges(index + 1, 2);
+    for (const auto &edge : entries) {
+        const auto row = ids.data()[edge.offset];
+        edges(row, 0) = edge.a;
+        edges(row, 1) = edge.b;
+    }
+    return {std::move(edges), std::move(ids)};
+}
+
 // The binding owns dense arguments until return. No pointers escape the call.
 // Each patch owns its factor and scratch. Parallel gathers precede serial scatter.
 std::tuple<ComplexVector, std::vector<double>, int, std::string>
@@ -28,12 +69,29 @@ solve_edges(const Points3C &local, const Cells &cells, const Cells &dofs, const 
         local.cols() != dofs.cols() * dofs.cols() || local.size() >= bound || cells.minCoeff() < 0 ||
         dofs.minCoeff() < -1 || dofs.maxCoeff() >= rhs.size() || !(tolerance > 0 && tolerance < 1) ||
         limit < 1 || restart < 1 || workers < 1 || workers > 64 ||
-        (method != "direct" && method != "iterative" && method != "fgmres"))
+        (method != "direct" && method != "iterative" && method != "fgmres" && method != "matrix_free"))
         throw std::invalid_argument("Invalid Maxwell edge system or solver options");
 
     const int n = int(rhs.size()), width = int(dofs.cols());
-    Rows matrix(n, n);
-    {
+    const bool elementwise = method == "matrix_free";
+    Rows matrix;
+    std::vector<int> offsets, occurrences;
+    if (elementwise) {
+        // Store only incidence, never global coefficients. Each thread owns
+        // its output rows and gathers contributions in fixed cell order.
+        offsets.assign(n + 1, 0);
+        for (int i = 0; i < dofs.size(); ++i)
+            if (dofs.data()[i] >= 0)
+                ++offsets[dofs.data()[i] + 1];
+        for (int i = 0; i < n; ++i)
+            offsets[i + 1] += offsets[i];
+        occurrences.resize(offsets.back());
+        auto cursor = offsets;
+        for (int i = 0; i < dofs.size(); ++i)
+            if (dofs.data()[i] >= 0)
+                occurrences[cursor[dofs.data()[i]]++] = i;
+    } else {
+        matrix.resize(n, n);
         std::vector<Eigen::Triplet<Complex>> entries;
         entries.reserve(local.size());
         for (int t = 0; t < cells.rows(); ++t)
@@ -45,20 +103,32 @@ solve_edges(const Points3C &local, const Cells &cells, const Cells &dofs, const 
         matrix.setFromTriplets(entries.begin(), entries.end());
     }
     const double norm = rhs.stableNorm();
-    if (!std::isfinite(norm) || !matrix.coeffs().allFinite())
+    if (!std::isfinite(norm) || (!elementwise && !matrix.coeffs().allFinite()))
         throw std::invalid_argument("Maxwell assembly overflow");
     ComplexVector solution = ComplexVector::Zero(n);
     if (norm == 0)
         return {solution, {0.0}, 0, "zero"};
 
+    const auto visit = [&](int row, auto consume) {
+        if (elementwise) {
+            for (int p = offsets[row]; p < offsets[row + 1]; ++p) {
+                const int offset = occurrences[p], t = offset / width;
+                for (int j = 0; j < width; ++j)
+                    if (dofs(t, j) >= 0)
+                        consume(int(dofs(t, j)), local.data()[offset * width + j]);
+            }
+        } else {
+            for (Rows::InnerIterator entry(matrix, row); entry; ++entry)
+                consume(int(entry.col()), entry.value());
+        }
+    };
     auto multiply = [&](const ComplexVector &input) {
         ComplexVector output(n);
         detail::parallel(
             n, workers,
             [&](int row) {
                 Complex sum = 0;
-                for (Rows::InnerIterator entry(matrix, row); entry; ++entry)
-                    sum += entry.value() * input[entry.col()];
+                visit(row, [&](int column, Complex value) { sum += value * input[column]; });
                 output[row] = sum;
             },
             2048);
@@ -102,8 +172,17 @@ solve_edges(const Points3C &local, const Cells &cells, const Cells &dofs, const 
                 const int size = int(ids.size());
                 ComplexMatrix block(size, size);
                 for (int i = 0; i < size; ++i) {
-                    for (int j = 0; j < size; ++j)
-                        block(i, j) = matrix.coeff(ids[i], ids[j]);
+                    if (elementwise) {
+                        block.row(i).setZero();
+                        visit(ids[i], [&](int column, Complex value) {
+                            auto it = std::lower_bound(ids.begin(), ids.end(), column);
+                            if (it != ids.end() && *it == column)
+                                block(i, it - ids.begin()) += value;
+                        });
+                    } else {
+                        for (int j = 0; j < size; ++j)
+                            block(i, j) = matrix.coeff(ids[i], ids[j]);
+                    }
                     // Shift only local resonances. The true residual uses A.
                     block(i, i) -= Complex(0, 0.025 * std::abs(block(i, i)));
                 }
@@ -200,7 +279,7 @@ solve_edges(const Points3C &local, const Cells &cells, const Cells &dofs, const 
             if (!std::isfinite(history.back()))
                 break;
         }
-        if (fallback && !(history.back() <= tolerance))
+        if (!elementwise && fallback && !(history.back() <= tolerance))
             method = "direct";
     }
     if (method == "direct") {

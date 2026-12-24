@@ -137,3 +137,20 @@ def test_peak_weights():
     dual[free] = np.linalg.solve(stiffness, (free == node).astype(float))
     variation = np.ptp(dual[mesh.cells], axis=1)
     np.testing.assert_allclose(heat.goal_weights(nodes=[node]), variation / variation.max(), atol=1e-7)
+
+
+def test_sphere_gap():
+    """Concentrate nodes at an off-axis sphere gap and conserve total volume."""
+    sample = fem.Sample(size=(3, 2, 2))
+    direction = np.array([0.8, 0.6, 0])
+    midpoint = np.array([1.5, 1, 1])
+    for name, radius, sign in [("A", 0.45, -1), ("B", 0.35, 1)]:
+        sample.add_sphere(name=name, center=midpoint + sign * (radius + 0.05) * direction, radius=radius)
+    counts = []
+    for intervals in (1, 2, 3):
+        sample.feature_sizing(intervals=intervals)
+        mesh = sample.mesh(resolution=0.35)
+        counts.append(np.count_nonzero(np.linalg.norm(mesh.points - midpoint, axis=1) < 0.15))
+        assert mesh.measures.sum() == pytest.approx(12)
+        assert np.allclose(np.max(abs(mesh.points[mesh.boundary_facets] - midpoint) / midpoint, axis=2), 1)
+    assert counts[0] < counts[1] < counts[2]

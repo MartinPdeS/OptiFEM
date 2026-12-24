@@ -28,21 +28,22 @@ def test_native_moments():
 
 
 @pytest.mark.parametrize("order", [1, 2])
-def test_gmres_scattering(order):
+@pytest.mark.parametrize("method", ["iterative", "matrix_free"])
+def test_gmres_scattering(order, method):
     """Compare phasors and integrated radiation against independent LU."""
     mesh = box_mesh(size=[2e-6] * 3, shape=[7] * 3)
     inside = np.max(abs(mesh.points[mesh.cells].mean(1) - 1e-6), axis=1) < 1e-6 / 3
     settings = dict(mesh=mesh, wavelength=1.5e-6, pml_depth=2e-6 / 3, permittivity=np.where(inside, (1.2 + 0.02j) ** 2, 1), order=order, local_order=True, reconstruct=True, ellipticity=30, angular_order=6)
     reference = solve_scattering_3d(**settings, solver="direct")
-    result = solve_scattering_3d(**settings, solver="iterative", workers=3)
-    assert result.solver == "iterative" and result.iterations > 0 and result.residual <= 1e-8
+    result = solve_scattering_3d(**settings, solver=method, workers=3)
+    assert result.solver == method and result.iterations > 0 and result.residual <= 1e-8
     assert result.scattering == pytest.approx(reference.scattering, rel=1e-6, abs=0)
     np.testing.assert_allclose(result.scattered, reference.scattered, atol=2e-7)
     np.testing.assert_allclose(result.samples, reference.samples, atol=5e-7)
     centroid = -result.samples[:, :4].sum(1) / 8 + result.samples[:, 4:].sum(1) / 4
     np.testing.assert_allclose(centroid, result.scattered, atol=1e-12)
     with pytest.raises(ValueError, match="missed tolerance"):
-        solve_scattering_3d(**settings, solver="iterative", max_iterations=1)
+        solve_scattering_3d(**settings, solver=method, max_iterations=1)
 
 
 def test_port_iteration():

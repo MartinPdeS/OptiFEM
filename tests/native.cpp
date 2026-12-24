@@ -28,7 +28,10 @@ int main() {
     }
     const Cells vertices = (Cells(1, 4) << 0, 1, 2, 3).finished();
     const Cells numbering = (Cells(1, 6) << 0, 1, 2, 3, 4, 5).finished();
-    for (const auto &method : {"direct", "iterative", "fgmres"}) {
+    const auto topology = tetra_edges(vertices);
+    if (topology.first.rows() != 6 || topology.second != numbering)
+        throw std::runtime_error("Incorrect Maxwell edge ordering");
+    for (const auto &method : {"direct", "iterative", "fgmres", "matrix_free"}) {
         const auto result = solve_edges(block, vertices, numbering, load, method, 1e-12, 32, 4, 1, false);
         if (!std::get<0>(result).isApprox(expected, 1e-8) || std::get<1>(result).back() > 1e-12)
             throw std::runtime_error("Incorrect Maxwell edge coefficients");
@@ -94,6 +97,16 @@ int main() {
     const ComplexMatrix input = ComplexMatrix::Constant(system.rows(), 1, Complex(1., 2.));
     if (!solve_sparse(system, ComplexMatrix(system * input)).isApprox(input, 1e-11))
         throw std::runtime_error("Complex sparse solve failed");
+
+    Sample pair({3, 2, 2});
+    pair.add_sphere("left", {1.1, 0.7, 1.0}, 0.45);
+    pair.add_sphere("right", {1.82, 1.24, 1.0}, 0.35);
+    const auto coarse_count = pair.mesh(0.35).cells().rows();
+    pair.feature_sizing(3, 0.0);
+    const auto resolved = pair.mesh(0.35, 2);
+    if (resolved.cells().rows() <= coarse_count || std::abs(resolved.measures().sum() - 12) > 1e-10 ||
+        std::abs(resolved.boundary_measures().sum() - 32) > 1e-10)
+        throw std::runtime_error("Incorrect curved gap refinement");
 
     Sample sample({2, 2, 2});
     sample.add_layer("layer", 1);

@@ -264,6 +264,33 @@ Space Sample::mesh(Position base, int workers, int optimize, int budget, std::ve
             (Eigen::Map<const Point>(r.upper.data()) - Eigen::Map<const Point>(r.lower.data())).minCoeff();
         fields.push_back({r.distance, half / 4, half, r.name, false});
     }
+    // Near two facing spheres, the separation grows quadratically with
+    // tangential distance. Keep the extra resolution local to that neck.
+    if (intervals_ > 1) {
+        for (size_t i = 0; i < regions_.size(); ++i) {
+            const auto &a = regions_[i];
+            if (a.radius <= 0)
+                continue;
+            const Point first = Eigen::Map<const Point>(a.lower.data()).array() + a.radius;
+            for (size_t j = 0; j < i; ++j) {
+                const auto &b = regions_[j];
+                if (b.radius <= 0)
+                    continue;
+                const Point second = Eigen::Map<const Point>(b.lower.data()).array() + b.radius;
+                const Point delta = second - first;
+                const double distance = delta.norm(), gap = distance - a.radius - b.radius;
+                if (gap <= 1e-10 * distance || gap >= std::min({a.radius, b.radius, resolution}))
+                    continue;
+                const Point center = first + ((a.radius + 0.5 * gap) / distance) * delta;
+                const double neck = std::sqrt(gap * std::min(a.radius, b.radius));
+                fields.push_back({[center, neck](const Point &p) { return (p - center).norm() - neck; },
+                                  gap / intervals_,
+                                  neck,
+                                  {},
+                                  false});
+            }
+        }
+    }
     std::array<std::vector<double>, 3> axes;
     std::array<int, 3> shape;
     for (int a = 0; a < 3; ++a) {

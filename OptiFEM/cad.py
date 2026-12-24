@@ -128,7 +128,7 @@ class CAD:
             raise ValueError("No solid volume in STEP file")
         return solids
 
-    def mesh(self, *, regions, spacing, sizes=None, curvature=24, optimize=True):
+    def mesh(self, *, regions, spacing, sizes=None, curvature=24, optimize=True, order=1):
         """Fragment overlapping regions and generate conforming Delaunay tetrahedra.
 
         Parameters
@@ -145,12 +145,17 @@ class CAD:
             Target number of segments per circle.
         optimize : bool
             Apply tetrahedral quality optimization.
+        order : {1, 2}
+            Quadratic elements follow CAD surfaces including internal
+            interfaces. Refine the linear grid if curvature folds an element.
 
         Returns
         -------
         FunctionSpace
-            Independent linear tetrahedra with region labels, in metres.
+            Independent tetrahedra with region labels, in metres.
         """
+        if type(order) is not int or order not in (1, 2):
+            raise ValueError("Choose element order 1 or 2")
         sizes = sizes or {}
         if not regions or not 0 < spacing < np.inf or type(curvature) is not int or curvature < 4 or sizes.keys() - regions.keys() or any(not 0 < x <= spacing for x in sizes.values()):
             raise ValueError("Check region names and mesh sizes")
@@ -187,9 +192,13 @@ class CAD:
         for key, value in {"Mesh.MeshSizeMax": spacing, "Mesh.MeshSizeFromCurvature": curvature, "Mesh.MeshSizeExtendFromBoundary": 0, "Mesh.Algorithm3D": 1, "Mesh.Optimize": int(optimize)}.items():
             self.gmsh.option.setNumber(key, value)
         self.model.mesh.generate(3)
+        if order == 2:
+            self.model.mesh.setOrder(2)
+            if optimize:
+                self.model.mesh.optimize("HighOrder")
         return from_gmsh(model=self.model, scale=self.unit)
 
-    def ring_mesh(self, *, ring, spacing, gap_intervals=3, margin=None):
+    def ring_mesh(self, *, ring, spacing, gap_intervals=3, margin=None, order=1):
         """Fit a Microring and bus in a dielectric box using SI input lengths.
 
         Parameters
@@ -200,6 +209,8 @@ class CAD:
             Bulk size and cladding clearance in metres.
         gap_intervals : int
             Target number of edges across the coupling gap.
+        order : {1, 2}
+            Spatial order for the thermal or electrostatic field.
 
         Returns
         -------
@@ -220,4 +231,4 @@ class CAD:
         bus = self.occ.addBox(-extent, outside + gap, 0, 2 * extent, width, height)
         host = self.occ.addBox(-extent, -extent, -clearance, 2 * extent, 2 * extent + gap + width, height + 2 * clearance)
         size = min(spacing / self.unit, width / 2, height, gap / gap_intervals)
-        return self.mesh(regions={"host": [host], "ring": annulus, "bus": [bus]}, spacing=spacing / self.unit, sizes={"ring": size, "bus": size}, curvature=max(24, int(np.ceil(2 * np.pi * np.sqrt(radius / gap)))))
+        return self.mesh(order=order, regions={"host": [host], "ring": annulus, "bus": [bus]}, spacing=spacing / self.unit, sizes={"ring": size, "bus": size}, curvature=max(24, int(np.ceil(2 * np.pi * np.sqrt(radius / gap)))))

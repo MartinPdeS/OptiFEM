@@ -31,6 +31,15 @@ jobs:
         with:
           name: physical-references
           path: references.json
+      - run: python validation/scalability.py > scalability.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: solver-scalability
+          path: scalability.json
+      - run: python -m pip install mpi4py mpich
+      - run: mpiexec -n 2 python validation/distributed.py
+        env:
+          OPENBLAS_NUM_THREADS: "1"
 
   native:
     name: C++17 / ${{ matrix.os }}
@@ -55,4 +64,4 @@ jobs:
           python-version: "3.13"
           install-command: python -m pip install -e ".[testing]" "gmsh>=4.13,<5"
       - run: python -c "import gmsh"
-      - run: python -m pytest --no-cov tests/test_geometry.py::test_gmsh_import tests/test_engineering.py::test_cad_ring tests/test_engineering.py::test_cad_operations
+      - run: python -m pytest --no-cov tests/test_geometry.py::test_gmsh_import tests/test_engineering.py::test_cad_ring tests/test_engineering.py::test_cad_operations tests/test_engineering.py::test_quadratic_cad_interface

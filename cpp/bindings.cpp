@@ -172,6 +172,8 @@ template <class Scalar> void bind_operator(py::module_ &module, const char *name
 }
 
 PYBIND11_MODULE(_native, module) {
+    module.def("tetra_edges", &tetra_edges, Release(),
+               "Return unique sorted edges and six edge IDs per tetrahedron.");
     module.def("solve_edges", &solve_edges, Release(),
                "Assemble tetrahedral complex128 blocks and return coefficients, residuals, steps and method.");
     module.def("maxwell_elements", &maxwell_elements, Release(),

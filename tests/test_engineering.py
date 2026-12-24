@@ -242,3 +242,25 @@ def test_envelope():
         field = fem.propagate_envelope(pulse=pulse, interval=0.05, length=1, steps=steps, dispersion=-1, nonlinearity=1)
         errors.append(np.linalg.norm(field - pulse * np.exp(0.5j)) / np.linalg.norm(pulse))
     assert errors[2] < errors[1] / 3 < errors[0] / 9
+
+
+def test_quadratic_cad_interface():
+    """Recover spherical inclusion volume and an affine field on both sides."""
+    pytest.importorskip("gmsh")
+    errors = []
+    for h in (0.55, 0.4, 0.3):
+        with fem.CAD(unit=1) as cad:
+            host = cad.occ.addBox(-1, -1, -1, 2, 2, 2)
+            inclusion = cad.occ.addSphere(0.12, 0, 0, 0.55)
+            mesh = cad.mesh(regions={"matrix": [host], "bead": [inclusion]}, spacing=h, curvature=8, order=2)
+        assert mesh.order == 2
+        inside = mesh.cell_labels == list(mesh.region_names).index("bead")
+        errors.append(abs(mesh.measures[inside].sum() / (4 * np.pi * 0.55**3 / 3) - 1))
+        assert mesh.measures.sum() == pytest.approx(8, rel=1e-10)
+        boundary = np.unique(mesh.boundary_facets)
+        assert np.allclose(np.max(abs(mesh.points[boundary]), axis=1), 1)
+    assert errors[-1] < errors[0] and errors[-1] < 0.003
+    for solver in (fem.ThermalSolver(mesh=mesh, conductivity=2), fem.CurrentSolver(mesh=mesh, conductivity=3), fem.ElectrostaticSolver(mesh=mesh, permittivity=4)):
+        expected = 2 + mesh.points @ np.array([0.1, 0.2, -0.4])
+        solver.set_fixed_nodes(nodes=boundary, value=expected[boundary])
+        np.testing.assert_allclose(solver.solve().values, expected, atol=2e-8, rtol=0)

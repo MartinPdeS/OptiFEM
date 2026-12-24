@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- Add thirteen interactive Python examples for the digital laboratory and scalable solver workflows.
+
+- Add native edge numbering, element-by-element Maxwell GMRES, parallel frequency sweeps and incremental Whitney integration for moving meshes.
+- Reuse multigrid cycles with updated scalar operators, distribute partitioned CG through optional MPI and resume parallel numeric sweeps from disk.
+- Add reproducible solver time, peak RSS and device benchmarks.
+
+- Add eight reproducible digital laboratory studies with reference checks and resolution histories.
+
+- Refine narrow gaps between spherical regions locally, including tilted pairs.
+- Import ten-node Gmsh tetrahedra and generate quadratic CAD meshes with shared curved material interfaces.
+
 ## [0.20.0] - 2026-12-24
 
 - Add optional CAD construction, STEP import and fitted region meshes through Gmsh.

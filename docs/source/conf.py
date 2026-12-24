@@ -23,6 +23,8 @@ featured = {
 }
 # Topic order controls the gallery while source folders keep published links stable.
 topics = {
+    "Digital laboratory": ["array_lobes", "heated_bus", "splitter_design", "mirror_sag", "bead_capture", "alignment_budget", "defect_light", "sorting_speed"],
+    "Scalable engineering studies": ["bragg_scan", "moving_film", "lossy_window", "cooling_map", "sensor_archive"],
     "Device design and verification": ["heated_ring", "vector_cavity", "guided_volume", "port_topology"],
     "Mechanical and field validation": ["field_benchmarks", "thermal_layout"],
     "Fiber modes and optical vortices": ["fiber_mode", "higher_modes", "fiber_vortex", "fiber_launch", "core_confinement"],

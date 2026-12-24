@@ -3,6 +3,7 @@
 from .backends import available_backends
 from ._version import __version__
 from .space import AssemblyPlan, FunctionSpace, SparseLU, SparseMatrix, LinearSolver, ElementOperator
+from .distributed import SweepDataset, distributed_cg
 from .multigrid import GeometricMultigrid
 from .forms import AffineElements
 from .transport import duct_flow, carrier_transport
@@ -23,7 +24,7 @@ from .design import thermal_topology, ThermalDesign, sensitivity, SensitivityRes
 from .symmetry import Rotation, sector_mesh
 from .eme import EMEResult, eigenmode_expansion
 from .scattering import FreeSpaceResult, solve_scattering_3d, polarization_far_field
-from .fullwave import Scattering3D, solve_maxwell_3d, sweep_maxwell_3d
+from .fullwave import MaxwellGeometry, Scattering3D, solve_maxwell_3d, sweep_maxwell_3d
 from .coupling import CoupledSystem, CoupledState, FieldTransfer
 from .photonics import PlanarMaxwell, GuidedPorts, Resonances, connect_ports, drude_lorentz
 from .photothermal import PhotothermalResult, solve_photothermal
@@ -70,6 +71,9 @@ __all__ = [
     "solve_scattering_3d",
     "Scattering3D",
     "solve_maxwell_3d",
+    "distributed_cg",
+    "SweepDataset",
+    "MaxwellGeometry",
     "sweep_maxwell_3d",
     "ThermalProperties",
     "ElectricalProperties",
