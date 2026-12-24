@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Choosing a linear solver &#8212; OptiFEM 0.17.1 documentation</title>
+    <title>Choosing a linear solver &#8212; OptiFEM 0.18.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=320a8d94"></script>
+    <script src="_static/documentation_options.js?v=eec840cd"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.17.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.18.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.17.1" />
+  <meta name="docsearch:version" content="0.18.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -734,6 +734,14 @@ complex, eigenmode and matrix-free methods remain on the CPU.</p>
 <code class="docutils literal notranslate"><span class="pre">DiffusionSolver(method=&quot;cg&quot;,</span> <span class="pre">...)</span></code>. Thermal, electrostatic and DC solvers
 accept them on <code class="docutils literal notranslate"><span class="pre">solve</span></code> and keep direct LU when the backend is omitted.</p>
 </section>
+<section id="stream-many-sources-to-disk">
+<h2>Stream many sources to disk<a class="headerlink" href="#stream-many-sources-to-disk" title="Link to this heading">#</a></h2>
+<p>Use <a class="reference internal" href="reference.html#OptiFEM.LinearSolver.solve_into" title="OptiFEM.LinearSolver.solve_into"><code class="xref py py-meth docutils literal notranslate"><span class="pre">solve_into()</span></code></a> when the operator fits in
+memory and the full collection of fields does not. Allocate a separate
+NumPy memory map for output. Record the completed column count from
+the progress callback and reopen that map in update mode to resume
+with identical loads and coefficients.</p>
+</section>
 </section>
 
 
@@ -766,6 +774,7 @@ accept them on <code class="docutils literal notranslate"><span class="pre">solv
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#budget-memory">Budget memory</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#custom-weak-forms">Custom weak forms</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cpu-and-gpu-execution">CPU and GPU execution</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stream-many-sources-to-disk">Stream many sources to disk</a></li>
 </ul>
   </nav></div>
 

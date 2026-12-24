@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.solvers &#8212; OptiFEM 0.17.1 documentation</title>
+    <title>OptiFEM.solvers &#8212; OptiFEM 0.18.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=320a8d94"></script>
+    <script src="../../_static/documentation_options.js?v=eec840cd"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.17.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.18.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.17.1" />
+  <meta name="docsearch:version" content="0.18.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -995,6 +995,59 @@
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"count must be a positive integer"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">space</span><span class="o">.</span><span class="n">_space</span><span class="o">.</span><span class="n">modes</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">wavelength</span><span class="p">),</span> <span class="n">index</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="n">_workers</span><span class="p">(</span><span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">))</span></div>
+
+
+
+<div class="viewcode-block" id="solve_kerr_mode">
+<a class="viewcode-back" href="../../verification.html#OptiFEM.solve_kerr_mode">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_kerr_mode</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">space</span><span class="p">:</span> <span class="n">FunctionSpace</span><span class="p">,</span> <span class="n">wavelength</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">refractive_index</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">nonlinear_index</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">power</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-9</span><span class="p">,</span> <span class="n">iterations</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">60</span><span class="p">,</span> <span class="n">relaxation</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Iterate the fundamental scalar mode with a local Kerr index shift.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    space : FunctionSpace</span>
+<span class="sd">        Linear triangular cross section in metres.</span>
+<span class="sd">    wavelength : float</span>
+<span class="sd">        Vacuum wavelength in metres.</span>
+<span class="sd">    refractive_index, nonlinear_index : array_like</span>
+<span class="sd">        Linear index and Kerr coefficient in m²/W, scalar or per triangle.</span>
+<span class="sd">    power : float</span>
+<span class="sd">        Nonnegative guided power in W. Scalar intensity is power times</span>
+<span class="sd">        the squared mass-normalized field. Polarization effects are excluded.</span>
+<span class="sd">    tolerance : float</span>
+<span class="sd">        Maximum absolute index defect at convergence.</span>
+<span class="sd">    iterations : int</span>
+<span class="sd">        Maximum mode solves.</span>
+<span class="sd">    relaxation : float</span>
+<span class="sd">        Fraction of the updated index applied per step in (0,1].</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple</span>
+<span class="sd">        Effective index, real nodal mode, cell indices and defect history.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">space</span><span class="o">.</span><span class="n">points</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">space</span><span class="o">.</span><span class="n">cells</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Kerr modes require linear triangles"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">([</span><span class="n">power</span><span class="p">,</span> <span class="n">tolerance</span><span class="p">,</span> <span class="n">relaxation</span><span class="p">]))</span> <span class="ow">or</span> <span class="n">power</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">tolerance</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">relaxation</span> <span class="o">&lt;=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="nb">type</span><span class="p">(</span><span class="n">iterations</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="n">iterations</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Invalid Kerr power or iteration settings"</span><span class="p">)</span>
+    <span class="n">linear</span> <span class="o">=</span> <span class="n">_coefficient</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">refractive_index</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">cells</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"refractive_index"</span><span class="p">)</span>
+    <span class="n">nonlinear</span> <span class="o">=</span> <span class="n">_coefficient</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">nonlinear_index</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">cells</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"nonlinear_index"</span><span class="p">)</span>
+    <span class="n">index</span> <span class="o">=</span> <span class="n">linear</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">history</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">iterations</span><span class="p">):</span>
+        <span class="n">effective</span><span class="p">,</span> <span class="n">modes</span> <span class="o">=</span> <span class="n">solve_modes</span><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="n">space</span><span class="p">,</span> <span class="n">wavelength</span><span class="o">=</span><span class="n">wavelength</span><span class="p">,</span> <span class="n">refractive_index</span><span class="o">=</span><span class="n">index</span><span class="p">)</span>
+        <span class="n">mode</span> <span class="o">=</span> <span class="n">modes</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">effective</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="ow">or</span> <span class="n">effective</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected a propagating mode"</span><span class="p">)</span>
+        <span class="n">local</span> <span class="o">=</span> <span class="n">mode</span><span class="p">[</span><span class="n">space</span><span class="o">.</span><span class="n">cells</span><span class="p">]</span>
+        <span class="c1"># Exact triangle mean of the squared linear interpolant.</span>
+        <span class="n">intensity</span> <span class="o">=</span> <span class="n">power</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">local</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">local</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="mi">12</span>
+        <span class="n">shift</span> <span class="o">=</span> <span class="n">linear</span> <span class="o">+</span> <span class="n">nonlinear</span> <span class="o">*</span> <span class="n">intensity</span> <span class="o">-</span> <span class="n">index</span>
+        <span class="n">history</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">shift</span><span class="p">))))</span>
+        <span class="k">if</span> <span class="n">history</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">tolerance</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">effective</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">mode</span><span class="p">,</span> <span class="n">index</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">history</span><span class="p">)</span>
+        <span class="n">index</span> <span class="o">+=</span> <span class="n">relaxation</span> <span class="o">*</span> <span class="n">shift</span>
+    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"Kerr mode did not reach the requested index tolerance"</span><span class="p">)</span></div>
 
 </pre></div>
 

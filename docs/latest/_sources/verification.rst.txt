@@ -251,3 +251,48 @@ quadratic solution represents the exact parabola. The
 permittivity in the conducting TE10 dispersion law. On its 10 by 5 grid,
 second-order vector modes agreed within 3.2 × 10⁻⁸ in effective index
 over eleven voltages. These checks cover illustrative uniform media.
+
+
+Mechanics, acoustics and magnetostatics
+---------------------------------------
+
+Run the :doc:`field benchmarks <gallery/3D/field_benchmarks>` to compare
+a clamped bar with a uniaxial reference, a rigid duct with a standing wave,
+and a current sheet with Ampère's law. The gallery computes the errors
+during example execution. Each run reports the mesh size, wall time and
+storage for mesh coordinates and connectivity only. Timing depends on
+hardware and the latter excludes solver workspace.
+
+.. autoclass:: OptiFEM.ElasticSolid
+   :members: solve, modes, actuator
+
+.. autofunction:: OptiFEM.acoustic_pressure
+
+.. autofunction:: OptiFEM.magnetostatic_2d
+
+Reduced transport and nonlinear optics
+--------------------------------------
+
+These interfaces isolate individual mechanisms. The duct solver assumes
+fully developed flow. Carrier transport treats one species at a prescribed
+potential. The scalar Kerr problem uses fixed optical power. The numerical
+tests in ``tests/test_transport_models.py`` compare duct flow with a Fourier
+series, recover Boltzmann equilibrium, and integrate the induced index
+change over the waveguide cross section.
+
+.. autofunction:: OptiFEM.duct_flow
+
+.. autofunction:: OptiFEM.carrier_transport
+
+.. autofunction:: OptiFEM.solve_kerr_mode
+
+
+Thermal layout design
+---------------------
+
+The :doc:`conductive path study <gallery/2D/thermal_layout>` minimizes
+the load-weighted temperature rise. A centered finite difference along
+a volume-preserving direction checks the self-adjoint gradient on a graded
+tetrahedral mesh in ``tests/test_design.py``.
+
+.. autofunction:: OptiFEM.thermal_topology

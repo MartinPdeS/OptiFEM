@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Resolve a multimode index step &#8212; OptiFEM 0.17.1 documentation</title>
+    <title>Resolve a multimode index step &#8212; OptiFEM 0.18.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=320a8d94"></script>
+    <script src="../../_static/documentation_options.js?v=eec840cd"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.17.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.18.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.17.1" />
+  <meta name="docsearch:version" content="0.18.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -540,6 +540,7 @@
 <li class="toctree-l2"><a class="reference internal" href="rail_transfer.html">Watch light cross between silicon waveguides</a></li>
 <li class="toctree-l2"><a class="reference internal" href="self_heating.html">Find the hot spot in a resistive neck</a></li>
 <li class="toctree-l2"><a class="reference internal" href="sweep_recycling.html">Measure the effect of warm starts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="thermal_layout.html">Design a conductive path to a cold wall</a></li>
 <li class="toctree-l2"><a class="reference internal" href="thermo_optic.html">Tune a strip with a heat source</a></li>
 <li class="toctree-l2"><a class="reference internal" href="vector_fiber.html">Resolve the HE11 polarization pair</a></li>
 <li class="toctree-l2"><a class="reference internal" href="vector_waveguide.html">Find the fundamental vector mode</a></li>
@@ -549,6 +550,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../3D/index.html">3D — Scattering, transmission and transport</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../3D/absorber_shadow.html">Image the shadow of a buried absorber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/adaptive_source.html">Refine a surface source</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../3D/field_benchmarks.html">Check three analytical solutions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/film_spectrum.html">Find a dielectric film’s transmission peak</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/local_mesh.html">Refine one absorbing inclusion</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../3D/octree_corner.html">Refine a corner in three dimensions</a></li>
@@ -669,7 +671,7 @@ Zoom in and select Nodes to inspect individual mesh points.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">mesh_view</span> <span class="o">=</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.grid_figure" title="OptiFEM.plotting.grid_figure"><span class="n">grid_figure</span></a><span class="p">(</span><span class="n">space</span><span class="o">=</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">mesh</span></a><span class="p">)</span><span class="w">
 </span><span class="n">mesh_view</span><span class="w">
 </span></pre></div></div>
-<iframe src="../../_static/interactive/gallery/2D/eme_interface-2.html" title="192 triangles  ·  117 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.118 seconds)</p>
+<iframe src="../../_static/interactive/gallery/2D/eme_interface-2.html" title="192 triangles  ·  117 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.127 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-gallery-2d-eme-interface-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/d7423f4613abefca81e720837984be07/eme_interface.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">eme_interface.ipynb</span></code></a></p>

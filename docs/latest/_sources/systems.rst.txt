@@ -149,3 +149,13 @@ complex, eigenmode and matrix-free methods remain on the CPU.
 Use the same backend and precision options with
 ``DiffusionSolver(method="cg", ...)``. Thermal, electrostatic and DC solvers
 accept them on ``solve`` and keep direct LU when the backend is omitted.
+
+
+Stream many sources to disk
+---------------------------
+
+Use :meth:`~OptiFEM.LinearSolver.solve_into` when the operator fits in
+memory and the full collection of fields does not. Allocate a separate
+NumPy memory map for output. Record the completed column count from
+the progress callback and reopen that map in update mode to resume
+with identical loads and coefficients.

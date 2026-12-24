@@ -412,6 +412,23 @@ predict reflection and transmission through layered guides.
 
 .. raw:: html
 
+    <div class="sphx-glr-thumbcontainer" tooltip="Two heaters share a 6 mm by 4 mm substrate. The left edge is held at ambient temperature. Keep the mean conductor fraction at 35 percent and minimize the temperature rise weighted by heater power.">
+
+.. only:: html
+
+  .. image:: /gallery/2D/images/thumb/sphx_glr_thermal_layout_thumb.png
+    :alt:
+
+  :doc:`/gallery/2D/thermal_layout`
+
+.. raw:: html
+
+      <div class="sphx-glr-thumbnail-title">Design a conductive path to a cold wall</div>
+    </div>
+
+
+.. raw:: html
+
     <div class="sphx-glr-thumbcontainer" tooltip="Assign thermal data to the core and cladding. Compute the optical response on the same mesh using illustrative material coefficients.">
 
 .. only:: html
@@ -511,6 +528,7 @@ predict reflection and transmission through layered guides.
    /gallery/2D/rail_transfer
    /gallery/2D/self_heating
    /gallery/2D/sweep_recycling
+   /gallery/2D/thermal_layout
    /gallery/2D/thermo_optic
    /gallery/2D/vector_fiber
    /gallery/2D/vector_waveguide
