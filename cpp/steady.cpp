@@ -9,7 +9,7 @@ namespace optifem {
 std::tuple<Vector, Vector, Matrix, Vector, Vector>
 Space::steady(const Vector &coefficient, const Vector &source, const Vector &inward, const Vector &robin,
               const Eigen::VectorXi &fixed, const Vector &prescribed, int workers,
-              const std::function<Vector(Sparse, Vector)> &solve) const {
+              const std::function<Vector(Sparse, Vector)> &solve, bool skip_assembly) const {
     const int nodes = points_.rows(), count = cells_.rows(), dimension = points_.cols();
     const int width = cells_.cols();
     if (workers < 1 || workers > 64 || coefficient.size() != count || source.size() != count ||
@@ -43,9 +43,13 @@ Space::steady(const Vector &coefficient, const Vector &source, const Vector &inw
         if (!anchored[root(i)])
             throw std::invalid_argument("Each component requires a Dirichlet value or positive Robin term");
 
-    Sparse system = stiffness(coefficient, workers);
-    if (robin.any())
-        system += boundary_mass(robin, workers);
+    Sparse system;
+    if (!skip_assembly) {
+        system = stiffness(coefficient, workers);
+        if (robin.any())
+            system += boundary_mass(robin, workers);
+    } else if (!solve)
+        throw std::invalid_argument("An existing solver is required");
     Vector load = Vector::Zero(nodes);
     // Row sums integrate a constant source against each test function,
     // including the nonuniform weights of quadratic elements.
@@ -61,7 +65,15 @@ Space::steady(const Vector &coefficient, const Vector &source, const Vector &inw
         throw std::overflow_error("Nonfinite steady-state load");
     Sparse constrained = system;
     Vector rhs = load;
-    for (int col = 0; col < nodes; ++col) {
+    if (skip_assembly) {
+        Vector lifting = Vector::Zero(nodes);
+        for (int i = 0; i < nodes; ++i)
+            if (fixed[i])
+                lifting[i] = prescribed[i];
+        if (lifting.any())
+            rhs -= apply(lifting, coefficient, Vector::Zero(count), robin, workers).col(0);
+    }
+    for (int col = 0; col < constrained.cols(); ++col) {
         for (Sparse::InnerIterator entry(constrained, col); entry; ++entry) {
             const int row = entry.row();
             if (fixed[col] && !fixed[row])
@@ -72,7 +84,8 @@ Space::steady(const Vector &coefficient, const Vector &source, const Vector &inw
         if (fixed[col])
             rhs[col] = prescribed[col];
     }
-    constrained.prune(0.);
+    if (!skip_assembly)
+        constrained.prune(0.);
     Vector solution;
     if (solve) {
         // Exclude the identity rows from the residual scale (SI loads can be tiny).
@@ -88,7 +101,11 @@ Space::steady(const Vector &coefficient, const Vector &source, const Vector &inw
     } else {
         solution = solve_sparse(constrained, Matrix(rhs)).col(0);
     }
-    Vector balance = system * solution - load;
+    Vector balance;
+    if (skip_assembly)
+        balance = apply(solution, coefficient, Vector::Zero(count), robin, workers).col(0) - load;
+    else
+        balance = system * solution - load;
     Matrix gradient(count, dimension);
     Vector average(count), squared(count);
     detail::parallel(count, workers, [&](int t) {

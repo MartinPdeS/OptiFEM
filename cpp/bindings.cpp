@@ -218,12 +218,15 @@ PYBIND11_MODULE(_native, module) {
         .def(py::init<Points, Cells, Eigen::VectorXi, std::vector<std::string>>(), Release())
         .def_static("box", &Space::box, Release())
         .def_static("fiber", &Space::fiber, Release())
+        .def("curved", &Space::curved, Release())
         .def("quadratic", &Space::quadratic, Release())
         .def_property_readonly("order", &Space::order)
         .def_property_readonly("cell_labels", &Space::cell_labels,
                                py::return_value_policy::reference_internal)
         .def_property_readonly("region_names", &Space::region_names)
         .def_property_readonly("element_bytes", &Space::element_bytes)
+        .def("elastic_product", &Space::elastic_product, Release())
+        .def("element_diagonal", &Space::diagonal, Release())
         .def("apply", &Space::apply, Release())
         .def("quality", &Space::quality, Release())
         .def("refine", &Space::refine, Release())
@@ -277,7 +280,7 @@ PYBIND11_MODULE(_native, module) {
             py::arg("coefficient"), py::arg("workers") = 1, Release())
         .def("steady", [](const Space &space, const Vector &coefficient, const Vector &source,
                           const Vector &inward, const Vector &robin, const Eigen::VectorXi &fixed,
-                          const Vector &prescribed, int workers, const py::object &callback) {
+                          const Vector &prescribed, int workers, const py::object &callback, bool skip_assembly) {
             std::function<Vector(Sparse, Vector)> solve;
             if (!callback.is_none())
                 solve = [&](Sparse matrix, Vector rhs) {
@@ -285,9 +288,9 @@ PYBIND11_MODULE(_native, module) {
                     return callback(SparseOperator<double>(std::move(matrix)), std::move(rhs)).cast<Vector>();
                 };
             py::gil_scoped_release release;
-            return space.steady(coefficient, source, inward, robin, fixed, prescribed, workers, solve);
+            return space.steady(coefficient, source, inward, robin, fixed, prescribed, workers, solve, skip_assembly);
         }, py::arg("coefficient"), py::arg("source"), py::arg("inward"), py::arg("robin"),
-           py::arg("fixed"), py::arg("prescribed"), py::arg("workers"), py::arg("callback") = py::none())
+           py::arg("fixed"), py::arg("prescribed"), py::arg("workers"), py::arg("callback") = py::none(), py::arg("skip_assembly") = false)
         .def("sample_grid", &Space::sample_grid, py::arg("values"), py::arg("x"), py::arg("y"),
              py::arg("workers") = 1, Release())
         .def("modes", &Space::modes, py::arg("wavelength"), py::arg("index"), py::arg("count"),
@@ -307,6 +310,8 @@ PYBIND11_MODULE(_native, module) {
     py::class_<Sample>(module, "Sample")
         .def(py::init<Sample::Position, Sample::Position>())
         .def("add_layer", &Sample::add_layer)
+        .def("boundary_layers", &Sample::boundary_layers)
+        .def("feature_sizing", &Sample::feature_sizing)
         .def("add_box", &Sample::add_box)
         .def("add_sphere", &Sample::add_sphere)
         .def("add_solid", &Sample::add_solid)

@@ -3,6 +3,7 @@
 from .backends import available_backends
 from ._version import __version__
 from .space import AssemblyPlan, FunctionSpace, SparseLU, SparseMatrix, LinearSolver, ElementOperator
+from .multigrid import GeometricMultigrid
 from .forms import AffineElements
 from .transport import duct_flow, carrier_transport
 from .potential import acoustic_pressure, magnetostatic_2d
@@ -21,16 +22,31 @@ from .solvers import solve_kerr_mode, AdaptiveResult, solve_mode_adaptive, Diffu
 from .design import thermal_topology, ThermalDesign, sensitivity, SensitivityResult, PMLResult, optimize_pml
 from .symmetry import Rotation, sector_mesh
 from .eme import EMEResult, eigenmode_expansion
-from .scattering import FreeSpaceResult, solve_scattering_3d
+from .scattering import FreeSpaceResult, solve_scattering_3d, polarization_far_field
 from .fullwave import Scattering3D, solve_maxwell_3d, sweep_maxwell_3d
+from .coupling import CoupledSystem, CoupledState, FieldTransfer
+from .photonics import PlanarMaxwell, GuidedPorts, Resonances, connect_ports, drude_lorentz
+from .photothermal import PhotothermalResult, solve_photothermal
 from . import geometries
 
 __all__ = [
+    "CoupledSystem",
+    "CoupledState",
+    "FieldTransfer",
+    "PlanarMaxwell",
+    "GuidedPorts",
+    "Resonances",
+    "connect_ports",
+    "drude_lorentz",
+    "solve_photothermal",
+    "PhotothermalResult",
+    "GeometricMultigrid",
     "PDEProblem",
     "PDEState",
     "available_backends",
     "geometries",
     "FreeSpaceResult",
+    "polarization_far_field",
     "solve_scattering_3d",
     "Scattering3D",
     "solve_maxwell_3d",

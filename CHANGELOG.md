@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Connect real and complex responses on different meshes, track convergence and adapt time steps. Add steady 3D photothermal and strain feedback.
+- Add planar cavity frequencies, material Q, Bloch bands, driven guided ports, modal network connections, Drude–Lorentz dispersion and polarization radiation patterns.
+- Add twelve executable examples and optional optical package comparisons.
+- Add directional feature sizing, graded wall layers and curved quadratic tetrahedra.
+- Parallelize single-load element products and add matrix-free constrained scalar and elasticity solves, geometric multigrid and lower block preconditioning.
+- Reuse steady operators and allow disk-backed TEM sweep fields.
+
 ## [0.18.0] - 2026-12-24
 
 - Add small-strain elasticity and thermal expansion on tetrahedral meshes.

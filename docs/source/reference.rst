@@ -232,3 +232,31 @@ Steady multiphysics
 
 .. autoclass:: OptiFEM.StaticField
    :members:
+
+Coupled systems and photonics
+-----------------------------
+
+.. autoclass:: OptiFEM.CoupledSystem
+   :members:
+
+.. autoclass:: OptiFEM.CoupledState
+
+.. autoclass:: OptiFEM.FieldTransfer
+   :members:
+
+.. autofunction:: OptiFEM.solve_photothermal
+
+.. autoclass:: OptiFEM.PhotothermalResult
+
+.. autoclass:: OptiFEM.PlanarMaxwell
+   :members:
+
+.. autoclass:: OptiFEM.GuidedPorts
+
+.. autoclass:: OptiFEM.Resonances
+
+.. autofunction:: OptiFEM.connect_ports
+
+.. autofunction:: OptiFEM.drude_lorentz
+
+.. autofunction:: OptiFEM.polarization_far_field

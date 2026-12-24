@@ -1,4 +1,6 @@
 #include "adapt.hpp"
+#include <Eigen/Geometry>
+#include <Eigen/LU>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -13,6 +15,90 @@ static Vec cross(const Vec &a, const Vec &b) {
 
 static double dot(const Vec &a, const Vec &b) {
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+// Integrate only the cells and faces incident to a moved quadratic edge.
+// The tensor Gauss rule includes the Duffy Jacobian. Five points per
+// direction cover degree 4 (mass) + 3 (determinant) + 2 (Duffy).
+Space Space::curved(const Eigen::VectorXi &indices, const Points &positions, int workers) const {
+    if (cells_.cols() != 10 || indices.size() != positions.rows() || positions.cols() != 3 ||
+        !positions.allFinite())
+        throw std::invalid_argument("Expected tetrahedral edge coordinates");
+    Space result(*this);
+    std::vector<char> moved(points_.rows());
+    for (int t = 0; t < cells_.rows(); ++t)
+        for (int i = 4; i < 10; ++i)
+            moved[cells_(t, i)] = 1;
+    for (int i = 0; i < indices.size(); ++i) {
+        const int node = indices[i];
+        if (node < 0 || node >= points_.rows() || moved[node] != 1)
+            throw std::invalid_argument("Expected distinct edge nodes");
+        moved[node] = 2;
+        result.points_.row(node) = positions.row(i);
+    }
+    constexpr double x[] = {.046910077030668, .2307653449471585, .5, .7692346550528415, .953089922969332};
+    constexpr double w[] = {.1184634425280945, .2393143352496832, .2844444444444444, .2393143352496832,
+                            .1184634425280945};
+    auto integrate = [&](int t, bool face) {
+        const auto &nodes = face ? facets_ : cells_;
+        const int corners = face ? 3 : 4, width = face ? 6 : 10;
+        bool affected = false;
+        for (int i = corners; i < width; ++i)
+            affected |= moved[nodes(t, i)] == 2;
+        if (!affected)
+            return;
+        Eigen::Matrix<double, 3, 10> coords = Eigen::Matrix<double, 3, 10>::Zero();
+        for (int i = 1; i < width; ++i)
+            coords.col(i) = (result.points_.row(nodes(t, i)) - result.points_.row(nodes(t, 0))).transpose();
+        const double reference =
+            face ? coords.col(1).cross(coords.col(2)).norm() : coords.middleCols<3>(1).determinant();
+        auto &measure = face ? result.boundary_measures_[t] : result.measures_[t];
+        auto &mass = face ? result.boundary_mass_ : result.mass_;
+        measure = 0;
+        mass.row(t).setZero();
+        if (!face)
+            result.stiffness_.row(t).setZero();
+        for (int a = 0; a < 5; ++a)
+            for (int b = 0; b < 5; ++b)
+                for (int c = 0; c < (face ? 1 : 5); ++c) {
+                    double u = x[a], v = x[b] * (1 - u), z = face ? 0 : x[c] * (1 - u - v);
+                    double weight = w[a] * w[b] * (1 - u) * (face ? 1 : w[c] * (1 - u - v));
+                    const double l[] = {1 - u - v - z, u, v, z};
+                    Eigen::Matrix<double, 10, 3> grads = Eigen::Matrix<double, 10, 3>::Zero();
+                    const Eigen::Vector3d g[] = {{-1, -1, face ? 0. : -1.}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+                    double basis[10];
+                    for (int i = 0; i < corners; ++i) {
+                        basis[i] = l[i] * (2 * l[i] - 1);
+                        grads.row(i) = (4 * l[i] - 1) * g[i].transpose();
+                    }
+                    for (int i = corners; i < width; ++i) {
+                        const auto &pair = simplex_edges[i - corners];
+                        int j = pair[0], k = pair[1];
+                        basis[i] = 4 * l[j] * l[k];
+                        grads.row(i) = 4 * (l[j] * g[k] + l[k] * g[j]).transpose();
+                    }
+                    const Eigen::Matrix3d jac = coords * grads;
+                    const double det = face ? jac.col(0).cross(jac.col(1)).norm() : jac.determinant();
+                    if (!(det / reference > 1e-10) || !std::isfinite(det))
+                        throw std::invalid_argument("Folded or singular curved tetrahedron");
+                    if (!face)
+                        grads = grads * jac.inverse();
+                    weight *= std::abs(det);
+                    measure += weight;
+                    for (int i = 0; i < width; ++i)
+                        for (int j = 0; j < (face ? width : i + 1); ++j) {
+                            mass(t, face ? i * width + j : packed(i, j)) += weight * basis[i] * basis[j];
+                            if (!face)
+                                result.stiffness_(t, packed(i, j)) += weight * grads.row(i).dot(grads.row(j));
+                        }
+                }
+        if (!std::isfinite(measure) || !mass.row(t).allFinite() ||
+            (!face && !result.stiffness_.row(t).allFinite()))
+            throw std::overflow_error("Nonfinite curved form");
+    };
+    detail::parallel(cells_.rows(), workers, [&](int t) { integrate(t, false); }, 16);
+    detail::parallel(facets_.rows(), workers, [&](int t) { integrate(t, true); }, 16);
+    return result;
 }
 
 void Space::affine_elements(int workers) {

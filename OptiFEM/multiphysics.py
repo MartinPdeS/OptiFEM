@@ -6,7 +6,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 from .evolution import PDEProblem
 from .materials import AnisotropicMaterial, Material, material_library
-from .space import FunctionSpace, SparseMatrix, _coefficient, _real, _workers
+from .space import FunctionSpace, LinearSolver, SparseMatrix, _coefficient, _real, _workers
 
 VACUUM_PERMITTIVITY = 8.8541878188e-12
 
@@ -306,7 +306,7 @@ class SteadySolver:
             raise ValueError("Empty source region")
         self.source[mask] += _coefficient(values=density, count=int(mask.sum()), name="source")
 
-    def solve(self, *, backend: str | None = None, precision: str = "float64", reuse: bool = False, preconditioner: str = "auto") -> StaticField:
+    def solve(self, *, backend: str | None = None, precision: str = "float64", reuse: bool = False, preconditioner: str = "auto", matrix_free: bool = False) -> StaticField:
         """Return steady-state values, gradients and constrained reactions.
 
         Parameters
@@ -323,12 +323,22 @@ class SteadySolver:
             CPU CG accepts jacobi, incomplete_cholesky, amg or none. Auto
             selects multigrid for CPU float64 systems with 10000+ nodes.
 
+        matrix_free : bool
+            Apply native element products with CPU float64 CG and Jacobi
+            scaling instead of forming a global sparse matrix.
+
         Returns
         -------
         StaticField
             Nodal solution and reaction diagnostics in SI units.
         """
         selected = "cpu"
+        if matrix_free:
+            if backend not in (None, "cpu") or precision != "float64" or preconditioner not in ("auto", "none", "jacobi"):
+                raise ValueError("Matrix-free steady solves require CPU float64 CG with Jacobi or none")
+            backend = "cpu"
+            if preconditioner == "auto":
+                preconditioner = "jacobi"
         if backend is None and precision != "float64":
             raise ValueError("Select a CG backend for reduced precision")
 
@@ -339,17 +349,24 @@ class SteadySolver:
         if backend == "cpu" and precision == "float64" and preconditioner == "auto" and len(self.space.points) >= 10000:
             preconditioner = "amg"
 
+        key = None
+        if reuse:
+            key = (self.space, backend, precision, preconditioner, self.workers, matrix_free, self.coefficient.tobytes(), self._robin.tobytes(), self._fixed.tobytes())
+        cached = reuse and self._prepared is not None and self._prepared[0] == key
+
         def solve_constrained(operator, rhs):
             """Reuse only when the constrained matrix inputs match exactly."""
             nonlocal selected
-            key = None
-            if reuse:
-                key = (self.space, backend, precision, preconditioner, self.workers, self.coefficient.tobytes(), self._robin.tobytes(), self._fixed.tobytes())
-            if reuse and self._prepared is not None and self._prepared[0] == key:
+            if cached:
                 solver = self._prepared[1]
             else:
-                matrix = SparseMatrix(operator=operator)
-                solver = matrix.factorize() if backend is None else matrix.factorize(method="cg", backend=backend, precision=precision, preconditioner=preconditioner, workers=self.workers, rtol=1e-5 if precision == "float32" else 1e-12)
+                if matrix_free:
+                    matrix = self.space.matrix_free(diffusion=self.coefficient, boundary=self._robin, workers=self.workers)
+                    matrix._fixed = self._fixed.astype(bool)
+                    solver = LinearSolver(matrix=matrix, method="cg", preconditioner=preconditioner, rtol=1e-10)
+                else:
+                    matrix = SparseMatrix(operator=operator)
+                    solver = matrix.factorize() if backend is None else matrix.factorize(method="cg", backend=backend, precision=precision, preconditioner=preconditioner, workers=self.workers, rtol=1e-5 if precision == "float32" else 1e-12)
                 if reuse:
                     self._prepared = (key, solver)
             if backend is None:
@@ -360,7 +377,7 @@ class SteadySolver:
                 initial = np.where(self._fixed, 0, self._previous[1])
             return solver.solve(rhs=rhs, initial=initial)
 
-        values, balance, gradient, average, squared = self.space._space.steady(self.coefficient, self.source, self._inward, self._robin, self._fixed, self._values, self.workers, solve_constrained if backend is not None or reuse else None)
+        values, balance, gradient, average, squared = self.space._space.steady(self.coefficient, self.source, self._inward, self._robin, self._fixed, self._values, self.workers, solve_constrained if backend is not None or reuse else None, matrix_free or cached)
         if reuse and backend is not None:
             self._previous = (self.space, values.copy())
         return StaticField(
@@ -421,6 +438,33 @@ class ThermalSolver(SteadySolver):
             load += self.space.integral_weights(coefficient=self._inward, boundary=True)
         fixed = np.flatnonzero(self._fixed)
         return PDEProblem(operator=operator, mass=self.space.mass(coefficient=capacity, workers=self.workers), load=load, dofs=fixed, values=self._values[fixed], atol=atol)
+
+    def goal_weights(self, *, nodes: ArrayLike) -> np.ndarray:
+        """Estimate cell influence on a mean nodal temperature using an adjoint.
+
+        Parameters
+        ----------
+        nodes : array_like
+            Distinct indices of monitored nodes. Prescribed values have
+            zero differential. Use the current maximizers for a frozen peak.
+
+        Returns
+        -------
+        ndarray
+            Normalized range of the unit-output dual field in each cell.
+            Use as a marking weight, not a bound on output error.
+        """
+        indices = np.asarray(nodes)
+        if indices.ndim != 1 or not indices.size or indices.dtype.kind not in "iu" or indices.min() < 0 or indices.max() >= len(self._fixed) or len(np.unique(indices)) != len(indices):
+            raise ValueError("Select distinct nodes in the current mesh")
+        operator = self.space.matrix_free(diffusion=self.coefficient, boundary=self._robin, workers=self.workers)
+        operator._fixed = self._fixed.astype(bool)
+        load = np.zeros(len(self._fixed))
+        load[indices] = 1 / len(indices)
+        load[operator._fixed] = 0
+        dual = operator.solve(rhs=load, rtol=1e-7, max_iterations=2000)
+        variation = np.ptp(dual[self.space.cells], axis=1)
+        return variation / (variation.max() or 1.0)
 
     def set_temperature(self, *, boundary, temperature):
         """Prescribe nodal temperatures in K."""

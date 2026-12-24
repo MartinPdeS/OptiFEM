@@ -1,6 +1,7 @@
 """Driven three-dimensional Maxwell elements for a rectangular TEM fixture."""
 
 from dataclasses import dataclass
+from pathlib import Path
 import numpy as np
 from .space import FunctionSpace, _workers, _real
 from . import _native
@@ -92,8 +93,8 @@ def solve_maxwell_3d(
     return _port_solutions(mesh=mesh, wavelengths=np.array([wavelength]), permittivity=permittivity, port_index=port_index, pml_depth=pml_depth, workers=workers, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart)[0]
 
 
-def sweep_maxwell_3d(*, mesh: FunctionSpace, wavelengths, permittivity=1.0, port_index: float = 1.0, workers: int = 1, solver: str = "auto", rtol: float = 1e-8, max_iterations: int = 2400, restart: int = 140) -> tuple[Scattering3D, ...]:
-    """Reuse a nondispersive TEM fixture across vacuum wavelengths.
+def sweep_maxwell_3d(*, mesh: FunctionSpace, wavelengths, permittivity=1.0, port_index: float = 1.0, workers: int = 1, solver: str = "auto", rtol: float = 1e-8, max_iterations: int = 2400, restart: int = 140, field_directory: str | Path | None = None) -> tuple[Scattering3D, ...]:
+    """Reuse a TEM fixture across vacuum wavelengths.
 
     Parameters
     ----------
@@ -101,8 +102,10 @@ def sweep_maxwell_3d(*, mesh: FunctionSpace, wavelengths, permittivity=1.0, port
         Linear tetrahedra in a rectangular box with impedance ports along z.
     wavelengths : array_like, shape (N,)
         Positive vacuum wavelengths in meters, in the requested order.
-    permittivity : complex or array_like, shape (T,)
-        Passive relative permittivity per cell, fixed throughout the sweep.
+    permittivity : complex, array_like or callable
+        Passive relative permittivity, scalar or (T,). A callable receives
+        each vacuum wavelength in metres as a positional argument and
+        returns the corresponding scalar or cell array.
     port_index : float
         Real refractive index in both uniform leads.
     workers : int
@@ -113,19 +116,23 @@ def sweep_maxwell_3d(*, mesh: FunctionSpace, wavelengths, permittivity=1.0, port
         Required relative linear residual.
     max_iterations, restart : int
         Total Krylov steps per wavelength and maximum steps per cycle.
+    field_directory : str or Path, optional
+        New directory for read-only, memory-mapped electric and magnetic
+        arrays. Each completed wavelength writes one NumPy file in SI units,
+        shape (2, T, 3), in input order. Existing paths are never replaced.
 
     Returns
     -------
     tuple of Scattering3D
         One result per wavelength, including centroid fields. The curl,
         dielectric and port blocks are reused. Factorizations are independent.
-        For a frequency-dependent PML or material, call solve_maxwell_3d
+        For a frequency-dependent PML, call solve_maxwell_3d
         separately at each wavelength.
     """
-    return _port_solutions(mesh=mesh, wavelengths=wavelengths, permittivity=permittivity, port_index=port_index, pml_depth=0.0, workers=workers, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart)
+    return _port_solutions(field_directory=field_directory, mesh=mesh, wavelengths=wavelengths, permittivity=permittivity, port_index=port_index, pml_depth=0.0, workers=workers, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart)
 
 
-def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, workers, **options):
+def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, workers, field_directory=None, **options):
     """Return port fields using shared geometry and frequency-independent blocks."""
     workers = _workers(workers=workers)
     wavelengths = _real(values=wavelengths, name="wavelengths")
@@ -137,9 +144,16 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
     sizes = np.ptp(points, axis=0)
     if not np.isfinite([port_index, pml_depth]).all() or port_index <= 0 or not 0 <= pml_depth < sizes[2]:
         raise ValueError("Check wavelength, port index and absorber depth.")
-    eps = np.broadcast_to(np.asarray(permittivity, dtype=complex), (len(cells),))
-    if not np.isfinite(eps).all() or np.any(eps.imag < 0):
-        raise ValueError("Use finite passive permittivity.")
+
+    def dielectric(wavelength):
+        """Check passivity at every requested wavelength."""
+        value = permittivity(float(wavelength)) if callable(permittivity) else permittivity
+        data = np.broadcast_to(np.asarray(value, dtype=complex), (len(cells),))
+        if not np.isfinite(data).all() or np.any(data.imag < 0):
+            raise ValueError("Use finite passive permittivity.")
+        return data
+
+    eps = dielectric(wavelengths[0])
     xyz = points[cells]
     z = xyz[:, :, 2]
     base = points.min(axis=0)
@@ -161,7 +175,7 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
     grad = np.concatenate([-inverse.sum(axis=2, keepdims=True), inverse], axis=2).transpose(0, 2, 1)
     curl = 2 * np.cross(grad[:, a], grad[:, b]) * sign[:, :, None]
     identity = np.eye(4)
-    shape = (identity[:, a, None] * grad[:, None, b, :] - identity[:, b, None] * grad[:, None, a, :]) * sign[:, None, :, None]
+    centroid_basis = (grad[:, b] - grad[:, a]) * (sign[:, :, None] * 0.25)
     stretch = np.ones(len(cells), complex)
     if pml_depth:
         beta = 2 * np.pi * port_index / wavelengths[0]
@@ -181,7 +195,7 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
         arguments = (np.zeros((len(cells), 4)), np.zeros(3), coordinates, np.full(4, 0.25), 1, workers)
         zeros = np.zeros_like(weight)
         stiffness, _ = _native.maxwell_elements(grad.reshape(-1, 12), mesh.measures[:, None] / weight, zeros, *arguments)
-        mass, _ = _native.maxwell_elements(grad.reshape(-1, 12), zeros, (mesh.measures * eps)[:, None] * weight, *arguments)
+        mass, _ = _native.maxwell_elements(grad.reshape(-1, 12), zeros, (mesh.measures if callable(permittivity) else mesh.measures * eps)[:, None] * weight, *arguments)
         stiffness = stiffness.reshape(-1, 6, 6) * orientation
         mass = mass.reshape(-1, 6, 6) * orientation
     traces = []
@@ -195,7 +209,9 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
         area = np.abs(np.linalg.det(tri[:, 1:, :2] - tri[:, :1, :2])) / 2
         if not np.isclose(area.sum(), sizes[0] * sizes[1], rtol=1e-7, atol=0):
             raise ValueError("Missing or incomplete rectangular port.")
-        trace = shape[rows[:, None], vertices, :, :2]
+        # Only the two ports need basis values at vertices.
+        vertex = identity[vertices]
+        trace = (vertex[:, :, a, None] * grad[rows, None][:, :, b, :2] - vertex[:, :, b, None] * grad[rows, None][:, :, a, :2]) * sign[rows, None, :, None]
         summed = trace.sum(axis=1)
         proj = np.zeros(len(edges))
         np.add.at(proj, ids[take], area[:, None] * summed[:, :, 1] / 3)
@@ -210,13 +226,21 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
     mapping = np.full(len(edges), -1)
     mapping[free] = np.arange(free.sum())
     dofs = mapping[ids]
-    centroid_basis = shape.mean(axis=1)
+    del xyz, z, grad, inverse, orientation, pairs, sign
+    if field_directory is not None:
+        field_directory = Path(field_directory)
+        field_directory.mkdir(parents=True, exist_ok=False)
     results = []
-    for wavelength in wavelengths:
+    for number, wavelength in enumerate(wavelengths):
         k = 2 * np.pi / wavelength
         beta = k * port_index
         if len(wavelengths) > 1:
-            local = stiffness + k**2 * mass
+            if callable(permittivity):
+                if number:
+                    eps = dielectric(wavelength)
+                local = stiffness + (k**2 * eps)[:, None, None] * mass
+            else:
+                local = stiffness + k**2 * mass
         for rows, trace_mass in traces:
             local[rows] -= 1j * beta * trace_mass
         rhs = -2j * beta * ports[0][free]
@@ -225,5 +249,13 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
         field = np.einsum("ti,tij->tj", solution[ids], centroid_basis)
         magnetic = np.einsum("ti,tij->tj", solution[ids], curl) / (1j * k * 376.730313668)
         reflection, transmission = [complex(v @ solution / (sizes[0] * sizes[1])) for v in ports]
+        if field_directory is not None:
+            path = field_directory / f"fields-{len(results):06d}.npy"
+            storage = np.lib.format.open_memmap(path, mode="w+", dtype=field.dtype, shape=(2, *field.shape))
+            storage[0], storage[1] = field, magnetic
+            storage.flush()
+            del storage
+            fields = np.load(path, mmap_mode="r")
+            field, magnetic = fields[0], fields[1]
         results.append(Scattering3D(field, magnetic, reflection - 1, transmission, history[-1], int(free.sum()), method, iterations, tuple(history)))
     return tuple(results)

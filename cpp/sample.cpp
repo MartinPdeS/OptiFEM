@@ -179,6 +179,33 @@ void Sample::refine_point(Position position, double resolution, double radius, d
                        transition, "", false});
 }
 
+void Sample::boundary_layers(const std::string &face, double first, int count, double growth) {
+    auto axis = std::string("xyz").find(face.empty() ? '?' : face[0]);
+    if (axis >= 3 || (face.substr(1) != "_min" && face.substr(1) != "_max") || count < 1 || count > 256 ||
+        !std::isfinite(growth) || growth < 1)
+        throw std::invalid_argument("Invalid boundary layer settings");
+    positive(first);
+    const bool high = face.substr(1) == "_max";
+    double start = high ? upper_[axis] : lower_[axis];
+    std::vector<double> cuts;
+    for (int i = 0; i < count; ++i) {
+        double next = start + (high ? -first : first);
+        if (!(next > lower_[axis] && next < upper_[axis]) || next == start)
+            throw std::invalid_argument("Boundary layers must fit inside the sample");
+        cuts.push_back(next);
+        start = next;
+        first *= growth;
+    }
+    layers_[axis].insert(layers_[axis].end(), cuts.begin(), cuts.end());
+}
+
+void Sample::feature_sizing(int intervals, double chord) {
+    if (intervals < 1 || intervals > 32 || !std::isfinite(chord) || chord < 0)
+        throw std::invalid_argument("Invalid feature sizing");
+    intervals_ = intervals;
+    chord_ = chord;
+}
+
 Space Sample::mesh(double resolution, int workers, int optimize) const {
     return mesh({resolution, resolution, resolution}, workers, optimize);
 }
@@ -197,8 +224,8 @@ void Sample::set_spacing(const std::string &name, Position spacing) {
     spacing_.emplace_back(name, spacing);
 }
 
-Space Sample::mesh(Position base, int workers, int optimize, int budget,
-                   std::vector<int> *memberships, const std::vector<double> &planes) const {
+Space Sample::mesh(Position base, int workers, int optimize, int budget, std::vector<int> *memberships,
+                   const std::vector<double> &planes) const {
     if (budget < 0 || (memberships && regions_.size() > 30))
         throw std::invalid_argument("Invalid mesh budget or region count");
     const int limit = budget ? std::min(budget, cell_limit) : cell_limit;
@@ -214,6 +241,12 @@ Space Sample::mesh(Position base, int workers, int optimize, int budget,
         if (!r.radius && !r.fitted)
             continue;
         callbacks |= r.callback;
+        if (chord_ > 0 && r.radius > 0) {
+            const double sag = std::min(chord_, 0.5 * r.radius);
+            const double edge = 2 * std::sqrt(sag * (2 * r.radius - sag));
+            fields.push_back({[distance = r.distance](const Point &p) { return std::abs(distance(p)); },
+                              edge / 1.45, edge, r.name, true});
+        }
         // Explicit sizing fields require every operand
         // separately, including the volume removed by a Boolean difference.
         if (memberships) {
@@ -241,6 +274,19 @@ Space Sample::mesh(Position base, int workers, int optimize, int budget,
             cuts.push_back(region.lower[a]);
             cuts.push_back(region.upper[a]);
         }
+        // Resolve narrow planar gaps along their normal only. Layer cuts
+        // are inserted afterwards to avoid recursively subdividing them.
+        if (intervals_ > 1) {
+            std::sort(cuts.begin(), cuts.end());
+            const size_t count = cuts.size();
+            for (size_t i = 1; i < count; ++i) {
+                const double left = cuts[i - 1], length = cuts[i] - left;
+                if (length > 0 && length < base[a] * intervals_)
+                    for (int j = 1; j < intervals_; ++j)
+                        cuts.push_back(left + length * j / intervals_);
+            }
+        }
+        cuts.insert(cuts.end(), layers_[a].begin(), layers_[a].end());
         if (a == 2)
             for (double z : planes) {
                 if (!(z >= lower_[2] && z <= upper_[2]))
@@ -328,6 +374,9 @@ Space Sample::mesh(Position base, int workers, int optimize, int budget,
     for (size_t i = 0; i < points.size(); ++i)
         for (int a = 0; a < 3; ++a) {
             fixed[i] = fixed[i] || points[i][a] == lower_[a] || points[i][a] == upper_[a];
+            if (!layers_[a].empty())
+                fixed[i] = fixed[i] ||
+                           std::find(layers_[a].begin(), layers_[a].end(), points[i][a]) != layers_[a].end();
             if (a == 2)
                 fixed[i] = fixed[i] || std::find(planes.begin(), planes.end(), points[i][2]) != planes.end();
             for (auto &r : regions_)

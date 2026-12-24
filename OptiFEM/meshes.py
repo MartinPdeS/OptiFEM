@@ -103,6 +103,40 @@ class Sample:
     def __init__(self, *, size: ArrayLike, origin: ArrayLike = (0, 0, 0)) -> None:
         self._sample = _native.Sample(_geometry(values=size, name="size"), _geometry(values=origin, name="origin"))
 
+    def boundary_layers(self, *, face: str, first: float, count: int, growth: float = 1.4) -> None:
+        """Insert planes parallel to a sample wall, preserving tangential spacing.
+
+        Parameters
+        ----------
+        face : str
+            Domain face, e.g. x_min or z_max.
+        first : float
+            First thickness in metres. Base spacing may subdivide a layer.
+        count : int
+            Number of layers, between 1 and 256.
+        growth : float
+            Successive thickness ratio, at least one.
+        """
+        if isinstance(count, bool) or not isinstance(count, (int, np.integer)):
+            raise ValueError("Layer count must be an integer")
+        self._sample.boundary_layers(face, _length(value=first), int(count), growth)
+
+    def feature_sizing(self, *, intervals: int = 2, chord_error: float = 0) -> None:
+        """Resolve narrow axis-aligned features and spherical interfaces.
+
+        Parameters
+        ----------
+        intervals : int
+            Minimum subdivisions between distinct box, layer and domain
+            planes along their normal. Use 1 to disable.
+        chord_error : float
+            Target spherical sagitta in metres, zero to disable. This is
+            a sizing heuristic before fitting, not a geometric error bound.
+        """
+        if isinstance(intervals, bool) or not isinstance(intervals, (int, np.integer)):
+            raise ValueError("Intervals must be an integer")
+        self._sample.feature_sizing(int(intervals), chord_error)
+
     def add_layer(self, *, name: str, thickness: float, resolution: ArrayLike | None = None) -> None:
         """Stack a full-width layer along positive z, starting at the lower face.
 

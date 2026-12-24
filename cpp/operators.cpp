@@ -108,6 +108,58 @@ Points Space::local_mass() const {
     return expand(mass_, cells_.cols());
 }
 
+Points Space::elastic_product(const Eigen::Ref<const Points> &gradients, const Eigen::Ref<const Vector> &mu,
+                              const Eigen::Ref<const Vector> &lambda, const Eigen::Ref<const Points> &u,
+                              int workers) const {
+    const int count = cells_.rows(), n = points_.rows();
+    if (cells_.cols() != 4 || gradients.rows() != count || gradients.cols() != 12 || u.rows() != n ||
+        u.cols() != 3 || mu.size() != count || lambda.size() != count || workers < 1 || workers > 64 ||
+        !u.allFinite())
+        throw std::invalid_argument("Invalid linear elastic product");
+    const int parts = std::min({workers, std::max(1, count / 4096), 1 + (1 << 23) / n / 3});
+    Points forces = Points::Zero(Eigen::Index(n) * parts, 3);
+    detail::parallel(
+        parts, workers,
+        [&](int part) {
+            for (int t = int64_t(count) * part / parts; t < int64_t(count) * (part + 1) / parts; ++t) {
+                Eigen::Map<const Eigen::Matrix<double, 3, 4>> grad(gradients.row(t).data());
+                Eigen::Matrix<double, 3, 4> displacement;
+                for (int i = 0; i < 4; ++i)
+                    displacement.col(i) = u.row(cells_(t, i)).transpose();
+                const Eigen::Matrix3d du = displacement * grad.transpose();
+                Eigen::Matrix3d stress = mu[t] * (du + du.transpose());
+                stress.diagonal().array() += lambda[t] * du.trace();
+                for (int i = 0; i < 4; ++i)
+                    forces.row(Eigen::Index(part) * n + cells_(t, i)) +=
+                        (measures_[t] * (stress * grad.col(i))).transpose();
+            }
+        },
+        1);
+    for (int part = 1; part < parts; ++part)
+        forces.topRows(n) += forces.middleRows(Eigen::Index(part) * n, n);
+    forces.conservativeResize(n, 3);
+    if (!forces.allFinite())
+        throw std::overflow_error("Nonfinite elastic product");
+    return forces;
+}
+
+Vector Space::diagonal(const Vector &diffusion, const Vector &reaction, const Vector &boundary) const {
+    if (diffusion.size() != cells_.rows() || reaction.size() != cells_.rows() ||
+        boundary.size() != facets_.rows() || !diffusion.allFinite() || !reaction.allFinite() ||
+        !boundary.allFinite())
+        throw std::invalid_argument("Invalid coefficients");
+    Vector result = Vector::Zero(points_.rows());
+    for (int t = 0; t < cells_.rows(); ++t)
+        for (int i = 0; i < cells_.cols(); ++i) {
+            const int k = packed(i, i);
+            result[cells_(t, i)] += diffusion[t] * stiffness_(t, k) + reaction[t] * mass_(t, k);
+        }
+    for (int t = 0; t < facets_.rows(); ++t)
+        for (int i = 0; i < facets_.cols(); ++i)
+            result[facets_(t, i)] += boundary[t] * boundary_mass_(t, i * (facets_.cols() + 1));
+    return result;
+}
+
 Matrix Space::apply(const Matrix &data, const Vector &diffusion, const Vector &reaction,
                     const Vector &boundary, int workers) const {
     if (data.rows() != points_.rows() || !data.cols() || diffusion.size() != cells_.rows() ||
@@ -115,29 +167,48 @@ Matrix Space::apply(const Matrix &data, const Vector &diffusion, const Vector &r
         !diffusion.allFinite() || !reaction.allFinite() || !boundary.allFinite())
         throw std::invalid_argument("Invalid field or coefficients");
     Matrix result = Matrix::Zero(data.rows(), data.cols());
-    // Each illumination owns a column. No concurrent scatter to common nodes.
+    if (workers < 1 || workers > 64)
+        throw std::invalid_argument("Invalid worker count");
+    // Splitting a column requires private scatter storage. Bound extra scratch to 64 MiB.
+    const int splits =
+        std::max<int64_t>(1, std::min<int64_t>(std::min<int64_t>(workers / data.cols(), cells_.rows() / 8192),
+                                               1 + (64LL << 20) / (sizeof(double) * data.size())));
+    Matrix scratch = Matrix::Zero(data.rows(), (splits - 1) * data.cols());
     detail::parallel(
-        data.cols(), workers,
-        [&](int col) {
-            const int width = cells_.cols();
-            for (int t = 0; t < cells_.rows(); ++t)
-                for (int i = 0; i < width; ++i) {
-                    double sum = 0;
-                    for (int j = 0; j < width; ++j) {
-                        const int k = packed(i, j);
-                        sum += (diffusion[t] * stiffness_(t, k) + reaction[t] * mass_(t, k)) *
-                               data(cells_(t, j), col);
+        data.cols() * splits, workers,
+        [&](int task) {
+            const int col = task / splits, part = task % splits;
+            auto out = part ? scratch.col(col * (splits - 1) + part - 1) : result.col(col);
+            const int start = int64_t(cells_.rows()) * part / splits;
+            const int end = int64_t(cells_.rows()) * (part + 1) / splits;
+            auto accumulate = [&](auto width) {
+                for (int t = start; t < end; ++t)
+                    for (int i = 0; i < width; ++i) {
+                        double sum = 0;
+                        for (int j = 0; j < width; ++j) {
+                            const int k = packed(i, j);
+                            sum += (diffusion[t] * stiffness_(t, k) + reaction[t] * mass_(t, k)) *
+                                   data(cells_(t, j), col);
+                        }
+                        out[cells_(t, i)] += sum;
                     }
-                    result(cells_(t, i), col) += sum;
-                }
-            for (int t = 0; t < facets_.rows(); ++t)
-                for (int i = 0; i < facets_.cols(); ++i)
-                    for (int j = 0; j < facets_.cols(); ++j)
-                        result(facets_(t, i), col) += boundary[t] *
-                                                      boundary_mass_(t, i * facets_.cols() + j) *
-                                                      data(facets_(t, j), col);
+            };
+            if (cells_.cols() == 4)
+                accumulate(std::integral_constant<int, 4>{});
+            else
+                accumulate(int(cells_.cols()));
+            for (int t = int64_t(facets_.rows()) * part / splits;
+                 t < int64_t(facets_.rows()) * (part + 1) / splits; ++t)
+                if (boundary[t] != 0)
+                    for (int i = 0; i < facets_.cols(); ++i)
+                        for (int j = 0; j < facets_.cols(); ++j)
+                            out[facets_(t, i)] += boundary[t] * boundary_mass_(t, i * facets_.cols() + j) *
+                                                  data(facets_(t, j), col);
         },
         1);
+    for (int col = 0; col < data.cols(); ++col)
+        for (int part = 0; part < splits - 1; ++part)
+            result.col(col) += scratch.col(col * (splits - 1) + part);
     if (!result.allFinite())
         throw std::overflow_error("Nonfinite matrix-free result");
     return result;

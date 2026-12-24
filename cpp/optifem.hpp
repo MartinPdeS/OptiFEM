@@ -54,6 +54,7 @@ class Space {
     Space(Points coordinates, Cells connectivity, Eigen::VectorXi labels, std::vector<std::string> names);
     static Space box(const std::array<double, 3> &size, const std::array<int, 3> &shape);
     static Space fiber(double core, double outer, int resolution, int order = 1);
+    Space curved(const Eigen::VectorXi &indices, const Points &positions, int workers) const;
     Space quadratic(const std::vector<double> &radii = {}) const;
 
     const Points &points() const { return points_; }
@@ -66,6 +67,10 @@ class Space {
     size_t element_bytes() const {
         return (stiffness_.size() + mass_.size() + boundary_mass_.size()) * sizeof(double);
     }
+    Points elastic_product(const Eigen::Ref<const Points> &gradients, const Eigen::Ref<const Vector> &mu,
+                           const Eigen::Ref<const Vector> &lambda, const Eigen::Ref<const Points> &u,
+                           int workers) const;
+    Vector diagonal(const Vector &diffusion, const Vector &reaction, const Vector &boundary) const;
     Matrix apply(const Matrix &data, const Vector &diffusion, const Vector &reaction, const Vector &boundary,
                  int workers) const;
     const Eigen::VectorXi &cell_labels() const { return labels_; }
@@ -85,7 +90,7 @@ class Space {
     std::tuple<Vector, Vector, Matrix, Vector, Vector>
     steady(const Vector &coefficient, const Vector &source, const Vector &inward, const Vector &robin,
            const Eigen::VectorXi &fixed, const Vector &prescribed, int workers = 1,
-           const std::function<Vector(Sparse, Vector)> &solve = {}) const;
+           const std::function<Vector(Sparse, Vector)> &solve = {}, bool skip_assembly = false) const;
     Sparse stiffness(const Vector &coefficient, int workers = 1) const;
     ComplexSparse complex_stiffness(const ComplexVector &coefficient, int workers = 1) const;
     Sparse mass(const Vector &coefficient, int workers = 1) const;
@@ -149,6 +154,8 @@ class Sample {
     void refine_region(const std::string &name, double resolution, double transition = 0);
     void refine_interface(const std::string &name, double resolution, double distance, double transition = 0);
     void refine_point(Position position, double resolution, double radius, double transition = 0);
+    void boundary_layers(const std::string &face, double first, int count, double growth);
+    void feature_sizing(int intervals, double chord);
     void set_spacing(const std::string &name, Position spacing);
     Space mesh(Position spacing, int workers, int optimize, int budget = 0,
                std::vector<int> *memberships = nullptr, const std::vector<double> &planes = {}) const;
@@ -174,6 +181,9 @@ class Sample {
     std::vector<Field> fields_;
     const Region &find(const std::string &name) const;
     void insert(Region region);
+    std::array<std::vector<double>, 3> layers_;
+    int intervals_ = 1;
+    double chord_ = 0;
     Position lower_, upper_;
     double depth_;
     std::vector<Region> regions_;

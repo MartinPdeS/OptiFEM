@@ -224,7 +224,7 @@ class ConstrainedSystem:
         self._shift = matrix @ self._offset
         self._solver = None
         blocks = options.get("blocks", 1)
-        if options.get("preconditioner") == "block_jacobi" and not isinstance(blocks, (int, np.integer)):
+        if options.get("preconditioner") in ("block_jacobi", "block_lower") and not isinstance(blocks, (int, np.integer)):
             widths = _block_widths(blocks=blocks, size=size)
             counts = np.diff(np.searchsorted(self._free, np.cumsum([0, *widths])))
             remaining = counts[counts > 0]

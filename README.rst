@@ -85,6 +85,24 @@ Documentation
 Use the `OptiFEM documentation <https://martinpdes.github.io/OptiFEM/docs/latest/>`__ to work through
 examples and look up the inputs and return values of individual functions.
 
+Explore photonic bands and thermal feedback
+-------------------------------------------
+
+Follow the `coupled photonics guide <https://martinpdes.github.io/OptiFEM/docs/latest/coupled_photonics.html>`__
+to compute a stop band, launch a guided mode, measure cavity loss
+or feed thermal expansion back into a 3D scattering calculation.
+
+.. figure:: https://raw.githubusercontent.com/MartinPdeS/OptiFEM/HEAD/docs/source/_static/previews/bragg_bands.png
+   :alt: Three photonic bands separated by a highlighted stop band
+
+   The two lowest branches of this dielectric stack split by 31.6 THz
+   at the zone edge on the example mesh.
+
+The `mode converter <https://martinpdes.github.io/OptiFEM/docs/latest/gallery/2D/mode_converter.html>`__
+shows how breaking mirror symmetry transfers power to the second port mode.
+The `thermal loop <https://martinpdes.github.io/OptiFEM/docs/latest/gallery/3D/thermal_feedback.html>`__
+checks absorbed power against heat extracted at the walls.
+
 Explore electrothermal feedback
 -------------------------------
 

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from itertools import combinations
 import numpy as np
-from .space import FunctionSpace, _workers
+from .space import FunctionSpace, _workers, _numeric, _real
 from ._edge_system import assemble_elements, solve_edges
 
 
@@ -52,6 +52,48 @@ class FreeSpaceResult:
     solver: str = "direct"
     iterations: int = 0
     residual_history: tuple[float, ...] = ()
+
+
+def polarization_far_field(*, locations, moments, directions, wavelength, background_index=1.0):
+    """Transform integrated polarization samples to outgoing electric amplitudes.
+
+    Parameters
+    ----------
+    locations : array_like, shape (N, 3)
+        Quadrature coordinates in metres.
+    moments : array_like, shape (N, 3)
+        Volume-weighted relative permittivity contrast times the total
+        electric field, normalized to the incident field (m³).
+    directions : array_like, shape (M, 3)
+        Unit observation vectors in a uniform lossless exterior.
+    wavelength, background_index : float
+        Vacuum wavelength in metres and exterior refractive index.
+
+    Returns
+    -------
+    ndarray
+        Complex transverse amplitudes (M, 3) in metres multiplying exp(ikr)/r.
+    """
+    sites = _real(values=locations, name="locations")
+    rays = _real(values=directions, name="directions")
+    source = _numeric(values=moments, name="moments")
+    if sites.ndim != 2 or sites.shape[1] != 3 or source.shape != sites.shape or rays.ndim != 2 or rays.shape[1] != 3 or not np.allclose(np.linalg.norm(rays, axis=1), 1, atol=1e-10, rtol=0):
+        raise ValueError("Check moment coordinates and unit observation directions")
+    if not (0 < wavelength < np.inf and 0 < background_index < np.inf):
+        raise ValueError("Expected positive wavelength and background index")
+    vacuum = 2 * np.pi / wavelength
+    field = _radiation_sum(sites=sites, source=source, rays=rays, wave=vacuum * background_index)
+    return (field - rays * (rays * field).sum(axis=1, keepdims=True)) * vacuum**2 / (4 * np.pi)
+
+
+def _radiation_sum(*, sites, source, rays, wave):
+    """Bound the temporary Fourier phase array for dense angular grids."""
+    field = np.zeros(rays.shape, complex)
+    batch = max(1, 1000000 // max(1, len(rays)))
+    for start in range(0, len(sites), batch):
+        part = slice(start, start + batch)
+        field += np.exp(-1j * wave * (rays @ sites[part].T)) @ source[part]
+    return field
 
 
 def _scattering_dofs(*, points, cells, active, order, local_order):
@@ -293,7 +335,7 @@ def solve_scattering_3d(
         volume = measures[indices, None] * weights
         cell_absorption[indices] = vacuum / background_index * np.sum(volume * epsilon[indices, None].imag * np.sum(abs(total) ** 2, axis=2), axis=1)
         source = (volume * contrast[indices, None])[:, :, None] * total
-        amplitude += np.exp(-1j * wave * (observation @ locations.reshape(-1, 3).T)) @ source.reshape(-1, 3)
+        amplitude += _radiation_sum(sites=locations.reshape(-1, 3), source=source.reshape(-1, 3), rays=observation, wave=wave)
     amplitude -= observation * (observation * amplitude).sum(1, keepdims=True)
     amplitude *= vacuum**2 / (4 * np.pi)
     extinction = 4 * np.pi / wave * np.vdot(electric, amplitude[-1]).imag

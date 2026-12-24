@@ -154,7 +154,7 @@ class SparseMatrix:
             positive definite matrices. Auto uses CG only when declared SPD.
         preconditioner : str
             CG accepts none, jacobi, incomplete_cholesky or amg. GMRES and
-            BiCGSTAB accept none, jacobi or block_jacobi.
+            BiCGSTAB accept none, jacobi, block_jacobi or block_lower.
         positive_definite : bool
             Assert the real SPD contract for automatic selection.
         rtol : float
@@ -408,6 +408,34 @@ class FunctionSpace:
             raise ValueError("circular_radii must be a positive vector")
         return self._from_native(space=self._space.quadratic(radii))
 
+    def curved_boundary(self, *, project, workers: int = 1) -> "FunctionSpace":
+        """Enrich linear tetrahedra and project exterior edge nodes once.
+
+        Parameters
+        ----------
+        project : callable
+            Receives midpoint coordinates (M, 3) in metres and returns new
+            positions of the same shape. Leave unselected rows unchanged.
+        workers : int
+            Native threads for isoparametric integration.
+
+        Returns
+        -------
+        FunctionSpace
+            Ten-node scalar elements. Jacobians are checked at quadrature
+            points only. Use a sufficiently fine starting mesh.
+        """
+        if self.cells.shape[1] != 4:
+            raise ValueError("Expected linear tetrahedra")
+        space = self.quadratic()
+        indices = np.unique(space.boundary_facets[:, 3:]).astype(np.int32)
+        original = space.points[indices]
+        positions = _real(values=project(original.copy()), name="projected coordinates")
+        if positions.shape != original.shape:
+            raise ValueError("Expected one position per exterior edge")
+        changed = np.any(original != positions, axis=1)
+        return self._from_native(space=space._space.curved(indices[changed], positions[changed], _workers(workers=workers)))
+
     @property
     def element_bytes(self) -> int:
         """Return retained local mass, stiffness and facet matrix bytes."""
@@ -642,6 +670,7 @@ class ElementOperator:
 
     def __init__(self, *, space: FunctionSpace, diffusion: ArrayLike, reaction: ArrayLike, boundary: ArrayLike, workers: int):
         self._space = space
+        self._fixed = None
         self.shape = (len(space.points),) * 2
         self.dtype = np.dtype(float)
         self._workers = _workers(workers=workers)
@@ -651,11 +680,26 @@ class ElementOperator:
         data = _real(values=other, name="field")
         if data.ndim not in (1, 2):
             raise ValueError("Expected a vector or column batch")
-        result = self._space._space.apply(data[:, None] if data.ndim == 1 else data, *self._coefficients, self._workers)
+        if data.shape[0] != self.shape[0]:
+            raise ValueError("Expected one row per node")
+        inputs = data[:, None] if data.ndim == 1 else data
+        if self._fixed is not None:
+            inputs = inputs.copy()
+            inputs[self._fixed] = 0
+        result = self._space._space.apply(inputs, *self._coefficients, self._workers)
+        if self._fixed is not None:
+            result[self._fixed] = data.reshape(len(data), -1)[self._fixed]
         return result[:, 0] if data.ndim == 1 else result
 
-    def solve(self, *, rhs: ArrayLike, initial: ArrayLike | None = None, rtol: float = 1e-10, max_iterations: int | None = None) -> np.ndarray:
-        """Solve an SPD system using unpreconditioned matrix-free CG.
+    def diagonal(self) -> np.ndarray:
+        """Return the scalar form diagonal in node order without CSR assembly."""
+        values = self._space._space.element_diagonal(*self._coefficients)
+        if self._fixed is not None:
+            values[self._fixed] = 1
+        return values
+
+    def solve(self, *, rhs: ArrayLike, initial: ArrayLike | None = None, rtol: float = 1e-10, max_iterations: int | None = None, preconditioner: str = "jacobi") -> np.ndarray:
+        """Solve an SPD system using matrix-free CG.
 
         Parameters
         ----------
@@ -665,13 +709,15 @@ class ElementOperator:
             Relative residual tolerance.
         max_iterations : int, optional
             Iteration limit per source.
+        preconditioner : str
+            Symmetric diagonal scaling ("jacobi") or "none".
 
         Returns
         -------
         ndarray
             Fields matching the input shape.
         """
-        return LinearSolver(matrix=self, method="cg", preconditioner="none", rtol=rtol, max_iterations=max_iterations).solve(rhs=rhs, initial=initial)
+        return LinearSolver(matrix=self, method="cg", preconditioner=preconditioner, rtol=rtol, max_iterations=max_iterations).solve(rhs=rhs, initial=initial)
 
 
 class LinearSolver:
@@ -720,7 +766,7 @@ class LinearSolver:
         if max_iterations is None:
             max_iterations = max(100, matrix.shape[0])
         explicit = not isinstance(blocks, (int, np.integer))
-        if explicit and preconditioner != "block_jacobi":
+        if explicit and preconditioner not in ("block_jacobi", "block_lower"):
             raise ValueError("Explicit field widths require block_jacobi")
         for number in (max_iterations, restart, 1 if explicit else blocks):
             if isinstance(number, bool) or not isinstance(number, (int, np.integer)) or not 1 <= number <= np.iinfo(np.int32).max:
@@ -729,8 +775,8 @@ class LinearSolver:
             raise ValueError("rtol must be between zero and one")
         self.rtol, self.limit, self.restart = rtol, max_iterations, min(restart, matrix.shape[0])
         if isinstance(matrix, ElementOperator):
-            if method != "cg" or preconditioner != "none":
-                raise ValueError("Element operators require unpreconditioned CG")
+            if method != "cg" or preconditioner not in ("none", "jacobi", "auto"):
+                raise ValueError("Element operators require CG with Jacobi or no preconditioning")
             self._device = BatchedCG(matrix=matrix, backend=self.backend, precision=precision, preconditioner=preconditioner, matrix_free=True)
         elif method in ("cg", "ldlt"):
             if matrix.dtype.kind != "f":
@@ -745,7 +791,7 @@ class LinearSolver:
                 if np.any(diagonal == 0):
                     raise ValueError("Jacobi requires nonzero diagonal entries")
                 self._inverse = 1 / diagonal
-            elif preconditioner == "block_jacobi":
+            elif preconditioner in ("block_jacobi", "block_lower"):
                 if explicit:
                     widths = _block_widths(blocks=blocks, size=matrix.shape[0])
                 else:
@@ -761,7 +807,11 @@ class LinearSolver:
                     keep = (columns >= 0) & (columns < width)
                     rows = np.repeat(np.arange(width), np.diff(offsets[start : start + width + 1]))
                     diagonal = SparseMatrix.from_coo(size=width, rows=rows[keep], columns=columns[keep], values=values[part][keep])
-                    self._blocks.append((slice(start, start + width), diagonal.factorize()))
+                    coupling = None
+                    if preconditioner == "block_lower" and start:
+                        lower = columns < 0
+                        coupling = (rows[lower], columns[lower] + start, values[part][lower])
+                    self._blocks.append((slice(start, start + width), diagonal.factorize(), coupling))
                     start += width
             elif preconditioner not in ("auto", "none"):
                 raise ValueError("Unsupported preconditioner")
@@ -788,7 +838,15 @@ class LinearSolver:
         if self._inverse is not None:
             return vector * self._inverse
         if self._blocks:
-            return np.concatenate([factor.solve(rhs=vector[part]) for part, factor in self._blocks])
+            output = np.empty_like(vector)
+            for part, factor, coupling in self._blocks:
+                load = vector[part]
+                if coupling is not None:
+                    rows, columns, entries = coupling
+                    load = load.copy()
+                    np.add.at(load, rows, -entries * output[columns])
+                output[part] = factor.solve(rhs=load)
+            return output
         return vector
 
     def solve_into(self, *, rhs: np.ndarray, output: np.ndarray, batch_size: int = 1, start: int = 0, progress=None) -> None:

@@ -81,7 +81,10 @@ class BatchedCG:
         self.absolute_csr = None
         if matrix_free:
             self.operator = matrix
-            self.scale = np.ones(matrix.shape[0])
+            diagonal = matrix.diagonal() if preconditioner != "none" else np.ones(matrix.shape[0])
+            if not np.all(np.isfinite(diagonal) & (diagonal > 0)):
+                raise ValueError("CG requires a positive finite diagonal")
+            self.scale = 1 / np.sqrt(diagonal)
             return
         values, columns, offsets = matrix._operator.csr()
         diagonal = matrix._operator.diagonal()
@@ -119,7 +122,10 @@ class BatchedCG:
 
     def product(self, *, vector):
         """Apply the resident scaled matrix to one search direction."""
-        if self.backend == "cuda" or self.absolute_csr is None:
+        if self.absolute_csr is None:
+            scale = self.scale[:, None]
+            return scale * (self.operator @ (scale * vector))
+        if self.backend == "cuda":
             return self.operator @ vector
         if self.backend == "metal":
             return self.kernel(inputs=[*self.csr, vector], template=[("width", vector.shape[1])], grid=(vector.size, 1, 1), threadgroup=(min(256, vector.size), 1, 1), output_shapes=[vector.shape], output_dtypes=[vector.dtype])[0]

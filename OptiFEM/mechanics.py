@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 from .forms import AffineElements
 from .mixed import MixedSpace, ConstrainedSystem
-from .space import FunctionSpace, _real
+from .space import FunctionSpace, _real, _workers
 
 
 @dataclass(frozen=True)
@@ -18,7 +18,7 @@ class ElasticResult:
 
 
 class ElasticSolid:
-    """Factor a clamped, isotropic solid for repeated static or modal studies.
+    """Prepare a clamped, isotropic solid for repeated static or modal studies.
 
     Parameters
     ----------
@@ -30,9 +30,15 @@ class ElasticSolid:
         Poisson ratio in (-1, 0.5), scalar or one per cell.
     clamp : str
         Exterior plane with zero displacement.
+    method : str
+        "direct" for static or modal analysis, "cg" for matrix-free statics.
+    workers : int
+        Native threads for matrix-free element products.
+    rtol : float
+        Relative free-force residual tolerance for CG.
     """
 
-    def __init__(self, *, space: FunctionSpace, young, poisson, clamp: str):
+    def __init__(self, *, space: FunctionSpace, young, poisson, clamp: str, method: str = "direct", workers: int = 1, rtol: float = 1e-9):
         if space.cells.shape[1] != 4 or space.points.shape[1] != 3:
             raise ValueError("Expected linear tetrahedra")
         self.space = space
@@ -49,6 +55,25 @@ class ElasticSolid:
             raise ValueError("Clamp requires a boundary face")
         self.fixed = self.indices[nodes].ravel()
         gradients = AffineElements(space=space).gradients
+        if method not in ("direct", "cg") or not 0 < rtol < 1:
+            raise ValueError("Choose direct or cg and a tolerance in (0,1)")
+        self.workers = _workers(workers=workers)
+        self.rtol = rtol
+        self.iterations = 0
+        self.method = method
+        self.gradients = np.ascontiguousarray(gradients)
+        if method == "cg":
+            self.clamped = nodes
+            # Diagonal 3x3 blocks of the vector elasticity operator.
+            blocks = np.zeros((len(space.points), 3, 3))
+            for vertex in range(4):
+                g = gradients[:, vertex]
+                diagonal = (self.mu * np.sum(g * g, axis=1))[:, None, None] * np.eye(3)
+                diagonal += (self.lam + self.mu)[:, None, None] * g[:, :, None] * g[:, None, :]
+                np.add.at(blocks, space.cells[:, vertex], space.measures[:, None, None] * diagonal)
+            self.inverse = np.linalg.inv(blocks)
+            self.inverse[nodes] = 0
+            return
         basis = np.einsum("ai,tnj->tanij", np.eye(3), gradients).reshape(count, 12, 3, 3)
         self.strain = (basis + basis.swapaxes(-1, -2)) / 2
         divergence = np.trace(self.strain, axis1=-2, axis2=-1)
@@ -83,19 +108,56 @@ class ElasticSolid:
             free += extra
         if not np.isfinite(free).all():
             raise ValueError("Nonfinite initial strain")
-        local = np.einsum("tpij,tij->tp", self.strain, self._stress(strain=free)) * mesh.measures[:, None]
+        local = np.einsum("tnj,tij->tin", self.gradients, self._stress(strain=free)).reshape(len(mesh.cells), 12) * mesh.measures[:, None]
         rhs = self.fields.assemble_load(blocks={"u": local})
         for face, traction in (tractions or {}).items():
             facets = mesh.face_indices(name=face)
             if not len(facets) or np.shape(traction) != (3,) or not np.all(np.isfinite(traction)):
                 raise ValueError("Expected a surface and a finite traction vector")
             np.add.at(rhs, self.indices[mesh.boundary_facets[facets]], mesh.boundary_measures[facets, None, None] * np.asarray(traction) / 3)
-        result = self.system.solve(rhs=rhs)
-        displacement = result.values[self.indices]
-        strain = np.einsum("tpij,tp->tij", self.strain, displacement[mesh.cells].transpose(0, 2, 1).reshape(len(mesh.cells), 12))
+        if self.method == "direct":
+            result = self.system.solve(rhs=rhs)
+            displacement = result.values[self.indices]
+            reactions = result.residual[self.indices]
+        else:
+            load = np.ascontiguousarray(rhs[self.indices])
+            displacement = np.zeros_like(load)
+            residual = load.copy()
+            residual[self.clamped] = 0
+            target = self.rtol * np.sqrt(np.sum(residual**2))
+            self.iterations = 0
+            previous = 0.0
+            direction = None
+            while np.sqrt(np.sum(residual**2)) > target:
+                if self.iterations >= min(10000, load.size):
+                    raise RuntimeError("Elastic CG did not converge")
+                scaled = np.einsum("nij,nj->ni", self.inverse, residual)
+                energy = np.sum(residual * scaled)
+                direction = scaled if direction is None else scaled + (energy / previous) * direction
+                previous = energy
+                product = self._product(displacement=direction)
+                curvature = np.sum(direction * product)
+                if not np.isfinite(curvature) or curvature <= 0:
+                    raise RuntimeError("Elastic CG breakdown")
+                step = energy / curvature
+                displacement += step * direction
+                residual -= step * product
+                residual[self.clamped] = 0
+                self.iterations += 1
+            reactions = self._product(displacement=displacement) - load
+            residual = reactions.copy()
+            residual[self.clamped] = 0
+            if not np.all(np.isfinite(residual)) or np.sqrt(np.sum(residual**2)) > target:
+                raise RuntimeError("Elastic CG failed the free-force residual check")
+        gradient = np.einsum("tni,tnj->tij", displacement[mesh.cells], self.gradients)
+        strain = (gradient + gradient.swapaxes(1, 2)) / 2
         stress = self._stress(strain=strain - free)
         deviator = stress - np.trace(stress, axis1=1, axis2=2)[:, None, None] * np.eye(3) / 3
-        return ElasticResult(displacement, stress, np.sqrt(1.5 * np.sum(deviator**2, axis=(1, 2))), result.residual[self.indices])
+        return ElasticResult(displacement, stress, np.sqrt(1.5 * np.sum(deviator**2, axis=(1, 2))), reactions)
+
+    def _product(self, *, displacement):
+        """Apply the isotropic stiffness without storing element matrices."""
+        return self.space._space.elastic_product(self.gradients.reshape(-1, 12), self.mu, self.lam, displacement, self.workers)
 
     def actuator(self, *, electric_field, piezoelectric) -> ElasticResult:
         """Compute the one-way converse piezoelectric response.
@@ -142,6 +204,8 @@ class ElasticSolid:
         tuple
             Frequencies (Hz) and mass-normalized displacement shapes (N,3,count).
         """
+        if self.method != "direct":
+            raise ValueError("Modes require the direct method")
         n = self.indices.size
         active = n - len(self.fixed)
         if not 0 < count <= active or not np.isfinite(density) or density <= 0 or not 0 < tolerance < 1:
