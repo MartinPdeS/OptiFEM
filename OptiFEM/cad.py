@@ -2,9 +2,10 @@
 
 from pathlib import Path
 from threading import Lock
+from tempfile import TemporaryDirectory
 import numpy as np
 from .meshes import from_gmsh
-from .space import _real
+from .core.arrays import _real
 
 _session = Lock()
 
@@ -112,6 +113,75 @@ class CAD:
             raise ValueError("Specify edges and a positive bevel size")
         result = self.occ.fillet(solids, edges, [size]) if faces is None else self.occ.chamfer(solids, edges, faces, [size])
         return [v for d, v in result if d == 3]
+
+    def interferences(self, *, groups, minimum_volume=0.0):
+        """Measure positive-volume overlaps between disjoint lists of solid tags.
+
+        Parameters
+        ----------
+        groups : sequence of sequences of int
+            Assembly parts. Solids within one part must have disjoint interiors.
+        minimum_volume : float
+            Ignore intersections up to this volume in cubed model units.
+
+        Returns
+        -------
+        list of tuple
+            Zero-based part indices and common volume in cubed model units.
+            Face contact alone does not count. Original solid tags survive.
+        """
+        if not 0 <= minimum_volume < np.inf or any(not group for group in groups):
+            raise ValueError("Provide nonempty parts and a finite nonnegative threshold.")
+        boxes = {tag: self.occ.getBoundingBox(3, tag) for part in groups for tag in part}
+        results = []
+        for i, first in enumerate(groups):
+            for j in range(i + 1, len(groups)):
+                volume = 0.0
+                for a in first:
+                    for b in groups[j]:
+                        if any(boxes[a][axis + 3] <= boxes[b][axis] or boxes[b][axis + 3] <= boxes[a][axis] for axis in range(3)):
+                            continue
+                        left = self.occ.copy([(3, a)])
+                        right = self.occ.copy([(3, b)])
+                        common, _ = self.occ.intersect(left, right)
+                        volume += sum(self.occ.getMass(dim, tag) for dim, tag in common if dim == 3)
+                        if common:
+                            self.occ.remove(common, recursive=True)
+                if volume > minimum_volume:
+                    results.append((i, j, volume))
+        return results
+
+    def export_step(self, *, path):
+        """Write all solids to a STEP file in millimetres, preserving the live model.
+
+        Parameters
+        ----------
+        path : path-like
+            Destination ending in .step or .stp. The STEP shape uses physical
+            dimensions. Read its numeric coordinates with CAD(unit=1e-3).
+            Model parameters and solver assignments are not exported.
+        """
+        destination = Path(path)
+        if destination.suffix.lower() not in (".step", ".stp"):
+            raise ValueError("Use a .step or .stp destination.")
+        self.occ.synchronize()
+        if not self.model.getEntities(3):
+            raise ValueError("Export requires at least one solid.")
+        original = self.model.getCurrent()
+        with TemporaryDirectory() as folder:
+            snapshot = str(Path(folder) / "geometry.brep")
+            self.gmsh.write(snapshot)
+            self.model.add("OptiFEM STEP copy")
+            try:
+                solids = self.occ.importShapes(snapshot, highestDimOnly=True)
+                factor = self.unit * 1e3
+                if factor != 1:
+                    self.occ.dilate(solids, 0, 0, 0, factor, factor, factor)
+                self.occ.synchronize()
+                self.gmsh.write(str(destination))
+            finally:
+                self.model.remove()
+                self.model.setCurrent(original)
 
     def import_step(self, *, path, tolerance=None):
         """Import STEP solids, optionally sewing and repairing at a model-unit tolerance."""

@@ -2,7 +2,8 @@
 
 from dataclasses import dataclass
 import numpy as np
-from .space import FunctionSpace, SparseMatrix, _real
+from .space import FunctionSpace, SparseMatrix
+from .core.arrays import _real
 
 
 @dataclass(frozen=True, kw_only=True)

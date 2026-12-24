@@ -1,7 +1,7 @@
 """Single-mode nonlinear propagation in retarded time."""
 
 import numpy as np
-from .space import _numeric, _real
+from .core.arrays import _numeric, _real
 
 
 def propagate_envelope(*, pulse, interval, length, steps, dispersion, nonlinearity, gain=0.0, delayed=0.0, response=None):

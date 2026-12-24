@@ -6,7 +6,8 @@ import numpy as np
 from numpy.typing import ArrayLike
 from .evolution import PDEProblem
 from .materials import AnisotropicMaterial, Material, material_library
-from .space import FunctionSpace, LinearSolver, SparseMatrix, _coefficient, _real, _workers
+from .space import FunctionSpace, LinearSolver, SparseMatrix
+from .core.arrays import _coefficient, _real, _workers
 
 VACUUM_PERMITTIVITY = 8.8541878188e-12
 

@@ -264,3 +264,19 @@ def test_quadratic_cad_interface():
         expected = 2 + mesh.points @ np.array([0.1, 0.2, -0.4])
         solver.set_fixed_nodes(nodes=boundary, value=expected[boundary])
         np.testing.assert_allclose(solver.solve().values, expected, atol=2e-8, rtol=0)
+
+
+def test_cad_assembly_exchange(tmp_path):
+    """Touching faces have zero overlap and STEP preserves physical dimensions."""
+    pytest.importorskip("gmsh")
+    with fem.CAD() as cad:
+        boxes = [cad.occ.addBox(x, 0, 0, 2, 1, 1) for x in (0, 1.5, 3.5)]
+        collisions = cad.interferences(groups=[[tag] for tag in boxes])
+        assert len(collisions) == 1 and collisions[0][:2] == (0, 1)
+        assert collisions[0][2] == pytest.approx(0.5)
+        cad.export_step(path=tmp_path / "parts.step")
+        assert cad.occ.getMass(3, boxes[0]) == pytest.approx(2)
+    with fem.CAD(unit=1e-3) as cad:
+        parts = cad.import_step(path=tmp_path / "parts.step")
+        assert len(parts) == 3
+        assert sum(cad.occ.getMass(3, tag) for tag in parts) == pytest.approx(6e-9, rel=1e-5, abs=0)

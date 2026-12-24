@@ -2,7 +2,8 @@
 
 from dataclasses import dataclass
 import numpy as np
-from .space import SparseMatrix, _real
+from .space import SparseMatrix
+from .core.arrays import _real
 from .forms import AffineElements
 from .mixed import MixedSpace, ConstrainedSystem
 from .evolution import PDEProblem

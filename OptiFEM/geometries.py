@@ -4,7 +4,7 @@ import numpy as np
 from .materials import Material
 from .meshes import fiber_mesh
 from .symmetry import sector_mesh
-from .space import _real
+from .core.arrays import _real
 from .waveguide import Waveguide, WaveguideMesh, _material
 
 

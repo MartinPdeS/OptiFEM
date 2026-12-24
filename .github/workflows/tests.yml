@@ -22,16 +22,16 @@ jobs:
       - uses: MartinPdeS/MPSActions/actions/setup-python@v2
         with:
           python-version: "3.13"
-          install-command: python -m pip install -e .
-      - run: python validation/reference_cases.py > references.json
+          install-command: python -m pip install -e ".[scipy]"
+      - run: python validation/scalability.py > scalability.json
+      - run: python validation/report.py --benchmarks scalability.json
         env:
           OPENBLAS_NUM_THREADS: "1"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: physical-references
-          path: references.json
-      - run: python validation/scalability.py > scalability.json
+          path: build/validation/
       - uses: actions/upload-artifact@v4
         with:
           name: solver-scalability
@@ -64,4 +64,4 @@ jobs:
           python-version: "3.13"
           install-command: python -m pip install -e ".[testing]" "gmsh>=4.13,<5"
       - run: python -c "import gmsh"
-      - run: python -m pytest --no-cov tests/test_geometry.py::test_gmsh_import tests/test_engineering.py::test_cad_ring tests/test_engineering.py::test_cad_operations tests/test_engineering.py::test_quadratic_cad_interface
+      - run: python -m pytest --no-cov tests/test_geometry.py::test_gmsh_import tests/test_engineering.py::test_cad_ring tests/test_engineering.py::test_cad_operations tests/test_engineering.py::test_cad_assembly_exchange tests/test_engineering.py::test_quadratic_cad_interface

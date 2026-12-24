@@ -3,7 +3,8 @@
 from dataclasses import dataclass
 from itertools import combinations
 import numpy as np
-from .space import FunctionSpace, _workers, _numeric, _real
+from .space import FunctionSpace
+from .core.arrays import _workers, _numeric, _real
 from ._edge_system import assemble_elements, solve_edges
 
 
@@ -167,6 +168,8 @@ def solve_scattering_3d(
     workers : int
         Maximum native assembly and sparse product threads, from 1 to 64.
     solver : str
+        "auxiliary" uses optional SciPy for first-order edge GMRES with
+        nodal gradient and vector corrections. Other choices follow.
         "direct" for sparse LU, "iterative" for vertex-patch GMRES,
         "matrix_free" for element-by-element GMRES,
         "fgmres" for flexible two-sweep preconditioning or
@@ -299,7 +302,7 @@ def solve_scattering_3d(
         local, force = assemble_elements(gradients=gradients, metric=metric, measures=measures, reaction=vacuum**2 * epsilon, source=(vacuum**2 * contrast[:, None]) * phase, polarization=electric, coordinates=barycentric, weights=weights, order=order, workers=workers)
         np.add.at(rhs, dofs, force)
         del force, phase
-    solution[:-1], history, iterations, method = solve_edges(local=local, rhs=rhs[:-1], cells=cells, dofs=dofs, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart, workers=workers)
+    solution[:-1], history, iterations, method = solve_edges(points=points, local=local, rhs=rhs[:-1], cells=cells, dofs=dofs, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart, workers=workers)
     del local
     samples = None
     if reconstruct:

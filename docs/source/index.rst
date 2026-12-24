@@ -30,6 +30,7 @@ start with :doc:`getting_started` or :doc:`assemble a coupled weak form <weak_fo
    Examples <gallery/index>
    Verification <verification>
    Solver benchmarks <scalability>
+   Periodic cells and validation <periodic_cells>
    C++ <native>
    Reference <reference>
 

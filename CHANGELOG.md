@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- Separate sparse operators, array validation, vector mode analysis and dispersion from space construction and Maxwell solves.
+
+- Add bounded worst-case inverse design, adjoint and scalar shape gradients, assembly interference checks and STEP export.
+
+- Add full-vector 3D periodic bands, auxiliary-space Maxwell GMRES and offline validation reports.
+
 ## [0.21.0] - 2026-12-24
 
 - Add thirteen interactive Python examples for the digital laboratory and scalable solver workflows.

@@ -27,8 +27,7 @@ def test_native_moments():
         _native.maxwell_elements(np.zeros((2, 2, 2)), *params[1:])
 
 
-@pytest.mark.parametrize("order", [1, 2])
-@pytest.mark.parametrize("method", ["iterative", "matrix_free"])
+@pytest.mark.parametrize("order, method", [(1, "iterative"), (2, "iterative"), (1, "matrix_free"), (2, "matrix_free"), (1, "auxiliary")])
 def test_gmres_scattering(order, method):
     """Compare phasors and integrated radiation against independent LU."""
     mesh = box_mesh(size=[2e-6] * 3, shape=[7] * 3)
@@ -56,7 +55,7 @@ def test_port_iteration():
         solve_maxwell_3d(mesh=mesh, wavelength=1e-6, solver="unknown")
 
 
-@pytest.mark.parametrize("method", ["iterative", "fgmres"])
+@pytest.mark.parametrize("method", ["iterative", "fgmres", "auxiliary"])
 def test_restart_history(method):
     """Compare the complex fields to LU after several short restart cycles."""
     mesh = box_mesh(size=[3e-7, 2.5e-7, 1e-6], shape=[4, 4, 13])

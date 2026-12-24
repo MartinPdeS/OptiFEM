@@ -3,7 +3,7 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 import numpy as np
-from .space import _real
+from .core.arrays import _real
 
 if TYPE_CHECKING:
     from .maxwell import VectorModes

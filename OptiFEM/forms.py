@@ -2,7 +2,8 @@
 
 import numpy as np
 from numpy.typing import ArrayLike
-from .space import FunctionSpace, SparseMatrix, _coefficient, _numeric
+from .space import FunctionSpace, SparseMatrix
+from .core.arrays import _coefficient, _numeric
 
 
 class AffineElements:

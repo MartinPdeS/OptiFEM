@@ -3,7 +3,8 @@
 import numpy as np
 from .forms import AffineElements
 from .mixed import ConstrainedSystem
-from .space import FunctionSpace, _coefficient, _real
+from .space import FunctionSpace
+from .core.arrays import _coefficient, _real
 
 
 def duct_flow(*, space: FunctionSpace, viscosity, pressure_drop_per_length: float):

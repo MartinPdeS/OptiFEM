@@ -3,7 +3,8 @@
 import numpy as np
 from .forms import AffineElements
 from .mixed import ConstrainedSystem
-from .space import FunctionSpace, _real
+from .space import FunctionSpace
+from .core.arrays import _real
 
 
 def acoustic_pressure(*, space: FunctionSpace, frequency: float, speed: float, drive: str, pressure: complex = 1, loss: float = 0) -> np.ndarray:

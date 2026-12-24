@@ -2,7 +2,8 @@
 
 from dataclasses import dataclass, asdict
 import numpy as np
-from .space import FunctionSpace, _real
+from .space import FunctionSpace
+from .core.arrays import _real
 from .multiphysics import ThermalSolver
 
 

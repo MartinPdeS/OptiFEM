@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 import numpy as np
 from numpy.typing import ArrayLike
-from .space import _numeric, _real
+from .core.arrays import _numeric, _real
 
 
 @dataclass(frozen=True, kw_only=True)

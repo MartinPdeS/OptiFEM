@@ -3,7 +3,8 @@
 from itertools import product
 import numpy as np
 from numpy.typing import ArrayLike
-from .space import FunctionSpace, _real
+from .space import FunctionSpace
+from .core.arrays import _real
 
 
 class Octree:

@@ -5,7 +5,8 @@ from threading import RLock
 from dataclasses import dataclass
 from pathlib import Path
 import numpy as np
-from .space import FunctionSpace, _workers, _real
+from .space import FunctionSpace
+from .core.arrays import _workers, _real
 from . import _native
 from ._edge_system import assemble_elements, solve_edges
 
@@ -129,6 +130,8 @@ def solve_maxwell_3d(
     workers : int
         Maximum native assembly and sparse product threads, from 1 to 64.
     solver : str
+        "auxiliary" uses optional SciPy for first-order edge GMRES with
+        nodal gradient and vector corrections. Other choices follow.
         "direct" for sparse LU, "iterative" for vertex-patch GMRES,
         "matrix_free" for element-by-element GMRES without global assembly,
         "fgmres" for flexible two-sweep preconditioning or
@@ -185,6 +188,8 @@ def sweep_maxwell_3d(
     geometry : MaxwellGeometry, optional
         Prepared blocks for this exact mesh. Prefer geometry.sweep().
     solver : str
+        "auxiliary" uses optional SciPy for first-order edge GMRES with
+        nodal gradient and vector corrections. Other choices follow.
         "auto", "direct", "iterative", "matrix_free" or "fgmres" as in solve_maxwell_3d.
     rtol : float
         Required relative linear residual.
@@ -333,7 +338,7 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
             local[rows] -= 1j * beta * trace_mass
         rhs = -2j * beta * ports[0][free]
         solution = np.zeros(len(edges), complex)
-        solution[free], history, iterations, method = solve_edges(local=local, rhs=rhs, cells=cells, dofs=dofs, workers=workers, **options)
+        solution[free], history, iterations, method = solve_edges(points=points, local=local, rhs=rhs, cells=cells, dofs=dofs, workers=workers, **options)
         field = np.einsum("ti,tij->tj", solution[ids], centroid_basis)
         magnetic = np.einsum("ti,tij->tj", solution[ids], curl) / (1j * k * 376.730313668)
         reflection, transmission = [complex(v @ solution / (sizes[0] * sizes[1])) for v in ports]

@@ -7,7 +7,8 @@ from .forms import AffineElements
 from .mechanics import ElasticSolid, ElasticResult
 from .multiphysics import StaticField, ThermalSolver
 from .scattering import FreeSpaceResult, solve_scattering_3d
-from .space import FunctionSpace, _real, _numeric
+from .space import FunctionSpace
+from .core.arrays import _real, _numeric
 
 
 @dataclass(frozen=True)

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 import numpy as np
 from .forms import AffineElements
-from .space import _numeric, _real
+from .core.arrays import _numeric, _real
 
 
 @dataclass(frozen=True)

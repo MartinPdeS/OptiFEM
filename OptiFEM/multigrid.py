@@ -1,7 +1,8 @@
 """Geometric multigrid for nested scalar simplex spaces."""
 
 import numpy as np
-from .space import FunctionSpace, _real, _workers
+from .space import FunctionSpace
+from .core.arrays import _real, _workers
 
 
 class GeometricMultigrid:

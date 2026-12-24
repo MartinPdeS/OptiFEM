@@ -3,7 +3,8 @@
 from dataclasses import dataclass
 import numpy as np
 from .photonics import GuidedPorts
-from .space import SparseMatrix, _numeric, _real
+from .space import SparseMatrix
+from .core.arrays import _numeric, _real
 
 _C = 299792458.0
 _MU = 1.25663706212e-6

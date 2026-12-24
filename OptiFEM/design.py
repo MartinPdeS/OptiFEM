@@ -7,7 +7,8 @@ import numpy as np
 from .maxwell import VectorModes
 from .forms import AffineElements
 from .mixed import ConstrainedSystem
-from .space import FunctionSpace, _real
+from .space import FunctionSpace
+from .core.arrays import _real
 from .tracking import track_modes
 from .verification import VerificationResult, verify_modes
 

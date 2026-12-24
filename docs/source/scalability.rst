@@ -34,7 +34,9 @@ in the test suite.
 The default guide measures 0.2 × 0.2 × 1 m and contains 7 × 7 × 15
 vertices and 3,024 linear tetrahedra. The vacuum wavelength is 1 m for
 GMRES and spans 0.97 to 1.03 m for four independent direct solves.
-Restart is 80 with relative residual tolerance 10⁻⁸. Geometry updates
+The original timings used restart 80 and a relative residual tolerance of 10⁻⁸.
+The current benchmark tightens this to 10⁻¹⁰ for comparing transmission
+phase and includes auxiliary GMRES when SciPy is present. Geometry updates
 alternate between two positions of one interior vertex. The timed section
 excludes mesh creation and numerical comparisons. Peak RSS includes the
 interpreter, mesh, initialization, outputs and all repetitions.

@@ -4,7 +4,8 @@ from dataclasses import dataclass
 import numpy as np
 from .forms import AffineElements
 from .mixed import MixedSpace, ConstrainedSystem
-from .space import FunctionSpace, SparseMatrix, _real, _numeric, _workers
+from .space import FunctionSpace, SparseMatrix
+from .core.arrays import _real, _numeric, _workers
 
 
 @dataclass(frozen=True)

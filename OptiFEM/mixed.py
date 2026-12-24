@@ -4,7 +4,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike
-from .space import FunctionSpace, SparseMatrix, _block_widths, _numeric
+from .space import FunctionSpace, SparseMatrix
+from .core.arrays import _block_widths, _numeric
 
 
 class MixedSpace:

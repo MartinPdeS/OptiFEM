@@ -13,7 +13,8 @@ from .symmetry import Rotation
 from .tracking import track_modes
 from .verification import VerificationResult, verify_modes
 from .maxwell import MaxwellSolver, VectorModes, solve_vector_modes, sweep_vector_modes
-from .space import FunctionSpace, _coefficient, _real, _workers
+from .space import FunctionSpace
+from .core.arrays import _coefficient, _real, _workers
 
 
 def _material(*, value) -> Material | AnisotropicMaterial | MultiphysicsMaterial:

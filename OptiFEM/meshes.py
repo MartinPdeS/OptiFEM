@@ -5,7 +5,8 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import ArrayLike
 from . import _native
-from .space import FunctionSpace, _real
+from .space import FunctionSpace
+from .core.arrays import _real
 
 
 def box_mesh(*, size: ArrayLike, shape: tuple[int, int, int], order: int = 1, grading: ArrayLike = (1, 1, 1)) -> FunctionSpace:

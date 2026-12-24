@@ -5,7 +5,8 @@ import numpy as np
 from numpy.typing import ArrayLike
 from . import _native
 from .backends import select_backend, BatchedCG
-from .space import FunctionSpace, SparseMatrix, _coefficient, _real, _workers
+from .space import FunctionSpace, SparseMatrix
+from .core.arrays import _coefficient, _real, _workers
 
 
 class DiffusionSolver:

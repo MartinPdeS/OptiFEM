@@ -2,7 +2,7 @@
 
 import numpy as np
 from . import _native
-from .space import _workers
+from .core.arrays import _workers
 
 
 def assemble_elements(*, gradients, metric, measures, reaction, source, polarization, coordinates, weights, order, workers):
@@ -40,11 +40,13 @@ def assemble_elements(*, gradients, metric, measures, reaction, source, polariza
     return matrix.reshape(len(load), load.shape[1], load.shape[1]), load
 
 
-def solve_edges(*, local, rhs, cells, dofs, solver, rtol, max_iterations, restart, workers):
+def solve_edges(*, points=None, local, rhs, cells, dofs, solver, rtol, max_iterations, restart, workers):
     """Assemble free edge blocks and check the original system after each cycle.
 
     Parameters
     ----------
+    points : ndarray, optional
+        Vertex coordinates (N, 3) in m for auxiliary-space interpolation.
     local : ndarray or None
         Complex cell blocks (T, D, D), omitted for a uniform background.
     rhs, cells, dofs : ndarray
@@ -61,12 +63,18 @@ def solve_edges(*, local, rhs, cells, dofs, solver, rtol, max_iterations, restar
     tuple
         Coefficients, true residual history, iteration count and method.
     """
-    if solver not in ("auto", "direct", "iterative", "fgmres", "matrix_free") or not 0 < rtol < 1:
+    if solver not in ("auto", "direct", "iterative", "fgmres", "matrix_free", "auxiliary") or not 0 < rtol < 1:
         raise ValueError("Check Maxwell solver and tolerance.")
     if any(type(value) is not int or not 1 <= value <= np.iinfo(np.int32).max for value in (max_iterations, restart)):
         raise ValueError("Iteration limit and restart must be positive 32-bit integers.")
     workers = _workers(workers=workers)
+    if solver == "auxiliary" and (points is None or dofs.shape[1] != 6):
+        raise ValueError("Auxiliary GMRES requires first-order tetrahedral edges.")
     if not np.any(rhs):
         return np.zeros_like(rhs), [0.0], 0, "zero"
+    if solver == "auxiliary":
+        from .auxiliary import auxiliary_gmres
+
+        return auxiliary_gmres(points=points, cells=cells, dofs=dofs, local=local, rhs=rhs, rtol=rtol, restart=restart, max_iterations=max_iterations)
     method = ("iterative" if len(rhs) >= 10000 else "direct") if solver == "auto" else solver
     return _native.solve_edges(local.reshape(len(cells), -1), cells, dofs, rhs, method, rtol, max_iterations, restart, workers, solver == "auto" and len(rhs) < 16000)

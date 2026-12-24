@@ -1,6 +1,7 @@
 """Reproducible CPU benchmarks. Run this file to emit a JSON report."""
 
 import argparse
+from importlib.util import find_spec
 import json
 import os
 import platform
@@ -16,6 +17,8 @@ if sys.platform in ("linux", "darwin"):
     import resource
 
 cases = ("numpy_edges", "native_edges", "iterative", "matrix_free", "serial", "parallel", "full_update", "local_update")
+if find_spec("scipy") is not None:
+    cases += ("auxiliary",)
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--points", type=int, default=7, help="Transverse grid points (default 7)")
 parser.add_argument("--repeats", type=int, default=5)
@@ -29,6 +32,8 @@ if not args.case:
     for case in cases:
         command = [sys.executable, __file__, "--case", case, "--points", str(args.points), "--repeats", str(args.repeats)]
         rows[case] = json.loads(subprocess.check_output(command, env={**os.environ, **threads}, text=True))
+    if "auxiliary" in rows:
+        np.testing.assert_allclose(rows["auxiliary"]["check"], rows["iterative"]["check"], rtol=1e-7, atol=1e-8)
     for left, right in zip(cases[::2], cases[1::2]):
         np.testing.assert_allclose(rows[left]["check"], rows[right]["check"], rtol=1e-7, atol=1e-8)
     print(
@@ -72,8 +77,8 @@ for repeat in range(args.repeats + 1):
         indices = indices.reshape(-1, 6)
     elif args.case == "native_edges":
         edges, indices = _native.tetra_edges(cells)
-    elif args.case in ("iterative", "matrix_free"):
-        solution = fem.solve_maxwell_3d(mesh=mesh, wavelength=1, solver=args.case, restart=80, rtol=1e-8)
+    elif args.case in ("iterative", "matrix_free", "auxiliary"):
+        solution = fem.solve_maxwell_3d(mesh=mesh, wavelength=1, solver=args.case, restart=80, rtol=1e-10)
     elif args.case in ("serial", "parallel"):
         sweep = fem.sweep_maxwell_3d(mesh=mesh, wavelengths=waves, solver="direct", jobs=2 if args.case == "parallel" else 1)
     else:
@@ -88,9 +93,9 @@ for repeat in range(args.repeats + 1):
         del edges, indices
         if args.case == "numpy_edges":
             del pairs
-    elif args.case in ("iterative", "matrix_free"):
+    elif args.case in ("iterative", "matrix_free", "auxiliary"):
         check = [solution.s21.real, solution.s21.imag, float(np.linalg.norm(solution.electric))]
-        if solution.residual > 1e-8:
+        if solution.residual > 1e-10:
             raise RuntimeError("Residual above target")
         del solution
     elif args.case in ("serial", "parallel"):

@@ -1,5 +1,6 @@
 """Open-source finite element engine for optics and coupled physics."""
 
+from .bands3d import BlochBands3D, solve_bloch_3d
 from .backends import available_backends
 from ._version import __version__
 from .space import AssemblyPlan, FunctionSpace, SparseLU, SparseMatrix, LinearSolver, ElementOperator
@@ -20,6 +21,7 @@ from .waveguide import Waveguide, WaveguideMesh, ConvergenceStudy, parameter_swe
 from .maxwell import MaxwellSolver, sweep_vector_modes, VectorModes, solve_vector_modes, dispersion, group_index, chromatic_dispersion, dispersion_slope
 from .meshes import rectangle_mesh, Sample, box_mesh, fiber_mesh, from_gmsh
 from .solvers import solve_kerr_mode, AdaptiveResult, solve_mode_adaptive, DiffusionSolver, solve_diffusion, solve_modes
+from .optimization import DesignResult, adjoint_gradient, optimize_design, shape_gradient
 from .design import thermal_topology, ThermalDesign, sensitivity, SensitivityResult, PMLResult, optimize_pml
 from .symmetry import Rotation, sector_mesh
 from .eme import EMEResult, eigenmode_expansion
@@ -38,6 +40,12 @@ from .ring import Microring
 from . import geometries
 
 __all__ = [
+    "DesignResult",
+    "adjoint_gradient",
+    "shape_gradient",
+    "optimize_design",
+    "BlochBands3D",
+    "solve_bloch_3d",
     "CAD",
     "MaxwellVolume",
     "VectorResonances",

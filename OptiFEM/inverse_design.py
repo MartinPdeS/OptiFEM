@@ -3,7 +3,8 @@
 from dataclasses import dataclass
 import numpy as np
 from .photonics import PlanarMaxwell
-from .space import _real, SparseMatrix
+from .space import SparseMatrix
+from .core.arrays import _real
 
 
 @dataclass(frozen=True)

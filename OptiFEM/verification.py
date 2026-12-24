@@ -4,7 +4,7 @@ from copy import copy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 import numpy as np
-from .space import _real
+from .core.arrays import _real
 from .tracking import track_modes
 
 if TYPE_CHECKING:

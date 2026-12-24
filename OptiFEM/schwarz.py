@@ -1,7 +1,8 @@
 """Overlapping subdomain solves on real positive definite systems."""
 
 import numpy as np
-from .space import SparseMatrix, _real
+from .space import SparseMatrix
+from .core.arrays import _real
 
 
 class SchwarzSolver:

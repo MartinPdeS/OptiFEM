@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from types import MappingProxyType
 import numpy as np
-from .space import _numeric
+from .core.arrays import _numeric
 
 
 @dataclass(frozen=True)

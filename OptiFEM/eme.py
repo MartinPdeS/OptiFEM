@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike
 from .maxwell import VectorModes
-from .space import _real
+from .core.arrays import _real
 
 
 @dataclass(frozen=True, kw_only=True)

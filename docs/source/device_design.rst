@@ -84,3 +84,85 @@ of freedom and reuse a ``SchwarzSolver``. Measure residuals, solve time
 and factor memory against a direct solve. An optional MPI communicator
 distributes local factorizations. Each rank still holds the global
 matrix and vectors.
+
+Bounded inverse design
+----------------------
+
+Use ``optimize_design`` when a model provides both loss and derivatives.
+It minimizes the largest sampled loss across nominal and perturbed designs.
+Each row of ``offsets`` is an additive manufacturing error in the original
+parameter units. The optimizer shrinks the admissible box so that every
+scenario remains feasible. Here a positive 20 nm process bias shifts the
+best nominal width from 600 nm to 590 nm.
+
+.. code-block:: python
+
+   import numpy as np
+   import OptiFEM as fem
+
+   target = 600e-9  # m
+   scale = 100e-9  # m
+
+   def mismatch(width):
+       error = (width - target) / scale
+       return float(error @ error), 2 * error / scale
+
+   design = fem.optimize_design(
+       evaluate=mismatch,
+       initial=[550e-9],
+       bounds=[[400e-9, 800e-9]],
+       offsets=[[20e-9]],
+   )
+   print(design.parameters * 1e9, design.cases, design.status)
+
+The method uses projected limited-memory BFGS with backtracking.
+Inspect the termination reason. At a tie, the worst-case envelope may
+have a corner where the line search stalls. The accepted history and each
+final scenario loss remain available. Neither global optimality nor
+robustness between sampled scenarios follows from this calculation.
+
+For a filtered topology problem, connect a configured ``PortOptimizer``
+to the same method. Its first two outputs are loss and gradient. Starting
+from a feasible fill vector ``seed``, use
+
+.. code-block:: python
+
+   result = fem.optimize_design(
+       evaluate=lambda x: model.evaluate(variables=x)[:2],
+       initial=seed,
+       bounds=np.tile([0., 1.], (len(seed), 1)),
+       iterations=12,
+   )
+
+For a custom discrete system F(u,p) = 0, ``adjoint_gradient`` accepts
+the state derivative, an adjoint solve and a residual pullback. With
+dJ = Re(gᴴ du), solve F_uᴴ λ = g and subtract Re(F_pᴴ λ) from the
+explicit derivative. This needs one adjoint solve per scalar objective.
+A nonsymmetric complex system requires the conjugate transpose.
+
+For linear scalar triangles and tetrahedra, ``shape_gradient`` returns
+the nodal contribution from the volume residual, including its minus sign.
+Contract this array with a coordinate velocity to differentiate with
+respect to a shape parameter. Keep connectivity fixed. Include explicit
+objective, boundary and spatial material derivatives separately. Verify
+the signed derivative with a centered difference before optimizing.
+
+Assembly exchange
+-----------------
+
+With the optional CAD extra, build solids using ``profile`` and
+``extrude``, ``sweep`` or ``revolve``. Check separate parts for shared
+volume before fragmenting the geometry for meshing.
+
+.. code-block:: python
+
+   with fem.CAD(unit=1e-6) as cad:
+       first = cad.occ.addBox(0, 0, 0, 2, 1, 1)
+       second = cad.occ.addBox(1.5, 0, 0, 2, 1, 1)
+       print(cad.interferences(groups=[[first], [second]]))  # 0.5 µm³
+       cad.export_step(path="assembly.step")
+
+Each group must contain solids with disjoint interiors. Touching faces
+do not count as overlap. Export scales a temporary copy to millimetres
+and leaves the live geometry unchanged. Import with ``CAD(unit=1e-3)``
+to recover the physical scale. STEP carries geometry only.

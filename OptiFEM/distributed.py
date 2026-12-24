@@ -6,7 +6,7 @@ import json
 import os
 from uuid import uuid4
 import numpy as np
-from .space import _workers, _real
+from .core.arrays import _workers, _real
 
 
 class SweepDataset:
