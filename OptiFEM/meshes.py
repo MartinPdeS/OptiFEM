@@ -477,19 +477,26 @@ def from_gmsh(*, model, scale: float = 1.0) -> FunctionSpace:
     return from_tetrahedra(mesh=TetrahedralMesh.from_gmsh(model=model, scale=_length(value=scale)))
 
 
-def from_tetrahedra(*, mesh):
+def from_tetrahedra(*, mesh, check_topology=False):
     """Build a finite element space from a Scientific-Mesh SI snapshot.
 
     Parameters
     ----------
     mesh : TetrahedralMesh
         Linear or quadratic geometry, including compact volume labels.
+    check_topology : bool
+        Check shared faces, repeated cells and quadratic edge ownership
+        before assembly. Requires additional memory for the face table.
 
     Returns
     -------
     FunctionSpace
         Independent native space. Quadratic midpoints preserve CAD curvature.
     """
+    if check_topology:
+        report = mesh.topology()
+        if not report["valid"]:
+            raise ValueError(f"Inconsistent tetrahedral connectivity: {report}")
     points, cells, labels, names = mesh.points, mesh.cells, mesh.labels, list(mesh.names)
     if cells.shape[1] == 4:
         return FunctionSpace._from_native(space=_native.Space(points, cells, labels, names))

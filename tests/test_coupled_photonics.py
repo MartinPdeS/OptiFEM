@@ -37,6 +37,9 @@ def test_transfer(dimension):
     transfer = fem.FieldTransfer(source=source, target=target)
     field = 1 + 2j * source.points
     loads = np.sin(3 * target.points)
+    density = transfer.conservative_density(values=loads)
+    for basis, sample in [(np.ones(len(field)), np.ones(len(loads))), (source.points[:, 0], target.points[:, 0])]:
+        np.testing.assert_allclose((source.integral_weights() * basis) @ density, (target.integral_weights() * sample) @ loads, atol=1e-14)
     projected = transfer.apply(values=field)
     np.testing.assert_allclose(projected, 1 + 2j * target.points)
     np.testing.assert_allclose(np.vdot(projected, loads), np.vdot(field, transfer.transpose(loads=loads)))

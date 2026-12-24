@@ -1,5 +1,6 @@
 """Feedback order and parallel independent response tests."""
 
+import numpy as np
 import pytest
 import OptiFEM as fem
 
@@ -17,3 +18,13 @@ def test_feedback(method):
     inputs["power"]["temperature"] = "degC"
     with pytest.raises(ValueError, match="unit"):
         fem.CoupledSystem(responses=outputs, dependencies=inputs, units=units)
+
+
+def test_conservative_coupling():
+    """Preserve power when thermal and optical nodes do not coincide."""
+    optical = fem.rectangle_mesh(size=(1, 1), shape=(13, 11))
+    thermal = fem.rectangle_mesh(size=(1, 1), shape=(6, 7))
+    source = 3 + optical.points[:, 0]
+    system = fem.CoupledSystem(responses={"light": lambda *_: source, "heat": lambda fields, *_: fields["light"]}, meshes={"light": optical, "heat": thermal}, units={"light": "W/m²", "heat": "W/m²"}, dependencies={"light": {}, "heat": {"light": "W/m²"}}, conservative=[("light", "heat")])
+    result = system.solve(initial={"light": np.zeros_like(source), "heat": np.zeros(len(thermal.points))})
+    assert thermal.integral_weights() @ result.fields["heat"] == pytest.approx(3.5)

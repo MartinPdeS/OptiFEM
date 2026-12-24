@@ -58,6 +58,51 @@ class TetrahedralMesh:
             minimum = min(minimum, float(quality.min()))
         return dict(volume_m3=volume, minimum_ratio=minimum, poor=poor, negative=negative, degenerate=degenerate, bytes=self.points.nbytes + self.cells.nbytes + self.labels.nbytes)
 
+    def topology(self):
+        """Check tetrahedral connectivity and shared interfaces before assembly.
+
+        Returns
+        -------
+        dict
+            Face and cell counts, plus consistency of quadratic edge nodes.
+            Uses a sorted face table with four rows per cell. Coincident
+            surfaces with independent node IDs and geometric foldovers
+            require separate geometric checks.
+        """
+        corners = self.cells[:, :4]
+        repeats = np.any(np.diff(np.sort(self.cells, axis=1), axis=1) == 0, axis=1)
+        duplicates = len(corners) - len(np.unique(np.sort(corners, axis=1), axis=0))
+        faces = np.sort(corners[:, [[1, 2, 3], [0, 2, 3], [0, 1, 3], [0, 1, 2]]].reshape(-1, 3), axis=1)
+        order = np.lexsort(faces.T)
+        starts = np.r_[0, np.flatnonzero(np.any(np.diff(faces[order], axis=0), axis=1)) + 1]
+        counts = np.diff(np.r_[starts, len(order)])
+        paired = starts[counts == 2]
+        first, second = order[paired], order[paired + 1]
+        interfaces = np.count_nonzero(self.labels[first // 4] != self.labels[second // 4])
+        # Opposite corners must lie on different sides even if local node
+        # orientation differs between neighbouring tetrahedra.
+        a, b, c = self.points[faces[first]].transpose(1, 0, 2)
+        normals = np.cross(b - a, c - a)
+        sides = [np.sign(np.einsum("ij,ij->i", normals, self.points[corners[row // 4, row % 4]] - a)) for row in (first, second)]
+        overlaps = np.count_nonzero(sides[0] * sides[1] >= 0)
+        inconsistent = False
+        if self.cells.shape[1] == 10:
+            edges = np.sort(corners[:, [[0, 1], [1, 2], [2, 0], [0, 3], [1, 3], [2, 3]]].reshape(-1, 2), axis=1)
+            mids = self.cells[:, 4:].ravel()
+            pairs = len(np.unique(np.column_stack((edges, mids)), axis=0))
+            inconsistent = pairs != len(np.unique(edges, axis=0)) or pairs != len(np.unique(mids)) or np.intersect1d(corners, mids).size > 0
+        nonmanifold = int(np.count_nonzero(counts > 2))
+        return dict(
+            valid=not (np.any(repeats) or duplicates or nonmanifold or overlaps or inconsistent),
+            boundary_faces=int(np.count_nonzero(counts == 1)),
+            interfaces=int(interfaces),
+            nonmanifold=nonmanifold,
+            duplicates=duplicates,
+            repeated_nodes=int(repeats.sum()),
+            overlapping_neighbors=int(overlaps),
+            inconsistent_edges=bool(inconsistent),
+        )
+
     def mark(self, *, residual, adjoint, fraction=0.5):
         """Mark cells covering a fraction of absolute local dual-weighted indicators.
 

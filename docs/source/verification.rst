@@ -296,3 +296,76 @@ a volume-preserving direction checks the self-adjoint gradient on a graded
 tetrahedral mesh in ``tests/test_design.py``.
 
 .. autofunction:: OptiFEM.thermal_topology
+
+Checking complex transmission
+-----------------------------
+
+Run ``python examples/verified_ports.py`` to track the largest absolute
+change in complex S11 or S21 across a wavelength scan. The test stops
+after two consecutive changes meet the requested tolerance. This preserves
+phase information when power is almost constant. A higher-mode warning
+prevents a passing result, even if the fundamental amplitude stabilizes.
+At a port near cutoff, check the lead dimensions and use a multimode model.
+For heterogeneous media supply a material callback that rebuilds the same
+physical distribution on each mesh. Check alignment of interfaces separately.
+
+For spectra without field images, use ``sweep_maxwell_3d(ports_only=True, ...)``.
+The returned electric and magnetic fields are then None. A positive
+``krylov_bytes`` budget caps basis and Hessenberg storage across concurrent
+native iterative solves by reducing the restart length. A small restart
+can slow or prevent convergence. Local operators, factors and other
+temporary storage remain outside this budget. Use
+``python validation/port_scaling.py`` on Linux or macOS for two fresh
+processes that compare complex amplitudes, time and peak resident memory.
+
+Measured ring spacing
+---------------------
+
+The validation report tests a local spacing model against Table 1 in
+`Wang et al., Subwavelength grating devices in silicon photonics
+<https://pure.strath.ac.uk/ws/portalfiles/portal/51467231/Wang_etal_SB_2016_Subwavelength_grating_devices_in_silicon_photonics.pdf#page=9>`_.
+Calibrate the group index at 1550 nm with the 20 µm ring (7.3 nm spacing).
+At fixed group index, the predicted spacings at radii of 15 and 25 µm are
+9.733 and 5.840 nm, compared with measured values of 9.8 and 5.8 nm.
+The 2% engineering threshold allows for rounding to 0.1 nm and modest
+radius dependence. This is a within-study transfer test. It provides no
+independent validation of Maxwell fields, absolute index, loss or Q.
+The Studio filter uses different parameters.
+
+Stopping on a sensor reading
+----------------------------
+
+Run ``python examples/goal_refinement.py`` to follow the mean temperature
+rise in a sensor on an insulated block. The detector integrates the field
+over the last quarter of the block. The source occupies the first quarter.
+
+``solve_goal`` solves screened diffusion with positive reaction and zero
+normal flux. It reuses the primal factorization for the adjoint, then
+estimates error using a finer adjoint. The sum of absolute cell indicators
+and two successive changes in the reading must each fall below the target.
+A spatially constant exact solution can stop on the first level.
+
+Choose Preview (5%), Standard (1%), High (0.1%), Research (0.01%) or pass
+a relative fraction as ``accuracy``. Near zero, set ``absolute`` in the
+reading's units. These are empirical stopping criteria. Geometry and
+cellwise inputs are inherited, so a missed feature can remain invisible.
+Check ``result["passed"]`` and ``result["reason"]`` before using the field.
+The cell cap applies to accepted primal meshes. Budget extra memory for
+the temporary enriched solve.
+
+Verifying a free-space scatterer
+--------------------------------
+
+Run ``python examples/verified_scattering.py`` to test a 400 nm dielectric
+cube at 1.5 µm. ``verify_scattering`` samples the supplied material at cell
+centers in a box centered on the origin. Use two or more intervals across
+each absorbing layer and leave the material unchanged as the box expands.
+
+The three areas in each history row are scattering, absorption and
+extinction in m². Two consecutive mesh changes must meet the relative
+target plus any absolute allowance. The solver also checks the residual
+and the mismatch between extinction and scattering plus absorption.
+It then doubles angular resolution, thickens the absorber and increases
+the physical domain in separate solves. The returned field belongs to
+the final baseline mesh. A budget stop leaves ``passed`` false.
+Inspect the sampled geometry separately for unresolved thin features.

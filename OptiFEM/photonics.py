@@ -292,37 +292,52 @@ def drude_lorentz(*, wavelength, background=1, plasma=0, damping=0, oscillators=
     return epsilon
 
 
-def connect_ports(*, scattering, links):
+def connect_ports(*, scattering, links, propagation=None):
     """Eliminate internal guided channels with all multiple reflections.
 
     Parameters
     ----------
-    scattering : sequence
-        Square power-normalized scattering matrices at a common frequency.
+    scattering : sequence of array_like
+        Power-normalized square matrices (..., ports, ports). Leading
+        wavelength and design axes broadcast. Match mode order at links.
     links : sequence
         Pairs of distinct channel indices in concatenated order. Connect
-        like modes at coincident reference planes, each at most once.
+        like modes, each at most once.
+    propagation : array_like, optional
+        Reciprocal complex field transmission (..., links) for each path,
+        e.g. exp(1j*beta*length). Defaults to coincident planes.
 
     Returns
     -------
     ndarray
-        Complex S matrix in original order of remaining external channels.
+        Complex S matrices in original order of external channels.
+        A singular closed feedback loop raises ValueError.
     """
     blocks = [_numeric(values=s, name="scattering") for s in scattering]
-    if not blocks or any(s.ndim != 2 or not len(s) or len(s) != s.shape[1] for s in blocks):
+    if not blocks or any(s.ndim < 2 or not s.shape[-1] or s.shape[-1] != s.shape[-2] for s in blocks):
         raise ValueError("Expected square modal matrices")
-    n = sum(map(len, blocks))
-    network = np.zeros((n, n), complex)
+    n = sum(s.shape[-1] for s in blocks)
+    pairs = np.asarray(links)
+    if pairs.ndim != 2 or pairs.shape[1] != 2 or not len(pairs) or pairs.dtype.kind not in "iu" or pairs.min() < 0 or pairs.max() >= n or len(np.unique(pairs)) != pairs.size or pairs.size == n:
+        raise ValueError("Connect distinct channel pairs and leave external ports")
+    gain = np.ones(len(pairs)) if propagation is None else _numeric(values=propagation, name="propagation")
+    if not gain.ndim or gain.shape[-1] != len(pairs) or np.any(abs(gain) > 1 + 1e-12):
+        raise ValueError("Provide one passive transmission amplitude per link.")
+    batch = np.broadcast_shapes(gain.shape[:-1], *(s.shape[:-2] for s in blocks))
+    network = np.zeros((*batch, n, n), complex)
     offset = 0
     for block in blocks:
-        end = offset + len(block)
-        network[offset:end, offset:end] = block
+        end = offset + block.shape[-1]
+        network[..., offset:end, offset:end] = block
         offset = end
-    pairs = np.asarray(links)
-    if pairs.ndim != 2 or pairs.shape[1] != 2 or pairs.dtype.kind not in "iu" or pairs.min() < 0 or pairs.max() >= n or len(np.unique(pairs)) != pairs.size or pairs.size == n:
-        raise ValueError("Connect distinct channel pairs and leave external ports")
     internal = pairs.ravel()
     opposite = pairs[:, ::-1].ravel()
     external = np.setdiff1d(np.arange(n), internal)
-    incoming = np.linalg.solve(np.eye(len(internal)) - network[np.ix_(opposite, internal)], network[np.ix_(opposite, external)])
-    return network[np.ix_(external, external)] + network[np.ix_(external, internal)] @ incoming
+    factors = np.repeat(gain, 2, axis=-1)[..., None]
+    loop = factors * network[..., opposite[:, None], internal]
+    drive = factors * network[..., opposite[:, None], external]
+    try:
+        incoming = np.linalg.solve(np.eye(len(internal)) - loop, drive)
+    except np.linalg.LinAlgError as error:
+        raise ValueError("Singular internal feedback. Check disconnected resonators and path loss.") from error
+    return network[..., external[:, None], external] + network[..., external[:, None], internal] @ incoming

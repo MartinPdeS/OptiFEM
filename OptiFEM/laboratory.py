@@ -2,15 +2,51 @@
 
 import numpy as np
 from .coupling import CoupledSystem
+from .ring import Microring
+from .polarimetry import retarder, mueller_matrix
 from .box_solver import BoxPoisson
 from .inverse_design import PortOptimizer
 from .meshes import rectangle_mesh
-from .photonics import PlanarMaxwell
+from .photonics import PlanarMaxwell, connect_ports
+from .optimization import robust_front
 
 
 def _report(*, axes, maps, metrics, refinement, levels, values, reference, interpretation):
     """Package ascending uniform sample axes and row-major fields for export."""
     return dict(axes=axes, maps={name: np.asarray(field).tolist() for name, field in maps.items()}, metrics={name: float(value) for name, value in metrics.items()}, refinement=refinement, levels=list(levels), values=list(map(float, values)), reference=reference, interpretation=interpretation)
+
+
+def _waveplate(*, angle, thickness, tolerance, bandwidth):
+    """Minimize the worst residual copolarized power for a lossless retarder."""
+    waves = np.linspace(1550 - bandwidth / 2, 1550 + bandwidth / 2, 151)
+    angles = np.linspace(0, 90, 91)
+    phase = 2 * np.pi * 90 * thickness / waves
+    matrices = retarder(retardance=phase, angle=np.deg2rad(angles[:, None]))
+    output = matrices[..., :, 0]
+    circular = 2 * (output[..., 0].conj() * output[..., 1]).imag
+    counts = [21, 81, 321]
+    losses = []
+    for count in counts:
+        designs = np.linspace(6, 11, count)
+        fabricated = designs[:, None, None] + np.array([-tolerance, 0, tolerance])[None, :, None] * 1e-3
+        responses = retarder(retardance=2 * np.pi * 90 * fabricated / waves, angle=np.deg2rad(angle))
+        failure = abs(responses[..., 0, 0]) ** 2
+        score = failure.max(axis=(1, 2))
+        best = score.argmin()
+        losses.append(100 * score[best])
+    selected = retarder(retardance=phase, angle=np.deg2rad(angle))
+    report = _report(
+        axes=[["Wavelength (nm)", waves[0], waves[-1]], ["Fast axis (°)", 0, 90]],
+        maps={"Cross polarization (%)": 100 * abs(output[..., 1]) ** 2, "Circular Stokes V": circular},
+        metrics={"Center conversion (%)": 100 * abs(selected[75, 1, 0]) ** 2, "Worst conversion (%)": 100 * min(abs(selected[:, 1, 0]) ** 2), "Recommended (µm)": designs[best], "Optimized worst loss (%)": losses[-1]},
+        refinement="Thickness candidates · worst leakage (%)",
+        levels=counts,
+        values=losses,
+        reference="At 1550 nm the exact half-wave thickness is 8.6111 µm for Δn = 0.09. A 45° fast axis converts all x power to y.",
+        interpretation="The map uses the selected thickness. The search holds angle fixed and samples nominal and both thickness limits across the band. Ideal normal incidence with constant birefringence, without reflections or absorption.",
+    )
+    report["polarization"] = dict(wavelengths=waves.tolist(), mueller=mueller_matrix(jones=selected).tolist(), optimum=float(designs[best]))
+    return report
 
 
 def _trap(*, power, radius, waist):
@@ -343,6 +379,86 @@ def _mode_converter(*, mode, contrast, phase):
     return report
 
 
+def _circuit(*, gap, offset, weight, phase):
+    """Select an interferometer path trim using a robust two-objective scan."""
+    ring = Microring(radius=10e-6)
+    hybrid = np.array([[1, 1j], [1j, 1]]) / np.sqrt(2)
+    coupler = np.block([[np.zeros((2, 2)), hybrid], [hybrid, np.zeros((2, 2))]])
+
+    def response(wave, spacing, trim):
+        """Connect splitter to combiner via a ring and a phase shifter."""
+        upper = ring.transfer(wavelengths=wave * 1e-9, gap=spacing * 1e-9)
+        lower = np.exp(1j * np.deg2rad(trim))
+        paths = np.stack(np.broadcast_arrays(upper, lower), axis=-1)
+        return abs(connect_ports(scattering=[coupler, coupler], links=[(2, 4), (3, 5)], propagation=paths)[..., 2:, 0]) ** 2
+
+    center = 1 / (1 / ring.reference + (round(ring.index * 2 * np.pi * ring.radius / ring.reference) - ring.index * 2 * np.pi * ring.radius / ring.reference) / (ring.group * 2 * np.pi * ring.radius)) * 1e9
+    samples = gap + np.array([-offset, 0, offset])
+    levels = [13, 61, 361]
+    costs = []
+    for count in levels:
+        angles = np.linspace(0, 360, count)[:-1]
+        ports = response(np.array([center, center + 0.12]), samples[:, None], angles[:, None, None])
+        losses = 1 - np.stack((ports[:, :, 0, 0], ports[:, :, 1, 1]), axis=-1)
+        front, worst, _ = robust_front(losses=losses)
+        score = worst @ np.array([weight / 100, 1 - weight / 100])
+        best = front[np.argmin(score[front])]
+        costs.append(100 * score[best])
+    waves = np.linspace(center - 0.6, center + 0.6, 401)
+    trims = np.linspace(0, 360, 121)
+    field = response(waves, gap, trims[:, None])
+    chosen = response(waves, gap, phase)
+    report = _report(
+        axes=[["Wavelength (nm)", waves[0], waves[-1]], ["Phase (°)", 0, 360]],
+        maps={"Bar (%)": 100 * field[..., 0], "Cross (%)": 100 * field[..., 1]},
+        metrics={"Recommended (°)": angles[best], "Bar at center (%)": 100 * chosen[200, 0], "Cross at +0.12 nm (%)": 100 * chosen[240, 1], "Weighted loss (%)": costs[-1]},
+        refinement="Phase samples · weighted worst loss (%)",
+        levels=[n - 1 for n in levels],
+        values=costs,
+        reference=f"Channel centers {center:.4f} and {center + 0.12:.4f} nm. Both ideal splitters conserve power. Only the ring absorbs.",
+        interpretation="Two 50:50 couplers connect a single-mode ring and a phase shifter. The optimizer maximizes bar and cross power at separate wavelengths across nominal and both gap extremes. Scores use the recommended phase. The trace uses your phase.",
+    )
+    report["spectrum"] = dict(wavelength_nm=waves.tolist(), through_percent=(100 * chosen[:, 0]).tolist(), drop_percent=(100 * chosen[:, 1]).tolist())
+    report["front"] = [dict(phase=float(angles[i]), bar=float(100 * (1 - worst[i, 0])), cross=float(100 * (1 - worst[i, 1]))) for i in front]
+    return report
+
+
+def _add_drop_filter(*, radius, gap, coupling, rise):
+    """Sweep a single-mode add-drop filter across wavelength and temperature."""
+    ring = Microring(radius=radius * 1e-6, gap=gap * 1e-9)
+    wavelengths = np.linspace(1540, 1560, 501)
+    temperatures = np.linspace(0, 40, 81)
+    through, drop = ring.add_drop(wavelengths=wavelengths * 1e-9, drop_coupling=coupling / 100, rise=temperatures[:, None])
+    levels = [501, 2001, 8001]
+    peaks = []
+    for count in levels:
+        scan = np.linspace(1540, 1560, count)
+        tx, dx = ring.add_drop(wavelengths=scan * 1e-9, drop_coupling=coupling / 100, rise=rise)
+        peaks.append(100 * np.max(abs(dx) ** 2))
+    peak = np.argmax(abs(dx))
+    loss = 100 * (1 - abs(tx[peak]) ** 2 - abs(dx[peak]) ** 2)
+    report = _report(
+        axes=[["Wavelength (nm)", 1540, 1560], ["Rise (K)", 0, 40]],
+        maps={"Drop (%)": 100 * abs(drop) ** 2, "Through (%)": 100 * abs(through) ** 2},
+        metrics={"Peak drop (%)": peaks[-1], "Peak (nm)": scan[peak], "Loss at peak (%)": loss, "Spacing (nm)": ring.free_spectral_range * 1e9},
+        levels=levels,
+        values=peaks,
+        refinement="Spectral samples · peak drop (%)",
+        reference=f"At {rise:g} K the two buses and internal loss share the incident power. The spacing uses group index 4.2 at 1550 nm.",
+        interpretation="The map spans all temperatures. Metrics use the selected rise. Match both couplers to increase extraction. A single-mode circuit model assumes opposite buses and uniform heating. Narrow lines may need finer sampling.",
+    )
+    report["spectrum"] = dict(wavelength_nm=scan.tolist(), through_percent=(100 * abs(tx) ** 2).tolist(), drop_percent=(100 * abs(dx) ** 2).tolist())
+    # The on-resonance response bounds any evenly sampled spectrum, even
+    # when successive grids happen to miss the same narrow line.
+    input_fraction = ring.coupling * np.exp(-ring.gap / ring.decay)
+    attenuation = 10 ** (-ring.loss * 2 * np.pi * ring.radius / 20)
+    ideal = input_fraction * coupling * attenuation / (1 - np.sqrt((1 - input_fraction) * (1 - coupling / 100)) * attenuation) ** 2
+    report["reference"] += f" On resonance the model predicts {ideal:.4g}% drop."
+    if peaks[-1] < 0.99 * ideal:
+        report["warning"] = "Sampled peak is over 1% below the resonant value. Use a denser wavelength scan before estimating insertion loss."
+    return report
+
+
 def _cooler(*, power, conductivity, depth):
     """Manufactured three-dimensional thermal load with all faces held at 300 K."""
     size = np.array([400, 400, depth]) * 1e-6
@@ -384,6 +500,15 @@ _STUDIES = {
     "separator": (_separator, "Microfluidic separator", "Set flow to 20 mm/s", dict(speed=20), dict(speed=["Speed", "mm/s", 5, 30, 1, 10], energy=["Acoustic energy", "J/m³", 0.5, 5, 0.1, 2], radius=["Large radius", "µm", 2, 5, 0.1, 3])),
     "converter": (_mode_converter, "Coherent mode converter", "Reverse the phase", dict(phase=180), dict(mode=["Input mode 2", "%", 0, 100, 1, 50], contrast=["Permittivity contrast", "", 0, 1, 0.05, 0.4], phase=["Relative phase", "°", 0, 360, 5, 0])),
     "mzi": (_interferometer, "Heated Mach–Zehnder", "Double the bias", dict(voltage=4), dict(voltage=["Bias", "V", 0, 5, 0.1, 2], length=["Arm length", "µm", 20, 500, 5, 200], resistance=["Cold resistance", "Ω", 300, 3000, 10, 1000])),
+    "waveplate": (
+        _waveplate,
+        "Broadband polarization rotator",
+        "Rotate the fast axis",
+        dict(angle=25),
+        dict(angle=["Fast axis", "°", 0, 90, 1, 45], thickness=["Thickness", "µm", 6, 11, 0.001, 8.6], tolerance=["Thickness tolerance", "nm", 0, 500, 5, 50], bandwidth=["Bandwidth", "nm", 20, 600, 10, 300]),
+    ),
+    "circuit": (_circuit, "Ring-assisted interferometer", "Increase gap uncertainty", dict(offset=40), dict(gap=["Ring gap", "nm", 60, 300, 5, 90], offset=["Gap tolerance", "nm", 0, 50, 5, 10], weight=["Bar priority", "%", 0, 100, 1, 50], phase=["Phase trim", "°", 0, 360, 1, 90])),
+    "add_drop": (_add_drop_filter, "Add-drop ring filter", "Widen input gap", dict(gap=280), dict(radius=["Radius", "µm", 5, 25, 1, 10], gap=["Input gap", "nm", 50, 350, 5, 160], coupling=["Drop coupling", "%", 1, 40, 1, 5], rise=["Temperature rise", "K", 0, 40, 1, 10])),
     "cooler": (_cooler, "Cooled microchip", "Thin the chip", dict(depth=80), dict(power=["Peak source", "GW/m³", 1, 1000, 1, 250], conductivity=["Conductivity", "W/m K", 1, 200, 1, 10], depth=["Thickness", "µm", 40, 400, 5, 200])),
 }
 

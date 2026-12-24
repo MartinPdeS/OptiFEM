@@ -236,7 +236,7 @@ class CAD:
             raise ValueError("Support face is absent or ambiguous.")
         return candidates[0]
 
-    def generate(self, *, regions, spacing, sizes=None, curvature=24, optimize=True, order=1, workers=1, gaps=()):
+    def generate(self, *, regions, spacing, sizes=None, curvature=24, optimize=True, order=1, workers=1, gaps=(), gap_intervals=None, minimum_quality=None):
         """Fragment overlapping regions and generate conforming Delaunay tetrahedra.
 
         Parameters
@@ -254,6 +254,12 @@ class CAD:
         gaps : iterable of (str, str, int)
             Region pairs and requested intervals across their closest gap.
             Uses CAD distances before fragmentation. This is a size target.
+        gap_intervals : int, optional
+            Automatically size separated solids in different regions using
+            their closest positive distance. Contacts and overlaps are skipped.
+        minimum_quality : float, optional
+            Reject linear tetrahedra below this signed inverse condition
+            number after one additional optimization attempt if enabled.
         curvature : int
             Target number of segments per circle.
         optimize : bool
@@ -280,6 +286,29 @@ class CAD:
         self.occ.synchronize()
         if not tags or len(set(tags)) != len(tags) or set(tags) != set(self.model.getEntities(3)):
             raise ValueError("Assign each solid exactly once")
+        if minimum_quality is not None and (order != 1 or not 0 < minimum_quality <= 1):
+            raise ValueError("Quality thresholds require linear cells and a value in (0,1].")
+        self.detected_gaps = []
+        self.minimum_quality = None
+        if gap_intervals is not None:
+            if type(gap_intervals) is not int or gap_intervals < 1:
+                raise ValueError("Use a positive integer for gap_intervals.")
+            bounds = np.array([self.occ.getBoundingBox(3, tag) for _, tag in parts])
+            for i, (left, first) in enumerate(parts):
+                separation = np.maximum(bounds[i, :3] - bounds[:i, 3:], bounds[:i, :3] - bounds[i, 3:])
+                for j in np.flatnonzero(np.max(separation, axis=1) < spacing * gap_intervals):
+                    right, second = parts[j]
+                    if left == right:
+                        continue
+                    distance = self.occ.getDistance(3, first, 3, second)[0]
+                    if not np.isfinite(distance) or distance < 0:
+                        raise ValueError("CAD distance calculation failed.")
+                    if 0 < distance < spacing * gap_intervals:
+                        if distance < 1e-7 * gap_intervals:
+                            raise ValueError("Gap target below CAD tolerance. Rescale model units.")
+                        self.detected_gaps.append((right, left, distance))
+                        for name in (left, right):
+                            sizes[name] = min(sizes.get(name, spacing), distance / gap_intervals)
         for left, right, count in gaps:
             if left == right or not regions.get(left) or not regions.get(right) or type(count) is not int or count < 1:
                 raise ValueError("Choose distinct regions and a positive gap count.")
@@ -316,6 +345,20 @@ class CAD:
         for key, value in {"Mesh.MeshSizeMax": spacing, "Mesh.MeshSizeFromCurvature": curvature, "Mesh.MeshSizeExtendFromBoundary": 0, "Mesh.Algorithm3D": 1, "Mesh.Optimize": int(optimize)}.items():
             self.gmsh.option.setNumber(key, value)
         self.model.mesh.generate(3)
+        if minimum_quality is not None:
+            for attempt in range(2 if optimize else 1):
+                if attempt:
+                    self.model.mesh.optimize("Netgen")
+                elements = self.model.mesh.getElementsByType(4)[0]
+                if not len(elements):
+                    raise ValueError("No linear tetrahedra were generated.")
+                self.minimum_quality = float(np.min(self.model.mesh.getElementQualities(elements, "minSICN")))
+                if not np.isfinite(self.minimum_quality):
+                    raise ValueError("Nonfinite tetrahedron quality.")
+                if self.minimum_quality >= minimum_quality:
+                    break
+            else:
+                raise ValueError(f"Worst tetrahedron quality {self.minimum_quality:.4g} below {minimum_quality:g}. Refine the geometry or inspect small gaps.")
         if order == 2:
             self.model.mesh.setOrder(2)
             if optimize:

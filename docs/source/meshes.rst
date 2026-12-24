@@ -172,3 +172,26 @@ integration use the mapped basis. A failed Jacobian check at a quadrature
 point rejects the projection. Check convergence under refinement because
 sampled checks cannot exclude every fold. This mapping applies to scalar
 elements and does not curve Maxwell edge elements.
+
+Automatic electrode clearances
+-------------------------------
+
+With Gmsh installed, run the following example to mesh an oxide block
+containing two electrodes. The CAD backend detects a 200 nm gap between
+distinct nonintersecting regions. The requested three intervals set a
+surface spacing target of about 67 nm on both electrodes. Inspect the
+resulting mesh and check convergence of your observable separately.
+
+.. literalinclude:: ../../examples/clearance_mesh.py
+   :language: python
+
+The minimum quality threshold applies to linear tetrahedra. If the
+threshold fails and optimization is enabled, one Netgen optimization
+pass runs before a final check. Small clearances can be expensive since
+the sizing applies to the whole region surface. Self-clearances inside a
+single solid and contacts are excluded.
+
+For a Scientific-Mesh snapshot, pass ``check_topology=True`` to
+``from_tetrahedra`` to reject duplicate cells, nonmanifold faces,
+overlapping neighbors and inconsistent shared quadratic nodes. This
+uses an additional face table and does not check distant intersections.

@@ -17,7 +17,7 @@ class Scattering3D:
 
     Attributes
     ----------
-    electric, magnetic : ndarray, shape (T, 3)
+    electric, magnetic : ndarray, shape (T, 3), or None for port-only sweeps
         Complex centroid E (V/m) and H (A/m) for each tetrahedron.
         Absorber cells contain transformed computational fields.
     s11, s21 : complex
@@ -32,8 +32,8 @@ class Scattering3D:
         Initial and recomputed relative residuals after each restart or solve.
     """
 
-    electric: np.ndarray
-    magnetic: np.ndarray
+    electric: np.ndarray | None
+    magnetic: np.ndarray | None
     s11: complex
     s21: complex
     residual: float
@@ -41,6 +41,12 @@ class Scattering3D:
     solver: str = "direct"
     iterations: int = 0
     residual_history: tuple[float, ...] = ()
+    warnings: tuple[str, ...] = ()
+
+    @property
+    def port_power(self):
+        """Return outgoing fundamental power divided by incident power."""
+        return float(abs(self.s11) ** 2 + abs(self.s21) ** 2)
 
 
 class MaxwellGeometry:
@@ -164,7 +170,21 @@ def solve_maxwell_3d(
 
 
 def sweep_maxwell_3d(
-    *, mesh: FunctionSpace, wavelengths, permittivity=1.0, port_index: float = 1.0, workers: int = 1, solver: str = "auto", rtol: float = 1e-8, max_iterations: int = 2400, restart: int = 140, field_directory: str | Path | None = None, jobs: int = 1, geometry: MaxwellGeometry | None = None
+    *,
+    mesh: FunctionSpace,
+    wavelengths,
+    permittivity=1.0,
+    port_index: float = 1.0,
+    workers: int = 1,
+    solver: str = "auto",
+    rtol: float = 1e-8,
+    max_iterations: int = 2400,
+    restart: int = 140,
+    field_directory: str | Path | None = None,
+    jobs: int = 1,
+    ports_only: bool = False,
+    krylov_bytes: int | None = None,
+    geometry: MaxwellGeometry | None = None,
 ) -> tuple[Scattering3D, ...]:
     """Reuse a TEM fixture across vacuum wavelengths.
 
@@ -195,6 +215,12 @@ def sweep_maxwell_3d(
         Required relative linear residual.
     max_iterations, restart : int
         Total Krylov steps per wavelength and maximum steps per cycle.
+    ports_only : bool
+        Skip reconstruction and storage of E and H in a spectral scan.
+    krylov_bytes : int, optional
+        Combined byte limit for complex Krylov basis and Hessenberg arrays
+        across concurrent frequencies. Requires matrix_free, iterative or
+        fgmres. Excludes local blocks, factors, preconditioners and scratch.
     field_directory : str or Path, optional
         New directory for read-only, memory-mapped electric and magnetic
         arrays. Each completed wavelength writes one NumPy file in SI units,
@@ -210,7 +236,23 @@ def sweep_maxwell_3d(
     """
     if _workers(workers=jobs) * _workers(workers=workers) > 64:
         raise ValueError("Use at most 64 total workers.")
-    settings = dict(jobs=jobs, geometry=geometry, field_directory=field_directory, mesh=mesh, wavelengths=wavelengths, permittivity=permittivity, port_index=port_index, pml_depth=0.0, workers=workers, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart)
+    settings = dict(
+        ports_only=ports_only,
+        krylov_bytes=krylov_bytes,
+        jobs=jobs,
+        geometry=geometry,
+        field_directory=field_directory,
+        mesh=mesh,
+        wavelengths=wavelengths,
+        permittivity=permittivity,
+        port_index=port_index,
+        pml_depth=0.0,
+        workers=workers,
+        solver=solver,
+        rtol=rtol,
+        max_iterations=max_iterations,
+        restart=restart,
+    )
     if geometry is None:
         return _port_solutions(**settings)
     with geometry._lock:
@@ -219,12 +261,14 @@ def sweep_maxwell_3d(
         return _port_solutions(**settings)
 
 
-def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, workers, field_directory=None, jobs=1, geometry=None, **options):
+def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, workers, field_directory=None, jobs=1, geometry=None, ports_only=False, krylov_bytes=None, **options):
     """Return port fields using shared geometry and frequency-independent blocks."""
     workers = _workers(workers=workers)
     wavelengths = _real(values=wavelengths, name="wavelengths")
     if wavelengths.ndim != 1 or not wavelengths.size or np.any(wavelengths <= 0):
         raise ValueError("Provide a nonempty vector of positive wavelengths in meters.")
+    if type(ports_only) is not bool or (ports_only and field_directory is not None):
+        raise ValueError("Port-only mode cannot write field arrays.")
     points, cells = mesh.points, mesh.cells
     if points.shape[1] != 3 or cells.shape[1] != 4:
         raise ValueError("Use linear tetrahedra for the edge solver.")
@@ -262,9 +306,9 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
         del inverse
     else:
         edges, ids, grad = geometry._edges, geometry._ids, geometry._gradient
-    curl = 2 * np.cross(grad[:, a], grad[:, b]) * sign[:, :, None]
+    curl = None if ports_only else 2 * np.cross(grad[:, a], grad[:, b]) * sign[:, :, None]
     identity = np.eye(4)
-    centroid_basis = (grad[:, b] - grad[:, a]) * (sign[:, :, None] * 0.25)
+    centroid_basis = None if ports_only else (grad[:, b] - grad[:, a]) * (sign[:, :, None] * 0.25)
     stretch = np.ones(len(cells), complex)
     if pml_depth:
         beta = 2 * np.pi * port_index / wavelengths[0]
@@ -318,7 +362,27 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
     mapping = np.full(len(edges), -1)
     mapping[free] = np.arange(free.sum())
     dofs = mapping[ids]
-    del xyz, z, grad, orientation, sign
+    del xyz, z, grad, orientation, sign, weight, stretch
+    unknowns = int(free.sum())
+    if len(wavelengths) > 1 and options["solver"] != "auxiliary" and unknowns:
+        options["pattern"] = _native.EdgePattern(dofs, unknowns, workers, options["solver"] != "matrix_free")
+    if krylov_bytes is not None:
+        if type(krylov_bytes) is not int or krylov_bytes < 1 or options["solver"] not in ("matrix_free", "iterative", "fgmres"):
+            raise ValueError("Specify a positive Krylov budget and an explicit native iterative solver.")
+        limit = krylov_bytes // min(jobs, len(wavelengths)) // 16
+        columns = 2 if options["solver"] == "fgmres" else 1
+        if any(type(options[key]) is not int or options[key] < 1 for key in ("restart", "max_iterations")):
+            raise ValueError("Positive iteration limits required.")
+        low, high = 0, min(options["restart"], options["max_iterations"], unknowns)
+        while low < high:
+            steps = (low + high + 1) // 2
+            if unknowns * (columns * steps + 1) + steps * (steps + 1) <= limit:
+                low = steps
+            else:
+                high = steps - 1
+        if not low:
+            raise ValueError("Krylov budget too small for even one step. Reduce concurrent jobs.")
+        options["restart"] = low
     if field_directory is not None:
         field_directory = Path(field_directory)
         field_directory.mkdir(parents=True, exist_ok=False)
@@ -331,7 +395,8 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
         if geometry is not None or len(wavelengths) > 1:
             coefficient = dielectric(wavelength) if number and callable(permittivity) else eps
             scale = (k**2 * coefficient)[:, None, None] if geometry is not None or callable(permittivity) else k**2
-            local = stiffness + scale * mass
+            local = scale * mass
+            local += stiffness
         else:
             local = single
         for rows, trace_mass in traces:
@@ -339,8 +404,11 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
         rhs = -2j * beta * ports[0][free]
         solution = np.zeros(len(edges), complex)
         solution[free], history, iterations, method = solve_edges(points=points, local=local, rhs=rhs, cells=cells, dofs=dofs, workers=workers, **options)
-        field = np.einsum("ti,tij->tj", solution[ids], centroid_basis)
-        magnetic = np.einsum("ti,tij->tj", solution[ids], curl) / (1j * k * 376.730313668)
+        field = magnetic = None
+        if not ports_only:
+            values = solution[ids]
+            field = np.einsum("ti,tij->tj", values, centroid_basis)
+            magnetic = np.einsum("ti,tij->tj", values, curl) / (1j * k * 376.730313668)
         reflection, transmission = [complex(v @ solution / (sizes[0] * sizes[1])) for v in ports]
         if field_directory is not None:
             path = field_directory / f"fields-{number:06d}.npy"
@@ -350,7 +418,15 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
             del storage
             fields = np.load(path, mmap_mode="r")
             field, magnetic = fields[0], fields[1]
-        return Scattering3D(field, magnetic, reflection - 1, transmission, history[-1], int(free.sum()), method, iterations, tuple(history))
+        power = abs(reflection - 1) ** 2 + abs(transmission) ** 2
+        if not np.isfinite([power, history[-1]]).all() or history[-1] > options["rtol"]:
+            raise RuntimeError(f"Unverified Maxwell solve at {wavelength:g} m, residual {history[-1]:g}.")
+        warnings = []
+        if wavelength <= 2 * port_index * max(sizes[:2]):
+            warnings.append("Higher modes may propagate. The reported powers include only the fundamental mode.")
+        if power > 1 + max(1e-6, 10 * options["rtol"]):
+            warnings.append("Outgoing fundamental power exceeds the passive input. Check port media and refine the mesh.")
+        return Scattering3D(field, magnetic, reflection - 1, transmission, history[-1], unknowns, method, iterations, tuple(history), tuple(warnings))
 
     if jobs == 1 or len(wavelengths) == 1:
         return tuple(map(solve_frequency, range(len(wavelengths))))

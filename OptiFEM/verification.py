@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 import numpy as np
 from .core.arrays import _real
 from .tracking import track_modes
+from .fullwave import sweep_maxwell_3d
+from .meshes import box_mesh
 
 if TYPE_CHECKING:
     from .maxwell import VectorModes
@@ -127,3 +129,155 @@ def verify_modes(*, guide, wavelength: float, target_index: complex, resolutions
         compare(reference=finest, candidate=variant.solve(resolution=resolution, **parameters), name=label)
     required.extend(checks[len(levels) - 1 :])
     return VerificationResult(finest, tuple(checks), all(check.passed for check in required))
+
+
+def verify_ports(*, size, wavelengths, shapes, material=None, tolerance=0.01, **options):
+    """Refine a rectangular TEM fixture until both complex amplitudes stabilize.
+
+    Parameters
+    ----------
+    size : array_like, shape (3,)
+        Fixed dimensions in metres.
+    wavelengths : array_like
+        Vacuum wavelengths in metres, identical at every level.
+    shapes : iterable of triples
+        Increasing node counts along each axis. At least three grids.
+    material : callable, optional
+        Called once per grid with its mesh. Return permittivity as for
+        sweep_maxwell_3d, optionally a function of wavelength in metres.
+    tolerance : float
+        Maximum absolute change of either dimensionless amplitude at any
+        wavelength. Two consecutive changes must satisfy this criterion.
+    **options : dict
+        Solver and port options passed to a port-only sweep.
+
+    Returns
+    -------
+    dict
+        Final port results, level history, warnings and passed flag.
+        A small empirical change cannot prove continuum accuracy.
+    """
+    grids = np.asarray(list(shapes))
+    if grids.ndim != 2 or grids.shape[1] != 3 or len(grids) < 3 or grids.dtype.kind not in "iu" or np.any(grids < 2) or np.any(grids[1:] <= grids[:-1]):
+        raise ValueError("Provide at least three grids increasing along all axes.")
+    if not 0 < tolerance < 1:
+        raise ValueError("Choose an amplitude tolerance between zero and one.")
+    if {"geometry", "field_directory", "ports_only", "permittivity"} & options.keys():
+        raise ValueError("Use a material callback and independent port-only grids.")
+    consecutive = 0
+    history = []
+    previous = None
+    for shape in grids:
+        mesh = box_mesh(size=size, shape=tuple(map(int, shape)))
+        results = sweep_maxwell_3d(mesh=mesh, wavelengths=wavelengths, ports_only=True, permittivity=1 if material is None else material(mesh), **options)
+        current = np.array([(r.s11, r.s21) for r in results])
+        change = None if previous is None else float(np.max(np.abs(current - previous)))
+        warnings = tuple(dict.fromkeys(w for r in results for w in r.warnings))
+        history.append(dict(shape=shape.tolist(), cells=len(mesh.cells), change=change, residual=max(r.residual for r in results), warnings=warnings))
+        consecutive = consecutive + 1 if change is not None and change <= tolerance else 0
+        if consecutive >= 2:
+            break
+        previous = current
+        del mesh
+    return dict(passed=consecutive >= 2 and not warnings, history=history, warnings=warnings, results=results)
+
+
+def verify_scattering(*, wavelength, material, size, spacing, pml_depth, tolerance=0.03, absolute=0.0, max_cells=24000, levels=4, angular_order=8, **options):
+    """Refine a centered scattering box and test three independent perturbations.
+
+    Parameters
+    ----------
+    wavelength : float
+        Vacuum wavelength in metres.
+    material : callable
+        Called as material(points=centers) in metres with shape (N,3).
+        Return passive relative permittivity per cell, including the host.
+    size : array_like, shape (3,)
+        Physical box lengths in metres, excluding absorbing layers.
+    spacing, pml_depth : float
+        Maximum initial cell spacing and layer thickness in metres.
+    tolerance, absolute : float
+        Relative threshold and absolute allowance in m² for each cross
+        section. The relative threshold also limits the energy defect.
+    max_cells, levels, angular_order : int
+        Per-solve tetrahedron cap, maximum mesh levels and polar order.
+    **options
+        Additional solve_scattering_3d arguments, including direction and solver.
+
+    Returns
+    -------
+    dict
+        Last baseline result, history, reason and passed flag. Two successive
+        changes must meet the target before testing angular quadrature,
+        thicker layers and a larger physical domain. These are sensitivity
+        tests, not certified error bounds. Geometry is sampled at cell centers.
+    """
+    from .space import FunctionSpace
+    from .scattering import solve_scattering_3d
+
+    lengths = _real(values=size, name="physical lengths")
+    if lengths.shape != (3,) or np.any(lengths <= 0) or not callable(material):
+        raise ValueError("Provide three positive lengths and a material callback")
+    if not (0 < spacing < np.inf and 0 < pml_depth < np.inf and 0 < tolerance < 1 and 0 <= absolute < np.inf):
+        raise ValueError("Check spacing, layer thickness and tolerances")
+    if any(type(value) is not int or value < minimum for value, minimum in [(levels, 3), (max_cells, 6), (angular_order, 2)]):
+        raise ValueError("Check mesh levels, cell budget and quadrature order")
+    if pml_depth < 2 * min(spacing, max(lengths) / 2):
+        raise ValueError("Use at least two PML intervals per axis")
+    history = []
+    previous = None
+    baseline = None
+    stable = 0
+    reason = "level limit"
+    intervals = np.maximum(2, np.ceil(lengths / spacing))
+    for level in range(levels):
+        if level:
+            intervals = np.ceil(intervals * 1.25)
+        if 6 * np.prod(intervals) > max_cells:
+            reason = "cell limit"
+            break
+        step = lengths / intervals
+        layers = np.maximum(2, np.ceil(pml_depth / step - 1e-12))
+        check_boundaries = False
+        for check in ("mesh", "quadrature", "PML", "domain"):
+            if check != "mesh" and not check_boundaries:
+                break
+            extra = np.maximum(1, np.ceil(intervals / 8)) if check == "domain" else 0
+            padding = layers + np.ceil(layers / 2) if check == "PML" else layers
+            counts = intervals + 2 * (padding + extra)
+            if 6 * np.prod(counts) > max_cells:
+                reason = "cell limit"
+                break
+            if check != "quadrature":
+                extent = step * counts
+                box = box_mesh(size=extent, shape=tuple(int(n) + 1 for n in counts))
+                mesh = FunctionSpace(points=box.points - extent / 2, cells=box.cells)
+                del box
+                epsilon = material(points=mesh.points[mesh.cells].mean(axis=1))
+            depth = np.full(3, pml_depth) + (padding - layers) * step
+            order = angular_order * (2 if check == "quadrature" else 1)
+            result = solve_scattering_3d(mesh=mesh, wavelength=wavelength, permittivity=epsilon, pml_depth=depth, angular_order=order, **options)
+            values = np.array([result.scattering, result.absorption, result.extinction])
+            if not np.all(np.isfinite(values)) or not np.isfinite(result.residual):
+                raise RuntimeError("Nonfinite scattering result")
+            balance = abs(values[2] - values[0] - values[1])
+            delta = None if previous is None else abs(values - previous)
+            close = delta is not None and np.all(delta <= absolute + tolerance * abs(values))
+            valid = bool(values[0] + values[1] > 0 and balance <= absolute + tolerance * abs(values[2]) and result.residual <= tolerance)
+            history.append(
+                dict(level=level, check=check, cells=len(mesh.cells), spacing=step.tolist(), depth=depth.tolist(), angular_order=order, areas=values.tolist(), change=None if delta is None else delta.tolist(), balance=float(balance), residual=float(result.residual), passed=bool(valid and close))
+            )
+            if check == "mesh":
+                baseline = result
+                previous = values
+                stable = stable + 1 if close else 0
+                if stable >= 2 and valid:
+                    check_boundaries = True
+        if reason == "cell limit":
+            break
+        if check_boundaries and all(row["passed"] for row in history[-3:]):
+            reason = "target met"
+            break
+    if baseline is None:
+        raise ValueError("Initial scattering grid exceeds the cell limit")
+    return dict(result=baseline, history=history, passed=reason == "target met", reason=reason)

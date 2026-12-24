@@ -193,6 +193,72 @@ def goal_refine(*, mesh, diffusion, reaction, source, detector, fraction=0.5):
         solve with inherited cell data. It is not a continuous error bound.
         The enriched adjoint requires a temporary refined grid.
     """
+    refined, value, indicators, _ = _goal_step(mesh=mesh, diffusion=diffusion, reaction=reaction, source=source, detector=detector, fraction=fraction)
+    return refined, value, indicators
+
+
+def solve_goal(*, mesh, diffusion, reaction, source, detector, accuracy="standard", absolute=0.0, max_levels=5, max_cells=100000, fraction=0.5):
+    """Adapt a screened Poisson problem for an integrated sensor.
+
+    Parameters
+    ----------
+    mesh, diffusion, reaction, source, detector, fraction
+        As for goal_refine. Cell data are inherited from parents.
+    accuracy : str or float
+        Preview, standard, high or research (5%, 1%, 0.1%, 0.01%),
+        or a positive relative fraction below one.
+    absolute : float
+        Absolute allowance in observable units, used near zero.
+    max_levels, max_cells : int
+        Caps on solved primal levels and accepted primal tetrahedra.
+        The enriched adjoint requires additional temporary memory.
+
+    Returns
+    -------
+    dict
+        Last solved mesh, nodal field, indicators, observable and history.
+        Both the absolute indicator sum and two successive changes must
+        meet the target. An exactly represented constant is accepted early.
+        These are empirical checks, not bounds on continuum error.
+    """
+    if isinstance(accuracy, str):
+        accuracy = {"preview": 0.05, "standard": 0.01, "high": 0.001, "research": 0.0001}.get(accuracy.lower())
+    if type(accuracy) not in (int, float) or not 0 < accuracy < 1 or not 0 <= absolute < np.inf:
+        raise ValueError("Choose a known accuracy or relative fraction and a finite absolute allowance.")
+    if type(max_levels) is not int or max_levels < 1 or type(max_cells) is not int or max_cells < len(mesh.cells):
+        raise ValueError("Allow at least one solve and the initial cell count.")
+    count = len(mesh.cells)
+    data = {name: _coefficient(values=value, name=name, count=count) for name, value in dict(diffusion=diffusion, reaction=reaction, source=source, detector=detector).items()}
+    history = []
+    stable = 0
+    reason = "level limit"
+    passed = False
+    for level in range(max_levels):
+        refined, value, indicators, field = _goal_step(mesh=mesh, fraction=fraction, **data)
+        estimate = float(np.sum(abs(indicators)))
+        target = absolute + accuracy * abs(value)
+        change = abs(value - history[-1]["value"]) if history else None
+        stable = stable + 1 if change is not None and change <= target else 0
+        history.append(dict(cells=len(mesh.cells), value=value, change=change, estimate=estimate, target=target))
+        constant = np.all(data["source"] / data["reaction"] == data["source"][0] / data["reaction"][0])
+        if estimate <= target and (stable >= 2 or constant):
+            passed = True
+            reason = "constant solution" if constant else "target met"
+            break
+        if len(refined.cells) <= len(mesh.cells):
+            reason = "no marked cells"
+            break
+        if len(refined.cells) > max_cells:
+            reason = "cell limit"
+            break
+        if level + 1 < max_levels:
+            data = {name: values[refined.parent_cells] for name, values in data.items()}
+            mesh = refined
+    return dict(mesh=mesh, field=field, indicators=indicators, value=value, passed=passed, reason=reason, history=history)
+
+
+def _goal_step(*, mesh, diffusion, reaction, source, detector, fraction):
+    """Solve primal and dual problems on nested meshes and propose a refinement."""
     if mesh.order != 1 or mesh.points.shape[1] != 3 or not 0 < fraction <= 1:
         raise ValueError("Use linear tetrahedra and a marking fraction in (0,1].")
     count = len(mesh.cells)
@@ -227,4 +293,4 @@ def goal_refine(*, mesh, diffusion, reaction, source, detector, fraction=0.5):
         np.add.at(indicators, index, residual)
     snapshot = TetrahedralMesh(points=mesh.points, cells=mesh.cells, labels=mesh.cell_labels, names=mesh.region_names)
     marked = snapshot.mark(residual=indicators, adjoint=np.ones(count), fraction=fraction)
-    return mesh.refine(marked=marked) if len(marked) else mesh, float(goal @ primal), indicators
+    return mesh.refine(marked=marked) if len(marked) else mesh, float(goal @ primal), indicators, primal

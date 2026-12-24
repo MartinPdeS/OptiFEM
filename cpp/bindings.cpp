@@ -174,8 +174,15 @@ template <class Scalar> void bind_operator(py::module_ &module, const char *name
 PYBIND11_MODULE(_native, module) {
     module.def("tetra_edges", &tetra_edges, Release(),
                "Return unique sorted edges and six edge IDs per tetrahedron.");
-    module.def("solve_edges", &solve_edges, Release(),
-               "Assemble tetrahedral complex128 blocks and return coefficients, residuals, steps and method.");
+    py::class_<EdgePattern>(module, "EdgePattern",
+                            "Owned CSR structure for repeated tetrahedral edge systems.")
+        .def(py::init<const Cells &, int, int, bool>(), py::arg("numbering"), py::arg("unknowns"),
+             py::arg("workers"), py::arg("assembled"), Release());
+    module.def(
+        "solve_edges", &solve_edges, py::arg("local"), py::arg("cells"), py::arg("dofs"), py::arg("rhs"),
+        py::arg("method"), py::arg("tolerance"), py::arg("limit"), py::arg("restart"), py::arg("workers"),
+        py::arg("fallback"), py::arg("pattern") = nullptr, Release(),
+        "Assemble tetrahedral complex128 blocks and return coefficients, residuals, steps and method.");
     module.def("maxwell_elements", &maxwell_elements, Release(),
                "Integrate 3D Maxwell elements on owned float64 and complex128 arrays.");
     module.def("elements", &elements<false>, py::arg("points").noconvert(), py::arg("cells").noconvert());

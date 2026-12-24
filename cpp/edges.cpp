@@ -3,7 +3,8 @@
 #include <Eigen/Jacobi>
 #include <Eigen/LU>
 #include <algorithm>
-#include <set>
+#include <map>
+#include <memory>
 
 namespace optifem {
 namespace {
@@ -57,11 +58,79 @@ std::pair<Cells, Cells> tetra_edges(const Cells &cells) {
     return {std::move(edges), std::move(ids)};
 }
 
+EdgePattern::EdgePattern(const Cells &dofs, int n, int workers, bool assembled, bool reuse) {
+    constexpr int bound = std::numeric_limits<int>::max();
+    if (n < 1 || n >= bound || workers < 1 || workers > 64 || !dofs.rows() ||
+        (dofs.cols() != 6 && dofs.cols() != 20) || dofs.size() > (bound - 1) / dofs.cols() ||
+        dofs.minCoeff() < -1 || dofs.maxCoeff() >= n || n > dofs.size())
+        throw std::invalid_argument("Invalid edge pattern dimensions or indices.");
+    if (reuse)
+        numbering = dofs;
+    const int width = int(dofs.cols());
+    // Each row owns a disjoint segment of the compressed matrix. Incidence
+    // stays in cell order, so repeated contributions sum identically across workers.
+    offsets.resize(n + 1);
+    for (int i = 0; i < dofs.size(); ++i)
+        if (dofs.data()[i] >= 0)
+            ++offsets[dofs.data()[i] + 1];
+    for (int row = 0; row < n; ++row)
+        offsets[row + 1] += offsets[row];
+    occurrences.resize(offsets.back());
+    {
+        auto cursor = offsets;
+        for (int i = 0; i < dofs.size(); ++i)
+            if (dofs.data()[i] >= 0)
+                occurrences[cursor[dofs.data()[i]]++] = i;
+    }
+    if (assembled) {
+        // All counts and their sum are bounded by local.size() checked above.
+        outer.resize(n + 1);
+        auto columns = [&](int row) {
+            std::vector<int> ids;
+            ids.reserve((offsets[row + 1] - offsets[row]) * width);
+            for (int k = offsets[row]; k < offsets[row + 1]; ++k) {
+                const int t = occurrences[k] / width;
+                for (int j = 0; j < width; ++j)
+                    if (dofs(t, j) >= 0)
+                        ids.push_back(int(dofs(t, j)));
+            }
+            std::sort(ids.begin(), ids.end());
+            ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+            return ids;
+        };
+        detail::parallel(n, workers, [&](int row) { outer[row + 1] = int(columns(row).size()); });
+        outer[0] = 0;
+        for (int row = 0; row < n; ++row)
+            outer[row + 1] += outer[row];
+        inner.resize(outer[n]);
+        if (reuse)
+            slots.resize(dofs.size() * width, -1);
+        detail::parallel(n, workers, [&](int row) {
+            const auto ids = columns(row);
+            if (ids.empty())
+                return;
+            std::copy(ids.begin(), ids.end(), inner.begin() + outer[row]);
+            if (!reuse)
+                return;
+            for (int k = offsets[row]; k < offsets[row + 1]; ++k) {
+                const int index = occurrences[k], t = index / width;
+                for (int j = 0; j < width; ++j) {
+                    const int col = int(dofs(t, j));
+                    if (col >= 0)
+                        slots[index * width + j] =
+                            outer[row] + int(std::lower_bound(ids.begin(), ids.end(), col) - ids.begin());
+                }
+            }
+        });
+    }
+}
+
 // The binding owns dense arguments until return. No pointers escape the call.
 // Each patch owns its factor and scratch. Parallel gathers precede serial scatter.
 std::tuple<ComplexVector, std::vector<double>, int, std::string>
 solve_edges(const Points3C &local, const Cells &cells, const Cells &dofs, const ComplexVector &rhs,
-            std::string method, double tolerance, int limit, int restart, int workers, bool fallback) {
+            std::string method, double tolerance, int limit, int restart, int workers, bool fallback,
+            const EdgePattern *prepared) {
     constexpr auto bound = std::numeric_limits<int>::max();
     if (rhs.size() == 0 || rhs.size() >= bound || !rhs.allFinite() || !local.allFinite() ||
         cells.rows() == 0 || cells.cols() != 4 || cells.rows() != dofs.rows() ||
@@ -75,32 +144,51 @@ solve_edges(const Points3C &local, const Cells &cells, const Cells &dofs, const 
     const int n = int(rhs.size()), width = int(dofs.cols());
     const bool elementwise = method == "matrix_free";
     Rows matrix;
-    std::vector<int> offsets, occurrences;
-    if (elementwise) {
-        // Store only incidence, never global coefficients. Each thread owns
-        // its output rows and gathers contributions in fixed cell order.
-        offsets.assign(n + 1, 0);
-        for (int i = 0; i < dofs.size(); ++i)
-            if (dofs.data()[i] >= 0)
-                ++offsets[dofs.data()[i] + 1];
-        for (int i = 0; i < n; ++i)
-            offsets[i + 1] += offsets[i];
-        occurrences.resize(offsets.back());
-        auto cursor = offsets;
-        for (int i = 0; i < dofs.size(); ++i)
-            if (dofs.data()[i] >= 0)
-                occurrences[cursor[dofs.data()[i]]++] = i;
-    } else {
+    std::unique_ptr<EdgePattern> owned;
+    if (!prepared) {
+        owned = std::make_unique<EdgePattern>(dofs, n, workers, !elementwise, false);
+        prepared = owned.get();
+    } else if (prepared->offsets.size() != size_t(n) + 1 || prepared->numbering.rows() != dofs.rows() ||
+               prepared->numbering.cols() != width || prepared->numbering != dofs ||
+               (!elementwise && prepared->outer.empty())) {
+        throw std::invalid_argument("Maxwell pattern does not match the edge numbering.");
+    }
+    const auto &offsets = prepared->offsets;
+    const auto &occurrences = prepared->occurrences;
+    if (!elementwise) {
         matrix.resize(n, n);
-        std::vector<Eigen::Triplet<Complex>> entries;
-        entries.reserve(local.size());
-        for (int t = 0; t < cells.rows(); ++t)
-            for (int i = 0; i < width; ++i)
-                if (dofs(t, i) >= 0)
-                    for (int j = 0; j < width; ++j)
-                        if (dofs(t, j) >= 0)
-                            entries.emplace_back(dofs(t, i), dofs(t, j), local(t, i * width + j));
-        matrix.setFromTriplets(entries.begin(), entries.end());
+        const auto &outer = prepared->outer;
+        const auto &inner = prepared->inner;
+        matrix.resizeNonZeros(outer[n]);
+        std::copy(outer.begin(), outer.end(), matrix.outerIndexPtr());
+        std::copy(inner.begin(), inner.end(), matrix.innerIndexPtr());
+        auto values = matrix.valuePtr();
+        detail::parallel(n, workers, [&](int row) {
+            if (outer[row] == outer[row + 1])
+                return;
+            std::fill(values + outer[row], values + outer[row + 1], Complex{});
+            for (int k = offsets[row]; k < offsets[row + 1]; ++k) {
+                const int index = occurrences[k], t = index / width;
+                for (int j = 0; j < width; ++j) {
+                    const int col = int(dofs(t, j));
+                    if (col < 0)
+                        continue;
+                    const int source = index * width + j;
+                    const int destination = prepared->slots.empty()
+                                                ? int(std::lower_bound(inner.begin() + outer[row],
+                                                                       inner.begin() + outer[row + 1], col) -
+                                                      inner.begin())
+                                                : prepared->slots[source];
+                    values[destination] += local.data()[source];
+                }
+            }
+        });
+        if (owned) {
+            std::vector<int>().swap(owned->outer);
+            std::vector<int>().swap(owned->inner);
+            std::vector<int>().swap(owned->offsets);
+            std::vector<int>().swap(owned->occurrences);
+        }
     }
     const double norm = rhs.stableNorm();
     if (!std::isfinite(norm) || (!elementwise && !matrix.coeffs().allFinite()))
@@ -143,7 +231,7 @@ solve_edges(const Points3C &local, const Cells &cells, const Cells &dofs, const 
                                          {2, 3, -1}, {0, 1, 2},  {0, 1, 3},  {0, 2, 3},  {1, 2, 3}};
         std::vector<Patch> patches;
         {
-            std::map<std::int64_t, std::set<int>> stars;
+            std::map<std::int64_t, std::vector<int>> stars;
             std::vector<bool> seen(n);
             for (int t = 0; t < cells.rows(); ++t)
                 for (int i = 0; i < width; ++i) {
@@ -153,15 +241,17 @@ solve_edges(const Points3C &local, const Cells &cells, const Cells &dofs, const 
                     seen[id] = true;
                     for (auto v : vertices[width == 6 ? i : i / 2])
                         if (v >= 0)
-                            stars[cells(t, v)].insert(id);
+                            stars[cells(t, v)].push_back(id);
                 }
             if (stars.size() >= bound || std::find(seen.begin(), seen.end(), false) != seen.end())
                 throw std::invalid_argument("Incomplete Maxwell numbering");
-            for (const auto &star : stars) {
+            for (auto &star : stars) {
+                std::sort(star.second.begin(), star.second.end());
+                star.second.erase(std::unique(star.second.begin(), star.second.end()), star.second.end());
                 if (star.second.size() > 512)
                     throw std::invalid_argument("Excessive Maxwell vertex valence. Reduce local refinement.");
                 patches.emplace_back();
-                patches.back().indices.assign(star.second.begin(), star.second.end());
+                patches.back().indices = std::move(star.second);
             }
         }
         detail::parallel(

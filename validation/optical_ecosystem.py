@@ -19,10 +19,25 @@ sample.add_box(name="inner", origin=[-0.6e-6] * 3, size=[1.2e-6] * 3)
 sample.add_sphere(name="particle", center=[0] * 3, radius=radius)
 sample.refine_region(name="particle", resolution=radius / 3)
 mesh = sample.mesh(resolution=0.24e-6)
-result = fem.solve_scattering_3d(mesh=mesh, wavelength=wavelength, permittivity=np.where(mesh.cell_labels == 2, index**2, 1), pml_depth=0.48e-6, workers=4)
+settings = dict(mesh=mesh, wavelength=wavelength, permittivity=np.where(mesh.cell_labels == 2, index**2, 1), pml_depth=0.48e-6, workers=4)
+result = fem.solve_scattering_3d(**settings, ellipticity=45)
 areas = np.array([result.scattering, result.absorption])
 print("Sphere scattering and absorption (m²)", areas, reference)
 np.testing.assert_allclose(areas, reference, rtol=0.07, atol=0)
+
+pressure_area = np.pi * radius**2 * float(mie.run(Measure.QPR).magnitude)
+transfer = result.radiation_force(irradiance=1.0) * 299792458.0
+print("Momentum transfer (m²) and Mie reference", transfer, pressure_area)
+np.testing.assert_allclose(transfer[0], pressure_area, rtol=0.1, atol=0)
+assert np.linalg.norm(transfer[1:]) < 0.05 * pressure_area
+
+torque_area = result.axial_torque(irradiance=1.0) * (2 * np.pi * 299792458.0 / wavelength)
+print("Torque equivalent area (m²) and Mie absorption", torque_area, reference[1])
+
+opposite = fem.solve_scattering_3d(**settings, ellipticity=-45)
+reverse_area = opposite.axial_torque(irradiance=1.0) * (2 * np.pi * 299792458.0 / wavelength)
+print("Reversed helicity torque equivalent area (m²)", reverse_area)
+np.testing.assert_allclose([torque_area, reverse_area], [reference[1], -reference[1]], rtol=0.07, atol=0)
 
 wavelength = 1550e-9
 silica = fem.Material(index=material("SiO2"))(wavelength=wavelength).real

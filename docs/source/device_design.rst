@@ -187,3 +187,115 @@ second mesh. The sum of signed indicators estimates the discrete change
 on that mesh, not a bound on continuum error. The example uses insulated
 faces and a positive volumetric sink and transfers each cell's data to
 its children.
+
+From ports to circuits
+----------------------
+
+Run ``python examples/photonic_circuit.py`` from the checkout. Two identical
+FEM sections share a matched 400 nm guide. At each wavelength the example
+connects the two forward modes to their counterparts and checks conservation
+of the incoming power. Match mode order, phase conventions and normalization
+before combining different components. ``connect_ports`` numbers ports across
+the concatenated components from zero. The last propagation axis has one
+reciprocal complex transmission per link.
+
+To compare designs, give ``robust_front`` losses ordered by design, scenario
+and objective. It rejects designs with any positive constraint violation
+and returns nondominated indices, worst losses and the responsible scenarios.
+Different objectives can reach their worst values in different scenarios.
+
+Radiation pressure
+------------------
+
+After a plane-wave solve, call ``result.radiation_force(irradiance=1000)``
+for the total Cartesian force in newtons at 1000 W/m². The solver subtracts
+the direction-weighted scattered power divided by the host phase speed from the incident
+momentum removed by extinction, using the host index times power divided by
+the vacuum speed of light. This gives a net force over all objects.
+Check the optical theorem and refine the mesh and angular quadrature.
+The optional PyMieSim sphere comparison in ``validation/optical_ecosystem.py``
+checks the axial force against the radiation pressure efficiency times
+geometric area at a 10% relative tolerance.
+
+Call ``result.axial_torque(irradiance=1000)`` for the net torque about the
+incident axis through the coordinate origin, in N m. The method sums
+`azimuthal momentum channels <https://pmc.ncbi.nlm.nih.gov/articles/PMC4165981/>`_
+in a rotating basis. The incident mean helicity multiplies absorbed plus
+scattered power. A forward-amplitude correction accounts for differential
+extinction of mixed helicities.
+A large optical balance defect can make these estimates disagree. Double
+the angular order to check aliasing, especially for off-axis particles.
+
+From a particle cluster to heating
+----------------------------------
+
+Run ``python validation/suspension.py --spot spot.ofem`` with PackLab,
+PyOptik, PyMieSim, MomentRT and the CAD mesher installed. Omit ``--spot``
+and choose a different output file for uniform illumination. Open each
+file in Studio to compare the temperature and integrated heat source.
+
+This demonstration uses one aligned two-particle RSA realization, a
+silica real index with an imposed imaginary part of 0.002, and dilute
+independent clusters. PyMieSim supplies isolated-particle comparisons.
+The cluster field supplies optical coefficients for P1 transport, which
+retains only the first angular moment of the phase function. The thermal
+transfer conserves total absorbed power. The optical balance defect varies
+nonmonotonically under refinement, so the resulting temperature remains
+exploratory. Test more resolutions and average over orientations and
+realizations before interpreting it as an ensemble prediction.
+
+Replay a dimensioned solid
+--------------------------
+
+Use a fresh optional Gmsh context for each design. The same parameter can
+drive multiple sketch vertices. The support lookup fails if the face
+splits or the named solid disappears.
+
+.. code-block:: python
+
+    from OptiFEM import CAD
+
+    features = [
+        dict(name="plate", op="box", origin=[0, 0, 0], size=[2, 1, "$height"]),
+        dict(name="tool", op="cylinder", origin=[1, 0.5, -0.1],
+             vector=[0, 0, 2], radius=0.2),
+        dict(name="part", op="difference", inputs=["plate", "tool"]),
+    ]
+    for height in (0.4, 0.8):
+        with CAD(unit=1e-3) as cad:
+            regions, faces = cad.replay(
+                features=features, parameters={"height": height},
+                faces={"sink": ("part", "+z")},
+            )
+            print(height, "mm", cad.occ.getMass(2, faces["sink"]), "mm²")
+
+The live OCC tags are valid until the topology changes. Resolve them
+again in the next build. Mirror keeps its source. Pattern and Boolean
+operations consume their inputs.
+
+Polarization and fabrication
+-----------------------------
+
+Run ``python examples/polarization_rotator.py`` to compare four fabrication
+tolerances. ``retarder`` takes radians. ``mueller_matrix`` uses the Stokes
+ordering I, Q, U, V with V twice the imaginary part of the conjugate of
+the first electric component times the second. The scattering adapter
+``scattering_polarimetry`` solves opposite circular illuminations with one
+observation frame. Its Jones rows use polar and azimuthal components.
+Integrate the outgoing intensity with the returned solid-angle weights.
+
+Power transfer across meshes
+-----------------------------
+
+Run ``python examples/thermal_transfer.py`` with a 1 mW source. A
+``FieldTransfer`` interpolates from source to target. Its
+``conservative_density`` operation moves a density in the reverse direction
+using lumped masses and the transposed interpolation. The integrated load
+and its first moments are preserved. Compare peak temperature on several
+meshes because conservation alone does not ensure local accuracy.
+
+For coupled solves, specify ``conservative=[("light", "heat")]`` in
+``CoupledSystem`` to deposit the light output on the thermal mesh. Each
+optical node must lie within that mesh. Reuse prepared maps for repeated
+loads. Run ``python validation/transfer_scaling.py`` to time preparation
+and application separately.

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Add independent scattering checks, polarimetry, a broadband retarder study, CAD feature replay and conservative coupled density transfer.
+- Add sensor-based stopping, reusable Maxwell connectivity, batched circuit networks, robust Pareto selection and plane-wave force and axial torque integration.
+
+- Add complex port convergence checks, memory-limited Krylov bases, port-only sweeps, automatic clearance sizing, topology checks and add-drop ring spectra.
+
 ## [0.22.1] - 2026-12-24
 
 - Add a separable box solver, goal-driven refinement and coupled scheduling with unit checks.

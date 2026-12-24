@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 import numpy as np
+from .core.arrays import _real
 
 
 def adjoint_gradient(*, state_gradient, solve_adjoint, residual_pullback, direct):
@@ -214,3 +215,37 @@ def shape_gradient(*, space, state, adjoint, diffusion=1.0, reaction=0.0, source
     result = np.zeros_like(space.points)
     np.add.at(result, cells, contributions)
     return result
+
+
+def robust_front(*, losses, constraints=None):
+    """Rank sampled designs by componentwise worst-case loss and feasibility.
+
+    Parameters
+    ----------
+    losses : array_like, shape (designs, scenarios, objectives)
+        Finite real values to minimize. Include nominal and perturbed cases.
+    constraints : array_like, optional
+        Signed violations (designs, scenarios, constraints). Positive means
+        infeasible. Each scenario must satisfy all constraints.
+
+    Returns
+    -------
+    tuple
+        Indices of all feasible nondominated designs, worst loss per design
+        and objective, and the scenario index attaining each maximum.
+        Equal candidates are retained. The front covers only sampled designs.
+    """
+    values = _real(values=losses, name="losses")
+    if values.ndim != 3 or not all(values.shape):
+        raise ValueError("Supply designs by scenarios by objectives.")
+    valid = np.ones(len(values), bool)
+    if constraints is not None:
+        limits = _real(values=constraints, name="constraints")
+        if limits.ndim != 3 or limits.shape[:2] != values.shape[:2] or not limits.shape[2]:
+            raise ValueError("Constraint scenarios must match losses.")
+        valid = np.all(limits <= 0, axis=(1, 2))
+    worst = values.max(axis=1)
+    for index in np.flatnonzero(valid):
+        if valid[index]:
+            valid &= ~(np.all(worst >= worst[index], axis=1) & np.any(worst > worst[index], axis=1))
+    return np.flatnonzero(valid), worst, values.argmax(axis=1)

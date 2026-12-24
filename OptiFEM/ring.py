@@ -83,6 +83,34 @@ class Microring:
         Array arguments broadcast. The bus and ring carry one mode each.
         Only the round-trip phase changes with uniform heating.
         """
+        return self.add_drop(wavelengths=wavelengths, rise=rise, gap=gap, drop_coupling=0)[0]
+
+    @property
+    def free_spectral_range(self):
+        """Return local wavelength spacing in metres at the reference wavelength."""
+        return self.reference**2 / (2 * np.pi * self.radius * self.group)
+
+    def add_drop(self, *, wavelengths, drop_coupling, rise=0.0, gap=None):
+        """Evaluate complex through and drop amplitudes for opposite couplers.
+
+        Parameters
+        ----------
+        wavelengths, gap : array_like
+            Vacuum wavelength and input gap in metres.
+        drop_coupling : array_like
+            Fraction of power coupled into the second bus per pass, in [0,1].
+        rise : array_like
+            Uniform temperature increment in K.
+
+        Returns
+        -------
+        tuple of ndarray
+            Broadcast through and drop phasors for unit input. Each ideal
+            coupler contributes a positive imaginary cross amplitude.
+        """
+        power = _real(values=drop_coupling, name="drop_coupling")
+        if np.any((power < 0) | (power > 1)):
+            raise ValueError("Drop coupling must be a power fraction.")
         wavelength = _real(values=wavelengths, name="wavelengths")
         delta = _real(values=rise, name="rise")
         spacing = _real(values=self.gap if gap is None else gap, name="gap")
@@ -91,8 +119,11 @@ class Microring:
         length = 2 * np.pi * self.radius
         through = np.sqrt(1 - self.coupling * np.exp(-spacing / self.decay))
         phase = length * ((self.index - self.group) / self.reference + self.group / wavelength + (self.thermo_optic + self.index * self.expansion) * delta / self.reference)
-        loop = 10 ** (-self.loss * length / 20) * np.exp(2j * np.pi * phase)
-        return (through - loop) / (1 - through * loop)
+        half = 10 ** (-self.loss * length / 40) * np.exp(1j * np.pi * phase)
+        loop = half * half
+        second = np.sqrt(1 - power)
+        denominator = 1 - through * second * loop
+        return (through - second * loop) / denominator, -np.sqrt(self.coupling * np.exp(-spacing / self.decay) * power) * half / denominator
 
     def study(self, *, power=1e-3, oxide=1.4, core=130.0, tolerance=10e-9, gap_bounds=(50e-9, 600e-9), sectors=96, refine=False):
         """Predict thermal tuning and minimize worst resonant leakage over gap errors.

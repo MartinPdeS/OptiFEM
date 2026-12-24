@@ -6,16 +6,23 @@ using Points3C = Eigen::Matrix<Complex, Eigen::Dynamic, Eigen::Dynamic, Eigen::R
 // Return sorted vertex pairs and per-cell indices into the pair table.
 std::pair<Cells, Cells> tetra_edges(const Cells &cells);
 
+// Own the numbering and row layout across concurrent wavelength solves.
+struct EdgePattern {
+    Cells numbering;
+    std::vector<int> offsets, occurrences, outer, inner, slots;
+    EdgePattern(const Cells &dofs, int n, int workers, bool assembled = true, bool reuse = true);
+};
+
 // Own the returned coefficients and true residuals at successive restarts.
 std::tuple<ComplexVector, std::vector<double>, int, std::string>
 solve_edges(const Points3C &local, const Cells &cells, const Cells &dofs, const ComplexVector &rhs,
-            std::string method, double tolerance, int limit, int restart, int workers, bool fallback);
+            std::string method, double tolerance, int limit, int restart, int workers, bool fallback,
+            const EdgePattern *prepared = nullptr);
 
 // Inputs are owned by this call. Rows store one tetrahedron each.
-std::pair<Points3C, Points3C> maxwell_elements(Points gradients, Points3C curl_weight,
-                                              Points3C mass_weight, Points3C source,
-                                              ComplexVector polarization, Points nodes,
-                                              Vector weights, int order, int workers);
+std::pair<Points3C, Points3C> maxwell_elements(Points gradients, Points3C curl_weight, Points3C mass_weight,
+                                               Points3C source, ComplexVector polarization, Points nodes,
+                                               Vector weights, int order, int workers);
 
 // Own all topology and geometry. Calls read this plan and return independent storage.
 class MaxwellPlan {

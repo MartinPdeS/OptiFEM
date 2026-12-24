@@ -37,26 +37,58 @@ class FieldTransfer:
         inverse = np.linalg.inv(vertices[:, 1:] - origin[:, None])
         self.nodes = np.empty((len(target.points), dimension + 1), dtype=int)
         self.weights = np.empty_like(self.nodes, dtype=float)
-        # Group target points by spatial bin and test only overlapping simplices.
+        self._source_mass = source.integral_weights()
+        self._target_mass = target.integral_weights()
+        # Partition queries along their longest normalized axis. A simplex
+        # crossing a split must remain a candidate in both children.
         low = vertices.min(axis=1)
         high = vertices.max(axis=1)
-        base = low.min(axis=0)
-        step = np.maximum((high - low).mean(axis=0), (high.max(axis=0) - base) / 128)
-        keys = np.floor((target.points - base) / step).astype(int)
-        unique, labels = np.unique(keys, axis=0, return_inverse=True)
-        order = np.argsort(labels.ravel())
-        groups = np.split(order, np.cumsum(np.bincount(labels.ravel()))[:-1])
-        for key, group in zip(unique, groups):
-            start = base + step * key
-            candidates = np.flatnonzero(np.all((low <= start + 1.000000001 * step) & (high >= start - 1e-9 * step), axis=1))
-            for index in group:
-                local = np.einsum("ti,tij->tj", target.points[index] - origin[candidates], inverse[candidates])
-                weights = np.column_stack((1 - local.sum(axis=1), local))
-                matches = np.flatnonzero(weights.min(axis=1) >= -1e-10)
-                if not matches.size:
-                    raise ValueError("Target node outside source mesh")
-                self.nodes[index] = source.cells[candidates[matches[0]]]
-                self.weights[index] = weights[matches[0]]
+        span = high.max(axis=0) - low.min(axis=0)
+        margin = 1e-9 * span
+        points = target.points
+        pending = [(np.arange(len(points)), np.arange(len(vertices)))]
+        while pending:
+            indices, candidates = pending.pop()
+            queries = points[indices]
+            lower = queries.min(axis=0) - margin
+            upper = queries.max(axis=0) + margin
+            candidates = candidates[np.all((high[candidates] >= lower) & (low[candidates] <= upper), axis=1)]
+            if not len(candidates):
+                raise ValueError("Target node outside source mesh")
+            if len(indices) > 1 and len(candidates) * len(indices) > 4096:
+                axis = np.argmax((upper - lower) / span)
+                middle = len(indices) // 2
+                ordered = indices[np.argpartition(queries[:, axis], middle)]
+                pending.extend(((ordered[:middle], candidates), (ordered[middle:], candidates)))
+                continue
+            local = np.einsum("qti,tij->qtj", queries[:, None] - origin[candidates], inverse[candidates])
+            inside = (local.min(axis=2) >= -1e-10) & (local.sum(axis=2) <= 1 + 1e-10)
+            if not inside.any(axis=1).all():
+                raise ValueError("Target node outside source mesh")
+            selected = inside.argmax(axis=1)
+            self.nodes[indices] = source.cells[candidates[selected]]
+            self.weights[indices, 1:] = local[np.arange(len(indices)), selected]
+            self.weights[indices, 0] = 1 - self.weights[indices, 1:].sum(axis=1)
+
+    def conservative_density(self, *, values):
+        """Deposit target nodal densities onto the source using lumped masses.
+
+        Parameters
+        ----------
+        values : array_like, shape (M, ...)
+            Density on the target grid, for example absorbed power in W/m³.
+
+        Returns
+        -------
+        ndarray
+            Source-grid density with the same integral and first moments.
+            Sparse samples may give a noisy distribution on a finer grid.
+        """
+        data = _numeric(values=values, name="density")
+        if not data.ndim or len(data) != len(self.nodes):
+            raise ValueError("Expected one density per target node")
+        shape = (-1,) + (1,) * (data.ndim - 1)
+        return self.transpose(loads=data * self._target_mass.reshape(shape)) / self._source_mass.reshape(shape)
 
     def apply(self, *, values):
         """Interpolate scalar or vector nodal values (N, ...) to target nodes."""
@@ -98,12 +130,15 @@ class CoupledSystem:
         declaration order within each strongly connected component.
     units : mapping, optional
         Output unit string per field. Exact matching, no implicit conversions.
+    conservative : sequence of (str, str)
+        Directed (producer, receiver) links for volumetric density transfer.
+        All producer nodes must lie in the receiver mesh.
     workers : int
         Independent blocks may run concurrently. Callbacks must then be
         thread-safe. Defaults to one. Nested native parallelism is independent.
     """
 
-    def __init__(self, *, responses, meshes=None, dependencies=None, units=None, workers=1):
+    def __init__(self, *, responses, meshes=None, dependencies=None, units=None, workers=1, conservative=()):
         if not responses or not all(isinstance(k, str) and callable(v) for k, v in responses.items()):
             raise ValueError("Name each field and provide its response")
         self.responses = dict(responses)
@@ -146,6 +181,10 @@ class CoupledSystem:
         self.meshes = dict(meshes or {})
         if self.meshes.keys() - self.responses.keys():
             raise ValueError("Provide meshes only for named fields")
+        self.conservative = frozenset(tuple(link) for link in conservative)
+        for producer, receiver in self.conservative:
+            if producer not in self.meshes or receiver not in self.meshes or producer == receiver or (self.dependencies is not None and producer not in self.dependencies[receiver]):
+                raise ValueError("Conservative links require a declared producer and receiver with meshes")
         self.transfers = {}
         cache = {}
         for name, target in self.meshes.items():
@@ -153,9 +192,9 @@ class CoupledSystem:
             for key, source in self.meshes.items():
                 if source is target or (self.dependencies is not None and key not in self.dependencies[name]):
                     continue
-                pair = (source, target)
+                pair = (target, source) if (key, name) in self.conservative else (source, target)
                 if pair not in cache:
-                    cache[pair] = FieldTransfer(source=source, target=target)
+                    cache[pair] = FieldTransfer(source=pair[0], target=pair[1])
                 maps[key] = cache[pair]
 
     def _inputs(self, *, fields, key):
@@ -166,7 +205,7 @@ class CoupledSystem:
             return MappingProxyType(fields)
         local = dict(fields)
         for name, transfer in self.transfers[key].items():
-            local[name] = transfer.apply(values=fields[name])
+            local[name] = transfer.conservative_density(values=fields[name]) if (name, key) in self.conservative else transfer.apply(values=fields[name])
             local[name].flags.writeable = False
         return MappingProxyType(local)
 

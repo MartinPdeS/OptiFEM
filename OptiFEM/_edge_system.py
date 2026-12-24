@@ -40,7 +40,7 @@ def assemble_elements(*, gradients, metric, measures, reaction, source, polariza
     return matrix.reshape(len(load), load.shape[1], load.shape[1]), load
 
 
-def solve_edges(*, points=None, local, rhs, cells, dofs, solver, rtol, max_iterations, restart, workers):
+def solve_edges(*, points=None, local, rhs, cells, dofs, solver, rtol, max_iterations, restart, workers, pattern=None):
     """Assemble free edge blocks and check the original system after each cycle.
 
     Parameters
@@ -51,6 +51,8 @@ def solve_edges(*, points=None, local, rhs, cells, dofs, solver, rtol, max_itera
         Complex cell blocks (T, D, D), omitted for a uniform background.
     rhs, cells, dofs : ndarray
         Free load (N,), tetrahedra (T, 4) and numbering (T, D), with -1 fixed.
+    pattern : EdgePattern, optional
+        Immutable row layout for repeated solves on the same free edges.
     solver : str
         Direct, iterative, flexible GMRES or automatic selection.
     rtol : float
@@ -77,4 +79,4 @@ def solve_edges(*, points=None, local, rhs, cells, dofs, solver, rtol, max_itera
 
         return auxiliary_gmres(points=points, cells=cells, dofs=dofs, local=local, rhs=rhs, rtol=rtol, restart=restart, max_iterations=max_iterations)
     method = ("iterative" if len(rhs) >= 10000 else "direct") if solver == "auto" else solver
-    return _native.solve_edges(local.reshape(len(cells), -1), cells, dofs, rhs, method, rtol, max_iterations, restart, workers, solver == "auto" and len(rhs) < 16000)
+    return _native.solve_edges(local.reshape(len(cells), -1), cells, dofs, rhs, method, rtol, max_iterations, restart, workers, solver == "auto" and len(rhs) < 16000, pattern)

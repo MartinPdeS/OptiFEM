@@ -36,6 +36,10 @@ class FreeSpaceResult:
         Solver used and GMRES inner step count, including any fallback.
     residual_history : tuple of float
         Initial and recomputed relative residuals after each restart or solve.
+    direction, background_index : tuple of float, float
+        Incident unit vector and real refractive index of the host.
+    wavelength, angular_extinction : float or None
+        Vacuum wavelength in metres and helicity-weighted extinction in m².
     """
 
     incident: np.ndarray
@@ -53,6 +57,63 @@ class FreeSpaceResult:
     solver: str = "direct"
     iterations: int = 0
     residual_history: tuple[float, ...] = ()
+    direction: tuple[float, float, float] = (1, 0, 0)
+    background_index: float = 1.0
+    wavelength: float | None = None
+    angular_extinction: float | None = None
+
+    def axial_torque(self, *, irradiance: float) -> float:
+        """Compute total torque along the incoming beam through the origin.
+
+        Parameters
+        ----------
+        irradiance : float
+            Time-averaged incident intensity in W/m².
+
+        Returns
+        -------
+        float
+            Torque in N m, positive by the right-hand rule. Increase
+            angular_order until the outgoing azimuthal spectrum is resolved.
+        """
+        if not 0 <= irradiance < np.inf:
+            raise ValueError("Expected finite nonnegative irradiance in W/m².")
+        if self.angular_extinction is None or self.wavelength is None:
+            raise ValueError("Axial torque requires angular extinction from a scattering solve.")
+        order = int(np.sqrt(len(self.weights) // 2))
+        if order < 2 or 2 * order**2 != len(self.weights):
+            raise ValueError("Expected a complete polar and azimuthal quadrature.")
+        # In a co-rotating basis each Fourier harmonic already includes spin.
+        azimuthal = np.cross(self.direction, self.directions)
+        azimuthal /= np.linalg.norm(azimuthal, axis=1, keepdims=True)
+        polar = np.cross(azimuthal, self.directions)
+        components = np.stack([np.sum(self.amplitude * axis, axis=1) for axis in (polar, azimuthal)], axis=-1)
+        spectrum = np.fft.fft(components.reshape(order, 2 * order, 2), axis=1, norm="ortho")
+        modes = np.fft.fftfreq(2 * order, d=1 / (2 * order))
+        modes[order] = 0  # The Nyquist component has no unambiguous sign.
+        scattered = self.weights[:: 2 * order] @ np.sum(abs(spectrum) ** 2, axis=2) @ modes
+        return float((self.angular_extinction - scattered) * irradiance * self.wavelength / (2 * np.pi * 299792458.0))
+
+    def radiation_force(self, *, irradiance: float) -> np.ndarray:
+        """Integrate plane-wave momentum transfer over the entire scatterer.
+
+        Parameters
+        ----------
+        irradiance : float
+            Time-averaged incident intensity in W/m².
+
+        Returns
+        -------
+        ndarray
+            Cartesian force (3,) in N using canonical momentum in a lossless
+            host. Check extinction against scattering plus absorption and
+            refine angular quadrature before interpreting small components.
+        """
+        if not 0 <= irradiance < np.inf:
+            raise ValueError("Expected finite nonnegative irradiance in W/m².")
+        angular_power = self.weights * np.sum(abs(self.amplitude) ** 2, axis=1)
+        transfer = self.extinction * np.asarray(self.direction) - angular_power @ self.directions
+        return transfer * (self.background_index * irradiance / 299792458.0)
 
 
 def polarization_far_field(*, locations, moments, directions, wavelength, background_index=1.0):
@@ -343,5 +404,13 @@ def solve_scattering_3d(
     amplitude -= observation * (observation * amplitude).sum(1, keepdims=True)
     amplitude *= vacuum**2 / (4 * np.pi)
     extinction = 4 * np.pi / wave * np.vdot(electric, amplitude[-1]).imag
+    angular_extinction = 4 * np.pi / wave * np.vdot(1j * np.cross(propagation, electric), amplitude[-1]).imag
     scattering = solid_angles @ np.sum(abs(amplitude[:-1]) ** 2, axis=1)
-    return FreeSpaceResult(incident, scattered, directions, amplitude[:-1], solid_angles, float(scattering), float(cell_absorption.sum()), cell_absorption, float(extinction), count, history[-1], samples, method, iterations, tuple(history))
+    # Split off the incident mean helicity and use energy balance for
+    # that component. This reduces cancellation near circular polarization
+    # while retaining the forward differential extinction for mixed states.
+    helicity = np.sin(2 * np.deg2rad(ellipticity))
+    angular_extinction += helicity * (cell_absorption.sum() + scattering - extinction)
+    return FreeSpaceResult(
+        incident, scattered, directions, amplitude[:-1], solid_angles, float(scattering), float(cell_absorption.sum()), cell_absorption, float(extinction), count, history[-1], samples, method, iterations, tuple(history), tuple(propagation), background_index, wavelength, float(angular_extinction)
+    )

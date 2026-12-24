@@ -316,3 +316,17 @@ def test_robust_fill():
         assert np.average(step.density, weights=mesh.measures[design]) <= 0.27 + 1e-12
     resumed = optimizer.optimize(initial=steps[1].variables, max_fill=0.27, iterations=2)
     np.testing.assert_allclose(result.variables, resumed.variables, atol=1e-10)
+
+
+def test_replayed_plate():
+    """A drilled plate retains its named support when the sketch changes."""
+    pytest.importorskip("gmsh")
+    history = [dict(name="plate", op="extrude", points=[[0, 0, 0], ["$width", 0, 0], ["$width", 1, 0], [0, 1, 0]], vector=[0, 0, "$height"]), dict(name="bore", op="cylinder", origin=[1, 0.5, -0.1], vector=[0, 0, 2], radius=0.2), dict(name="part", op="difference", inputs=["plate", "bore"])]
+    for width, height in [(2, 0.4), (3, 0.8)]:
+        with fem.CAD() as cad:
+            solids, faces = cad.replay(features=history, parameters=dict(width=width, height=height), faces={"sink": ("part", "+z")})
+            assert set(solids) == {"part"}
+            assert cad.occ.getMass(3, solids["part"][0]) == pytest.approx(height * (width - np.pi * 0.04))
+            assert cad.occ.getCenterOfMass(2, faces["sink"])[2] == pytest.approx(height)
+    with fem.CAD() as cad, pytest.raises(ValueError, match="consumed"):
+        cad.replay(features=history + [dict(op="mirror", name="copy", inputs=["plate"], normal=[1, 0, 0])], parameters=dict(width=2, height=0.5))

@@ -71,13 +71,33 @@ for n in (8, 16, 32):
     value = float(guide.beta[1])
     error = float(abs(value / exact - 1))
     runs.append(dict(case="PEC guide mode 2 (rad/m)", level=n, unknowns=len(mesh.points), reference=float(exact), value=value, error=error, tolerance=5 / n**2, seconds=perf_counter() - start, solver="PlanarMaxwell", passed=error < 5 / n**2))
+# Wang et al., Table 1. Fit only the 20 µm device at a common reference wavelength.
+source_url = "https://pure.strath.ac.uk/ws/portalfiles/portal/51467231/Wang_etal_SB_2016_Subwavelength_grating_devices_in_silicon_photonics.pdf#page=9"
+group = 1550e-9**2 / (2 * np.pi * 20e-6 * 7.3e-9)
+measurements = []
+for radius, measured in [(15, 9.8), (25, 5.8)]:
+    sample = fem.Microring(radius=radius * 1e-6, width=500e-9, height=220e-9, gap=640e-9, group=group)
+    prediction = sample.free_spectral_range * 1e9
+    error = abs(prediction / measured - 1)
+    measurements.append(dict(radius_um=radius, measured_nm=measured, prediction_nm=prediction, relative_error=error, passed=bool(error < 0.02)))
 external = {}
 if args.ecosystem:
-    for name in ("compare", "optical_ecosystem", "packing"):
+    for name in ("compare", "optical_ecosystem", "packing", "suspension"):
         check = subprocess.run([sys.executable, root / (name + ".py")], text=True, capture_output=True)
         external[name] = dict(passed=check.returncode == 0, log=check.stdout + check.stderr)
-passed = suite.returncode == 0 and all(r["passed"] for r in rows + runs + list(external.values()))
-report = dict(version=fem.__version__, platform=platform.platform(), python=platform.python_version(), numpy=np.__version__, references=rows, convergence=runs, external=external, passed=passed, seconds=perf_counter() - started)
+passed = suite.returncode == 0 and all(r["passed"] for r in rows + runs + measurements + list(external.values()))
+report = dict(
+    experiment=dict(source=source_url, calibration_radius_um=20, calibration_nm=7.3, limit=0.02, holdouts=measurements),
+    version=fem.__version__,
+    platform=platform.platform(),
+    python=platform.python_version(),
+    numpy=np.__version__,
+    references=rows,
+    convergence=runs,
+    external=external,
+    passed=passed,
+    seconds=perf_counter() - started,
+)
 baseline = json.loads(args.baseline.read_text()) if args.baseline else {}
 previous = {(r["case"], r["level"]): r["error"] for r in baseline.get("convergence", [])}
 (args.output / "references.json").write_text(json.dumps(rows, indent=2, allow_nan=False), encoding="utf-8")
@@ -118,9 +138,17 @@ if args.benchmarks:
     for name, row in report["benchmarks"]["results"].items():
         html.append(f"<tr><td>{escape(name)}<td>{int(row['tetrahedra'])}<td>{float(row['quartiles_seconds'][1]):.4g}<td>{round(row['peak_rss_mib'], 1) if row['peak_rss_mib'] else '—'}")
     html.append("</table></section>")
+html.append(
+    f'<h2>Measured subwavelength ring spacing</h2><section><a href="{source_url}">Wang et al., Table 1</a> · 20 µm calibration (7.3 nm). Two held-out radii, 2% engineering tolerance. Tests constant group index scaling only, excluding loss and Q.<table><tr><th>Radius (µm)<th>Measured (nm)<th>Predicted (nm)<th>Error'
+)
+for item in measurements:
+    html.append(f"<tr><td>{item['radius_um']}<td>{item['measured_nm']}<td>{item['prediction_nm']:.4f}<td>{item['relative_error']:.3%}")
+html.append("</table></section>")
 html.append("<h2>Optional package comparisons</h2>")
 if not external:
     html.append("Skipped · run with --ecosystem to include.")
+if "suspension" in external:
+    html.append("<p><strong>Exploratory suspension study.</strong> The transfer check tests conserved heating. The optical balance defect varies nonmonotonically across meshes. Temperature accuracy remains unverified.</p>")
 for name, check in external.items():
     html.append(f"<details><summary>{name} · {'Pass' if check['passed'] else 'Failure'}</summary><pre>{escape(check['log'])}</pre></details>")
 (args.output / "index.html").write_text("\n".join(html), encoding="utf-8")

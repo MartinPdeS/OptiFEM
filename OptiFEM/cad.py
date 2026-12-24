@@ -8,7 +8,102 @@ import numpy as np
 class CAD(SolidModel):
     """Build CAD geometry in model units and return native SI spaces."""
 
-    def mesh(self, *, regions, spacing, sizes=None, curvature=24, optimize=True, order=1, workers=1, gaps=()):
+    def replay(self, *, features, parameters=None, faces=None):
+        """Build a named feature history in a fresh CAD context.
+
+        Parameters
+        ----------
+        features : sequence of dict
+            Each entry has a unique name, an op and its arguments. Supported
+            primitives are box (origin, size), cylinder (origin, vector,
+            radius), sphere (center, radius), extrude, revolve and sweep
+            (points, optional holes and operation arguments), and loft.
+            Boolean union, difference and intersection consume two earlier
+            names in inputs. Pattern consumes one input, mirror copies one.
+            All coordinates are model units and rotations are radians.
+        parameters : mapping, optional
+            Finite scalar dimensions. Use "$name" in any numeric argument
+            to share a dimension between features. No expressions are run.
+        faces : mapping, optional
+            Boundary names mapped to (final feature name, signed axis).
+            A split or absent planar support raises an error.
+
+        Returns
+        -------
+        tuple
+            Live region names mapped to OCC solid tags and boundary names
+            mapped to face tags. Tags expire after topology changes. Rebuild
+            with the same names in a new context after changing dimensions.
+        """
+        values = dict(parameters or {})
+        if any(not isinstance(key, str) or not key or type(value) not in (int, float) or not np.isfinite(value) for key, value in values.items()):
+            raise ValueError("Use finite named dimensions")
+
+        def resolve(value):
+            if isinstance(value, (list, tuple)):
+                return [resolve(item) for item in value]
+            if isinstance(value, str) and value.startswith("$"):
+                if value[1:] not in values:
+                    raise ValueError(f"Unknown CAD parameter {value}")
+                return values[value[1:]]
+            if type(value) not in (int, float, bool) or not np.isfinite(value):
+                raise ValueError("Use finite CAD dimensions or named parameters")
+            return value
+
+        live = {}
+        used = set()
+        for feature in features:
+            args = dict(feature)
+            name = args.pop("name", None)
+            op = args.pop("op", None)
+            inputs = args.pop("inputs", [])
+            if not isinstance(name, str) or not name.strip() or name in used:
+                raise ValueError("Provide unique feature names")
+            used.add(name)
+            arity = 2 if op in ("union", "intersection", "difference") else 1 if op in ("mirror", "pattern") else 0
+            if not isinstance(inputs, (list, tuple)) or len(inputs) != arity or any(not isinstance(key, str) or key not in live for key in inputs) or len(set(inputs)) != arity:
+                raise ValueError(f"Invalid or consumed inputs for {name}")
+            args = {key: resolve(value) for key, value in args.items()}
+            if op in ("box", "sphere", "cylinder"):
+                required = {"box": {"origin", "size"}, "sphere": {"center", "radius"}, "cylinder": {"origin", "vector", "radius"}}[op]
+                if set(args) != required or any(np.shape(value) != (() if key == "radius" else (3,)) for key, value in args.items()):
+                    raise ValueError(f"Invalid dimensions for {name}")
+                if np.any(np.asarray(args.get("size", 1)) <= 0) or args.get("radius", 1) <= 0 or not np.linalg.norm(args.get("vector", [1])):
+                    raise ValueError(f"Use positive dimensions and nonzero axes for {name}")
+                if op == "box":
+                    tag = self.occ.addBox(*args["origin"], *args["size"])
+                elif op == "sphere":
+                    tag = self.occ.addSphere(*args["center"], args["radius"])
+                else:
+                    tag = self.occ.addCylinder(*args["origin"], *args["vector"], args["radius"])
+                solids = [tag]
+            elif op in ("extrude", "revolve", "sweep"):
+                surface = self.profile(points=args.pop("points"), holes=args.pop("holes", ()))
+                solids = {"extrude": self.extrude, "revolve": self.revolve, "sweep": self.sweep}[op](surface=surface, **args)
+            elif op == "loft":
+                solids = self.loft(**args)
+            elif op in ("pattern", "mirror"):
+                solids = (self.pattern if op == "pattern" else self.mirror)(solids=live[inputs[0]], **args)
+            elif arity == 2 and not args:
+                solids = self.combine(first=live[inputs[0]], second=live[inputs[1]], operation=op)
+            else:
+                raise ValueError(f"Unsupported CAD operation or arguments for {name}")
+            if not solids:
+                raise ValueError(f"No solid remains after {name}")
+            if op != "mirror":
+                for key in inputs:
+                    del live[key]
+            live[name] = solids
+        selected = {}
+        for boundary, (name, direction) in (faces or {}).items():
+            if len(live.get(name, ())) != 1:
+                raise ValueError(f"Boundary {boundary} needs one live solid")
+            selected[boundary] = self.face(solid=live[name][0], direction=direction)
+        if not live:
+            raise ValueError("Provide at least one feature")
+        return live, selected
+
+    def mesh(self, *, regions, spacing, sizes=None, curvature=24, optimize=True, order=1, workers=1, gaps=(), gap_intervals=None, minimum_quality=None):
         """Fragment overlapping regions and generate conforming Delaunay tetrahedra.
 
         Parameters
@@ -25,6 +120,12 @@ class CAD(SolidModel):
             Thread budget for Gmsh.
         gaps : sequence
             Region pairs and requested gap intervals, as in generate.
+        gap_intervals : int, optional
+            Automatically size separated solids in different regions using
+            their closest positive distance. Contacts and overlaps are skipped.
+        minimum_quality : float, optional
+            Reject linear tetrahedra below this signed inverse condition
+            number after one additional optimization attempt if enabled.
         curvature : int
             Target number of segments per circle.
         optimize : bool
@@ -38,7 +139,7 @@ class CAD(SolidModel):
         FunctionSpace
             Independent tetrahedra with region labels, in metres.
         """
-        self.generate(regions=regions, spacing=spacing, sizes=sizes, curvature=curvature, optimize=optimize, order=order, workers=workers, gaps=gaps)
+        self.generate(regions=regions, spacing=spacing, sizes=sizes, curvature=curvature, optimize=optimize, order=order, workers=workers, gaps=gaps, gap_intervals=gap_intervals, minimum_quality=minimum_quality)
         return from_gmsh(model=self.model, scale=self.unit)
 
     def ring_mesh(self, *, ring, spacing, gap_intervals=3, margin=None, order=1):
