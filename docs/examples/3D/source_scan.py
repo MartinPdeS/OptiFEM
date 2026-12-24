@@ -10,7 +10,7 @@ Reuse a single factorization to compare eight source positions at a fixed probe 
 import matplotlib.pyplot as plt
 import numpy as np
 import OptiFEM as fem
-from OptiFEM.plotting import mesh_figure
+from OptiFEM.plotting import grid_figure, mesh_figure
 
 size = np.array([8, 4, 3]) * 1e-3  # m
 space = fem.box_mesh(size=size, shape=(17, 9, 9))
@@ -43,5 +43,14 @@ plt.show()
 
 # %%
 # This view shows the fourth illumination position in the scan.
-gallery_figure = mesh_figure(space=space, values=fluence[:, 3], label="Fluence rate (W/m²)", colorscale="Magma")
+gallery_figure = mesh_figure(show_edges=False, space=space, values=fluence[:, 3], label="Fluence rate (W/m²)", colorscale="Magma")
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Rotate the box or choose Cutaway to expose whole tetrahedron faces.
+
+mesh_view = grid_figure(space=space)
+mesh_view

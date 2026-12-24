@@ -10,7 +10,7 @@ Track the LP01 effective index and the residual indicator separately as the tria
 import matplotlib.pyplot as plt
 import numpy as np
 from OptiFEM import fiber_mesh, solve_mode_adaptive
-from OptiFEM.plotting import mode_figure
+from OptiFEM.plotting import grid_figure, mode_figure
 
 radius = 4.1e-6  # m
 wavelength = 1550e-9  # m
@@ -48,5 +48,15 @@ plt.show()
 
 # %%
 # Inspect the normalized intensity on the final adaptive grid.
-gallery_figure = mode_figure(space=result.space, field=result.field, radius=radius, show_edges=True)
+gallery_figure = mode_figure(space=result.space, field=result.field, radius=radius)
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# The final adaptive mesh resolves the fiber core.
+# Zoom in and select Nodes to inspect individual mesh points.
+
+mesh_view = grid_figure(space=result.space)
+mesh_view

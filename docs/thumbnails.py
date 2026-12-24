@@ -26,11 +26,8 @@ with sync_playwright() as playwright:
     for script in scripts:
         name = script.stem
         page.goto((html / "gallery" / script.parent.name / f"{name}.html").as_uri())
-        # Select the actual embedded view. Fail if the example gains a
-        # second interactive plot without an explicit preview choice.
-        frame = page.locator('iframe[src*="_static/interactive/"]')
-        if frame.count() != 1:
-            raise ValueError(f"Expected one interactive figure in {name}")
+        # The result appears first. A companion grid can follow the result.
+        frame = page.locator('iframe[src*="_static/interactive/"]').first
         page.goto(frame.evaluate("element => element.src"))
         plot = page.locator(".js-plotly-plot")
         plot.wait_for()

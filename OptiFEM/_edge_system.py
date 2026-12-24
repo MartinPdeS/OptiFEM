@@ -1,0 +1,82 @@
+"""Sparse direct and vertex-patch Krylov solves for 3D Maxwell systems."""
+
+import numpy as np
+from . import _native
+from .core.arrays import _workers
+
+
+def assemble_elements(*, gradients, metric, measures, reaction, source, polarization, coordinates, weights, order, workers):
+    """Integrate edge matrices and loads using independent native cell rows.
+
+    Parameters
+    ----------
+    gradients, metric : ndarray
+        Barycentric gradients (T, 4, 3) in 1/m and diagonal stretch (T, 3).
+    measures, reaction : ndarray
+        Volumes in m³ and squared material wavenumbers in 1/m², shape (T,).
+    source, polarization : ndarray
+        Complex forcing (T, Q) and three Cartesian electric components.
+    coordinates, weights : ndarray
+        Barycentric points (Q, 4) and normalized quadrature weights (Q,).
+    order, workers : int
+        Element order and number of native assembly threads.
+
+    Returns
+    -------
+    tuple
+        Local matrices (T, D, D) and forces (T, D) for D = 6 or 20.
+    """
+    matrix, load = _native.maxwell_elements(
+        gradients.reshape(len(measures), 12),
+        measures[:, None] / metric,
+        (reaction * measures)[:, None] * metric,
+        measures[:, None] * source,
+        polarization,
+        coordinates,
+        weights,
+        order,
+        _workers(workers=workers),
+    )
+    return matrix.reshape(len(load), load.shape[1], load.shape[1]), load
+
+
+def solve_edges(*, points=None, local, rhs, cells, dofs, solver, rtol, max_iterations, restart, workers, pattern=None):
+    """Assemble free edge blocks and check the original system after each cycle.
+
+    Parameters
+    ----------
+    points : ndarray, optional
+        Vertex coordinates (N, 3) in m for auxiliary-space interpolation.
+    local : ndarray or None
+        Complex cell blocks (T, D, D), omitted for a uniform background.
+    rhs, cells, dofs : ndarray
+        Free load (N,), tetrahedra (T, 4) and numbering (T, D), with -1 fixed.
+    pattern : EdgePattern, optional
+        Immutable row layout for repeated solves on the same free edges.
+    solver : str
+        Direct, iterative, flexible GMRES or automatic selection.
+    rtol : float
+        Relative Euclidean residual tolerance.
+    max_iterations, restart, workers : int
+        Total step budget, Krylov dimension and thread limit.
+
+    Returns
+    -------
+    tuple
+        Coefficients, true residual history, iteration count and method.
+    """
+    if solver not in ("auto", "direct", "iterative", "fgmres", "matrix_free", "auxiliary") or not 0 < rtol < 1:
+        raise ValueError("Check Maxwell solver and tolerance.")
+    if any(type(value) is not int or not 1 <= value <= np.iinfo(np.int32).max for value in (max_iterations, restart)):
+        raise ValueError("Iteration limit and restart must be positive 32-bit integers.")
+    workers = _workers(workers=workers)
+    if solver == "auxiliary" and (points is None or dofs.shape[1] != 6):
+        raise ValueError("Auxiliary GMRES requires first-order tetrahedral edges.")
+    if not np.any(rhs):
+        return np.zeros_like(rhs), [0.0], 0, "zero"
+    if solver == "auxiliary":
+        from .auxiliary import auxiliary_gmres
+
+        return auxiliary_gmres(points=points, cells=cells, dofs=dofs, local=local, rhs=rhs, rtol=rtol, restart=restart, max_iterations=max_iterations)
+    method = ("iterative" if len(rhs) >= 10000 else "direct") if solver == "auto" else solver
+    return _native.solve_edges(local.reshape(len(cells), -1), cells, dofs, rhs, method, rtol, max_iterations, restart, workers, solver == "auto" and len(rhs) < 16000, pattern)

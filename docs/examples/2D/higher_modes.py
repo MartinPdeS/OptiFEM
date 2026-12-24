@@ -12,7 +12,7 @@ or reverse either sign. Compare their summed intensity across runs.
 import matplotlib.pyplot as plt
 import numpy as np
 from OptiFEM import fiber_mesh, solve_modes
-from OptiFEM.plotting import mode_figure
+from OptiFEM.plotting import grid_figure, mode_figure
 
 radius = 4.1e-6  # m
 wavelength = 1064e-9  # m
@@ -53,3 +53,12 @@ plt.show()
 # The opposite signs of the first LP11 field identify the two lobes.
 gallery_figure = mode_figure(space=space, field=modes[:, 1], radius=radius, signed=True)
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Zoom in and select Nodes to inspect individual mesh points.
+
+mesh_view = grid_figure(space=space)
+mesh_view

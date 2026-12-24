@@ -12,7 +12,7 @@ a negative phase means that the signal lags behind the source.
 import matplotlib.pyplot as plt
 import numpy as np
 from OptiFEM import box_mesh, solve_diffusion
-from OptiFEM.plotting import mesh_figure
+from OptiFEM.plotting import grid_figure, mesh_figure
 
 size = (2e-3, 2e-3, 4e-3)  # m
 diffusion = 1 / 3060  # m
@@ -69,5 +69,14 @@ plt.show()
 
 # %%
 # Inspect the phase in degrees at 750 MHz. Depth runs from left to right.
-gallery_figure = mesh_figure(space=space, values=np.angle(fields[750], deg=True), label="Phase (°)", colorscale="Plasma", horizontal=True)
+gallery_figure = mesh_figure(show_edges=False, space=space, values=np.angle(fields[750], deg=True), label="Phase (°)", colorscale="Plasma", horizontal=True)
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Rotate the box or choose Cutaway to expose whole tetrahedron faces.
+
+mesh_view = grid_figure(space=space, horizontal=True)
+mesh_view

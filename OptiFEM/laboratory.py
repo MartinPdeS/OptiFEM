@@ -1,0 +1,550 @@
+"""Bounded engineering experiments for the Studio digital laboratory."""
+
+import numpy as np
+from .coupling import CoupledSystem
+from .ring import Microring
+from .polarimetry import retarder, mueller_matrix
+from .box_solver import BoxPoisson
+from .inverse_design import PortOptimizer
+from .meshes import rectangle_mesh
+from .photonics import PlanarMaxwell, connect_ports
+from .optimization import robust_front
+
+
+def _report(*, axes, maps, metrics, refinement, levels, values, reference, interpretation):
+    """Package ascending uniform sample axes and row-major fields for export."""
+    return dict(axes=axes, maps={name: np.asarray(field).tolist() for name, field in maps.items()}, metrics={name: float(value) for name, value in metrics.items()}, refinement=refinement, levels=list(levels), values=list(map(float, values)), reference=reference, interpretation=interpretation)
+
+
+def _waveplate(*, angle, thickness, tolerance, bandwidth):
+    """Minimize the worst residual copolarized power for a lossless retarder."""
+    waves = np.linspace(1550 - bandwidth / 2, 1550 + bandwidth / 2, 151)
+    angles = np.linspace(0, 90, 91)
+    phase = 2 * np.pi * 90 * thickness / waves
+    matrices = retarder(retardance=phase, angle=np.deg2rad(angles[:, None]))
+    output = matrices[..., :, 0]
+    circular = 2 * (output[..., 0].conj() * output[..., 1]).imag
+    counts = [21, 81, 321]
+    losses = []
+    for count in counts:
+        designs = np.linspace(6, 11, count)
+        fabricated = designs[:, None, None] + np.array([-tolerance, 0, tolerance])[None, :, None] * 1e-3
+        responses = retarder(retardance=2 * np.pi * 90 * fabricated / waves, angle=np.deg2rad(angle))
+        failure = abs(responses[..., 0, 0]) ** 2
+        score = failure.max(axis=(1, 2))
+        best = score.argmin()
+        losses.append(100 * score[best])
+    selected = retarder(retardance=phase, angle=np.deg2rad(angle))
+    report = _report(
+        axes=[["Wavelength (nm)", waves[0], waves[-1]], ["Fast axis (°)", 0, 90]],
+        maps={"Cross polarization (%)": 100 * abs(output[..., 1]) ** 2, "Circular Stokes V": circular},
+        metrics={"Center conversion (%)": 100 * abs(selected[75, 1, 0]) ** 2, "Worst conversion (%)": 100 * min(abs(selected[:, 1, 0]) ** 2), "Recommended (µm)": designs[best], "Optimized worst loss (%)": losses[-1]},
+        refinement="Thickness candidates · worst leakage (%)",
+        levels=counts,
+        values=losses,
+        reference="At 1550 nm the exact half-wave thickness is 8.6111 µm for Δn = 0.09. A 45° fast axis converts all x power to y.",
+        interpretation="The map uses the selected thickness. The search holds angle fixed and samples nominal and both thickness limits across the band. Ideal normal incidence with constant birefringence, without reflections or absorption.",
+    )
+    report["polarization"] = dict(wavelengths=waves.tolist(), mueller=mueller_matrix(jones=selected).tolist(), optimum=float(designs[best]))
+    return report
+
+
+def _trap(*, power, radius, waist):
+    """Evaluate the lateral Gaussian potential and finite-difference curvature."""
+    width = waist * 1e-6
+    contrast = (1.59 / 1.33) ** 2
+    depth = 4 * 1.33 * (radius * 1e-9) ** 3 * (contrast - 1) / (contrast + 2) * power * 1e-3 / (299792458 * width**2)
+    levels = [4, 8, 16, 32]
+    stiffness = [-2 * depth * np.expm1(-2 / n**2) / (width / n) ** 2 * 1e6 for n in levels]
+    # Integrate Stokes drag in units of the small-displacement relaxation time.
+    relaxation = 6 * np.pi * 0.00089 * radius * 1e-9 * width**2 / (4 * depth)
+    positions = [0.6 * waist]
+    for _ in range(120):
+        start = positions[-1]
+        middle = start - start * np.exp(-2 * (start / waist) ** 2) / 40
+        positions.append(start - middle * np.exp(-2 * (middle / waist) ** 2) / 20)
+    axis = np.linspace(-1.5, 1.5, 181)
+    x, y = np.meshgrid(axis, axis)
+    thermal = depth / (1.380649e-23 * 298)
+    profile = np.exp(-2 * (x * x + y * y) / waist**2)
+    report = _report(
+        axes=[["x (µm)", -1.5, 1.5], ["y (µm)", -1.5, 1.5]],
+        maps={"Binding depth (kBT)": thermal * profile, "Lateral force Fx (pN)": -4 * depth * 1e18 * x * profile / waist**2},
+        metrics={"Depth (kBT)": thermal, "Stiffness (pN/µm)": stiffness[-1], "Exact (pN/µm)": 4e6 * depth / width**2},
+        refinement="Samples per waist · stiffness (pN/µm)",
+        levels=levels,
+        values=stiffness,
+        reference="Differentiating the Gaussian gives 4U₀/w² at the focus.",
+        interpretation="Tightening the focus steepens the restoring force. Compare binding energy with thermal energy at 298 K. This transverse Rayleigh model uses a polystyrene bead in water and omits axial radiation pressure and Brownian motion.",
+    )
+
+    report["trajectory"] = {"x": positions, "time_ms": (np.arange(121) * relaxation * 50).tolist()}
+    return report
+
+
+def _mirror(*, voltage, gap, thickness):
+    """Project parallel-plate pressure onto a clamped circular plate mode."""
+    rigidity = 160e9 * (thickness * 1e-6) ** 3 / (12 * (1 - 0.22**2))
+    clearance = gap * 1e-6
+    linear = 8.8541878128e-12 * voltage**2 / (2 * clearance**2) * (100e-6) ** 4 / (64 * rigidity)
+    levels = [8, 16, 32, 64]
+    values = []
+    for n in levels:
+        # Equal-area annuli, with modal area integral equal to one third.
+        shape = (1 - (np.arange(n) + 0.5) / n) ** 2
+        sag = linear
+        for _ in range(60):
+            updated = 3 * linear * np.mean(shape / (1 - sag * shape / clearance) ** 2)
+            if updated >= clearance or not np.isfinite(updated):
+                raise ValueError("Reduce drive or increase clearance to avoid pull-in.")
+            if abs(updated - sag) < 1e-15:
+                break
+            sag = updated
+        else:
+            raise ValueError("Plate equilibrium did not converge.")
+        values.append(updated * 1e9)
+    x, y = np.meshgrid(*[np.linspace(-100, 100, 161)] * 2)
+    surface = values[-1] * np.maximum(0, 1 - (x * x + y * y) / 10000) ** 2
+    return _report(
+        axes=[["x (µm)", -100, 100], ["y (µm)", -100, 100]],
+        maps={"Deflection (nm)": surface, "Reflected phase at 633 nm (rad)": 4 * np.pi * surface / 633},
+        metrics={"Sag (nm)": values[-1], "Linear (nm)": linear * 1e9, "Clearance left (%)": 100 * (1 - updated / clearance)},
+        refinement="Radial zones · central sag (nm)",
+        levels=levels,
+        values=values,
+        reference="Uniform initial pressure p gives pR⁴/(64D) for an ideal clamped plate.",
+        interpretation="As the gap closes, electrostatic attraction increases. A single bending mode approximates a 100 µm radius plate. The model omits residual stress, fringing and dynamic pull-in.",
+    )
+
+
+def _separator(*, speed, energy, radius):
+    """Integrate plug-flow acoustic migration using explicit midpoint steps."""
+    k = np.pi / 100
+    # y in micrometres, x in millimetres. Acoustic contrast 0.15, viscosity 1 mPa s.
+    rate = 2 * np.array([1.0, radius]) ** 2 * k * energy * 0.15 / (3 * 1e-3 * speed)
+    exact = np.arctan(np.tan(k * 10) * np.exp(2 * k * rate * 10)) / k
+    levels = [80, 160, 320, 640]
+    values = []
+    for n in levels:
+        paths = np.zeros((n + 1, 2))
+        paths[0] = 10
+        step = 10 / n * rate
+        for i in range(n):
+            middle = paths[i] + 0.5 * step * np.sin(2 * k * paths[i])
+            paths[i + 1] = paths[i] + step * np.sin(2 * k * middle)
+        values.append(paths[-1, 1] - paths[-1, 0])
+    y = np.linspace(0, 100, 141)[:, None, None]
+    tracks = np.exp(-0.5 * ((y - paths) / [1, radius]) ** 2)
+    return _report(
+        axes=[["Downstream (mm)", 0, 10], ["Channel (µm)", 0, 100]],
+        maps={"Tracks · small (−) / large (+)": tracks[:, :, 1] - tracks[:, :, 0]},
+        metrics={"Separation (µm)": values[-1], "Exact (µm)": exact[1] - exact[0], "Large outlet (µm)": paths[-1, 1]},
+        refinement="Axial steps · separation (µm)",
+        levels=levels,
+        values=values,
+        reference="The exact trajectory has tan(πy/W) growing exponentially with distance. Both particles enter at 10 µm.",
+        interpretation="The larger bead moves faster toward the central pressure node. Excess residence time brings both sizes together again. Bands show bead radii around deterministic paths for a 1 µm reference and your bead. Plug flow excludes diffusion and wall effects.",
+    )
+
+
+def _grating(*, period, angle, offset):
+    """Integrate normalized overlap of a leaky aperture and tilted Gaussian."""
+    wavelength = 1.55
+    matched = np.degrees(np.arcsin(2.6 - wavelength / (period * 1e-3)))
+    angles = np.linspace(-5, 30, 141)
+    offsets = np.linspace(-10, 10, 101)
+    levels = [16, 32, 64, 128]
+    values = []
+    for n in levels:
+        x = (np.arange(n) + 0.5) * 24 / n
+        mismatch = 2 * np.pi * ((2.6 - np.sin(np.radians(np.r_[angles, angle]))) / wavelength - 1000 / period)
+        aperture = np.sqrt(0.16) * np.exp(-0.08 * x + 1j * mismatch[:, None] * x)
+        fiber = (2 / np.pi) ** 0.25 / np.sqrt(5.2) * np.exp(-(((x - 10 - np.r_[offsets, offset][:, None]) / 5.2) ** 2))
+        overlap = 100 * abs(fiber @ aperture.T * 24 / n) ** 2
+        values.append(overlap[-1, -1])
+    return _report(
+        axes=[["Tilt (°)", -5, 30], ["Offset (µm)", -10, 10]],
+        maps={"Mode overlap (%)": overlap[:-1, :-1]},
+        metrics={"Coupled (%)": values[-1], "Phase match (°)": matched, "Best sampled (%)": overlap[:-1, :-1].max()},
+        refinement="Aperture strips · coupled power (%)",
+        levels=levels,
+        values=values,
+        reference="At 1550 nm the constructive angle satisfies sin θ = 2.6 − λ/Λ in air.",
+        interpretation="Align tilt for phase matching, then shift the fiber toward the stronger end of the grating. This 1D overlap assumes all leakage radiates upward. It omits back reflection and transverse mismatch.",
+    )
+
+
+def _ensemble(*, count, spacing, radius):
+    """Solve retarded vector dipoles with lossless radiation reaction in nm."""
+    k = 2 * np.pi / 532
+    count = int(count)
+    centers = np.column_stack((np.arange(count) % 3, np.arange(count) // 3, np.zeros(count))) * spacing
+    displacement = centers[:, None] - centers
+    distance = np.linalg.norm(displacement, axis=2) + np.eye(count)
+    direction = displacement / distance[:, :, None]
+    radial = direction[:, :, :, None] * direction[:, :, None, :]
+    r = distance[:, :, None, None]
+    green = np.exp(1j * k * r) / (4 * np.pi * r) * (k * k * (np.eye(3) - radial) + (1 / r**2 - 1j * k / r) * (3 * radial - np.eye(3)))
+    inverse = (2.25 + 2) / (4 * np.pi * radius**3 * (2.25 - 1)) - 1j * k**3 / (6 * np.pi)
+    green[np.arange(count), np.arange(count)] = -inverse * np.eye(3)
+    illumination = np.tile([1.0, 0.0, 0.0], count)
+    moments = np.linalg.solve(-green.transpose(0, 2, 1, 3).reshape(3 * count, -1), illumination).reshape(count, 3)
+    levels = [8, 16, 32, 64]
+    values = []
+    for n in levels:
+        phi, theta = np.meshgrid(np.linspace(0, 2 * np.pi, 2 * n + 1), np.linspace(0, np.pi, n + 1))
+        ray = np.stack([np.sin(theta) * np.cos(phi), np.sin(theta) * np.sin(phi), np.cos(theta)], axis=-1)
+        far = np.exp(-1j * k * (ray @ centers.T)) @ moments
+        pattern = (k * k / (4 * np.pi)) ** 2 * np.sum(abs(np.cross(ray, far)) ** 2, axis=-1)
+        values.append(np.sum(pattern[:, :-1] * np.sin(theta[:, :-1])) * (np.pi / n) ** 2)
+    extinction = k * moments[:, 0].imag.sum()
+    return _report(
+        axes=[["Azimuth (°)", 0, 360], ["Polar angle (°)", 0, 180]],
+        maps={"Scattering (nm²/sr)": pattern},
+        metrics={"Scattered (nm²)": values[-1], "Extinction (nm²)": extinction, "Per bead (nm²)": values[-1] / count},
+        refinement="Polar intervals · cross section (nm²)",
+        levels=levels,
+        values=values,
+        reference="For lossless particles the optical theorem predicts total scattering from the forward field alone.",
+        interpretation="Increasing the pitch redistributes power between interference lobes. A 532 nm x-polarized wave illuminates a three-column array in air along z. Each glass sphere is one interacting electric dipole. Angular refinement cannot recover higher multipoles.",
+    )
+
+
+def _cavity(*, pairs, index, wavelength):
+    """Propagate E and normalized H backward through a symmetric Bragg defect."""
+    mirror = [index, 1.45] * int(pairs)
+    layers = mirror + [index] + mirror[::-1]
+    levels = [32, 64, 128, 256]
+    values = []
+    for n in levels:
+        waves = np.r_[np.linspace(1450, 1650, n + 1), wavelength]
+        electric = np.ones(len(waves), complex)
+        magnetic = electric.copy()
+        fields = [electric]
+        for j, material in enumerate(layers):
+            phase = np.pi / 2 * 1550 / waves * (2 if j == len(mirror) else 1)
+            cosine = np.cos(phase)
+            sine = -1j * np.sin(phase)
+            electric, magnetic = cosine * electric + sine * magnetic / material, cosine * magnetic + sine * material * electric
+            fields.append(electric)
+        transmission = abs(2 / (electric + magnetic)) ** 2
+        intensity = abs(np.array(fields).T[:, ::-1]) ** 2 * transmission[:, None]
+        values.append((transmission[1:n].sum() + 0.5 * (transmission[0] + transmission[n])) * 200 / n)
+    return _report(
+        axes=[["Interface", 0, len(layers)], ["Wavelength (nm)", 1450, 1650]],
+        maps={"Field enhancement |E/Eᵢ|²": intensity[:-1]},
+        metrics={"Transmission (%)": 100 * transmission[-1], "Peak |E/Eᵢ|²": intensity[-1].max(), "At 1550 nm (%)": 100 * transmission[n // 2]},
+        refinement="Spectral intervals · integrated transmission (nm)",
+        levels=levels,
+        values=values,
+        reference="At the half-wave defect resonance (1550 nm), the symmetric lossless stack transmits 100%.",
+        interpretation="Extra mirror pairs confine light more strongly and narrow the transmission peak. Check the integral before trusting spectral resolution. This 1D photonic crystal uses normal incidence, air leads and quarter-wave layers with low index 1.45.",
+    )
+
+
+def _splitter(*, target, smoothing, steps, tolerance=0, fill=100):
+    """Optimize mode powers on a planar FEM mesh and inspect the resulting field."""
+    mesh = rectangle_mesh(size=(2e-6, 1.2e-6), shape=(24, 16))
+    x, y = mesh.points[mesh.cells].mean(1).T
+    design = (abs(x - 1e-6) < 0.45e-6) & (y > 0.45e-6)
+    optimizer = PortOptimizer(mesh=mesh, design=design, background=1, material=2, wavelengths=[1e-6], targets={2: target / 100, 3: 1 - target / 100}, radius=smoothing * 1e-9, variations=[0, -tolerance, tolerance] if tolerance else [0], aggregation="worst")
+    state = optimizer.optimize(initial=np.full(design.sum(), 0.37), iterations=int(steps), max_fill=fill / 100)
+    eps = np.ones(len(x))
+    eps[design] += state.density
+    ports = PlanarMaxwell(mesh=mesh, permittivity=eps).ports(wavelength=1e-6)
+    grid = dict(x=np.linspace(0, 2e-6, 161), y=np.linspace(0, 1.2e-6, 97))
+    amplitude = abs(ports.fields[:, 0])
+    fill = mesh.integral_weights(coefficient=eps - 1) / mesh.integral_weights()
+    return _report(
+        axes=[["x (µm)", 0, 2], ["y (µm)", 0, 1.2]],
+        maps={"Normalized |E|": mesh.sample_grid(values=amplitude / amplitude.max(), **grid), "Fill fraction · nodal average": mesh.sample_grid(values=fill, **grid)},
+        metrics={"Worst RMS error (%)": 100 * np.sqrt(state.history[-1]), "Mean fill (%)": 100 * np.average(state.density, weights=mesh.measures[design]), "Mode 1 (%)": 100 * state.powers[0, 0], "Mode 2 (%)": 100 * state.powers[0, 1], "All ports (%)": 100 * np.sum(abs(ports.scattering[:, 0]) ** 2)},
+        refinement="Accepted steps · mean squared power error",
+        levels=range(len(state.history)),
+        values=state.history,
+        reference="Lossless power across reflected and transmitted channels should total 100%. Step zero is the uniform 37% fill seed.",
+        interpretation="The adjoint minimizes worst RMS error over nominal and ±ε offsets, with an area-weighted fill cap. The asymmetric dielectric converts one incident mode into two transmitted modes at 1 µm. A wider filter smooths the insert. This is optimization convergence on a fixed 24 × 16 grid, with continuous fill and conducting sidewalls.",
+    )
+
+
+def _ring(*, heater, wavelength, drive):
+    """Iterate scalar Maxwell and substrate-cooled heat FEM on the same triangles."""
+    levels = [40, 60, 80]
+    values = []
+    wave = 2 * np.pi * 1000 / wavelength
+    for n in levels:
+        # Coordinates in micrometres. Thermal loads are integrated per metre of depth.
+        mesh = rectangle_mesh(size=(4.0, 4.0), shape=(n, n))
+        nodes = mesh.points
+        cells = mesh.cells
+        x, y = nodes[cells].mean(1).T
+        annulus = abs(np.hypot(x - 2, y - 2.25) - 0.94) < 0.18
+        core = annulus | (abs(y - 0.77) < 0.18)
+        stiffness = mesh.stiffness()
+        sink = mesh.mass(coefficient=0.5)
+        heat = (1.4 * stiffness + sink).factorize()
+        edge = mesh.boundary_mass()
+        outgoing = stiffness - 1j * wave * 1.44 * edge
+        incident = (nodes[:, 0] == 0) * np.exp(-(((nodes[:, 1] - 0.77) / 0.25) ** 2))
+        source = -2j * wave * 1.44 * (edge @ incident)
+        temperature = np.zeros(len(nodes))
+        power = heater * annulus / mesh.measures[annulus].sum()
+        for iteration in range(1, 21):
+            index = np.where(core, 2.1 + 1.86e-4 * temperature[cells].mean(1) + 0.002j, 1.44)
+            field = (outgoing - wave**2 * mesh.mass(coefficient=index**2)).solve(rhs=source)
+            local = field[cells]
+            intensity = (np.sum(abs(local) ** 2, axis=1) + abs(local.sum(1)) ** 2) / 12
+            # 0.5 omega epsilon_0 Im(epsilon_r) |E|² integrated over µm², drive in MV/m.
+            absorption = 0.5 * wave * 1e6 / 376.730313668 * (index**2).imag * drive**2 * intensity
+            updated = heat.solve(rhs=mesh.integral_weights(coefficient=power + absorption))
+            residual = np.max(abs(updated - temperature))
+            temperature = updated
+            if residual < 1e-5:
+                break
+        else:
+            raise ValueError("Thermo-optic feedback did not settle. Reduce input power.")
+        values.append(temperature.max())
+    grid = dict(x=np.linspace(0, 4, 161), y=np.linspace(0, 4, 161))
+    absorbed = absorption @ mesh.measures
+    return _report(
+        axes=[["x (µm)", 0, 4], ["y (µm)", 0, 4]],
+        maps={"Electric field |Ez| (MV/m)": mesh.sample_grid(values=drive * abs(field), **grid), "Temperature rise (K)": mesh.sample_grid(values=temperature, **grid), "Index contrast": mesh.sample_grid(values=mesh.integral_weights(coefficient=index.real - 1.44) / mesh.integral_weights(), **grid)},
+        metrics={"Peak ΔT (K)": values[-1], "Absorbed (W/m)": absorbed, "Removed (W/m)": (sink @ temperature).sum()},
+        refinement="Intervals per axis · peak rise (K)",
+        levels=levels,
+        values=values,
+        reference=f"Heat balance requires removal of {heater + absorbed:.6g} W/m. Feedback settled in {iteration} iterations (ΔT update {residual:.2g} K).",
+        interpretation="Absorption heats the ring and bus, shifting their local index and redistributing the field. This 2D full-field Ez solve uses Gaussian boundary excitation, first-order radiation boundaries and distributed substrate cooling. Inspect mesh sensitivity before interpreting resonances.",
+    )
+
+
+# Each control specifies label, unit, lower bound, upper bound, step and initial value.
+def _interferometer(*, voltage, length, resistance):
+    """Compare electrical feedback with the positive root of a quadratic."""
+    thermal = 2100.0
+    slope = 0.0039
+    graph = CoupledSystem(
+        responses={
+            "phase": lambda fields, *_: 2 * np.pi * length * 1.86e-4 * fields["rise"] / 1.55,
+            "power": lambda fields, *_: voltage**2 / (resistance * (1 + slope * fields["rise"])),
+            "rise": lambda fields, *_: thermal * fields["power"],
+        },
+        units={"power": "W", "rise": "K", "phase": "rad"},
+        dependencies={"phase": {"rise": "K"}, "rise": {"power": "W"}, "power": {"rise": "K"}},
+    )
+    state = graph.solve(initial=dict(phase=0.0, power=0.0, rise=0.0), method="newton", atol=1e-12, rtol=1e-10)
+    power, rise, phase = [float(state.fields[k]) for k in ("power", "rise", "phase")]
+    drive = np.linspace(0, 5, 121)
+    wave = np.linspace(1.48, 1.62, 81)[:, None]
+    exact = (np.sqrt(1 + 4 * slope * thermal * drive**2 / resistance) - 1) / (2 * slope)
+    output = np.cos(np.pi * length * 1.86e-4 * exact / wave) ** 2
+    reference = (np.sqrt(1 + 4 * slope * thermal * voltage**2 / resistance) - 1) / (2 * slope)
+    return _report(
+        axes=[["Bias (V)", 0, 5], ["Wavelength (µm)", 1.48, 1.62]],
+        maps={"Through power (%)": 100 * output, "Cross power (%)": 100 * (1 - output)},
+        metrics={"Temperature rise (K)": rise, "Joule heat (mW)": 1000 * power, "Through (%)": 100 * np.cos(phase / 2) ** 2, "Cross (%)": 100 * np.sin(phase / 2) ** 2},
+        levels=range(1, len(state.history) + 1),
+        values=[max(entry.values()) for entry in state.history],
+        refinement="Newton step · scaled defect",
+        reference=f"Quadratic heat balance predicts {reference:.6g} K at {voltage:g} V. The two ideal outputs sum to 100%.",
+        interpretation="Lumped resistive heater and ideal balanced Mach–Zehnder at 1550 nm. Rising resistance limits power. The map sweeps bias and wavelength analytically, neglecting loss and dispersion.",
+    )
+
+
+def _mode_converter(*, mode, contrast, phase):
+    """Solve both ends of a lossless two-mode planar PEC guide."""
+    levels = [8, 12, 16]
+    values = []
+    incident = np.array([np.sqrt(1 - mode / 100), np.sqrt(mode / 100) * np.exp(1j * np.deg2rad(phase)), 0, 0])
+    for n in levels:
+        mesh = rectangle_mesh(size=(2e-6, 1.2e-6), shape=(2 * n, n))
+        x, y = mesh.points[mesh.cells].mean(1).T
+        eps = 1 + contrast * ((abs(x - 1e-6) < 0.5e-6) & (y > 0.6e-6))
+        ports = PlanarMaxwell(mesh=mesh, permittivity=eps).ports(wavelength=1e-6)
+        outgoing, field = ports.excite(amplitudes=incident)
+        values.append(float(100 * abs(outgoing[3]) ** 2))
+    grid = dict(x=np.linspace(0, 2e-6, 161), y=np.linspace(0, 1.2e-6, 97))
+    signal = mesh.sample_grid(values=field.real, **grid) + 1j * mesh.sample_grid(values=field.imag, **grid)
+    report = _report(
+        axes=[["x (µm)", 0, 2], ["y (µm)", 0, 1.2]],
+        maps={"|Ez| (V/m)": abs(signal), "Real Ez (V/m)": signal.real},
+        metrics={"Reflection (%)": 100 * np.linalg.norm(outgoing[:2]) ** 2, "Through 1 (%)": 100 * abs(outgoing[2]) ** 2, "Through 2 (%)": values[-1], "Power sum (%)": 100 * np.linalg.norm(outgoing) ** 2},
+        levels=levels,
+        values=values,
+        refinement="Transverse intervals · through mode 2 (%)",
+        reference="An empty guide preserves the mode powers in the continuum. For lossless inserts all four outgoing powers sum to 100%.",
+        interpretation="Two coherent inputs share 1 W/m at 1 µm. An asymmetric dielectric couples them. Vary their phase and refine before interpreting weak conversion. These are scalar Ez channels with conducting sidewalls.",
+    )
+    report["scattering"] = {"real": ports.scattering.real.tolist(), "imaginary": ports.scattering.imag.tolist(), "beta": ports.beta.tolist(), "left": int(ports.left_count)}
+    return report
+
+
+def _circuit(*, gap, offset, weight, phase):
+    """Select an interferometer path trim using a robust two-objective scan."""
+    ring = Microring(radius=10e-6)
+    hybrid = np.array([[1, 1j], [1j, 1]]) / np.sqrt(2)
+    coupler = np.block([[np.zeros((2, 2)), hybrid], [hybrid, np.zeros((2, 2))]])
+
+    def response(wave, spacing, trim):
+        """Connect splitter to combiner via a ring and a phase shifter."""
+        upper = ring.transfer(wavelengths=wave * 1e-9, gap=spacing * 1e-9)
+        lower = np.exp(1j * np.deg2rad(trim))
+        paths = np.stack(np.broadcast_arrays(upper, lower), axis=-1)
+        return abs(connect_ports(scattering=[coupler, coupler], links=[(2, 4), (3, 5)], propagation=paths)[..., 2:, 0]) ** 2
+
+    center = 1 / (1 / ring.reference + (round(ring.index * 2 * np.pi * ring.radius / ring.reference) - ring.index * 2 * np.pi * ring.radius / ring.reference) / (ring.group * 2 * np.pi * ring.radius)) * 1e9
+    samples = gap + np.array([-offset, 0, offset])
+    levels = [13, 61, 361]
+    costs = []
+    for count in levels:
+        angles = np.linspace(0, 360, count)[:-1]
+        ports = response(np.array([center, center + 0.12]), samples[:, None], angles[:, None, None])
+        losses = 1 - np.stack((ports[:, :, 0, 0], ports[:, :, 1, 1]), axis=-1)
+        front, worst, _ = robust_front(losses=losses)
+        score = worst @ np.array([weight / 100, 1 - weight / 100])
+        best = front[np.argmin(score[front])]
+        costs.append(100 * score[best])
+    waves = np.linspace(center - 0.6, center + 0.6, 401)
+    trims = np.linspace(0, 360, 121)
+    field = response(waves, gap, trims[:, None])
+    chosen = response(waves, gap, phase)
+    report = _report(
+        axes=[["Wavelength (nm)", waves[0], waves[-1]], ["Phase (°)", 0, 360]],
+        maps={"Bar (%)": 100 * field[..., 0], "Cross (%)": 100 * field[..., 1]},
+        metrics={"Recommended (°)": angles[best], "Bar at center (%)": 100 * chosen[200, 0], "Cross at +0.12 nm (%)": 100 * chosen[240, 1], "Weighted loss (%)": costs[-1]},
+        refinement="Phase samples · weighted worst loss (%)",
+        levels=[n - 1 for n in levels],
+        values=costs,
+        reference=f"Channel centers {center:.4f} and {center + 0.12:.4f} nm. Both ideal splitters conserve power. Only the ring absorbs.",
+        interpretation="Two 50:50 couplers connect a single-mode ring and a phase shifter. The optimizer maximizes bar and cross power at separate wavelengths across nominal and both gap extremes. Scores use the recommended phase. The trace uses your phase.",
+    )
+    report["spectrum"] = dict(wavelength_nm=waves.tolist(), through_percent=(100 * chosen[:, 0]).tolist(), drop_percent=(100 * chosen[:, 1]).tolist())
+    report["front"] = [dict(phase=float(angles[i]), bar=float(100 * (1 - worst[i, 0])), cross=float(100 * (1 - worst[i, 1]))) for i in front]
+    return report
+
+
+def _add_drop_filter(*, radius, gap, coupling, rise):
+    """Sweep a single-mode add-drop filter across wavelength and temperature."""
+    ring = Microring(radius=radius * 1e-6, gap=gap * 1e-9)
+    wavelengths = np.linspace(1540, 1560, 501)
+    temperatures = np.linspace(0, 40, 81)
+    through, drop = ring.add_drop(wavelengths=wavelengths * 1e-9, drop_coupling=coupling / 100, rise=temperatures[:, None])
+    levels = [501, 2001, 8001]
+    peaks = []
+    for count in levels:
+        scan = np.linspace(1540, 1560, count)
+        tx, dx = ring.add_drop(wavelengths=scan * 1e-9, drop_coupling=coupling / 100, rise=rise)
+        peaks.append(100 * np.max(abs(dx) ** 2))
+    peak = np.argmax(abs(dx))
+    loss = 100 * (1 - abs(tx[peak]) ** 2 - abs(dx[peak]) ** 2)
+    report = _report(
+        axes=[["Wavelength (nm)", 1540, 1560], ["Rise (K)", 0, 40]],
+        maps={"Drop (%)": 100 * abs(drop) ** 2, "Through (%)": 100 * abs(through) ** 2},
+        metrics={"Peak drop (%)": peaks[-1], "Peak (nm)": scan[peak], "Loss at peak (%)": loss, "Spacing (nm)": ring.free_spectral_range * 1e9},
+        levels=levels,
+        values=peaks,
+        refinement="Spectral samples · peak drop (%)",
+        reference=f"At {rise:g} K the two buses and internal loss share the incident power. The spacing uses group index 4.2 at 1550 nm.",
+        interpretation="The map spans all temperatures. Metrics use the selected rise. Match both couplers to increase extraction. A single-mode circuit model assumes opposite buses and uniform heating. Narrow lines may need finer sampling.",
+    )
+    report["spectrum"] = dict(wavelength_nm=scan.tolist(), through_percent=(100 * abs(tx) ** 2).tolist(), drop_percent=(100 * abs(dx) ** 2).tolist())
+    # The on-resonance response bounds any evenly sampled spectrum, even
+    # when successive grids happen to miss the same narrow line.
+    input_fraction = ring.coupling * np.exp(-ring.gap / ring.decay)
+    attenuation = 10 ** (-ring.loss * 2 * np.pi * ring.radius / 20)
+    ideal = input_fraction * coupling * attenuation / (1 - np.sqrt((1 - input_fraction) * (1 - coupling / 100)) * attenuation) ** 2
+    report["reference"] += f" On resonance the model predicts {ideal:.4g}% drop."
+    if peaks[-1] < 0.99 * ideal:
+        report["warning"] = "Sampled peak is over 1% below the resonant value. Use a denser wavelength scan before estimating insertion loss."
+    return report
+
+
+def _cooler(*, power, conductivity, depth):
+    """Manufactured three-dimensional thermal load with all faces held at 300 K."""
+    size = np.array([400, 400, depth]) * 1e-6
+    levels = [16, 32, 64]
+    values = []
+    exact = power * 1e9 / (conductivity * np.pi**2 * np.sum(size**-2))
+    for n in levels:
+        mode = np.sin(np.linspace(0, np.pi, n + 1))
+        source = power * 1e9 * mode[:, None, None] * mode[None, :, None] * mode
+        solver = BoxPoisson(size=size, shape=(n + 1,) * 3)
+        field = solver.solve(source=source, coefficient=conductivity, boundary=300.0)
+        values.append(float(field.max() - 300))
+    return _report(
+        axes=[["x (µm)", 0, 400], ["y (µm)", 0, 400]],
+        maps={"Midplane rise (K)": field[:, :, n // 2].T - 300, "Source (GW/m³)": source[:, :, n // 2].T / 1e9},
+        metrics={"Peak (K)": 300 + values[-1], "Exact rise (K)": exact, "Error (%)": 100 * abs(values[-1] / exact - 1)},
+        levels=levels,
+        values=values,
+        refinement="Intervals per axis · peak rise (K)",
+        reference="The exact peak rise is the source amplitude divided by conductivity and the sum of squared spatial wavenumbers.",
+        interpretation="Homogeneous chip with a sinusoidal heat load and all faces held at 300 K. This separable case uses an implicit structured grid with lumped source density.",
+    )
+
+
+_STUDIES = {
+    "trap": (_trap, "Optical tweezers", "Use 30 mW", dict(power=30), dict(power=["Laser power", "mW", 5, 150, 5, 60], radius=["Bead radius", "nm", 10, 50, 1, 40], waist=["Beam waist", "µm", 0.35, 1, 0.01, 0.55])),
+    "splitter": (
+        _splitter,
+        "Inverse-designed splitter",
+        "Target a 70/30 split",
+        dict(target=70),
+        dict(target=["Mode 1 target", "%", 20, 80, 1, 50], smoothing=["Filter radius", "nm", 90, 250, 10, 160], steps=["Step budget", "", 2, 20, 1, 10], tolerance=["Permittivity offset", "", 0, 0.15, 0.01, 0], fill=["Maximum fill", "%", 15, 100, 1, 100]),
+    ),
+    "ring": (_ring, "Thermo-optic microring", "Switch off the heater", dict(heater=0), dict(heater=["Heater", "W/m", 0, 200, 5, 100], wavelength=["Wavelength", "nm", 1450, 1650, 1, 1550], drive=["Incident field", "MV/m", 0.1, 1, 0.05, 0.5])),
+    "ensemble": (_ensemble, "Nanoparticle ensemble", "Expand the array", dict(count=9, spacing=400), dict(count=["Beads", "", 1, 9, 1, 6], spacing=["Pitch", "nm", 100, 600, 10, 220], radius=["Radius", "nm", 10, 30, 1, 25])),
+    "cavity": (_cavity, "Photonic crystal nanocavity", "Use six mirror pairs", dict(pairs=6), dict(pairs=["Pairs per side", "", 2, 7, 1, 4], index=["High index", "", 1.8, 2.6, 0.05, 2.1], wavelength=["Wavelength", "nm", 1450, 1650, 1, 1550])),
+    "grating": (_grating, "Fiber-to-chip grating", "Misalign by 5 µm", dict(offset=5), dict(period=["Period", "nm", 590, 710, 1, 640], angle=["Fiber tilt", "°", -5, 30, 0.1, 10], offset=["Fiber offset", "µm", -10, 10, 0.1, 0])),
+    "mirror": (_mirror, "MEMS deformable mirror", "Apply 40 V", dict(voltage=40), dict(voltage=["Bias", "V", 0, 40, 1, 20], gap=["Gap", "µm", 2, 5, 0.1, 2.5], thickness=["Plate thickness", "µm", 1.5, 4, 0.1, 2])),
+    "separator": (_separator, "Microfluidic separator", "Set flow to 20 mm/s", dict(speed=20), dict(speed=["Speed", "mm/s", 5, 30, 1, 10], energy=["Acoustic energy", "J/m³", 0.5, 5, 0.1, 2], radius=["Large radius", "µm", 2, 5, 0.1, 3])),
+    "converter": (_mode_converter, "Coherent mode converter", "Reverse the phase", dict(phase=180), dict(mode=["Input mode 2", "%", 0, 100, 1, 50], contrast=["Permittivity contrast", "", 0, 1, 0.05, 0.4], phase=["Relative phase", "°", 0, 360, 5, 0])),
+    "mzi": (_interferometer, "Heated Mach–Zehnder", "Double the bias", dict(voltage=4), dict(voltage=["Bias", "V", 0, 5, 0.1, 2], length=["Arm length", "µm", 20, 500, 5, 200], resistance=["Cold resistance", "Ω", 300, 3000, 10, 1000])),
+    "waveplate": (
+        _waveplate,
+        "Broadband polarization rotator",
+        "Rotate the fast axis",
+        dict(angle=25),
+        dict(angle=["Fast axis", "°", 0, 90, 1, 45], thickness=["Thickness", "µm", 6, 11, 0.001, 8.6], tolerance=["Thickness tolerance", "nm", 0, 500, 5, 50], bandwidth=["Bandwidth", "nm", 20, 600, 10, 300]),
+    ),
+    "circuit": (_circuit, "Ring-assisted interferometer", "Increase gap uncertainty", dict(offset=40), dict(gap=["Ring gap", "nm", 60, 300, 5, 90], offset=["Gap tolerance", "nm", 0, 50, 5, 10], weight=["Bar priority", "%", 0, 100, 1, 50], phase=["Phase trim", "°", 0, 360, 1, 90])),
+    "add_drop": (_add_drop_filter, "Add-drop ring filter", "Widen input gap", dict(gap=280), dict(radius=["Radius", "µm", 5, 25, 1, 10], gap=["Input gap", "nm", 50, 350, 5, 160], coupling=["Drop coupling", "%", 1, 40, 1, 5], rise=["Temperature rise", "K", 0, 40, 1, 10])),
+    "cooler": (_cooler, "Cooled microchip", "Thin the chip", dict(depth=80), dict(power=["Peak source", "GW/m³", 1, 1000, 1, 250], conductivity=["Conductivity", "W/m K", 1, 200, 1, 10], depth=["Thickness", "µm", 40, 400, 5, 200])),
+}
+
+
+def catalog():
+    """Return study controls in display units and suggested changes from defaults."""
+    return {key: dict(title=title, experiment=experiment, preset=preset.copy(), controls={k: v.copy() for k, v in controls.items()}) for key, (_, title, experiment, preset, controls) in _STUDIES.items()}
+
+
+def run_experiment(*, study, parameters=None):
+    """Compute one study and a resolution or optimization history.
+
+    Parameters
+    ----------
+    study : str
+        Key from catalog().
+    parameters : dict, optional
+        Overrides in catalog units. Omitted controls use their defaults.
+
+    Returns
+    -------
+    dict
+        JSON-ready report. Map rows ascend along y and columns along x,
+        sampled uniformly between inclusive axis bounds.
+    """
+    if not isinstance(study, str) or study not in _STUDIES:
+        raise ValueError("Unknown laboratory study.")
+    solve, _, _, _, controls = _STUDIES[study]
+    if parameters is None:
+        parameters = {}
+    if not isinstance(parameters, dict) or parameters.keys() - controls.keys():
+        raise ValueError("Unknown experiment controls.")
+    inputs = {}
+    for key, (label, unit, low, high, step, default) in controls.items():
+        value = parameters.get(key, default)
+        if type(value) not in (int, float) or not low <= value <= high or (step == 1 and not unit and int(value) != value):
+            raise ValueError(f"{label} must be between {low} and {high} {unit}.")
+        inputs[key] = value
+    return dict(study=study, parameters=inputs, units={k: v[1] for k, v in controls.items()}, **solve(**inputs))

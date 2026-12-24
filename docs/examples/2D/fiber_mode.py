@@ -10,7 +10,7 @@ Separate a guided mode from a finite-box solution and evaluate its intensity on 
 import matplotlib.pyplot as plt
 import numpy as np
 import OptiFEM as fem
-from OptiFEM.plotting import mode_figure
+from OptiFEM.plotting import grid_figure, mode_figure
 
 wavelength = 1550e-9  # m
 core_radius = 4.1e-6  # m
@@ -48,3 +48,12 @@ plt.show()
 # Zoom into the normalized intensity and hover to read the field coordinates.
 gallery_figure = mode_figure(space=space, field=fields[:, 0], radius=core_radius)
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Zoom in and select Nodes to inspect individual mesh points.
+
+mesh_view = grid_figure(space=space)
+mesh_view

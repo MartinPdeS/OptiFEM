@@ -13,7 +13,7 @@ from time import perf_counter
 import matplotlib.pyplot as plt
 import numpy as np
 from OptiFEM import box_mesh
-from OptiFEM.plotting import mesh_figure
+from OptiFEM.plotting import grid_figure
 
 space = box_mesh(size=(4e-3, 4e-3, 4e-3), shape=(14, 14, 14), order=2)
 diffusion = 1 / 3060  # m
@@ -46,5 +46,6 @@ plt.show()
 
 # %%
 # The mesh stays fixed for every timing run. The surface shows the boundary triangles.
-gallery_figure = mesh_figure(space=space)
+# Choose Cutaway to expose the faces of the interior tetrahedra.
+gallery_figure = grid_figure(space=space)
 gallery_figure

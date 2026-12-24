@@ -1,157 +1,12 @@
-"""Array validation and native sparse operator interfaces."""
+"""Finite element spaces and reusable assembly plans."""
 
 import numpy as np
 from numpy.typing import ArrayLike
 from . import _native
+from .core.arrays import _numeric, _real, _workers, _coefficient
+from .core.operators import SparseLU, SparseMatrix, ElementOperator, LinearSolver
 
-
-def _numeric(*, values: ArrayLike, name: str, allow_complex: bool = True) -> np.ndarray:
-    """Convert finite SI magnitudes without discarding imaginary components."""
-    if hasattr(values, "units"):
-        raise TypeError(f"{name} requires numeric magnitudes without units")
-    data = np.asarray(values)
-    if data.dtype.kind not in ("iufc" if allow_complex else "iuf"):
-        raise TypeError(f"{name} must contain {'numeric' if allow_complex else 'real numeric'} magnitudes")
-    result = data.astype(np.complex128 if np.iscomplexobj(data) else np.float64, copy=False)
-    if not np.isfinite(result).all():
-        raise ValueError(f"{name} must be finite")
-    return result
-
-
-def _real(*, values: ArrayLike, name: str) -> np.ndarray:
-    """Require real values for geometry and real-valued solver inputs."""
-    return _numeric(values=values, name=name, allow_complex=False)
-
-
-def _workers(*, workers: int) -> int:
-    """Validate the requested maximum number of assembly threads."""
-    if isinstance(workers, bool) or not isinstance(workers, (int, np.integer)) or not 1 <= workers <= 64:
-        raise ValueError("workers must be an integer from 1 to 64")
-    return int(workers)
-
-
-def _coefficient(*, values: ArrayLike, count: int, name: str, allow_complex: bool = False) -> np.ndarray:
-    """Broadcast a scalar or validate one value per integration cell."""
-    result = _numeric(values=values, name=name, allow_complex=allow_complex)
-    if result.ndim and result.shape != (count,):
-        raise ValueError(f"{name} must be scalar or have shape ({count},)")
-    return np.broadcast_to(result, (count,))
-
-
-class SparseMatrix:
-    """An owned Eigen sparse operator, with explicit dense and CSR exports."""
-
-    __array_priority__ = 10000
-
-    def __init__(self, *, operator: _native.Operator | _native.ComplexOperator) -> None:
-        self._operator = operator
-
-    @property
-    def dtype(self) -> np.dtype:
-        """Storage type, either float64 or complex128."""
-        return np.dtype(np.complex128 if isinstance(self._operator, _native.ComplexOperator) else np.float64)
-
-    def _promote(self, *, complex_required: bool):
-        """Promote real storage only for mixed operations."""
-        if complex_required and self.dtype.kind != "c":
-            return self._operator.as_complex()
-        return self._operator
-
-    @property
-    def shape(self) -> tuple[int, int]:
-        """Dimensions of the square operator."""
-        return (self._operator.size, self._operator.size)
-
-    @property
-    def nnz(self) -> int:
-        """Number of stored coefficients, including explicit zeros."""
-        return self._operator.nnz
-
-    def toarray(self) -> np.ndarray:
-        """Return a dense copy in the stored dtype. Storage grows quadratically."""
-        return self._operator.dense()
-
-    def to_scipy(self):
-        """Export a CSR copy. Requires the optional scipy extra."""
-        from scipy.sparse import csr_matrix
-
-        return csr_matrix(self._operator.csr(), shape=self.shape)
-
-    def sum(self, axis: int | None = None):
-        """Return the scalar sum or a row/column of sums for axis 0 or 1."""
-        if axis is None:
-            return self._operator.sum()
-        if axis not in (0, 1, -1, -2):
-            raise ValueError("axis must be 0 or 1")
-        return np.expand_dims(self._operator.sums(axis % 2), axis % 2)
-
-    def __getitem__(self, key):
-        i, j = key
-        return self._operator.get(i, j)
-
-    def _combine(self, *, other, sign: float):
-        """Sum two sparse operators after promoting to a common dtype."""
-        if not isinstance(other, SparseMatrix):
-            return NotImplemented
-        promote = self.dtype.kind == "c" or other.dtype.kind == "c"
-        left = self._promote(complex_required=promote)
-        right = other._promote(complex_required=promote)
-        return SparseMatrix(operator=left.combine(right, sign))
-
-    def __add__(self, other):
-        return self._combine(other=other, sign=1.0)
-
-    def __sub__(self, other):
-        return self._combine(other=other, sign=-1.0)
-
-    def __mul__(self, value):
-        if not np.isscalar(value):
-            return NotImplemented
-        scalar = _numeric(values=value, name="scale")
-        operator = self._promote(complex_required=np.iscomplexobj(scalar))
-        return SparseMatrix(operator=operator.scale(scalar.item()))
-
-    __rmul__ = __mul__
-
-    def _multiply(self, *, operand: ArrayLike, left: bool) -> np.ndarray:
-        """Preserve the rank of a dense vector or matrix product."""
-        values = _numeric(values=operand, name="operand")
-        operator = self._promote(complex_required=np.iscomplexobj(values))
-        if values.ndim == 1:
-            dense = values[None, :] if left else values[:, None]
-            return operator.apply(dense, left).ravel()
-        if values.ndim != 2:
-            raise ValueError("Expected a dense vector or matrix")
-        return operator.apply(values, left)
-
-    def solve(self, *, rhs: ArrayLike) -> np.ndarray:
-        """Solve a real or complex linear system with sparse LU.
-
-        Parameters
-        ----------
-        rhs : array_like, shape (N,) or (N, S)
-            Assembled nodal loads, one column per source. Assemble any
-            volume or boundary densities before calling this method.
-
-        Returns
-        -------
-        numpy.ndarray
-            Nodal solution with the shape of the input. One factorization
-            serves all columns within this call. Singular systems raise
-            RuntimeError.
-        """
-        values = _numeric(values=rhs, name="rhs")
-        if values.ndim not in (1, 2) or values.shape[0] != self.shape[0] or not values.size:
-            raise ValueError("Expected a nonempty right-hand side of shape (N,) or (N, S)")
-        operator = self._promote(complex_required=np.iscomplexobj(values))
-        solution = operator.solve(values[:, None] if values.ndim == 1 else values)
-        return solution[:, 0] if values.ndim == 1 else solution
-
-    def __matmul__(self, other):
-        return self._multiply(operand=other, left=False)
-
-    def __rmatmul__(self, other):
-        return self._multiply(operand=other, left=True)
+__all__ = ["FunctionSpace", "AssemblyPlan", "SparseLU", "SparseMatrix", "ElementOperator", "LinearSolver"]
 
 
 class FunctionSpace:
@@ -167,6 +22,8 @@ class FunctionSpace:
         edge nodes in local order 01, 12, 20. Curved triangle edges are supported.
         Quadratic tetrahedra use four vertices followed by shared straight
         edge midpoints in order 01, 12, 20, 03, 13, 23.
+    workers : int
+        Native threads for element geometry.
 
     Notes
     -----
@@ -174,13 +31,13 @@ class FunctionSpace:
     int64 arrays. Supply a nonoverlapping mesh with matching shared faces.
     """
 
-    def __init__(self, *, points: ArrayLike, cells: ArrayLike) -> None:
+    def __init__(self, *, points: ArrayLike, cells: ArrayLike, workers: int = 1) -> None:
         if np.asarray(cells).dtype.kind not in "iu":
             raise TypeError("cells must contain integer indices")
         coordinates = _real(values=points, name="points")
         if coordinates.ndim != 2 or np.ndim(cells) != 2:
             raise ValueError("Points and cells must be matrices")
-        self._space = _native.Space(coordinates, np.asarray(cells, dtype=np.int64))
+        self._space = _native.Space(coordinates, np.asarray(cells, dtype=np.int64), _workers(workers=workers))
 
     @classmethod
     def _from_native(cls, *, space: _native.Space) -> "FunctionSpace":
@@ -267,6 +124,73 @@ class FunctionSpace:
             raise ValueError("circular_radii must be a positive vector")
         return self._from_native(space=self._space.quadratic(radii))
 
+    def curved_boundary(self, *, project, workers: int = 1) -> "FunctionSpace":
+        """Enrich linear tetrahedra and project exterior edge nodes once.
+
+        Parameters
+        ----------
+        project : callable
+            Receives midpoint coordinates (M, 3) in metres and returns new
+            positions of the same shape. Leave unselected rows unchanged.
+        workers : int
+            Native threads for isoparametric integration.
+
+        Returns
+        -------
+        FunctionSpace
+            Ten-node scalar elements. Jacobians are checked at quadrature
+            points only. Use a sufficiently fine starting mesh.
+        """
+        if self.cells.shape[1] != 4:
+            raise ValueError("Expected linear tetrahedra")
+        space = self.quadratic()
+        indices = np.unique(space.boundary_facets[:, 3:]).astype(np.int32)
+        original = space.points[indices]
+        positions = _real(values=project(original.copy()), name="projected coordinates")
+        if positions.shape != original.shape:
+            raise ValueError("Expected one position per exterior edge")
+        changed = np.any(original != positions, axis=1)
+        return self._from_native(space=space._space.curved(indices[changed], positions[changed], _workers(workers=workers)))
+
+    @property
+    def element_bytes(self) -> int:
+        """Return retained local mass, stiffness and facet matrix bytes."""
+        return self._space.element_bytes
+
+    def assembly_plan(self, *, workers: int = 1) -> "AssemblyPlan":
+        """Cache the sparse structure for repeated assembly.
+
+        Parameters
+        ----------
+        workers : int
+            Native threads for construction and assembly.
+
+        Returns
+        -------
+        AssemblyPlan
+            Reusable plan for this fixed mesh.
+        """
+        return AssemblyPlan(space=self, workers=workers)
+
+    def matrix_free(self, *, diffusion: ArrayLike = 1, reaction: ArrayLike = 0, boundary: ArrayLike = 0, workers: int = 1) -> "ElementOperator":
+        """Create a real operator without assembling a global matrix.
+
+        Parameters
+        ----------
+        diffusion, reaction : array_like
+            Scalar or per-cell stiffness and mass coefficients (m and 1/m for diffusion).
+        boundary : array_like
+            Scalar or per-facet surface mass coefficient (dimensionless for diffusion).
+        workers : int
+            Maximum concurrent workers for wide batches.
+
+        Returns
+        -------
+        ElementOperator
+            Weighted sum of the three forms sharing this space.
+        """
+        return ElementOperator(space=self, diffusion=diffusion, reaction=reaction, boundary=boundary, workers=workers)
+
     def _assemble(self, *, kind: str, coefficient: ArrayLike, count: int, workers: int) -> SparseMatrix:
         """Select the native operator precision from the coefficient dtype."""
         values = _coefficient(values=coefficient, count=count, name="coefficient", allow_complex=True)
@@ -324,7 +248,36 @@ class FunctionSpace:
         """
         return self._assemble(kind="boundary_mass", coefficient=coefficient, count=len(self.boundary_facets), workers=workers)
 
-    def sample_grid(self, *, values: ArrayLike, x: ArrayLike, y: ArrayLike) -> np.ndarray:
+    def integral_weights(self, *, coefficient: ArrayLike = 1, boundary: bool = False) -> np.ndarray:
+        """Integrate each nodal basis function over the mesh or its boundary.
+
+        Parameters
+        ----------
+        coefficient : array_like
+            Real or complex scalar or one weight per cell (boundary facet
+            when boundary is true), in connectivity order.
+        boundary : bool
+            Select exterior facets instead of the full domain.
+
+        Returns
+        -------
+        ndarray
+            Shape (N,) in coefficient units times m**d or m**(d-1).
+            Multiply with @ by nodal values (N,) or (N, S) to integrate
+            without complex conjugation. Also usable as a weak load.
+        """
+        entities = self.boundary_facets if boundary else self.cells
+        weights = _coefficient(values=coefficient, count=len(entities), name="coefficient", allow_complex=True)
+        if self.order == 1:
+            measures = self.boundary_measures if boundary else self.measures
+            result = np.zeros(len(self.points), dtype=weights.dtype)
+            np.add.at(result, entities, (measures * weights / entities.shape[1])[:, None])
+            return result
+        # Partition of unity includes curved mid-edge basis functions.
+        assemble = self.boundary_mass if boundary else self.mass
+        return assemble(coefficient=weights).sum(axis=1).ravel()
+
+    def sample_grid(self, *, values: ArrayLike, x: ArrayLike, y: ArrayLike, workers: int = 1) -> np.ndarray:
         """Evaluate a real nodal field on a Cartesian grid of a triangular mesh.
 
         Parameters
@@ -333,6 +286,8 @@ class FunctionSpace:
             Field amplitudes at all nodes, including quadratic edge nodes.
         x, y : array_like
             Sorted one-dimensional coordinate arrays in meters.
+        workers : int
+            Native threads for independent grid tiles.
 
         Returns
         -------
@@ -343,7 +298,7 @@ class FunctionSpace:
         vectors = [_real(values=data, name=name) for name, data in (("values", values), ("x", x), ("y", y))]
         if any(data.ndim != 1 for data in vectors):
             raise ValueError("Field and grid axes must be vectors")
-        return self._space.sample_grid(*vectors)
+        return self._space.sample_grid(*vectors, _workers(workers=workers))
 
     @property
     def cell_quality(self) -> np.ndarray:
@@ -424,3 +379,46 @@ class FunctionSpace:
             assigned coefficients because connectivity can change.
         """
         return self._from_native(space=self._space.optimized(passes))
+
+
+class AssemblyPlan:
+    """Fixed mesh and sparsity pattern for real diffusion operators.
+
+    Parameters
+    ----------
+    space : FunctionSpace
+        Mesh retained for the lifetime of the plan.
+    workers : int
+        Number of assembly threads.
+    """
+
+    def __init__(self, *, space: FunctionSpace, workers: int = 1):
+        self._workers = _workers(workers=workers)
+        self._plan = _native.AssemblyPlan(space._space, self._workers)
+        self._cells = len(space.cells)
+        self._facets = len(space.boundary_facets)
+
+    @property
+    def storage_bytes(self) -> int:
+        """Return native plan storage in bytes, excluding shared mesh data."""
+        return self._plan.storage_bytes
+
+    def assemble(self, *, diffusion: ArrayLike = 1, reaction: ArrayLike = 0, boundary: ArrayLike = 0) -> SparseMatrix:
+        """Assemble a new matrix while retaining structural zeros.
+
+        Parameters
+        ----------
+        diffusion, reaction : array_like
+            Real scalar or per-cell stiffness and mass weights.
+        boundary : array_like
+            Real scalar or per-facet boundary mass weights.
+
+        Returns
+        -------
+        SparseMatrix
+            Independent matrix suitable for symbolic reuse.
+        """
+        stiffness = _coefficient(values=diffusion, count=self._cells, name="diffusion")
+        mass = _coefficient(values=reaction, count=self._cells, name="reaction")
+        leakage = _coefficient(values=boundary, count=self._facets, name="boundary")
+        return SparseMatrix(operator=self._plan.assemble(stiffness, mass, leakage, self._workers))

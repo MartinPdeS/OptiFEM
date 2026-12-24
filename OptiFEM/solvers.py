@@ -4,7 +4,9 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike
 from . import _native
-from .space import FunctionSpace, _coefficient, _real, _workers
+from .backends import select_backend, BatchedCG
+from .space import FunctionSpace, SparseMatrix
+from .core.arrays import _coefficient, _real, _workers
 
 
 class DiffusionSolver:
@@ -23,7 +25,7 @@ class DiffusionSolver:
         Nonnegative dimensionless coefficient in boundary_facets order.
     method : {"direct", "cg"}
         Sparse LDLᵀ or conjugate gradients.
-    preconditioner : {"auto", "none", "jacobi", "incomplete_cholesky"}
+    preconditioner : {"auto", "none", "jacobi", "incomplete_cholesky", "amg"}
         Auto chooses Jacobi for CG and no preconditioner for direct solves.
     rtol : float
         CG stopping tolerance on the relative Euclidean residual.
@@ -31,8 +33,11 @@ class DiffusionSolver:
         CG limit per source column. Defaults to the larger of 100 or
         the number of nodes. Failure to converge raises RuntimeError.
     workers : int
-        Maximum matrix assembly threads, from 1 to 64. The linear solve
-        uses the same algorithm for all worker counts.
+        Maximum native assembly and CPU CG source threads, from 1 to 64.
+    backend : str
+        cpu, auto, metal or cuda. GPU requires CG with Jacobi or no preconditioner.
+    precision : str
+        float64, mixed (FP32 corrections) or float32. Metal requires mixed or float32.
 
     Notes
     -----
@@ -53,6 +58,8 @@ class DiffusionSolver:
         rtol: float = 1e-10,
         max_iterations: int | None = None,
         workers: int = 1,
+        backend: str = "cpu",
+        precision: str = "float64",
     ) -> None:
         if space.points.shape[1] != 3:
             raise ValueError("Diffusion requires a 3D space")
@@ -67,8 +74,13 @@ class DiffusionSolver:
         tolerance = _real(values=rtol, name="rtol")
         if tolerance.ndim or not 0 < tolerance.item() < 1:
             raise ValueError("rtol must be a scalar between zero and one")
-        self._options = dict(method=method, preconditioner=preconditioner, rtol=tolerance.item(), max_iterations=max_iterations, workers=workers)
+        self._options = dict(method=method, preconditioner=preconditioner, rtol=tolerance.item(), max_iterations=max_iterations, workers=workers, backend=backend, precision=precision)
+        self.backend = select_backend(backend=backend, precision=precision, size=len(space.points), compatible=method == "cg" and preconditioner in ("auto", "none", "jacobi"))
+        self.precision = precision
         self._solver = _native.DiffusionSolver(space._space, diffusion, absorption, leakage, method, preconditioner, tolerance.item(), max_iterations or 0, _workers(workers=workers))
+        self._device = None
+        if self.backend != "cpu" or precision != "float64":
+            self._device = BatchedCG(matrix=SparseMatrix(operator=self._solver.matrix()), backend=self.backend, precision=precision, preconditioner=preconditioner)
         self._iterations = ()
         self._residuals = ()
 
@@ -117,7 +129,11 @@ class DiffusionSolver:
             else:
                 values = _coefficient(values=values, count=size, name=name)[:, None]
             sources.append(values)
-        result, iterations, residuals = self._solver.solve_with_info(*sources)
+        if self._device is None:
+            result, iterations, residuals = self._solver.solve_with_info(*sources)
+        else:
+            loads = self._solver.load(*sources)
+            result, iterations, residuals = self._device.solve(loads=loads, guess=None, rtol=self._options["rtol"], limit=self._options["max_iterations"] or max(len(loads), 100))
         self._iterations = tuple(iterations.tolist())
         self._residuals = tuple(residuals.tolist())
         return result if matrix_input else result[:, 0]
@@ -127,6 +143,7 @@ class DiffusionSolver:
         *,
         boundary_source: ArrayLike | None = None,
         volume_source: ArrayLike | None = None,
+        detector_weight: ArrayLike | None = None,
         tolerance: float = 1e-3,
         max_iterations: int = 5,
         fraction: float = 0.5,
@@ -138,6 +155,10 @@ class DiffusionSolver:
         boundary_source, volume_source : float or ndarray, optional
             Piecewise constant illumination in W/m² per exterior facet and
             internal source in W/m³ per cell on the initial mesh.
+        detector_weight : array_like, optional
+            Nonzero dimensionless boundary weights, scalar or one per facet.
+            Mark using the product of primal and detector residual magnitudes.
+            Stopping and reported estimates still use the primal field alone.
         tolerance : float
             Target relative residual indicator, not a certified error bound.
         max_iterations : int
@@ -157,8 +178,14 @@ class DiffusionSolver:
             raise ValueError("Supply at least one source")
         boundary = _coefficient(values=0 if boundary_source is None else boundary_source, count=self._sizes[0], name="boundary_source")
         volume = _coefficient(values=0 if volume_source is None else volume_source, count=self._sizes[1], name="volume_source")
+        detector = None
+        if detector_weight is not None:
+            detector = _coefficient(values=detector_weight, count=self._sizes[0], name="detector_weight")
+            if not np.any(detector):
+                raise ValueError("Detector weights must not all vanish")
         return _adaptive(
             space=self._mesh,
+            detector=detector,
             solver=self,
             diffusion=self._diffusion,
             reaction=self._absorption,
@@ -260,6 +287,7 @@ def _adaptive(
     leakage=None,
     source=None,
     boundary=None,
+    detector=None,
     wavelength=None,
     index=None,
     workers=1,
@@ -288,11 +316,19 @@ def _adaptive(
         counts.append(len(space.cells))
         if estimate <= tolerance or iteration + 1 == max_iterations:
             break
+        if detector is not None:
+            dual = solver.solve(boundary_source=detector)
+            dual_squared, _ = space._space.indicators(dual, diffusion, reaction, np.zeros_like(source), leakage, detector)
+            joint = np.sqrt(squared) * np.sqrt(dual_squared)
+            if joint.sum() > 0:
+                squared, total = joint, joint.sum()
         ranked = np.argsort(-squared, kind="stable")
         count = 1 + np.searchsorted(np.cumsum(squared[ranked]), fraction * total)
         space = space.refine(marked=ranked[:count])
         if index is None:
             diffusion, reaction, source = (values[space.parent_cells] for values in (diffusion, reaction, source))
+            if detector is not None:
+                detector = detector[space.parent_facets]
             leakage, boundary = (values[space.parent_facets] for values in (leakage, boundary))
         else:
             index = index[space.parent_cells]
@@ -310,6 +346,8 @@ def solve_diffusion(
     rtol: float = 1e-10,
     max_iterations: int | None = None,
     workers: int = 1,
+    backend: str = "cpu",
+    precision: str = "float64",
     boundary_source: ArrayLike | None = None,
     volume_source: ArrayLike | None = None,
 ) -> np.ndarray:
@@ -327,7 +365,7 @@ def solve_diffusion(
         Nonnegative dimensionless Robin coefficient in boundary_facets order.
     method : {"direct", "cg"}
         Sparse LDLᵀ or conjugate gradients.
-    preconditioner : {"auto", "none", "jacobi", "incomplete_cholesky"}
+    preconditioner : {"auto", "none", "jacobi", "incomplete_cholesky", "amg"}
         Auto chooses Jacobi for CG and no preconditioner for direct solves.
     rtol : float
         CG stopping tolerance on the relative Euclidean residual.
@@ -335,8 +373,11 @@ def solve_diffusion(
         CG limit per source column. Defaults to the larger of 100 or
         the number of nodes. Failure to converge raises RuntimeError.
     workers : int
-        Maximum matrix assembly threads, from 1 to 64. The linear solve
-        uses the same algorithm for all worker counts.
+        Maximum native assembly and CPU CG source threads, from 1 to 64.
+    backend : str
+        cpu, auto, metal or cuda. GPU requires CG with Jacobi or no preconditioner.
+    precision : str
+        float64, mixed (FP32 corrections) or float32. Metal requires mixed or float32.
     boundary_source : float or (F,) or (F, S) array, optional
         Right side of D du/dn + leakage * u = boundary_source, in W/m².
         Include any optical coupling factor before calling this function.
@@ -348,7 +389,7 @@ def solve_diffusion(
     ndarray, shape (N,) or (N, S)
         Nodal fluence rate in W/m².
     """
-    solver = DiffusionSolver(space=space, diffusion=diffusion, absorption=absorption, leakage=leakage, method=method, preconditioner=preconditioner, rtol=rtol, max_iterations=max_iterations, workers=workers)
+    solver = DiffusionSolver(space=space, diffusion=diffusion, absorption=absorption, leakage=leakage, method=method, preconditioner=preconditioner, rtol=rtol, max_iterations=max_iterations, workers=workers, backend=backend, precision=precision)
     return solver.solve(boundary_source=boundary_source, volume_source=volume_source)
 
 
@@ -392,3 +433,53 @@ def solve_modes(
     if isinstance(count, bool) or not isinstance(count, (int, np.integer)):
         raise ValueError("count must be a positive integer")
     return space._space.modes(float(wavelength), index, count, _workers(workers=workers))
+
+
+def solve_kerr_mode(*, space: FunctionSpace, wavelength: float, refractive_index: ArrayLike, nonlinear_index: ArrayLike, power: float, tolerance: float = 1e-9, iterations: int = 60, relaxation: float = 0.5):
+    """Iterate the fundamental scalar mode with a local Kerr index shift.
+
+    Parameters
+    ----------
+    space : FunctionSpace
+        Linear triangular cross section in metres.
+    wavelength : float
+        Vacuum wavelength in metres.
+    refractive_index, nonlinear_index : array_like
+        Linear index and Kerr coefficient in m²/W, scalar or per triangle.
+    power : float
+        Nonnegative guided power in W. Scalar intensity is power times
+        the squared mass-normalized field. Polarization effects are excluded.
+    tolerance : float
+        Maximum absolute index defect at convergence.
+    iterations : int
+        Maximum mode solves.
+    relaxation : float
+        Fraction of the updated index applied per step in (0,1].
+
+    Returns
+    -------
+    tuple
+        Effective index, real nodal mode, cell indices and defect history.
+    """
+    if space.points.shape[1] != 2 or space.cells.shape[1] != 3:
+        raise ValueError("Kerr modes require linear triangles")
+    if not np.all(np.isfinite([power, tolerance, relaxation])) or power < 0 or tolerance <= 0 or not 0 < relaxation <= 1 or type(iterations) is not int or iterations < 1:
+        raise ValueError("Invalid Kerr power or iteration settings")
+    linear = _coefficient(values=refractive_index, count=len(space.cells), name="refractive_index")
+    nonlinear = _coefficient(values=nonlinear_index, count=len(space.cells), name="nonlinear_index")
+    index = linear.copy()
+    history = []
+    for _ in range(iterations):
+        effective, modes = solve_modes(space=space, wavelength=wavelength, refractive_index=index)
+        mode = modes[:, 0]
+        if not np.isfinite(effective[0]) or effective[0] <= 0:
+            raise ValueError("Expected a propagating mode")
+        local = mode[space.cells]
+        # Exact triangle mean of the squared linear interpolant.
+        intensity = power * (np.sum(local**2, axis=1) + np.sum(local, axis=1) ** 2) / 12
+        shift = linear + nonlinear * intensity - index
+        history.append(float(np.max(abs(shift))))
+        if history[-1] <= tolerance:
+            return float(effective[0]), mode, index, np.asarray(history)
+        index += relaxation * shift
+    raise RuntimeError("Kerr mode did not reach the requested index tolerance")

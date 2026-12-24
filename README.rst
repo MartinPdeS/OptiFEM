@@ -9,9 +9,18 @@ OptiFEM
    :alt: OptiFEM logo
    :width: 100%
 
-Finite element methods for optical transport and waveguide mode analysis.
+Open-source finite element engine for optics and coupled physics.
 
 |mps-conda| |mps-conda-downloads| |mps-conda-release|
+
+OptiFEM aims to give researchers an open-source alternative to COMSOL
+Multiphysics for building, inspecting and extending their own simulations.
+
+Use the Python API to define fields, assemble weak forms and solve sparse
+systems with the C++ core. Applications such as OptiFEM-Studio provide the
+user interface separately. The current engine focuses on optical,
+thermal and electrical problems. Full COMSOL feature parity and direct
+compatibility with COMSOL model files are outside its current scope.
 
 OptiFEM solves scalar waveguide modes with linear or curved quadratic triangles
 and 3D diffusion with linear or quadratic tetrahedra.
@@ -20,9 +29,19 @@ diffusion and guided-mode systems using Eigen and Spectra. NumPy is the
 only required Python runtime dependency. The build includes both header
 libraries and requires no system Eigen or Spectra installation.
 
-Use SI magnitudes throughout. The current mode solver assumes weak guidance
-and a zero field at the computational boundary. It does not model vector
-polarization, leaky modes or an infinite cladding.
+Use SI magnitudes throughout. The scalar mode solver assumes weak guidance
+and a zero field at the computational boundary. For polarization and loss,
+the experimental vector solver pairs first- or second-order Nédélec elements
+with nodal elements. It supports curved triangles, constant-radius bends,
+full permittivity tensors, mirror symmetry and rectangular absorbing layers. Check mesh, domain and absorber convergence before
+interpreting attenuation.
+
+Compute steady heat conduction, electrostatic fields and DC current in
+two or three dimensions. On a shared cross section, transfer Joule heating
+to the thermal solver and apply thermo-optic and Pockels shifts to modes.
+
+Use cyclic sectors on fitted fibers and bidirectional eigenmode expansion
+for lossless, piecewise uniform guides.
 
 |mps-docs|
 
@@ -66,6 +85,33 @@ Documentation
 Use the `OptiFEM documentation <https://martinpdes.github.io/OptiFEM/docs/latest/>`__ to work through
 examples and look up the inputs and return values of individual functions.
 
+Explore photonic bands and thermal feedback
+-------------------------------------------
+
+Follow the `coupled photonics guide <https://martinpdes.github.io/OptiFEM/docs/latest/coupled_photonics.html>`__
+to compute a stop band, launch a guided mode, measure cavity loss
+or feed thermal expansion back into a 3D scattering calculation.
+
+.. figure:: https://raw.githubusercontent.com/MartinPdeS/OptiFEM/HEAD/docs/source/_static/previews/bragg_bands.png
+   :alt: Three photonic bands separated by a highlighted stop band
+
+   The two lowest branches of this dielectric stack split by 31.6 THz
+   at the zone edge on the example mesh.
+
+The `mode converter <https://martinpdes.github.io/OptiFEM/docs/latest/gallery/2D/mode_converter.html>`__
+shows how breaking mirror symmetry transfers power to the second port mode.
+The `thermal loop <https://martinpdes.github.io/OptiFEM/docs/latest/gallery/3D/thermal_feedback.html>`__
+checks absorbed power against heat extracted at the walls.
+
+Explore electrothermal feedback
+-------------------------------
+
+Follow the `resistive neck example <https://martinpdes.github.io/OptiFEM/docs/latest/gallery/2D/self_heating.html>`__
+to compare electrical power at fixed voltage, inspect the triangular mesh
+and check the heat leaving the pads. For a three-dimensional study, launch
+`OptiFEM Studio <https://github.com/MartinPdeS/OptiFEM-Studio>`__ and open
+**Self-heating microbridge**.
+
 Installation
 ------------
 
@@ -75,6 +121,9 @@ Use CPython 3.12, 3.13 or 3.14 and a C++17 compiler. From this checkout run
 
    python -m pip install -e .
    python examples/fiber.py
+   python examples/waveguide.py
+   python examples/curved_fiber.py
+   python examples/verified_bend.py
    python examples/slab.py
    python examples/source_scan.py
    python examples/structured_sample.py

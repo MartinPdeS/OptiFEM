@@ -12,7 +12,7 @@ both solves to isolate the effect of added absorption.
 import matplotlib.pyplot as plt
 import numpy as np
 from OptiFEM import Sample, solve_diffusion
-from OptiFEM.plotting import mesh_figure
+from OptiFEM.plotting import grid_figure, mesh_figure
 
 sample = Sample(size=(6e-3, 4e-3, 3e-3), origin=(-3e-3, -2e-3, 0))
 center = np.array([-0.8, 0.4, 2.0]) * 1e-3  # m
@@ -65,3 +65,12 @@ gallery_figure = mesh_figure(space=space, values=reduction, label="Reduction (%)
 gallery_figure.update_scenes(camera_eye=dict(x=0.55, y=-1.05, z=2.1))
 gallery_figure.update_traces(cmin=0, cmax=reduction[space.boundary_facets].max())
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Rotate the box or choose Cutaway to expose whole tetrahedron faces.
+
+mesh_view = grid_figure(space=space)
+mesh_view

@@ -12,7 +12,7 @@ maximum halfway through the slab. Increasing leakage lowers the field.
 import matplotlib.pyplot as plt
 import numpy as np
 from OptiFEM import box_mesh, solve_diffusion
-from OptiFEM.plotting import mesh_figure
+from OptiFEM.plotting import grid_figure, mesh_figure
 
 thickness = 4e-3  # m
 diffusion = 1 / 3060  # m
@@ -51,5 +51,14 @@ plt.show()
 
 # %%
 # The central maximum appears here for a leakage coefficient of 0.5.
-gallery_figure = mesh_figure(space=space, values=field, label="Fluence rate (W/m²)", colorscale="Magma", horizontal=True)
+gallery_figure = mesh_figure(show_edges=False, space=space, values=field, label="Fluence rate (W/m²)", colorscale="Magma", horizontal=True)
 gallery_figure
+
+# %%
+# Finite-element grid
+# -------------------
+#
+# Rotate the box or choose Cutaway to expose whole tetrahedron faces.
+
+mesh_view = grid_figure(space=space, horizontal=True)
+mesh_view

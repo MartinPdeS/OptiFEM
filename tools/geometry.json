@@ -1,0 +1,10 @@
+{
+  "Scientific-Mesh": {
+    "version": "0.1.0",
+    "sha256": "51bd6d5897704d13596f2a7dd7ed12d3cd92e07cf4a947583c3061c167f81788"
+  },
+  "Scientific-CAD": {
+    "version": "0.1.0",
+    "sha256": "1a5bcb0216af3a844f06fd227f05e68a529b3e6d0bc7426209c28d2552c74343"
+  }
+}

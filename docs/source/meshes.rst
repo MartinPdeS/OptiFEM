@@ -56,7 +56,33 @@ Boolean operations use signed distance combinations and create a
 single replacement material. STL imports require consistent orientation,
 matching edges and no self-intersections. The importer checks edge incidence
 but does not detect self-intersections. For complex CAD meshes,
-``from_gmsh`` accepts an already generated linear tetrahedral model.
+``from_gmsh`` accepts a uniform mesh of either four-node or ten-node
+tetrahedra. Physical volume tags carry the material names.
+
+Sizing a narrow gap
+-------------------
+
+For two separated spheres, set ``feature_sizing(intervals=3)`` before
+meshing. When the gap is smaller than the smaller radius and the largest
+base step, the engine targets a spacing of one third of the gap near
+the closest points and grades the spacing back toward the bulk. Check
+the actual local edge lengths after fitting. This rule also works for
+centres on a diagonal.
+
+.. code-block:: python
+
+    import OptiFEM as fem
+
+    sample = fem.Sample(size=(3e-6, 2e-6, 2e-6))
+    sample.add_sphere(name="left", center=(1.1e-6, 0.7e-6, 1e-6), radius=450e-9)
+    sample.add_sphere(name="right", center=(1.82e-6, 1.24e-6, 1e-6), radius=350e-9)
+    sample.feature_sizing(intervals=3, chord_error=8e-9)
+    mesh = sample.mesh(resolution=350e-9, optimize=2)
+    print(mesh.quality_report())
+
+For thin planar films, target only the normal direction with
+``set_spacing``. Use ``boundary_layers`` to grade intervals at a box face.
+When exact layer spacing matters, leave smoothing off.
 
 
 Quadratic tetrahedra
@@ -70,10 +96,35 @@ the enriched mesh because the field has more degrees of freedom.
 
 Each tetrahedron has four vertices followed by six shared edge midpoints
 in local order 01, 12, 20, 03, 13, 23. Exterior triangles have three
-vertices followed by the midpoints of 01, 12, 20. The field uses quadratic
-polynomials on straight tetrahedra. Curved interfaces retain the mesh's
+vertices followed by the midpoints of 01, 12, 20. The straight enrichment uses quadratic
+polynomials on affine tetrahedra. Curved interfaces retain the mesh's
 piecewise planar approximation. For a sphere, refine the geometry before
 raising the field order.
+
+To fit curved mid-edge nodes at internal interfaces, install the optional
+**cad** extra. The following model embeds a sphere in a cube. The host
+and inclusion share the same nodes along their interface.
+
+.. code-block:: python
+
+    import numpy as np
+    import OptiFEM as fem
+
+    with fem.CAD(unit=1e-6) as cad:
+        host = cad.occ.addBox(-1, -1, -1, 2, 2, 2)
+        bead = cad.occ.addSphere(0.12, 0, 0, 0.55)
+        mesh = cad.mesh(regions={"host": [host], "bead": [bead]},
+                        spacing=0.3, curvature=8, order=2)
+    inside = mesh.cell_labels == list(mesh.region_names).index("bead")
+    volume = mesh.measures[inside].sum()
+    print("Relative volume error", abs(volume / (4*np.pi*(550e-9)**3/3) - 1))
+
+The default optimizer adjusts high-order nodes before integration.
+The engine rejects folded elements detected at quadrature points.
+Refine the base mesh if this happens. Thermal conduction, electrostatics
+and DC conduction accept the enriched space. The vector edge-element
+solver requires a linear geometry. Studio's interactive tetrahedral
+preview also uses linear geometry.
 
 In barycentric coordinates the vertex functions are
 :math:`L_i(2L_i-1)` and the edge functions are :math:`4L_iL_j`.
@@ -88,3 +139,59 @@ the same symbol for an angular expansion of radiance. Changing the
 element order leaves the optical diffusion equation unchanged.
 
 See :doc:`gallery/extra/quadratic_tetrahedra` for a comparison at equal node count.
+
+Resolving gaps and walls
+------------------------
+
+.. code-block:: python
+
+   from OptiFEM import Sample
+
+   sample = Sample(size=(1, 1, 1))
+   sample.add_box(name="left", origin=(0, 0, 0), size=(0.49, 1, 1))
+   sample.add_box(name="right", origin=(0.51, 0, 0), size=(0.49, 1, 1))
+   sample.feature_sizing(intervals=3, chord_error=0.001)
+   sample.boundary_layers(face="z_max", first=0.01, count=3, growth=2)
+   mesh = sample.mesh(resolution=0.25)
+
+The 0.02 m gap receives three intervals along x. The wall contributes
+planes at depths 0.01, 0.03 and 0.07 m. Other cuts can subdivide them.
+Plane spacing affects the whole cross section. For spheres, chord error
+in metres sets a curvature-dependent size target before fitting.
+Use mesh optimization separately to improve unconstrained vertices and
+inspect element quality after fitting.
+
+Curved scalar elements
+----------------------
+
+On a linear tetrahedral mesh, ``mesh.curved_boundary(project=project)``
+returns a quadratic space. The callback receives exterior edge midpoints
+as an array of shape (edges, 3) in metres and returns their projected
+positions. Leave midpoints on planar faces unchanged. Volume and surface
+integration use the mapped basis. A failed Jacobian check at a quadrature
+point rejects the projection. Check convergence under refinement because
+sampled checks cannot exclude every fold. This mapping applies to scalar
+elements and does not curve Maxwell edge elements.
+
+Automatic electrode clearances
+-------------------------------
+
+With Gmsh installed, run the following example to mesh an oxide block
+containing two electrodes. The CAD backend detects a 200 nm gap between
+distinct nonintersecting regions. The requested three intervals set a
+surface spacing target of about 67 nm on both electrodes. Inspect the
+resulting mesh and check convergence of your observable separately.
+
+.. literalinclude:: ../../examples/clearance_mesh.py
+   :language: python
+
+The minimum quality threshold applies to linear tetrahedra. If the
+threshold fails and optimization is enabled, one Netgen optimization
+pass runs before a final check. Small clearances can be expensive since
+the sizing applies to the whole region surface. Self-clearances inside a
+single solid and contacts are excluded.
+
+For a Scientific-Mesh snapshot, pass ``check_topology=True`` to
+``from_tetrahedra`` to reject duplicate cells, nonmanifold faces,
+overlapping neighbors and inconsistent shared quadratic nodes. This
+uses an additional face table and does not check distant intersections.

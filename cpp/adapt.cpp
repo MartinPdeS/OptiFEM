@@ -87,7 +87,7 @@ std::map<Edge, int> Grid::split(const std::vector<Edge> &marked) {
                 }
             if (node < 0)
                 break;
-            if (cells.size() >= cell_limit)
+            if (cells.size() >= max_cells)
                 throw std::overflow_error("Too many tetrahedra");
             cells[t][left] = node;
             c[right] = node;

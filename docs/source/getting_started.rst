@@ -1,6 +1,13 @@
 Getting started
 ===============
 
+Choose a version
+----------------
+
+For the published package, run ``python -m pip install OptiFEM``.
+The vector, octree and extended solver examples require OptiFEM
+0.4.0 or later. To upgrade, run ``python -m pip install --upgrade OptiFEM``.
+
 Install from a checkout
 -----------------------
 

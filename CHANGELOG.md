@@ -2,6 +2,184 @@
 
 ## [Unreleased]
 
+- Add independent scattering checks, polarimetry, a broadband retarder study, CAD feature replay and conservative coupled density transfer.
+- Add sensor-based stopping, reusable Maxwell connectivity, batched circuit networks, robust Pareto selection and plane-wave force and axial torque integration.
+
+- Add complex port convergence checks, memory-limited Krylov bases, port-only sweeps, automatic clearance sizing, topology checks and add-drop ring spectra.
+
+## [0.22.1] - 2026-12-24
+
+- Add a separable box solver, goal-driven refinement and coupled scheduling with unit checks.
+- Support coherent ports, fill-constrained robust design and PackLab sphere transfer.
+- Share CAD and tetrahedral mesh sources with Scientific-CAD and Scientific-Mesh.
+
+## [0.22.0] - 2026-12-24
+
+- Separate sparse operators, array validation, vector mode analysis and dispersion from space construction and Maxwell solves.
+
+- Add bounded worst-case inverse design, adjoint and scalar shape gradients, assembly interference checks and STEP export.
+
+- Add full-vector 3D periodic bands, auxiliary-space Maxwell GMRES and offline validation reports.
+
+## [0.21.0] - 2026-12-24
+
+- Add thirteen interactive Python examples for the digital laboratory and scalable solver workflows.
+
+- Add native edge numbering, element-by-element Maxwell GMRES, parallel frequency sweeps and incremental Whitney integration for moving meshes.
+- Reuse multigrid cycles with updated scalar operators, distribute partitioned CG through optional MPI and resume parallel numeric sweeps from disk.
+- Add reproducible solver time, peak RSS and device benchmarks.
+
+- Add eight reproducible digital laboratory studies with reference checks and resolution histories.
+
+- Refine narrow gaps between spherical regions locally, including tilted pairs.
+- Import ten-node Gmsh tetrahedra and generate quadratic CAD meshes with shared curved material interfaces.
+
+## [0.20.0] - 2026-12-24
+
+- Add optional CAD construction, STEP import and fitted region meshes through Gmsh.
+- Solve tetrahedral Maxwell resonances, periodic cells, waveguide ports and driven sources. Add single-mode pulse propagation and planar port design.
+- Model heated rings, phase change, thermal contacts, laminar flow and finite strain. Add reusable overlapping subdomain solves.
+- Add four executable device studies and 100 analytical comparisons across ten families.
+
+## [0.19.0] - 2026-12-24
+
+- Connect real and complex responses on different meshes, track convergence and adapt time steps. Add steady 3D photothermal and strain feedback.
+- Add planar cavity frequencies, material Q, Bloch bands, driven guided ports, modal network connections, Drude–Lorentz dispersion and polarization radiation patterns.
+- Add twelve executable examples and optional optical package comparisons.
+- Add directional feature sizing, graded wall layers and curved quadratic tetrahedra.
+- Parallelize single-load element products and add matrix-free constrained scalar and elasticity solves, geometric multigrid and lower block preconditioning.
+- Reuse steady operators and allow disk-backed TEM sweep fields.
+
+## [0.18.0] - 2026-12-24
+
+- Add small-strain elasticity and thermal expansion on tetrahedral meshes.
+- Add acoustic pressure, magnetostatics, duct flow and carrier transport models.
+- Extend mesh refinement and design optimization, with new field benchmarks and thermal layout examples.
+
+## [0.17.1] - 2026-12-24
+
+- Run installed-wheel examples in UTF-8 mode so Windows can print numerical reports on Python 3.12–3.14.
+- Pass the PYPI_API_TOKEN repository secret to the release workflow.
+
+## [0.17.0] - 2026-12-24
+
+- Fit curved section interfaces with shared edge root searches and optimize tetrahedra while preserving overlapping material masks.
+- Reuse factors for repeated steady loads and warm-start electrothermal CG iterations. Select algebraic multigrid automatically on large CPU systems.
+
+## [0.16.0] - 2026-12-23
+
+- Control projected grid spacing by shape name in Waveguide.mesh and optionally limit triangle counts before grid allocation.
+- Solve real assembled systems with damped Newton iterations, backward Euler or Crank–Nicolson. Inspect residuals and reactions at each step.
+- Preserve unequal field widths in block Jacobi after eliminating constraints. Follow two diffusing heat pulses in the gallery.
+
+## [0.15.1] - 2026-12-23
+
+- Compare fixed and temperature-dependent resistivity in a microbridge, inspect the mesh and check heat balance in the new Python gallery example.
+
+## [0.15.0] - 2026-12-22
+
+- Solve self-consistent DC conduction and Joule heating with temperature-dependent resistivity and inspect the iteration history.
+- Report absorption cross sections per tetrahedron for coupling 3D scattering to thermal simulations.
+- Refine projected waveguide features and evaluate ten reduced device models for interactive studies.
+
+## [0.14.0] - 2026-12-22
+
+- Assemble coupled nodal weak forms with scalar and vector fields, integrate domain and boundary loads, and reuse sparse solvers with prescribed values or complex phase ties.
+
+## [0.13.1] - 2026-12-22
+
+- Solve 3D Maxwell port and scattering systems with native sparse LU, GMRES or flexible GMRES without SciPy. Inspect true residuals at restarts and reuse element blocks in TEM wavelength sweeps.
+- Add interactive finite-element grids to all 44 gallery examples, with node overlays for triangles and cutaway views for tetrahedra.
+- Explore optical vortices, intensity transfer between waveguides, ring heating, film spectra, polarized scattering and Maxwell solver convergence in six new examples.
+
+## [0.13.0] - 2026-12-22
+
+- Add parallel right-hand sides and optional Metal and CUDA backends for conjugate gradient solves, with mixed-precision refinement.
+- Removed the embedded browser application, its command and the GUI extra. Install OptiFEM-Studio separately and use `optifem_studio.builder.calculate` for saved projects.
+
+## [0.12.0] - 2026-12-17
+
+- Plan scattering solves from available RAM and fitted degrees of freedom. Show time estimates and adjustable per-job budgets in Studio.
+- Assemble 3D Maxwell elements in parallel C++ and solve larger systems with vertex-patch preconditioned GMRES.
+- Size scattering meshes from wavelength and curvature, reconstruct field slices by material and check cross sections across three meshes.
+
+## [0.11.0] - 2026-12-17
+
+- Solve free-space scattering with six-sided PML, adjustable plane-wave polarization and first- or second-order Nédélec elements.
+- Inspect incident, scattered and total fields, export angular scattering data and compare cross sections with a Mie sphere reference.
+- Add broadside cylinder and absorbing sphere examples alongside the guided TEM fixture.
+- Organize the 2D and 3D editors around six workspaces with one contextual model panel.
+- Add a Three.js solid editor, shared 3D materials, fitted electrical and thermal contacts, study series and saved-solution comparisons.
+- Fit 3D Studio tetrahedra to solid boundaries, control spacing per solid, inspect mesh quality and probe fields on the fitted mesh.
+- Add 3D Studio for editing solids and solving electrostatic, conductive, thermal and Joule heating problems on tetrahedral meshes.
+- Add a driven 3D Maxwell solver for a two-port TEM fixture with an optional output PML. The GUI extra now includes SciPy.
+- Inspect volumetric results with slices, clipping, isosurfaces and streamlines. Export fields and extrude existing drawings.
+- Add 24 editable Studio examples with computed field previews and a New filter for photonics, fiber, thermal, electrical and coupled experiments.
+
+## [0.10.0] - 2026-12-16
+
+- Redesign the local browser Studio with project tabs, a resizable workspace and a searchable library of twelve examples.
+- Draw and combine regions, configure electrical, thermal and optical studies, and inspect mesh and field data.
+- Run cancellable studies and parameter sweeps, compare line profiles and export results as CSV.
+- Bundle the React interface with the Python package. Update the GUI dependencies with `python -m pip install --upgrade "OptiFEM[gui]"` to use the FastAPI server.
+
+## [0.9.0] - 2026-12-16
+
+- Solve steady heat conduction, electrostatics and DC current with mixed boundaries on triangles and tetrahedra.
+- Couple Joule heating, thermo-optic index shifts and Pockels tensors to vector modes on a shared mesh.
+- Add heated and electro-optic strip presets, field maps and six executable multiphysics examples.
+
+## [0.8.0] - 2026-12-16
+
+- Add the optional Plotly Dash mode studio, local field probes and CSV export.
+- Solve cyclic phase classes and fitted fiber mirror sectors.
+- Cascade lossless propagating modes with bidirectional eigenmode expansion and add twelve executable gallery studies.
+
+- Add full complex permittivity tensors and electric and magnetic mirror boundaries for vector modes.
+- Recycle eigenvectors in sequential wavelength and bend sweeps and compute tracked design sensitivities.
+- Search absorbing layer widths and strengths with mesh, domain and loss stability checks.
+
+## [0.7.0] - 2026-12-16
+
+- Add mode diameters, divergence estimates, regional power and confinement fractions, Gaussian launch overlap, scalar Kerr coefficients, pair lengths and wavelength dispersion derivatives.
+- Parallelize Maxwell element integration and deterministic sparse reduction with an independent assembly worker setting.
+
+- Support quadratic curved triangle geometry for vector modes and constant-radius bends with quadrature-dependent material tensors.
+- Add optical fiber and integrated guide templates, radius sweeps and empirical mesh, order, domain and absorber checks.
+- Track branches by maximum total overlap and report confidence for mode groups and changing meshes.
+- Evaluate rectangular absorber stretches at integration points for both straight and bent guides.
+
+## [0.6.0] - 2026-12-16
+
+- Add centered waveguide geometry, optical dispersion models, parallel parameter sweeps and convergence reports.
+- Move Maxwell assembly and field reconstruction into a reusable C++ plan and add optional restarted Arnoldi iteration.
+- Explore mode components, axial flux and polarization in interactive Plotly figures.
+
+## [0.5.0] - 2026-12-16
+
+- Add second-order Nédélec waveguide elements and independent absorbing layer widths along each axis.
+- Integrate vector power using element quadrature and add power normalization, effective area, modal projections, attenuation and group index.
+- Validate polarization splitting and slab leakage and document accuracy, runtime and memory against PyFiberModes.
+
+## [0.4.0] - 2026-12-16
+
+- Add reusable sparse assembly plans, LDLT refactorization, warm starts, aggregation multigrid, GMRES, BiCGSTAB and block Jacobi.
+- Pack symmetric element matrices, support matrix-free products and parallelize geometry and grid evaluation.
+- Add directional layer spacing, sphere chord targets, octree refinement and coarsening, optional Delaunay meshes and detector-weighted adaptation.
+- Add linear simplex forms and experimental mixed vector modes with diagonal materials, rectangular absorbing layers, wavelength tracking and dispersion.
+- Expand modeling guides, numerical checks, interactive examples and the dark theme logo.
+
+## [0.3.1] - 2026-12-16
+
+- Build Windows Conda packages with Visual Studio 2022 for Python 3.12 through 3.14.
+
+## [0.3.0] - 2026-12-15
+
+- Assemble real and complex sparse matrices from coordinate entries and square grids of blocks.
+- Reuse owned sparse LU factors across vector and batched solves with `SparseMatrix.factorize()`.
+
+## [0.2.0] - 2026-12-15
+
 - Add ten-node tetrahedra with quadratic spatial fields and six-node boundary faces.
 - Add conjugate gradients with Jacobi or incomplete Cholesky preconditioning for diffusion.
 - Assemble complex mass, boundary mass and stiffness matrices and solve real or complex systems with sparse LU.
@@ -14,5 +192,31 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/commits/master
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.22.1...HEAD
+[0.22.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.22.1
+[0.22.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.22.0
+[0.21.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.21.0
+[0.20.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.20.0
+[0.19.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.19.0
+[0.18.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.18.0
+[0.17.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.17.1
+[0.17.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.17.0
+[0.16.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.16.0
+[0.15.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.15.1
+[0.15.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.15.0
+[0.14.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.14.0
+[0.13.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.13.1
+[0.13.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.13.0
+[0.12.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.12.0
+[0.11.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.11.0
+[0.10.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.10.0
+[0.9.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.9.0
+[0.8.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.8.0
+[0.7.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.7.0
+[0.6.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.6.0
+[0.5.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.5.0
+[0.4.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.4.0
+[0.3.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.3.1
+[0.3.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.3.0
+[0.2.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.2.0
 [0.1.0]: https://github.com/MartinPdeS/OptiFEM/blob/master/CHANGELOG.md

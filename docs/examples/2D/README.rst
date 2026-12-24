@@ -1,6 +1,6 @@
-2D — Fiber cross-sections
-==========================
+2D — Waveguides and fibers
+===========================
 
-Solve the scalar mode equation on a triangular mesh. Explore the transverse
-field, distinguish higher modes, and measure how much intensity stays in
-the core as the wavelength changes.
+Explore field maps, mirror and cyclic phase classes, optical sensitivities
+and convergence. Combine transverse modes with eigenmode expansion to
+predict reflection and transmission through layered guides.

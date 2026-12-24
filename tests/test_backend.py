@@ -21,6 +21,12 @@ import OptiFEM as fem
 import numpy as np
 mesh = fem.box_mesh(size=[1, 2, 3], shape=(3, 4, 5))
 np.testing.assert_allclose(fem.solve_diffusion(space=mesh, diffusion=1, absorption=2, leakage=0, volume_source=4), 2)
+ports = fem.solve_maxwell_3d(mesh=mesh, wavelength=5, solver="fgmres")
+assert ports.residual <= 1e-8
+box = fem.box_mesh(size=[1, 1, 1], shape=[4, 4, 4])
+inside = np.max(abs(box.points[box.cells].mean(1) - 0.5), axis=1) < 1/6
+particle = fem.solve_scattering_3d(mesh=box, wavelength=1, pml_depth=1/3, permittivity=np.where(inside, 1.44, 1))
+assert particle.scattering > 0
 fiber = fem.fiber_mesh(core_radius=4e-6, outer_radius=24e-6, resolution=4, order=2)
 indices, fields = fem.solve_modes(space=fiber, wavelength=1.55e-6, refractive_index=1.45)
 np.testing.assert_allclose(fields.T @ fiber.mass() @ fields, [[1.0]], atol=1e-11)

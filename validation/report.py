@@ -1,0 +1,157 @@
+"""Build a self-contained validation report with reference and convergence data."""
+
+import argparse
+from html import escape
+import json
+from pathlib import Path
+import platform
+import subprocess
+import sys
+from time import perf_counter
+import numpy as np
+import OptiFEM as fem
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--output", type=Path, default=Path("build/validation"))
+parser.add_argument("--ecosystem", action="store_true", help="Run the optional cross-package references")
+parser.add_argument("--baseline", type=Path, help="Compare against a previous report.json")
+parser.add_argument("--benchmarks", type=Path, help="Include a scalability.py JSON file")
+args = parser.parse_args()
+args.output.mkdir(parents=True, exist_ok=True)
+root = Path(__file__).parent
+started = perf_counter()
+suite = subprocess.run([sys.executable, root / "reference_cases.py"], capture_output=True, text=True)
+if not suite.stdout.strip():
+    raise RuntimeError(suite.stderr)
+rows = json.loads(suite.stdout)
+runs = []
+for case in ("Bragg X edge", "Guide transmission"):
+    for level in (1, 2, 3):
+        start = perf_counter()
+        if case == "Bragg X edge":
+            solution = fem.solve_bloch_3d(periods=[1] * 3, permittivity=np.array([1.0, 4.0])[:, None, None], wavevectors=[[0.5, 0, 0]], cutoff=level)
+            value = solution.frequency[0, 0] / 299792458
+            exact = np.arccos(2 / 3) / np.pi
+            error = abs(value / exact - 1)
+            size = 2 * (2 * level + 1) ** 3
+            tolerance = (0.08, 0.03, 0.02)[level - 1]
+        else:
+            mesh = fem.box_mesh(size=[0.3, 0.25, 1.0], shape=(1 + 2**level, 1 + 2**level, 1 + 2 ** (level + 1)))
+            solution = fem.solve_maxwell_3d(mesh=mesh, wavelength=1.0, solver="matrix_free", rtol=1e-9)
+            # Compare the complex amplitude, since near-unit power alone can hide phase error.
+            error = abs(solution.s21 - 1)
+            value = [solution.s21.real, solution.s21.imag]
+            exact = [1.0, 0.0]
+            size = solution.unknowns
+            tolerance = (0.07, 0.02, 0.005)[level - 1]
+        runs.append(dict(case=case, level=level, unknowns=size, reference=exact, value=value, error=float(error), tolerance=tolerance, seconds=perf_counter() - start, passed=bool(error <= tolerance)))
+if sys.platform != "win32":
+    scales = json.loads(subprocess.check_output([sys.executable, root / "box_scaling.py"], text=True))
+    for level, record in zip((32, 64, 80, 120), scales):
+        runs.append(
+            dict(
+                case="Box peak rise (K)",
+                level=level,
+                unknowns=record["unknowns"],
+                reference=1.0,
+                value=record["peak_K"],
+                error=record["max_error_K"],
+                tolerance=0.84 / level**2,
+                seconds=record["seconds"],
+                peak_bytes=record["process_peak_bytes"],
+                solver=record["solver"],
+                passed=record["max_error_K"] < 0.84 / level**2,
+            )
+        )
+for n in (8, 16, 32):
+    start = perf_counter()
+    mesh = fem.rectangle_mesh(size=(1.0, 1.2), shape=(n, n))
+    guide = fem.PlanarMaxwell(mesh=mesh, permittivity=1).ports(wavelength=1)
+    exact = np.sqrt((2 * np.pi) ** 2 - (2 * np.pi / 1.2) ** 2)
+    value = float(guide.beta[1])
+    error = float(abs(value / exact - 1))
+    runs.append(dict(case="PEC guide mode 2 (rad/m)", level=n, unknowns=len(mesh.points), reference=float(exact), value=value, error=error, tolerance=5 / n**2, seconds=perf_counter() - start, solver="PlanarMaxwell", passed=error < 5 / n**2))
+# Wang et al., Table 1. Fit only the 20 µm device at a common reference wavelength.
+source_url = "https://pure.strath.ac.uk/ws/portalfiles/portal/51467231/Wang_etal_SB_2016_Subwavelength_grating_devices_in_silicon_photonics.pdf#page=9"
+group = 1550e-9**2 / (2 * np.pi * 20e-6 * 7.3e-9)
+measurements = []
+for radius, measured in [(15, 9.8), (25, 5.8)]:
+    sample = fem.Microring(radius=radius * 1e-6, width=500e-9, height=220e-9, gap=640e-9, group=group)
+    prediction = sample.free_spectral_range * 1e9
+    error = abs(prediction / measured - 1)
+    measurements.append(dict(radius_um=radius, measured_nm=measured, prediction_nm=prediction, relative_error=error, passed=bool(error < 0.02)))
+external = {}
+if args.ecosystem:
+    for name in ("compare", "optical_ecosystem", "packing", "suspension"):
+        check = subprocess.run([sys.executable, root / (name + ".py")], text=True, capture_output=True)
+        external[name] = dict(passed=check.returncode == 0, log=check.stdout + check.stderr)
+passed = suite.returncode == 0 and all(r["passed"] for r in rows + runs + measurements + list(external.values()))
+report = dict(
+    experiment=dict(source=source_url, calibration_radius_um=20, calibration_nm=7.3, limit=0.02, holdouts=measurements),
+    version=fem.__version__,
+    platform=platform.platform(),
+    python=platform.python_version(),
+    numpy=np.__version__,
+    references=rows,
+    convergence=runs,
+    external=external,
+    passed=passed,
+    seconds=perf_counter() - started,
+)
+baseline = json.loads(args.baseline.read_text()) if args.baseline else {}
+previous = {(r["case"], r["level"]): r["error"] for r in baseline.get("convergence", [])}
+(args.output / "references.json").write_text(json.dumps(rows, indent=2, allow_nan=False), encoding="utf-8")
+if args.benchmarks:
+    report["benchmarks"] = json.loads(args.benchmarks.read_text())
+(args.output / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
+html = [
+    """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>OptiFEM validation</title><style>
+body{max-width:980px;margin:3vw auto;background:#101823;color:#e3edf8;font:15px system-ui;padding:1rem}
+section,details{background:#182435;border-radius:10px;padding:1rem;margin:1rem 0;overflow:auto}
+summary{cursor:pointer}h2,a,strong{color:#7ed9f6}table{width:100%;text-align:right;font-size:14px}
+td,th{padding:.45rem;border-bottom:1px solid #354664}td:first-child,th:first-child{text-align:left}
+pre{white-space:pre-wrap}meter{width:100%;min-width:60px}b{color:#fcaf67}</style>""",
+    f"<h1>OptiFEM {fem.__version__} · {'Pass' if passed else 'Failure'}</h1>",
+    f"<p>{escape(platform.platform())} · Python {platform.python_version()} · NumPy {np.__version__} · <a href='report.json'>Raw data</a></p>",
+    "<h2>Convergence</h2>Bars show the share of the allowed error. Δ compares absolute error against the supplied baseline.",
+]
+for case in dict.fromkeys(r["case"] for r in runs):
+    html.append(f"<section><strong>{case}</strong><table><tr><th>Level<th>DOFs<th>Value<th>Reference<th>Error<th>Limit<th>Budget<th>Δ<th>Seconds<th>Peak MiB")
+    for row in (r for r in runs if r["case"] == case):
+        level, error, limit = row["level"], row["error"], row["tolerance"]
+        change = f"{error - previous[case, level]:+.2e}" if (case, level) in previous else "—"
+        peak = round(row["peak_bytes"] / 2**20, 1) if "peak_bytes" in row else "—"
+        measured = escape(str(row["value"]))
+        reference = escape(str(row["reference"]))
+        html.append(f"<tr><td>{level}<td>{row['unknowns']}<td>{measured}<td>{reference}<td>{error:.3%}<td>{limit:.2%}<td><meter value='{error / limit}'></meter>{'' if row['passed'] else '<b>Failed</b>'}<td>{change}<td>{row['seconds']:.3f}<td>{peak}")
+    html.append("</table></section>")
+html.append(f"<h2>{len(rows)} reference checks</h2>")
+for family in dict.fromkeys(r["problem"] for r in rows):
+    group = [r for r in rows if r["problem"] == family]
+    html.append(f"<details><summary>{escape(family)} · {sum(r['passed'] for r in group)}/{len(group)} passed</summary><table><tr><th>Parameter<th>Value<th>Reference<th>Relative error<th>Limit")
+    for row in group:
+        html.append(f"<tr><td>{escape(str(row['parameter']))}<td>{row['value']:.7g}<td>{row['reference']:.7g}<td>{row['relative_error']:.3g}<td>{row['tolerance']:.3g}")
+    html.append("</table></details>")
+if args.benchmarks:
+    html.append("<h2>Solver benchmarks</h2><section><table><tr><th>Method<th>Tetrahedra<th>Median s<th>Peak MiB")
+    for name, row in report["benchmarks"]["results"].items():
+        html.append(f"<tr><td>{escape(name)}<td>{int(row['tetrahedra'])}<td>{float(row['quartiles_seconds'][1]):.4g}<td>{round(row['peak_rss_mib'], 1) if row['peak_rss_mib'] else '—'}")
+    html.append("</table></section>")
+html.append(
+    f'<h2>Measured subwavelength ring spacing</h2><section><a href="{source_url}">Wang et al., Table 1</a> · 20 µm calibration (7.3 nm). Two held-out radii, 2% engineering tolerance. Tests constant group index scaling only, excluding loss and Q.<table><tr><th>Radius (µm)<th>Measured (nm)<th>Predicted (nm)<th>Error'
+)
+for item in measurements:
+    html.append(f"<tr><td>{item['radius_um']}<td>{item['measured_nm']}<td>{item['prediction_nm']:.4f}<td>{item['relative_error']:.3%}")
+html.append("</table></section>")
+html.append("<h2>Optional package comparisons</h2>")
+if not external:
+    html.append("Skipped · run with --ecosystem to include.")
+if "suspension" in external:
+    html.append("<p><strong>Exploratory suspension study.</strong> The transfer check tests conserved heating. The optical balance defect varies nonmonotonically across meshes. Temperature accuracy remains unverified.</p>")
+for name, check in external.items():
+    html.append(f"<details><summary>{name} · {'Pass' if check['passed'] else 'Failure'}</summary><pre>{escape(check['log'])}</pre></details>")
+(args.output / "index.html").write_text("\n".join(html), encoding="utf-8")
+print(args.output / "index.html")
+if not passed:
+    raise SystemExit("Validation failed. Inspect report.json.")

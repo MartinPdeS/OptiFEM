@@ -12,6 +12,6 @@ jobs:
   documentation:
     uses: MartinPdeS/MPSActions/.github/workflows/build_documentation.yml@v2
     with:
-      python-version: "3.13"
+      python-version: "3.12"
       package-name: OptiFEM
       fail-on-sphinx-warning: true

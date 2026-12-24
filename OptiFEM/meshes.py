@@ -3,12 +3,14 @@
 from collections.abc import Callable
 from pathlib import Path
 import numpy as np
+from .core.tetrahedra import TetrahedralMesh
 from numpy.typing import ArrayLike
 from . import _native
-from .space import FunctionSpace, _real
+from .space import FunctionSpace
+from .core.arrays import _real
 
 
-def box_mesh(*, size: ArrayLike, shape: tuple[int, int, int], order: int = 1) -> FunctionSpace:
+def box_mesh(*, size: ArrayLike, shape: tuple[int, int, int], order: int = 1, grading: ArrayLike = (1, 1, 1)) -> FunctionSpace:
     """Discretize a rectangular box starting at the origin.
 
     Parameters
@@ -19,6 +21,9 @@ def box_mesh(*, size: ArrayLike, shape: tuple[int, int, int], order: int = 1) ->
         Number of corner grid nodes along each axis, each at least two.
     order : {1, 2}
         Linear or quadratic spatial basis on straight tetrahedra.
+    grading : array_like, shape (3,)
+        Per-axis power exponents in [1, 4]. Values above one cluster
+        layers at both end faces. Shape counts include both endpoints.
 
     Returns
     -------
@@ -34,6 +39,14 @@ def box_mesh(*, size: ArrayLike, shape: tuple[int, int, int], order: int = 1) ->
     if isinstance(order, bool) or order not in (1, 2):
         raise ValueError("order must be 1 or 2")
     space = FunctionSpace._from_native(space=_native.Space.box(lengths, counts))
+    exponents = _real(values=grading, name="grading")
+    if exponents.shape != (3,) or np.any((exponents < 1) | (exponents > 4)):
+        raise ValueError("grading requires three powers in [1, 4]")
+    if np.any(exponents != 1):
+        coordinates = space.points / lengths
+        distance = np.minimum(coordinates, 1 - coordinates).clip(0, 0.5)
+        graded = 0.5 * (2 * distance) ** exponents
+        space = FunctionSpace(points=lengths * np.where(coordinates <= 0.5, graded, 1 - graded), cells=space.cells)
     return space if order == 1 else space.quadratic()
 
 
@@ -92,7 +105,75 @@ class Sample:
     def __init__(self, *, size: ArrayLike, origin: ArrayLike = (0, 0, 0)) -> None:
         self._sample = _native.Sample(_geometry(values=size, name="size"), _geometry(values=origin, name="origin"))
 
-    def add_layer(self, *, name: str, thickness: float) -> None:
+    @classmethod
+    def from_packing(cls, *, packing, chord_fraction=None):
+        """Convert an explicit nonperiodic PackLab packing into named spheres.
+
+        Parameters
+        ----------
+        packing : PackLab Monte Carlo result
+            Box lengths, positions (N,3) and radii (N,) with physical units.
+            Periodic images require a different boundary model.
+        chord_fraction : float, optional
+            Interface sagitta target relative to each sphere radius.
+
+        Returns
+        -------
+        Sample
+            Coordinates in metres, origin zero. Particle i is particle_i.
+        """
+        domain = packing.domain
+        if domain.use_periodic_boundaries:
+            raise ValueError("Periodic packings need periodic images and boundary conditions.")
+        size = np.array([v.to("meter").magnitude for v in (domain.length_x, domain.length_y, domain.length_z)])
+        centers = _real(values=packing.positions.to("meter").magnitude, name="centers")
+        radii = _real(values=packing.radii.to("meter").magnitude, name="radii")
+        if radii.ndim != 1 or centers.shape != (len(radii), 3) or np.any(radii <= 0) or np.any(centers < radii[:, None]) or np.any(centers + radii[:, None] > size):
+            raise ValueError("Expected complete positive-radius spheres inside the box.")
+        if chord_fraction is not None and not 0 < chord_fraction < 1:
+            raise ValueError("Use a chord fraction between zero and one.")
+        sample = cls(size=size)
+        for i, (center, radius) in enumerate(zip(centers, radii)):
+            sample.add_sphere(name=f"particle_{i}", center=center, radius=radius, chord_error=None if chord_fraction is None else chord_fraction * radius)
+        return sample
+
+    def boundary_layers(self, *, face: str, first: float, count: int, growth: float = 1.4) -> None:
+        """Insert planes parallel to a sample wall, preserving tangential spacing.
+
+        Parameters
+        ----------
+        face : str
+            Domain face, e.g. x_min or z_max.
+        first : float
+            First thickness in metres. Base spacing may subdivide a layer.
+        count : int
+            Number of layers, between 1 and 256.
+        growth : float
+            Successive thickness ratio, at least one.
+        """
+        if isinstance(count, bool) or not isinstance(count, (int, np.integer)):
+            raise ValueError("Layer count must be an integer")
+        self._sample.boundary_layers(face, _length(value=first), int(count), growth)
+
+    def feature_sizing(self, *, intervals: int = 2, chord_error: float = 0) -> None:
+        """Resolve narrow axis-aligned features and spherical interfaces.
+
+        Parameters
+        ----------
+        intervals : int
+            Minimum subdivisions between distinct box, layer and domain
+            planes along their normal. Also target this many intervals
+            across narrow gaps between separated spheres, with a graded
+            transition around the closest approach. Use 1 to disable.
+        chord_error : float
+            Target spherical sagitta in metres, zero to disable. This is
+            a sizing heuristic before fitting, not a geometric error bound.
+        """
+        if isinstance(intervals, bool) or not isinstance(intervals, (int, np.integer)):
+            raise ValueError("Intervals must be an integer")
+        self._sample.feature_sizing(int(intervals), chord_error)
+
+    def add_layer(self, *, name: str, thickness: float, resolution: ArrayLike | None = None) -> None:
         """Stack a full-width layer along positive z, starting at the lower face.
 
         Parameters
@@ -101,8 +182,31 @@ class Sample:
             Unique material region name.
         thickness : float
             Layer thickness in meters.
+        resolution : array_like, optional
+            Positive x, y, z spacing limits in meters. Horizontal cuts span
+            the box, while depth spacing is confined to this layer.
         """
+        if resolution is not None:
+            spacing = _geometry(values=resolution, name="resolution")
+            if np.any(spacing <= 0):
+                raise ValueError("Spacing must be positive")
         self._sample.add_layer(name, _geometry(values=thickness, name="thickness", shape=()).item())
+
+        if resolution is not None:
+            self._sample.set_spacing(name, spacing)
+
+    def set_spacing(self, *, name: str, resolution: ArrayLike) -> None:
+        """Limit lattice spacing over each projection of a layer or box.
+
+        Parameters
+        ----------
+        name : str
+            Existing layer or rectangular inclusion.
+        resolution : array_like, shape (3,)
+            Positive x, y and z limits in meters. Grid planes extend across
+            the domain. Use refine_region for localized isotropic refinement.
+        """
+        self._sample.set_spacing(name, _geometry(values=resolution, name="resolution"))
 
     def add_box(self, *, name: str, origin: ArrayLike, size: ArrayLike) -> None:
         """Add an axis-aligned inclusion.
@@ -116,7 +220,7 @@ class Sample:
         """
         self._sample.add_box(name, _geometry(values=origin, name="origin"), _geometry(values=size, name="size"))
 
-    def add_sphere(self, *, name: str, center: ArrayLike, radius: float) -> None:
+    def add_sphere(self, *, name: str, center: ArrayLike, radius: float, chord_error: float | None = None) -> None:
         """Add a sphere with a triangulated interface.
 
         Parameters
@@ -127,8 +231,20 @@ class Sample:
             Center coordinates in meters.
         radius : float
             Sphere radius in meters.
+        chord_error : float, optional
+            Target sagitta in meters, strictly between zero and the radius.
+            Converts the corresponding circular chord to an interface spacing.
+            This is a refinement target, not a bound on surface error.
         """
-        self._sample.add_sphere(name, _geometry(values=center, name="center"), _geometry(values=radius, name="radius", shape=()).item())
+        radius = _geometry(values=radius, name="radius", shape=()).item()
+        if chord_error is not None:
+            chord_error = _length(value=chord_error)
+            if not 0 < chord_error < radius:
+                raise ValueError("Chord error must lie between zero and the radius")
+            spacing = 2 * np.sqrt(chord_error * (2 * radius - chord_error))
+        self._sample.add_sphere(name, _geometry(values=center, name="center"), radius)
+        if chord_error is not None:
+            self.refine_interface(name=name, resolution=spacing)
 
     def add_ellipsoid(self, *, name: str, center: ArrayLike, radii: ArrayLike, rotation: ArrayLike | None = None) -> None:
         """Add a rotated ellipsoid.
@@ -300,13 +416,13 @@ class Sample:
             _length(value=transition),
         )
 
-    def mesh(self, *, resolution: float, workers: int = 1, optimize: int = 0, order: int = 1) -> FunctionSpace:
+    def mesh(self, *, resolution: ArrayLike, workers: int = 1, optimize: int = 0, order: int = 1) -> FunctionSpace:
         """Generate a conforming tetrahedral mesh in C++.
 
         Parameters
         ----------
-        resolution : float
-            Base spacing in meters. Diagonals can be longer.
+        resolution : float or array_like of shape (3,)
+            Isotropic or per-axis base spacing in meters. Diagonals can be longer.
         workers : int
             One to 64 workers for native field and surface classification.
         optimize : int
@@ -322,7 +438,12 @@ class Sample:
         """
         if isinstance(order, bool) or order not in (1, 2):
             raise ValueError("order must be 1 or 2")
-        space = FunctionSpace._from_native(space=self._sample.mesh(_length(value=resolution), workers, optimize))
+        spacing = _real(values=resolution, name="resolution")
+        if spacing.ndim == 0:
+            spacing = np.full(3, spacing)
+        if spacing.shape != (3,):
+            raise ValueError("resolution must be scalar or a vector of length three")
+        space = FunctionSpace._from_native(space=self._sample.mesh(spacing, workers, optimize))
         return space if order == 1 else space.quadratic()
 
 
@@ -342,8 +463,8 @@ def from_gmsh(*, model, scale: float = 1.0) -> FunctionSpace:
     Parameters
     ----------
     model : gmsh.model
-        Live model after mesh generation. Only linear tetrahedra are
-        accepted. A volume may belong to at most one physical group.
+        Live model after mesh generation. Use four-node or ten-node tetrahedra
+        of one uniform order. Quadratic edges retain CAD curvature. A volume may belong to at most one physical group.
     scale : float
         Meters per model unit.
 
@@ -353,35 +474,66 @@ def from_gmsh(*, model, scale: float = 1.0) -> FunctionSpace:
         Independent mesh with compact node numbering and volume labels.
         Ungrouped volumes get label zero. Surface groups are omitted.
     """
-    scale = _length(value=scale)
-    if scale <= 0:
-        raise ValueError("Expected positive scale")
-    tags, coordinates, _ = model.mesh.getNodes()
-    names = ["background"]
-    groups = {}
-    blocks = []
-    labels = []
-    for _, volume in model.getEntities(3):
-        kinds, _, nodes = model.mesh.getElements(3, volume)
-        memberships = model.getPhysicalGroupsForEntity(3, volume)
-        if len(memberships) > 1:
-            raise ValueError("Ambiguous material groups")
-        label = 0
-        if len(memberships):
-            group = int(memberships[0])
-            if group not in groups:
-                groups[group] = len(names)
-                names.append(model.getPhysicalName(3, group) or f"volume_{group}")
-            label = groups[group]
-        for kind, block in zip(kinds, nodes):
-            if kind != 4:
-                raise ValueError("Only linear Gmsh tetrahedra are supported")
-            blocks.append(np.asarray(block).reshape(-1, 4))
-            labels.append(np.full(len(block) // 4, label, dtype=np.int32))
-    if not blocks:
-        raise ValueError("No tetrahedra in Gmsh model")
-    used, inverse = np.unique(np.concatenate(blocks), return_inverse=True)
-    order = np.argsort(tags)
-    selected = order[np.searchsorted(np.asarray(tags)[order], used)]
-    points = np.asarray(coordinates).reshape(-1, 3)[selected] * scale
-    return FunctionSpace._from_native(space=_native.Space(points, inverse.reshape(-1, 4), np.concatenate(labels), names))
+    return from_tetrahedra(mesh=TetrahedralMesh.from_gmsh(model=model, scale=_length(value=scale)))
+
+
+def from_tetrahedra(*, mesh, check_topology=False):
+    """Build a finite element space from a Scientific-Mesh SI snapshot.
+
+    Parameters
+    ----------
+    mesh : TetrahedralMesh
+        Linear or quadratic geometry, including compact volume labels.
+    check_topology : bool
+        Check shared faces, repeated cells and quadratic edge ownership
+        before assembly. Requires additional memory for the face table.
+
+    Returns
+    -------
+    FunctionSpace
+        Independent native space. Quadratic midpoints preserve CAD curvature.
+    """
+    if check_topology:
+        report = mesh.topology()
+        if not report["valid"]:
+            raise ValueError(f"Inconsistent tetrahedral connectivity: {report}")
+    points, cells, labels, names = mesh.points, mesh.cells, mesh.labels, list(mesh.names)
+    if cells.shape[1] == 4:
+        return FunctionSpace._from_native(space=_native.Space(points, cells, labels, names))
+    left, right = np.array([[0, 1], [1, 2], [2, 0], [0, 3], [1, 3], [2, 3]]).T
+    straight = points.copy()
+    straight[cells[:, 4:]] = (points[cells[:, left]] + points[cells[:, right]]) / 2
+    base = _native.Space(straight, cells, labels, names)
+    # Ignore rounding noise on straight edges to avoid expensive curved
+    # quadrature throughout the bulk of a CAD volume.
+    tolerance = 64 * np.finfo(float).eps * np.max(np.abs(points))
+    moved = np.flatnonzero(np.max(abs(straight - points), axis=1) > tolerance).astype(np.int32)
+    return FunctionSpace._from_native(space=base.curved(moved, points[moved], 1) if moved.size else base)
+
+
+def rectangle_mesh(*, size: ArrayLike, shape: tuple[int, int], workers: int = 1) -> FunctionSpace:
+    """Split rectangular cells along their ascending diagonal.
+
+    Parameters
+    ----------
+    size : array_like
+        Width and height in meters, starting at the origin.
+    shape : tuple of int
+        Number of subdivisions along x and y.
+    workers : int
+        Native threads for geometry.
+
+    Returns
+    -------
+    FunctionSpace
+        First-order triangular mesh.
+    """
+    lengths = _real(values=size, name="size")
+    counts = np.asarray(shape)
+    if lengths.shape != (2,) or np.any(lengths <= 0) or counts.shape != (2,) or counts.dtype.kind not in "iu" or np.any(counts < 1):
+        raise ValueError("Expected two positive lengths and two subdivision counts")
+    nx, ny = map(int, counts)
+    x, y = np.meshgrid(np.linspace(0, lengths[0], nx + 1), np.linspace(0, lengths[1], ny + 1))
+    first = np.arange(x.size).reshape(x.shape)[:-1, :-1].ravel()
+    cells = np.vstack([first[:, None] + offset for offset in [[0, 1, nx + 2], [0, nx + 2, nx + 1]]])
+    return FunctionSpace(points=np.column_stack((x.ravel(), y.ravel())), cells=cells, workers=workers)
