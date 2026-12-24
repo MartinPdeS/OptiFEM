@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-24
+
 - Fit curved section interfaces with shared edge root searches and optimize tetrahedra while preserving overlapping material masks.
 - Reuse factors for repeated steady loads and warm-start electrothermal CG iterations. Select algebraic multigrid automatically on large CPU systems.
 
@@ -131,7 +133,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.17.0
 [0.16.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.16.0
 [0.15.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.15.1
 [0.15.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.15.0
