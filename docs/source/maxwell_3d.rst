@@ -84,3 +84,45 @@ In the film example the maximum power imbalance is below 0.005%, while
 the maximum transmission error is about one percentage point. Refine the
 mesh until the observable of interest stabilizes. Use
 ``python validation/maxwell_solve.py`` to measure complete solves locally.
+
+Two independent launches
+------------------------
+
+For identical matched TEM leads, solve both directions to measure
+reciprocity without assuming it. The two amplitudes are peak electric
+fields in V/m. A phase difference of 90° gives a coherent superposition.
+
+.. code-block:: python
+
+   import OptiFEM as fem
+
+   mesh = fem.box_mesh(size=(0.3e-6, 0.25e-6, 1e-6), shape=(5, 5, 17))
+   network = fem.solve_tem_network(mesh=mesh, wavelength=1e-6)
+   outgoing, electric, magnetic = network.excite(amplitudes=[1, 1j])
+   print(outgoing)
+   print(fem.verify_network(scattering=network.scattering, lossless=True))
+
+Use the TE/TM port formulation for a guide with conducting sidewalls
+and uniform, lossless, simply connected ends. Channels are ordered by
+decreasing propagation constant within each lead, lower plane first.
+The incoming amplitudes are square roots of watts. The following
+launches the first two modes with 0.5 W each.
+
+.. code-block:: python
+
+   import numpy as np
+   import OptiFEM as fem
+
+   mesh = fem.box_mesh(size=(1.2e-6, 0.4e-6, 0.6e-6), shape=(9, 4, 7))
+   guide = fem.MaxwellVolume(mesh=mesh, port_axis=2)
+   ports = guide.ports(wavelength=1e-6)
+   incoming = np.zeros(len(ports.beta), complex)
+   incoming[:2] = np.array([1, 1j]) / np.sqrt(2)
+   outgoing, edges = ports.excite(amplitudes=incoming)
+   electric = guide.electric(values=edges)
+   magnetic = guide.magnetic(values=edges, wavelength=1e-6)
+   print(abs(outgoing)**2, ports.residuals)
+
+Check that the intended modes propagate before exciting them. Eigenvectors
+can change sign or rotate in degenerate subspaces. Compare powers across
+mesh changes and match modal bases before interpreting phase changes.

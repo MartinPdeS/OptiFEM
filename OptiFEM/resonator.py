@@ -215,6 +215,28 @@ class MaxwellVolume:
             raise ValueError("Expected a single free-edge solution")
         return np.einsum("ti,tij->tj", field[self.dofs] * self.orientation, self.basis)
 
+    def magnetic(self, *, values, wavelength):
+        """Recover centroid H for an unstretched nonmagnetic device.
+
+        Parameters
+        ----------
+        values : array_like, shape (free edges,)
+            Complex electric line integrals in volts.
+        wavelength : float
+            Vacuum wavelength in metres.
+
+        Returns
+        -------
+        ndarray, shape (tetrahedra, 3)
+            Magnetic field in A/m for exp(-i omega t). Use in physical
+            cells outside transformed absorbing layers.
+        """
+        field = _numeric(values=values, name="edge values")
+        if field.shape != (self.size,) or not 0 < wavelength < np.inf:
+            raise ValueError("Expected one free-edge vector and a positive wavelength.")
+        rotation = np.einsum("ti,tij->tj", field[self.dofs] * self.orientation, self.curl)
+        return rotation / (1j * 2 * np.pi * _C * _MU / wavelength)
+
     def drive(self, *, wavelength, current):
         """Solve for edge integrals due to cellwise current density (T,3) in A/m².
 
@@ -426,9 +448,11 @@ class MaxwellVolume:
         trace[channels[1][0], split:] = channels[1][1]
         norm = np.sqrt(2 * _MU * _C * k / admittance)
         matrix = SparseMatrix.from_coo(size=self.size, rows=np.concatenate(rows), columns=np.concatenate(cols), values=np.concatenate(entries))
-        fields = matrix.solve(rhs=-2j * trace * (admittance * norm))
+        rhs = -2j * trace * (admittance * norm)
+        fields = matrix.solve(rhs=rhs)
+        residuals = np.linalg.norm(matrix @ fields - rhs, axis=0) / np.linalg.norm(rhs, axis=0)
         S = trace.T @ fields / norm[:, None] - np.eye(len(beta))
-        return GuidedPorts(S, split, beta, fields)
+        return GuidedPorts(S, split, beta, fields, residuals)
 
 
 def radial_stretch(*, points, centre, radius, depth, strength=1.0):

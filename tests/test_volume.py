@@ -50,3 +50,43 @@ def test_loss_and_edge_orientation():
     np.testing.assert_allclose(first.electric, second.electric, atol=1e-10)
     np.testing.assert_allclose(first.magnetic, second.magnetic, atol=1e-12)
     assert abs(first.s11) ** 2 + abs(first.s21) ** 2 < 0.99
+
+
+def test_bidirectional_network():
+    """Compare both launch directions with propagation in a matched empty guide."""
+    errors = []
+    for divisions in (2, 4):
+        mesh = fem.box_mesh(size=[0.3, 0.25, 1], shape=(divisions + 1, divisions + 1, 4 * divisions + 1))
+        network = fem.solve_tem_network(mesh=mesh, wavelength=1)
+        errors.append(np.max(abs(network.scattering - np.array([[0, 1], [1, 0]]))))
+        assert fem.verify_network(scattering=network.scattering, lossless=True, tolerance=0.005)["passed"]
+        outgoing, electric, magnetic = network.excite(amplitudes=[1, 1j])
+        assert np.allclose(outgoing, network.scattering @ [1, 1j])
+        assert np.allclose(electric, network.forward.electric + 1j * network.reverse.electric)
+        assert abs(np.cross(electric, magnetic.conj()).real[:, 2].mean()) < 2e-5
+        with pytest.raises(ValueError):
+            network.excite(amplitudes=[1, np.nan])
+    assert errors[1] < errors[0] and errors[1] < 0.02
+
+
+def test_coherent_power_screen():
+    """Detect gain hidden from individual unit-input power checks."""
+    assert not fem.verify_network(scattering=[[0.6, 0.6], [0.6, 0.6]])["passed"]
+    assert not fem.verify_network(scattering=[[0, 0.5], [0.3, 0]])["passed"]
+    assert fem.verify_network(scattering=[[0, 0.5], [0.5, 0]])["passed"]
+    assert not fem.verify_network(scattering=[[0, 0.5], [0.5, 0]], lossless=True)["passed"]
+    with pytest.raises(ValueError):
+        fem.verify_network(scattering=[[np.nan]])
+
+
+def test_extrapolation():
+    """Recover a quadratic limit and withhold misleading estimates."""
+    steps = np.array([1.0, 0.5, 0.25, 0.125])
+    estimate = fem.refinement_estimate(spacings=steps, values=3 - steps**2)
+    assert estimate["limit"] == pytest.approx(3)
+    assert estimate["correction"] == pytest.approx(steps[-1] ** 2)
+    assert np.allclose(estimate["orders"], 2)
+    for values in ([1, 2, 1, 2], [1, 1, 1, 1], [1, 2, 4, 8], [0, 8, 12, 12.01]):
+        assert fem.refinement_estimate(spacings=steps, values=values)["limit"] is None
+    with pytest.raises(ValueError):
+        fem.refinement_estimate(spacings=[1, 0.5, 0.3, 0.1], values=steps)

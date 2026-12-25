@@ -24,6 +24,7 @@ class GuidedPorts:
     left_count: int
     beta: np.ndarray
     fields: np.ndarray
+    residuals: np.ndarray | None = None
 
     def excite(self, *, amplitudes):
         """Superpose coherent port inputs and return outgoing waves and nodal Ez.
@@ -31,12 +32,14 @@ class GuidedPorts:
         Parameters
         ----------
         amplitudes : complex array, shape (channels,)
-            Incident amplitudes in square root W/m, in scattering column order.
+            Incident amplitudes in scattering column order, in square root
+            W/m for planar guides or square root W for volume guides.
 
         Returns
         -------
         tuple of ndarray
-            Complex outgoing amplitudes and the combined Ez field (V/m).
+            Complex outgoing amplitudes and combined nodal Ez (V/m) for
+            planar guides or free-edge integrals (V) for volume guides.
         """
         values = np.asarray(amplitudes, dtype=complex)
         if values.shape != self.beta.shape or not np.isfinite(values).all():

@@ -28,7 +28,10 @@ class CAD:
 
     def __enter__(self):
         """Start the optional modeller without changing a caller's live model."""
-        import gmsh
+        try:
+            import gmsh
+        except ImportError as error:
+            raise ImportError("Install Scientific-CAD[gmsh] for OpenCASCADE sessions.") from error
 
         if not _session.acquire(blocking=False):
             raise RuntimeError("CAD session already active")
@@ -244,6 +247,70 @@ class CAD:
         self.occ.mirror(parts, *vector, offset)
         return [tag for dim, tag in parts if dim == 3]
 
+    def _face_kind(self, *, face, tolerance):
+        """Recognize axis-aligned planes exported as trimmed splines."""
+        kind = self.model.getType(2, face)
+        if kind == "BSpline surface":
+            bounds = self.model.getBoundingBox(2, face)
+            if min(bounds[i + 3] - bounds[i] for i in range(3)) <= tolerance:
+                return "Plane"
+        return kind
+
+    def face_signature(self, *, solid, face):
+        """Record a translation-invariant geometric selection for STEP reimport.
+
+        Parameters
+        ----------
+        solid, face : int
+            Current OpenCASCADE volume and boundary face tags.
+
+        Returns
+        -------
+        dict
+            JSON-compatible surface type, area in square metres and
+            centroid relative to the volume centroid in metres.
+        """
+        self.occ.synchronize()
+        if (2, face) not in self.model.getBoundary([(3, solid)], oriented=False):
+            raise ValueError("Select a face of the specified solid.")
+        origin = np.asarray(self.occ.getCenterOfMass(3, solid))
+        return dict(kind=self._face_kind(face=face, tolerance=1e-6), area=float(self.occ.getMass(2, face)) * self.unit**2, center=((self.occ.getCenterOfMass(2, face) - origin) * self.unit).tolist())
+
+    def match_face(self, *, solid, signature, tolerance=1e-6):
+        """Resolve a saved selection conservatively after tag changes.
+
+        Parameters
+        ----------
+        solid : int
+            Reimported volume tag.
+        signature : dict
+            Previously recorded face_signature.
+        tolerance : float
+            Positive centroid tolerance in model units. Area tolerance
+            is this length times the square root of the saved area.
+
+        Returns
+        -------
+        int
+            Unique matching tag. Reject missing or ambiguous matches.
+            Rotation, scaling and shape edits may invalidate a signature.
+        """
+        center = np.asarray(signature["center"], dtype=float) / self.unit
+        area = float(signature["area"]) / self.unit**2
+        if center.shape != (3,) or not np.isfinite(center).all() or not 0 < area < np.inf or not 0 < tolerance < np.inf:
+            raise ValueError("Invalid face selection or tolerance.")
+        self.occ.synchronize()
+        origin = np.asarray(self.occ.getCenterOfMass(3, solid))
+        matches = []
+        for _, tag in self.model.getBoundary([(3, solid)], oriented=False):
+            if self._face_kind(face=tag, tolerance=tolerance) != signature["kind"] or abs(self.occ.getMass(2, tag) - area) > tolerance * np.sqrt(area):
+                continue
+            if np.linalg.norm(self.occ.getCenterOfMass(2, tag) - origin - center) <= tolerance:
+                matches.append(tag)
+        if len(matches) != 1:
+            raise ValueError("Face selection is absent or ambiguous. Select the face again.")
+        return matches[0]
+
     def face(self, *, solid, direction, tolerance=1e-6):
         """Resolve a unique planar support face along a signed Cartesian axis.
 
@@ -258,7 +325,7 @@ class CAD:
         candidates = []
         for _, tag in self.model.getBoundary([(3, solid)], oriented=False):
             bounds = self.model.getBoundingBox(2, tag)
-            if self.model.getType(2, tag) == "Plane" and max(abs(bounds[i] - edge) for i in (axis, axis + 3)) <= tolerance:
+            if self._face_kind(face=tag, tolerance=tolerance) == "Plane" and max(abs(bounds[i] - edge) for i in (axis, axis + 3)) <= tolerance:
                 candidates.append(tag)
         if len(candidates) != 1:
             raise ValueError("Support face is absent or ambiguous.")

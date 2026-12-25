@@ -261,7 +261,7 @@ def sweep_maxwell_3d(
         return _port_solutions(**settings)
 
 
-def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, workers, field_directory=None, jobs=1, geometry=None, ports_only=False, krylov_bytes=None, **options):
+def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, workers, field_directory=None, jobs=1, geometry=None, ports_only=False, krylov_bytes=None, incident_port=0, **options):
     """Return port fields using shared geometry and frequency-independent blocks."""
     workers = _workers(workers=workers)
     wavelengths = _real(values=wavelengths, name="wavelengths")
@@ -401,7 +401,7 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
             local = single
         for rows, trace_mass in traces:
             local[rows] -= 1j * beta * trace_mass
-        rhs = -2j * beta * ports[0][free]
+        rhs = -2j * beta * ports[incident_port][free]
         solution = np.zeros(len(edges), complex)
         solution[free], history, iterations, method = solve_edges(points=points, local=local, rhs=rhs, cells=cells, dofs=dofs, workers=workers, **options)
         field = magnetic = None
@@ -409,7 +409,7 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
             values = solution[ids]
             field = np.einsum("ti,tij->tj", values, centroid_basis)
             magnetic = np.einsum("ti,tij->tj", values, curl) / (1j * k * 376.730313668)
-        reflection, transmission = [complex(v @ solution / (sizes[0] * sizes[1])) for v in ports]
+        reflection, transmission = [complex(v @ solution / (sizes[0] * sizes[1])) for v in (ports[incident_port], ports[1 - incident_port])]
         if field_directory is not None:
             path = field_directory / f"fields-{number:06d}.npy"
             storage = np.lib.format.open_memmap(path, mode="w+", dtype=field.dtype, shape=(2, *field.shape))
@@ -432,3 +432,64 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
         return tuple(map(solve_frequency, range(len(wavelengths))))
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         return tuple(pool.map(solve_frequency, range(len(wavelengths))))
+
+
+@dataclass(frozen=True)
+class TEMNetwork:
+    """Bidirectional unit-Ey responses in identical lossless leads."""
+
+    forward: Scattering3D
+    reverse: Scattering3D
+
+    @property
+    def scattering(self):
+        """Return the complex 2×2 S matrix, outgoing rows and incident columns."""
+        return np.array([[self.forward.s11, self.reverse.s21], [self.forward.s21, self.reverse.s11]])
+
+    def excite(self, *, amplitudes):
+        """Superpose coherent inputs at the two physical reference planes.
+
+        Parameters
+        ----------
+        amplitudes : array_like, shape (2,)
+            Complex peak Ey in V/m at the lower and upper z faces.
+
+        Returns
+        -------
+        tuple of ndarray
+            Outgoing TEM amplitudes (2,) in V/m, centroid electric (T,3)
+            in V/m and magnetic (T,3) in A/m. Higher modes are excluded
+            from port amplitudes, including above cutoff.
+        """
+        values = np.asarray(amplitudes, dtype=complex)
+        if values.shape != (2,) or not np.isfinite(values).all():
+            raise ValueError("Provide two finite complex port amplitudes.")
+        first, second = values
+        return (self.scattering @ values, first * self.forward.electric + second * self.reverse.electric, first * self.forward.magnetic + second * self.reverse.magnetic)
+
+
+def solve_tem_network(*, mesh, wavelength, permittivity=1.0, port_index=1.0, workers=1, solver="auto", rtol=1e-8, max_iterations=2400, restart=140):
+    """Solve independent excitations at both ends of a matched rectangular guide.
+
+    Parameters
+    ----------
+    mesh : FunctionSpace
+        Linear tetrahedra in metres with PEC y and PMC x walls.
+    wavelength : float
+        Vacuum wavelength in metres.
+    permittivity : complex or array_like, shape (T,)
+        Passive relative permittivity, uniform in the two leads.
+    port_index : float
+        Common lossless lead index.
+    workers, solver, rtol, max_iterations, restart : optional
+        Linear solver controls as in solve_maxwell_3d.
+
+    Returns
+    -------
+    TEMNetwork
+        Two independently solved columns, without assuming reciprocity.
+        Use below higher-mode cutoff. Both ends are matched, without PML.
+    """
+    settings = dict(mesh=mesh, wavelengths=np.array([wavelength]), permittivity=permittivity, port_index=port_index, pml_depth=0.0, workers=workers, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart)
+    forward, reverse = (_port_solutions(incident_port=side, **settings)[0] for side in (0, 1))
+    return TEMNetwork(forward=forward, reverse=reverse)

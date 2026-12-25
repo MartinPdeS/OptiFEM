@@ -332,3 +332,18 @@ def test_replayed_plate():
             assert cad.occ.getCenterOfMass(2, faces["sink"])[2] == pytest.approx(height)
     with fem.CAD() as cad, pytest.raises(ValueError, match="consumed"):
         cad.replay(features=history + [dict(op="mirror", name="copy", inputs=["plate"], normal=[1, 0, 0])], parameters=dict(width=2, height=0.5))
+
+
+def test_multimode_launch():
+    """Recover modal power and forward Poynting flux for coherent TE inputs."""
+    mesh = fem.box_mesh(size=(1.2, 0.4, 0.6), shape=(9, 4, 7))
+    device = fem.MaxwellVolume(mesh=mesh, port_axis=2)
+    network = device.ports(wavelength=1)
+    assert network.left_count == 2 and max(network.residuals) < 1e-10
+    assert fem.verify_network(scattering=network.scattering, lossless=True, tolerance=1e-8)["passed"]
+    outgoing, values = network.excite(amplitudes=[1, 1j, 0, 0])
+    assert np.linalg.norm(outgoing) ** 2 == pytest.approx(2)
+    electric = device.electric(values=values)
+    magnetic = device.magnetic(values=values, wavelength=1)
+    density = np.cross(electric, magnetic.conj()).real[:, 2] / 2
+    assert density @ mesh.measures / 0.6 == pytest.approx(2, rel=0.1)

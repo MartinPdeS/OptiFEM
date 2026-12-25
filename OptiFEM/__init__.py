@@ -18,7 +18,7 @@ from .mixed import MixedSpace, ConstrainedSystem, LinearResult
 from .evolution import PDEProblem, PDEState
 from .refinement import Octree, delaunay_mesh, goal_refine, solve_goal
 from .tracking import track_modes
-from .verification import VerificationResult, VerificationCheck, verify_modes, verify_ports, verify_scattering
+from .verification import refinement_estimate, verify_network, VerificationResult, VerificationCheck, verify_modes, verify_ports, verify_scattering
 from .materials import AnisotropicMaterial, Material, material_library
 from .multiphysics import ThermalProperties, ElectricalProperties, MultiphysicsMaterial, ThermalSolver, ElectrostaticSolver, CurrentSolver, StaticField
 from .waveguide import Waveguide, WaveguideMesh, ConvergenceStudy, parameter_sweep
@@ -30,7 +30,7 @@ from .design import thermal_topology, ThermalDesign, sensitivity, SensitivityRes
 from .symmetry import Rotation, sector_mesh
 from .eme import EMEResult, eigenmode_expansion
 from .scattering import FreeSpaceResult, solve_scattering_3d, polarization_far_field
-from .fullwave import MaxwellGeometry, Scattering3D, solve_maxwell_3d, sweep_maxwell_3d
+from .fullwave import TEMNetwork, solve_tem_network, MaxwellGeometry, Scattering3D, solve_maxwell_3d, sweep_maxwell_3d
 from .coupling import CoupledSystem, CoupledState, FieldTransfer
 from .photonics import PlanarMaxwell, GuidedPorts, Resonances, connect_ports, drude_lorentz
 from .photothermal import PhotothermalResult, solve_photothermal
@@ -104,6 +104,10 @@ __all__ = [
     "solve_scattering_3d",
     "Scattering3D",
     "solve_maxwell_3d",
+    "TEMNetwork",
+    "solve_tem_network",
+    "verify_network",
+    "refinement_estimate",
     "distributed_cg",
     "SweepDataset",
     "MaxwellGeometry",

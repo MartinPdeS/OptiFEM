@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Solve coherent port networks and verify power, residuals and grid convergence.
+
 ## [0.25.1] - 2026-12-25
 
 - Compare STEP and IGES imports with their tetrahedral meshes in three interactive gallery examples.

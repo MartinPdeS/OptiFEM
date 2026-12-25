@@ -314,3 +314,85 @@ def verify_scattering(*, wavelength, material, size, spacing, pml_depth, toleran
     if baseline is None:
         raise ValueError("Initial scattering grid exceeds the cell limit")
     return dict(result=baseline, history=history, passed=reason == "target met", reason=reason)
+
+
+def verify_network(*, scattering, lossless=False, tolerance=1e-3):
+    """Screen a reciprocal power-normalized optical network for physical consistency.
+
+    Parameters
+    ----------
+    scattering : array_like, shape (N,N)
+        Complex matrix in consistently phased reciprocal channel bases.
+    lossless : bool
+        Require completeness and power conservation across all channels.
+    tolerance : float
+        Absolute tolerance on amplitude reciprocity and fractional power.
+
+    Returns
+    -------
+    dict
+        Maximum reciprocity defect, worst coherent excess power, maximum
+        absolute power defect and pass status. Missing radiation channels
+        can mimic loss. This test does not certify mesh convergence.
+    """
+    matrix = np.asarray(scattering, dtype=complex)
+    if matrix.ndim != 2 or not len(matrix) or matrix.shape[0] != matrix.shape[1] or not np.isfinite(matrix).all():
+        raise ValueError("Expected a finite nonempty square S matrix.")
+    if type(lossless) is not bool or not np.isscalar(tolerance) or not np.isfinite(tolerance) or tolerance < 0:
+        raise ValueError("Choose a finite nonnegative tolerance and Boolean lossless flag.")
+    powers = np.linalg.svd(matrix, compute_uv=False) ** 2
+    reciprocity = float(np.max(abs(matrix - matrix.T)))
+    excess = max(0.0, float(powers[0] - 1))
+    defect = float(np.max(abs(powers - 1)))
+    passed = max(reciprocity, defect if lossless else excess) <= tolerance
+    return dict(reciprocity=reciprocity, excess=excess, defect=defect, passed=bool(passed))
+
+
+def refinement_estimate(*, spacings, values, order_tolerance=0.25):
+    """Estimate a scalar continuum limit on a geometric family of grids.
+
+    Parameters
+    ----------
+    spacings : array_like, shape (N,)
+        At least four strictly decreasing positive spacings in metres.
+        Use the same geometry, boundary conditions, approximation order,
+        time step and uniform refinement ratio throughout.
+    values : array_like, shape (N,)
+        Real scalar estimates of the same physical observable, coarse
+        to fine, in consistent units.
+    order_tolerance : float
+        Maximum absolute difference of successive observed orders for
+        extrapolation. Compare the observed order with theory separately.
+
+    Returns
+    -------
+    dict
+        Observed orders, Richardson limit and absolute correction in
+        observable units. Unstable or oscillating histories report a
+        reason and no estimate. The correction is not a confidence bound.
+        Do not use element counts as a proxy for spacing on adaptive grids.
+    """
+    steps = _real(values=spacings, name="spacings")
+    samples = _real(values=values, name="values")
+    if steps.ndim != 1 or len(steps) < 4 or samples.shape != steps.shape or np.any(steps <= 0) or np.any(np.diff(steps) >= 0):
+        raise ValueError("Supply at least four decreasing positive spacings and matching samples.")
+    if not np.isscalar(order_tolerance) or not np.isfinite(order_tolerance) or order_tolerance < 0:
+        raise ValueError("Choose a finite nonnegative order tolerance.")
+    ratios = steps[:-1] / steps[1:]
+    if not np.isfinite(ratios).all() or ratios[0] < 1.1 or not np.allclose(ratios, ratios[0], rtol=1e-6, atol=0):
+        raise ValueError("Use a common refinement ratio of at least 1.1.")
+    differences = np.diff(samples)
+    scale = np.maximum(abs(samples[:-1]), abs(samples[1:]))
+    unavailable = dict(limit=None, correction=None, orders=[])
+    if not np.isfinite(differences).all() or np.any(abs(differences) <= 32 * np.finfo(float).eps * scale):
+        return dict(unavailable, reason="Unresolved changes")
+    if np.any(np.signbit(differences) != np.signbit(differences[0])):
+        return dict(unavailable, reason="Oscillating changes")
+    orders = -np.diff(np.log(abs(differences))) / np.log(ratios[0])
+    if np.any(orders <= 0) or np.max(abs(np.diff(orders))) > order_tolerance:
+        return dict(unavailable, orders=orders.tolist(), reason="Unstable order")
+    correction = differences[-1] / np.expm1(orders[-1] * np.log(ratios[-1]))
+    limit = samples[-1] + correction
+    if not np.isfinite([limit, correction]).all():
+        return dict(unavailable, reason="Unresolved limit")
+    return dict(limit=float(limit), correction=float(abs(correction)), orders=orders.tolist(), reason="Stable observed order")

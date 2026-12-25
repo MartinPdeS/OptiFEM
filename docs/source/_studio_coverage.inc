@@ -1,7 +1,7 @@
 Studio coverage by symbol
 -------------------------
 
-Studio and its device laboratory directly reference 44 of 129 public engine exports.
+Studio and its device laboratory directly reference 48 of 135 public engine exports.
 This inventory tracks imports and module attributes. A reference can be
 an internal implementation detail. An empty entry can still be reached
 indirectly through another solver. Result types and low-level building
@@ -113,7 +113,7 @@ Regenerate from paired checkouts with ``python tools/studio_coverage.py``.
    * - ``from_tetrahedra``
      - —
    * - ``FunctionSpace``
-     - ``channel.py``, ``mesh.py``, ``volume.py``
+     - ``builder.py``, ``channel.py``, ``mesh.py``, ``volume.py``
    * - ``gaussian_sheet``
      - —
    * - ``GeometricMultigrid``
@@ -143,7 +143,7 @@ Regenerate from paired checkouts with ``python tools/studio_coverage.py``.
    * - ``MaxwellSolver``
      - ``studio.py``
    * - ``MaxwellVolume``
-     - —
+     - ``volume.py``
    * - ``Microring``
      - ``laboratory.py``, ``server.py``
    * - ``MixedSpace``
@@ -182,6 +182,8 @@ Regenerate from paired checkouts with ``python tools/studio_coverage.py``.
      - —
    * - ``rectangle_mesh``
      - ``laboratory.py``, ``studio.py``
+   * - ``refinement_estimate``
+     - —
    * - ``Resonances``
      - —
    * - ``retarder``
@@ -226,6 +228,8 @@ Regenerate from paired checkouts with ``python tools/studio_coverage.py``.
      - ``volume.py``
    * - ``solve_scattering_3d``
      - ``volume.py``
+   * - ``solve_tem_network``
+     - ``volume.py``
    * - ``solve_vector_modes``
      - —
    * - ``SparseLU``
@@ -240,6 +244,10 @@ Regenerate from paired checkouts with ``python tools/studio_coverage.py``.
      - —
    * - ``SweepDataset``
      - —
+   * - ``TEMNetwork``
+     - —
+   * - ``TetrahedralMesh``
+     - —
    * - ``thermal_topology``
      - —
    * - ``ThermalDesign``
@@ -252,6 +260,8 @@ Regenerate from paired checkouts with ``python tools/studio_coverage.py``.
      - ``channel.py``
    * - ``track_modes``
      - ``builder.py``, ``studio.py``
+   * - ``turbulent_channel``
+     - ``channel.py``
    * - ``VectorModes``
      - —
    * - ``VectorResonances``
@@ -262,12 +272,14 @@ Regenerate from paired checkouts with ``python tools/studio_coverage.py``.
      - —
    * - ``verify_modes``
      - —
+   * - ``verify_network``
+     - ``volume.py``
    * - ``verify_ports``
      - —
    * - ``verify_scattering``
      - —
    * - ``Waveguide``
-     - ``builder.py``
+     - ``builder.py``, ``refinement.py``
    * - ``WaveguideMesh``
      - —
    * - ``yee_pulse``
