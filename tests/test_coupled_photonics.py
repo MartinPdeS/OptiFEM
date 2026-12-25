@@ -5,7 +5,7 @@ import pytest
 import OptiFEM as fem
 
 
-@pytest.mark.parametrize("method", ["newton", "segregated"])
+@pytest.mark.parametrize("method", ["newton", "segregated", "anderson"])
 def test_coupled(method):
     """Fixed voltage heating with R = 1 + T gives T(1 + T) = 2."""
     system = fem.CoupledSystem(responses={"power": lambda fields, *_: 2 / (1 + fields["rise"]), "rise": lambda fields, *_: fields["power"]})
@@ -123,7 +123,7 @@ def test_thermal_loop():
     np.testing.assert_allclose((warm.index - index)[warm.physical], expected, atol=1e-7)
 
 
-@pytest.mark.parametrize("method", ["newton", "segregated"])
+@pytest.mark.parametrize("method", ["newton", "segregated", "anderson"])
 def test_nodal_feedback(method):
     """Exchange real temperatures and complex wave amplitudes automatically."""
     optical = fem.rectangle_mesh(size=(1, 1), shape=(4, 4))
@@ -191,3 +191,11 @@ def test_driven_port_interface():
         fem.PlanarMaxwell(mesh=mesh, permittivity=2 + 0.1j).ports(wavelength=1e-6)
     with pytest.raises(ValueError, match="propagating"):
         fem.PlanarMaxwell(mesh=mesh).ports(wavelength=2e-6)
+
+
+def test_large_feedback():
+    """Recover a slowly contracting feedback equilibrium beyond the dense limit."""
+    forcing = np.linspace(1, 2, 1024)
+    system = fem.CoupledSystem(responses={"u": lambda fields, *_: forcing + 0.99 * fields["u"]})
+    state = system.solve(initial={"u": np.zeros_like(forcing)}, method="anderson", iterations=6, rtol=1e-10)
+    np.testing.assert_allclose(state.fields["u"], 100 * forcing, rtol=1e-9)

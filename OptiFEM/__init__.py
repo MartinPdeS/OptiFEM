@@ -3,6 +3,7 @@
 from .time_domain import yee_pulse
 from .polarimetry import mueller_matrix, scattering_polarimetry, retarder
 from .box_solver import BoxPoisson
+from .core.tetrahedra import TetrahedralMesh
 from .bands3d import BlochBands3D, solve_bloch_3d
 from .backends import available_backends
 from ._version import __version__
@@ -52,6 +53,7 @@ __all__ = [
     "scattering_polarimetry",
     "retarder",
     "BoxPoisson",
+    "TetrahedralMesh",
     "from_tetrahedra",
     "DesignResult",
     "adjoint_gradient",

@@ -102,8 +102,13 @@ for level in range(3):
         dict(tetrahedra=len(trial["mesh"].cells), pressure_pa=float(trial["pressures"][0] - trial["pressures"][1]), span_um=None if trial["width"] is None else float(trial["width"] * 1e6), detected=len(trial["events"]["time"]), imbalance=float(trial["imbalance"]), seconds=perf_counter() - start)
     )
 focus_ok = all(row["detected"] == 27 and row["imbalance"] < 1e-8 for row in focusing) and abs(focusing[2]["span_um"] - focusing[1]["span_um"]) < 0.05 * focusing[2]["span_um"]
-passed = focus_ok and tube_reference["passed"] and suite.returncode == 0 and all(r["passed"] for r in rows + runs + measurements + list(external.values()))
+scaling = subprocess.run([sys.executable, root / "accuracy_scaling.py"], capture_output=True, text=True)
+if not scaling.stdout.strip():
+    raise RuntimeError(scaling.stderr)
+accuracy = json.loads(scaling.stdout)
+passed = scaling.returncode == 0 and focus_ok and tube_reference["passed"] and suite.returncode == 0 and all(r["passed"] for r in rows + runs + measurements + list(external.values()))
 report = dict(
+    accuracy_scaling=accuracy,
     focusing=focusing,
     focusing_passed=focus_ok,
     acoustic_experiment=tube_reference,
@@ -178,6 +183,12 @@ if args.busbar:
     for record in report["busbar"]:
         html.append(f"""<tr><td>{record["spacing_mm"]}<td>{record["tetrahedra"]}<td>{record["mesh_seconds"]:.3f}<td>{record["solve_seconds"]:.3f}<td>{record["peak_rss_mib"] or "—"}<td>{record["power_W"]:.5f}<td>{record["temperature_K"]:.5f}<td>{record["heat_balance"]:.2e}""")
     html.append("</table></section>")
+html.append("<h2>Accuracy and scaling</h2><section>Layered heat uses an implicit structured grid. Silicon TE0 uses vector triangles. Solve time excludes mesh setup. Peak memory includes the interpreter.<table><tr><th>Case<th>Elements<th>Absolute error<th>Limit<th>Order<th>Seconds<th>Peak MiB")
+for sample in accuracy["records"]:
+    order = round(sample["order"], 2) if "order" in sample else "—"
+    peak = round(sample["peak_mib"], 1) if sample["peak_mib"] is not None else "—"
+    html.append(f"<tr><td>{escape(sample['problem'])}<td>{sample['elements']:,}<td>{sample['error']:.3g} {sample['unit']}<td>{sample['limit']:.3g}<td>{order}<td>{sample['seconds']:.3g}<td>{peak}")
+html.append("</table></section>")
 if args.benchmarks:
     html.append("<h2>Solver benchmarks</h2><section><table><tr><th>Method<th>Tetrahedra<th>Median s<th>Peak MiB")
     for name, row in report["benchmarks"]["results"].items():

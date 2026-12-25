@@ -227,6 +227,8 @@ class CoupledSystem:
         method : str
             'segregated' for sequential updates or 'newton' for a dense
             finite-difference Jacobian of up to 256 real unknowns.
+            'anderson' accelerates simultaneous fixed-point updates with
+            up to five differences and per-field tolerance scaling.
         rtol, atol : float
             Relative and absolute infinity-norm tolerances per field.
         relaxation : float
@@ -241,8 +243,8 @@ class CoupledSystem:
         CoupledState
             Each normalized field defect must reach one or less.
         """
-        if initial.keys() != self.responses.keys() or method not in ("newton", "segregated"):
-            raise ValueError("Match initial fields and choose newton or segregated")
+        if initial.keys() != self.responses.keys() or method not in ("newton", "segregated", "anderson"):
+            raise ValueError("Match initial fields and choose newton, anderson or segregated")
         if not (0 < relaxation <= 1 and 0 < rtol < 1 and np.isfinite(atol) and atol > 0 and type(iterations) is int and iterations > 0 and np.isfinite(time) and (dt is None or 0 < dt < np.inf)):
             raise ValueError("Invalid coupled solve controls")
         frozen = {key: _numeric(values=initial[key], name=key).copy() for key in self.responses}
@@ -286,6 +288,8 @@ class CoupledSystem:
                         fields[key].flags.writeable = False
             return np.concatenate([updates[key] for key in frozen]), errors
 
+        iterates = []
+        defects = []
         parallel = self.workers > 1 and any(len(stage) > 1 for stage in self.stages)
         with ThreadPoolExecutor(max_workers=self.workers) if parallel else nullcontext() as pool:
             for _ in range(iterations):
@@ -305,6 +309,25 @@ class CoupledSystem:
                         residual = np.linalg.solve(jacobian, -residual)
                     except np.linalg.LinAlgError as error:
                         raise RuntimeError("Singular coupled Jacobian") from error
+                if method == "anderson":
+                    iterates.append(vector.copy())
+                    defects.append(residual)
+                    if len(defects) > 6:
+                        iterates.pop(0)
+                        defects.pop(0)
+                    if len(defects) > 1:
+                        # Scale real and imaginary parts together within each block.
+                        weights = np.empty_like(vector)
+                        for start, end in zip(offsets[:-1], offsets[1:]):
+                            weights[start:end] = 1 / (atol + rtol * np.max(abs(vector[start:end])))
+                        differences = np.diff(defects, axis=0).T
+                        factors = np.linalg.lstsq(weights[:, None] * differences, weights * residual, rcond=1e-10)[0]
+                        proposal = vector + relaxation * residual - (np.diff(iterates, axis=0).T + relaxation * differences) @ factors
+                        if np.isfinite(proposal).all() and np.linalg.norm(factors) < 1e4:
+                            vector = proposal
+                            continue
+                        iterates.clear()
+                        defects.clear()
                 vector += relaxation * residual
         raise RuntimeError(f"Coupling did not converge: {history[-1]}")
 

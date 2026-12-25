@@ -42,7 +42,9 @@ class PortOptimizer:
         without guaranteeing a minimum printable feature.
     variations : array_like
         Additive permittivity errors at full fill.
-    aggregation : {"mean", "worst"}
+    aggregation : {"mean", "worst", "rms"}
+        RMS uses the root mean square of per-scenario mean squared
+        errors to emphasize poor designs without a worst-case switch.
         Reduce squared power errors across sampled scenarios. Worst uses
         the first active gradient at a tie and may stall at a kink.
     """
@@ -59,8 +61,8 @@ class PortOptimizer:
             raise ValueError("Check media and design scenarios")
         if not targets or type(incident) is not int or incident < 0 or any(type(i) is not int or i < 0 or not 0 <= value <= 1 for i, value in targets.items()):
             raise ValueError("Specify input and output power targets")
-        if aggregation not in ("mean", "worst"):
-            raise ValueError("Choose mean or worst scenario aggregation.")
+        if aggregation not in ("mean", "worst", "rms"):
+            raise ValueError("Choose mean, rms or worst scenario aggregation.")
         self.aggregation = aggregation
         self.incident = incident
         self.targets = dict(targets)
@@ -137,9 +139,16 @@ class PortOptimizer:
                 if self.aggregation == "mean":
                     loss += scenario_loss
                     gradient += scenario_gradient
+                elif self.aggregation == "rms":
+                    loss += scenario_loss**2
+                    gradient += scenario_loss * scenario_gradient
                 elif not scores or scenario_loss > loss:
                     loss, gradient = scenario_loss, scenario_gradient
                 scores.append(powers)
+        if self.aggregation == "rms":
+            loss = np.sqrt(loss / len(scores))
+            if loss:
+                gradient /= len(scores) * loss
         if self.filter is not None:
             gradient = gradient @ self.filter
         scale = (len(scores) if self.aggregation == "mean" else 1) * len(self.targets)

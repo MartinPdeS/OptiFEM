@@ -248,3 +248,155 @@ process peak memory and peak absolute error for a manufactured solution.
 The report in ``build/validation/index.html`` includes reference checks,
 convergence data and comparisons. The PackLab case transfers a nonperiodic
 sphere packing and compares volumes. This checks geometric fidelity only.
+
+Layered heat and high-contrast silicon
+--------------------------------------
+
+Run ``python validation/accuracy_scaling.py`` to measure both problems in
+fresh processes. The release benchmark workflow also builds the full
+HTML report with these measurements and its machine-readable records.
+Download the verification artifact from the
+`benchmark runs <https://github.com/MartinPdeS/OptiFEM/actions/workflows/benchmark.yml>`_.
+A failed accuracy threshold fails the benchmark job. Time and memory are
+observations, with no speed threshold.
+
+This local development run used macOS arm64, Python 3.13.7 and NumPy 2.2.6.
+Elapsed time covers one solve, excluding mesh generation. Peak RSS includes
+the interpreter and input arrays. The two solvers use different representations.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Case
+     - Elements
+     - Maximum absolute error
+     - Observed order
+     - Seconds
+     - Peak MiB
+   * - Heat
+     - 196,608
+     - 1.539e-4 K
+     - —
+     - 0.0037
+     - 37
+   * - Heat
+     - 1,572,864
+     - 3.849e-5 K
+     - 2.00
+     - 0.0104
+     - 53
+   * - Heat
+     - 12,582,912
+     - 9.624e-6 K
+     - 2.00
+     - 0.0784
+     - 116
+   * - TE0
+     - 192
+     - 1.187e-5
+     - —
+     - 0.0218
+     - 46
+   * - TE0
+     - 768
+     - 7.661e-7
+     - 3.95
+     - 0.0675
+     - 66
+   * - TE0
+     - 3,072
+     - 4.833e-8
+     - 3.99
+     - 0.3250
+     - 176
+
+The heat benchmark prescribes the exact temperature rise on all six
+faces of a unit cube. It uses sinusoidal transverse forcing with a
+piecewise quadratic axial profile and a tenfold conductivity jump at
+mid-height. The interface flux vanishes there. The counts correspond
+to six linear tetrahedra per Cartesian cell. Fast diagonalization avoids
+storing them. These figures apply only to uniform grid boxes with planar
+layers and prescribed boundary values. The test suite also compares
+nonuniform loads and nonzero interface flux against assembled P1 systems.
+
+The TE0 benchmark solves a 400 nm silicon slab (index 3.48) with 1 µm of
+silica (index 1.44) on each side and conducting walls. At 1.55 µm vacuum
+wavelength the reference comes from matching the even core mode to the
+cladding solution that vanishes at the walls. The error is absolute
+effective index error. Both axes are refined together. This does not
+test open boundaries or loss. The order floors of 1.9 and 3.2 screen
+for loss of expected second and fourth order convergence on these
+particular smooth or interface-aligned problems.
+
+Example of a layered thermal solve
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: python
+
+   import numpy as np
+   from OptiFEM import BoxPoisson
+
+   solver = BoxPoisson(size=(2e-3, 1e-3, 1e-3), shape=(65, 33, 33))
+   conductivity = np.repeat([1.4, 150.0], 16)  # W/(m K)
+   temperature = solver.solve_layers(source=1e8, coefficients=conductivity, boundary=293.15)
+   print("Peak temperature (K)", temperature.max())
+
+Explicit mesh workload results
+------------------------------
+
+Run ``python validation/scaling_targets.py --large`` to reproduce the six
+cases below. The release benchmark workflow runs these cases and records
+the console output. On the same macOS system, one run used a cumulative
+peak of 2,289 MiB. The times below exclude mesh generation and include
+the elasticity solver setup. They vary with system load. Only the
+accuracy checks determine acceptance.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Case
+     - Elements
+     - Solve (s)
+     - Error
+     - Acceptance
+   * - Linear temperature
+     - 1,053,696 tetrahedra
+     - 1.65
+     - 1.90e-10 K
+     - 1e-6 K
+   * - Linear potential
+     - 1,053,696 tetrahedra
+     - 1.63
+     - 1.90e-10 V
+     - 1e-6 V
+   * - Elastic bar
+     - 511,104 tetrahedra
+     - 4.57
+     - 5.56e-14 m
+     - 1e-8 m
+   * - TEM transmission
+     - 250,080 tetrahedra
+     - 2.52
+     - 3.21e-5
+     - 2e-4
+   * - Square duct flow rate
+     - 500,000 triangles
+     - 0.96
+     - 1.30e-5 relative
+     - 3e-5 relative
+   * - Scalar optical index
+     - 250,000 triangles
+     - 0.56
+     - 1.42e-6
+     - 5e-6
+
+The first three problems have affine exact solutions. Their errors test
+assembly, boundary conditions and iterative solution. The slender TEM
+guide has only five nodes along each transverse direction, reducing
+factorization fill. Transmission is compared with unit complex amplitude
+after one wavelength, with zero reflection. The square duct uses a fully
+developed axial solution on the cross section, compared with an odd Fourier
+series. The last case uses a scalar rectangular Dirichlet eigenmode.
+These cases do not establish the same capacity for general scattering,
+transient 3D flow or vector eigenproblems. The limits are regression
+screens for these fixed configurations. They are not design tolerances.

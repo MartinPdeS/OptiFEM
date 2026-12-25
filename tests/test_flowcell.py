@@ -100,3 +100,17 @@ def test_turbulence_scope():
     cut = fem.FunctionSpace(points=mesh.points, cells=mesh.cells[1:])
     with pytest.raises(ValueError, match="straight"):
         fem.turbulent_channel(mesh=cut, friction_reynolds=550, viscosity=0.001, density=1000)
+
+
+@pytest.mark.parametrize("dimension", [2, 3])
+def test_streamline_shear(dimension):
+    """Through-flow across affine shear balances pressure gradient and body force."""
+    factory = fem.rectangle_mesh if dimension == 2 else fem.box_mesh
+    mesh = factory(size=(1, 0.8, 0.6)[:dimension], shape=(6, 5, 4)[:dimension])
+    target = np.zeros_like(mesh.points)
+    target[:, 0] = 0.3 + mesh.points[:, 1]
+    target[:, 1] = 0.2
+    nodes = np.unique(mesh.boundary_facets)
+    flow = fem.laminar_flow(mesh=mesh, density=2, viscosity=0.1, boundary_velocity=target[nodes], force=[0.7, 0, 0][:dimension], streamline=True, tolerance=1e-11)
+    np.testing.assert_allclose(flow.velocity, target, atol=1e-9)
+    np.testing.assert_allclose(flow.pressure, 0.3 * (mesh.points[:, 0] - mesh.points[0, 0]), atol=1e-9)

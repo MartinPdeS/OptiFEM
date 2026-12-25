@@ -297,15 +297,17 @@ def test_coherent_ports():
         ports.excite(amplitudes=[1])
 
 
-def test_robust_fill():
+@pytest.mark.parametrize("aggregation", ["worst", "rms"])
+def test_robust_fill(aggregation):
     """Check the active worst-case derivative and projected physical volume."""
     mesh = fem.rectangle_mesh(size=(2, 1.2), shape=(12, 8))
     x, y = mesh.points[mesh.cells].mean(1).T
     design = (x > 0.6) & (x < 1.3) & (y > 0.32)
-    optimizer = fem.PortOptimizer(mesh=mesh, design=design, background=1, material=2, wavelengths=[1], targets={2: 0.6, 3: 0.4}, radius=0.25, variations=[-0.1, 0.1], aggregation="worst")
+    optimizer = fem.PortOptimizer(mesh=mesh, design=design, background=1, material=2, wavelengths=[1], targets={2: 0.6, 3: 0.4}, radius=0.25, variations=[-0.1, 0.1], aggregation=aggregation)
     initial = np.full(design.sum(), 0.45)
     loss, gradient, powers = optimizer.evaluate(variables=initial)
-    assert loss == pytest.approx(np.max(np.mean((powers - [0.6, 0.4]) ** 2, axis=1)))
+    losses = np.mean((powers - [0.6, 0.4]) ** 2, axis=1)
+    assert loss == pytest.approx(np.max(losses) if aggregation == "worst" else np.sqrt(np.mean(losses**2)))
     direction = np.random.default_rng(42).normal(size=len(initial))
     difference = (optimizer.evaluate(variables=initial + 1e-6 * direction)[0] - optimizer.evaluate(variables=initial - 1e-6 * direction)[0]) / 2e-6
     assert gradient @ direction == pytest.approx(difference, rel=1e-5, abs=1e-8)

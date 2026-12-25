@@ -1,6 +1,8 @@
 name: Solver benchmarks
 on:
   workflow_dispatch:
+  push:
+    tags: ["v*"]
 
 permissions:
   contents: read
@@ -14,7 +16,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: python -m pip install .
+      - run: python -m pip install ".[scipy]"
+      - run: python validation/report.py
+        env:
+          OPENBLAS_NUM_THREADS: "1"
+          OMP_NUM_THREADS: "1"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-${{ github.sha }}
+          path: build/validation/
+      - run: python -u validation/scaling_targets.py --large > large-cases.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: large-cases-${{ github.sha }}
+          path: large-cases.txt
       - run: python validation/solver_scaling.py > solver-scaling.json
         env:
           OPENBLAS_NUM_THREADS: "1"

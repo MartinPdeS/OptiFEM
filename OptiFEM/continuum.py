@@ -132,7 +132,7 @@ class FlowResult:
     history: tuple
 
 
-def laminar_flow(*, mesh, viscosity, density, boundary_velocity, outlet=None, previous=None, dt=None, force=0, temperature=None, expansion=0, gravity=None, reference=293.15, relaxation=0.8, tolerance=1e-8, iterations=100):
+def laminar_flow(*, mesh, viscosity, density, boundary_velocity, outlet=None, previous=None, dt=None, force=0, temperature=None, expansion=0, gravity=None, reference=293.15, relaxation=0.8, tolerance=1e-8, iterations=100, streamline=False):
     """Solve steady or backward Euler incompressible flow with linear pressure stabilization.
 
     Parameters
@@ -160,6 +160,10 @@ def laminar_flow(*, mesh, viscosity, density, boundary_velocity, outlet=None, pr
         and reference temperature (K).
     relaxation, tolerance, iterations : float or int
         Velocity relaxation, relative tolerance and Picard step budget.
+    streamline : bool
+        Add residual-based streamline upwind stabilization to momentum.
+        Uses element-mean convection and includes pressure, loads and inertia.
+        This is a laminar discretization, not a turbulence closure.
 
     Returns
     -------
@@ -244,11 +248,23 @@ def laminar_flow(*, mesh, viscosity, density, boundary_velocity, outlet=None, pr
     history = []
     for _ in range(iterations):
         advection = density * np.einsum("ti,tji->tj", velocity[mesh.cells].mean(1), gradients)
-        momentum = accumulate(base + weights * advection[:, None, :] / width)
+        local_momentum = base + weights * advection[:, None, :] / width
+        load = rhs
+        coupling = pressure_gradient
+        if streamline:
+            # SUPG test perturbation times the complete P1 momentum residual.
+            # The element-interior viscous Laplacian vanishes for affine fields.
+            inverse_time = np.sqrt((1 / tau[:, 0, 0]) ** 2 + np.sum(abs(advection), axis=1) ** 2 + (2 * inertia) ** 2)
+            test = volume[:, None] * advection / inverse_time[:, None]
+            local_momentum += test[:, :, None] * (advection[:, None, :] + inertia / width)
+            coupling = [pressure_gradient[k] + accumulate(test[:, :, None] * gradients[:, None, :, k]) for k in range(dim)]
+            load = rhs.copy()
+            np.add.at(load, v[mesh.cells], test[:, :, None] * body[:, None, :])
+        momentum = accumulate(local_momentum)
         continuity = [accumulate(divergence[:, :, k, :] + (weights * tau * gradients[:, :, k, None]) * (advection[:, None, :] + inertia / width)) for k in range(dim)]
-        entries = np.concatenate([momentum] * dim + pressure_gradient + continuity + [pressure_stabilization])
+        entries = np.concatenate([momentum] * dim + coupling + continuity + [pressure_stabilization])
         matrix = SparseMatrix.from_coo(size=mixed.size, rows=rows, columns=columns, values=entries)
-        solved = ConstrainedSystem(matrix=matrix, dofs=dofs, values=fixed).solve(rhs=rhs).values
+        solved = ConstrainedSystem(matrix=matrix, dofs=dofs, values=fixed).solve(rhs=load).values
         update = solved[v] - velocity
         history.append(float(np.linalg.norm(update) / max(np.linalg.norm(solved[v]), np.linalg.norm(velocity), 1e-24)))
         if history[-1] < tolerance:

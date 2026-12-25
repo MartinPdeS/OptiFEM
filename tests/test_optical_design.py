@@ -149,3 +149,11 @@ def test_geometry_catalog():
     graded = geo.GradedIndexFiber(core_radius=2e-6, outer_radius=8e-6, core=1.5, cladding=1.4)
     indices = [model(wavelength=1550e-9).real for model in graded.mesh().models]
     assert np.all(np.diff(indices[1:]) < 0) and indices[-1] > indices[0]
+
+
+def test_early_mesh_stop():
+    """The fourth grid is unnecessary for a converged PEC mode."""
+    guide = fem.Waveguide(size=(2e-6, 1e-6), background=1, resolution=8)
+    result = guide.verify(wavelength=1550e-9, target_index=0.92, order=2, resolutions=[8, 12, 16, 24], index_tolerance=1e-6, domain_factor=None, stop_when_stable=True)
+    assert result.converged and len(result.checks) == 2
+    np.testing.assert_allclose(result.modes.effective_indices, np.sqrt(1 - (1.55 / 4) ** 2), atol=1e-6)

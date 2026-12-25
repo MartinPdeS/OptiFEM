@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Solve layered boxes, refine marked tetrahedra, check curved CAD elements and import IGES solids.
+- Add Anderson coupling, streamline stabilization, RMS port optimization and early stopping for vector verification.
+- Track accuracy, memory and runtime for silicon and layered conduction on release tags.
+
 ## [0.24.0] - 2026-12-25
 
 - Support selective interval bisection with physical refinement seeds in Waveguide.mesh.

@@ -46,7 +46,9 @@ class VerificationResult:
         return "\n".join(lines)
 
 
-def verify_modes(*, guide, wavelength: float, target_index: complex, resolutions=None, index_tolerance: float = 1e-5, loss_tolerance: float | None = None, minimum_overlap: float = 0.9, domain_factor: float | None = 1.25, check_order: bool = False, **options) -> VerificationResult:
+def verify_modes(
+    *, guide, wavelength: float, target_index: complex, resolutions=None, index_tolerance: float = 1e-5, loss_tolerance: float | None = None, minimum_overlap: float = 0.9, domain_factor: float | None = 1.25, check_order: bool = False, stop_when_stable: bool = False, **options
+) -> VerificationResult:
     """Refine a guide and independently perturb its boundaries.
 
     Parameters
@@ -70,6 +72,9 @@ def verify_modes(*, guide, wavelength: float, target_index: complex, resolutions
         Enlarge the domain at similar spacing. Use None for physical metal walls.
     check_order : bool
         Also compare both polynomial orders on the final mesh.
+    stop_when_stable : bool
+        Stop the mesh sequence after two consecutive successful changes.
+        Domain, absorber and order checks still run at the accepted level.
     **options
         Vector solve controls, including count, bend radius, order and PML.
 
@@ -107,6 +112,9 @@ def verify_modes(*, guide, wavelength: float, target_index: complex, resolutions
     for level in levels[1:]:
         candidate = guide.solve(resolution=level, **settings)
         finest = compare(reference=finest, candidate=candidate, name=f"mesh {level}", refinement=True)
+        if stop_when_stable and len(checks) >= 2 and all(item.passed for item in checks[-2:]):
+            break
+    mesh_checks = len(checks)
     required = checks[-2:]
     if check_order:
         degree = 3 - options.get("order", 1)
@@ -127,7 +135,7 @@ def verify_modes(*, guide, wavelength: float, target_index: complex, resolutions
         variant.size = tuple(lengths)
         resolution = level if guide.radial_mesh else int(np.ceil(level * lengths.max() / size.max() - 1e-12))
         compare(reference=finest, candidate=variant.solve(resolution=resolution, **parameters), name=label)
-    required.extend(checks[len(levels) - 1 :])
+    required.extend(checks[mesh_checks:])
     return VerificationResult(finest, tuple(checks), all(check.passed for check in required))
 
 

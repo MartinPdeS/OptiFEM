@@ -190,14 +190,42 @@ class CAD:
         source = Path(path)
         if source.suffix.lower() not in (".step", ".stp") or not source.is_file():
             raise ValueError("Provide a local STEP file")
-        parts = self.occ.importShapes(str(source), format="step")
+        return self._import_solids(source=source, kind="step", tolerance=tolerance)
+
+    def import_iges(self, *, path, tolerance=None):
+        """Read a local IGES model and optionally sew its surfaces.
+
+        Parameters
+        ----------
+        path : path-like
+            Local .igs or .iges file. Verify the imported model scale.
+        tolerance : float, optional
+            Positive sewing tolerance in model units. Sewing requires an empty model.
+
+        Returns
+        -------
+        list of int
+            OCC volume tags. Open shells without solids are rejected.
+        """
+        source = Path(path)
+        if source.suffix.lower() not in (".igs", ".iges") or not source.is_file():
+            raise ValueError("Provide a local IGES file")
+        return self._import_solids(source=source, kind="iges", tolerance=tolerance)
+
+    def _import_solids(self, *, source, kind, tolerance):
+        """Import and optionally heal a solid exchange file."""
+        if tolerance is not None and not 0 < tolerance < np.inf:
+            raise ValueError("Use a positive healing tolerance")
+        # OCC must sew the complete set of independent IGES faces together.
+        # Healing the whole session could also change unrelated solids.
+        if kind == "iges" and tolerance is not None and self.occ.getEntities():
+            raise ValueError("Sew IGES surfaces in an empty CAD session.")
+        parts = self.occ.importShapes(str(source), format=kind)
         if tolerance is not None:
-            if not 0 < tolerance < np.inf:
-                raise ValueError("Use a positive healing tolerance")
-            parts = self.occ.healShapes(parts, tolerance=tolerance)
+            parts = self.occ.healShapes([] if kind == "iges" else parts, tolerance=tolerance)
         solids = [v for d, v in parts if d == 3]
         if not solids:
-            raise ValueError("No solid volume in STEP file")
+            raise ValueError(f"No solid volume in {kind.upper()} file")
         return solids
 
     def loft(self, *, profiles, ruled=False):
@@ -290,6 +318,7 @@ class CAD:
             raise ValueError("Quality thresholds require linear cells and a value in (0,1].")
         self.detected_gaps = []
         self.minimum_quality = None
+        self.minimum_jacobian = None
         if gap_intervals is not None:
             if type(gap_intervals) is not int or gap_intervals < 1:
                 raise ValueError("Use a positive integer for gap_intervals.")
@@ -363,4 +392,10 @@ class CAD:
             self.model.mesh.setOrder(2)
             if optimize:
                 self.model.mesh.optimize("HighOrder")
+            elements = self.model.mesh.getElementsByType(11)[0]
+            if not len(elements):
+                raise ValueError("No complete quadratic tetrahedra were generated.")
+            self.minimum_jacobian = float(np.min(self.model.mesh.getElementQualities(elements, "minDetJac")))
+            if not np.isfinite(self.minimum_jacobian) or self.minimum_jacobian <= 0:
+                raise ValueError("Invalid curved element Jacobian. Reduce spacing or increase curvature resolution.")
         return self.model
