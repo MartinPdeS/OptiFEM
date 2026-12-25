@@ -6,7 +6,7 @@ introduction: |-
   Use the Python API to define fields, assemble weak forms and solve sparse
   systems with the C++ core. Applications such as OptiFEM-Studio provide the
   user interface separately. The current engine focuses on optical,
-  thermal and electrical problems. Full COMSOL feature parity and direct
+  thermal, electrical and channel-flow problems. Full COMSOL feature parity and direct
   compatibility with COMSOL model files are outside its current scope.
 
   OptiFEM solves scalar waveguide modes with linear or curved quadratic triangles
@@ -36,6 +36,26 @@ quickstart:
     path: docs/source/_static/mode.png
     caption: Fundamental mode intensity at 1550 nm with a mesh overlay. The dashed circle marks the core.
 sections:
+- title: From hydrodynamic focusing to turbulent mean flow
+  content: |-
+    Follow 27 particles through a three-inlet flow cell. With sample flow
+    fixed at 2 nL/s, increasing both sheath flows from 1.5 to 3 nL/s
+    narrows the simulated detector span from 20.42 to 13.22 µm. Pressure
+    drop increases from 1.18 to 1.80 Pa on the finest example grid.
+
+    .. code-block:: python
+
+       import OptiFEM as fem
+
+       for rate in (1.5e-12, 3e-12):
+           run = fem.sheath_study(sample_rate=2e-12, sheath_rates=[rate, rate], level=2)
+           print(run["width"] * 1e6, "µm", len(run["events"]["time"]), "crossings")
+
+    For smooth parallel walls, ``turbulent_channel`` predicts the steady
+    mean velocity and wall shear using a Cess closure. See the
+    `flow examples and validation <https://martinpdes.github.io/OptiFEM/docs/latest/device_design.html#turbulent-mean-flow-between-parallel-walls>`__
+    for assumptions and comparisons with direct numerical simulations.
+
 - title: Explore photonic bands and thermal feedback
   content: |-
     Follow the `coupled photonics guide <https://martinpdes.github.io/OptiFEM/docs/latest/coupled_photonics.html>`__

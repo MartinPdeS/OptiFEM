@@ -132,8 +132,8 @@ class FlowResult:
     history: tuple
 
 
-def laminar_flow(*, mesh, viscosity, density, boundary_velocity, force=0, temperature=None, expansion=0, gravity=None, reference=293.15, relaxation=0.8, tolerance=1e-8, iterations=100):
-    """Solve steady incompressible flow with linear pressure stabilization.
+def laminar_flow(*, mesh, viscosity, density, boundary_velocity, outlet=None, previous=None, dt=None, force=0, temperature=None, expansion=0, gravity=None, reference=293.15, relaxation=0.8, tolerance=1e-8, iterations=100):
+    """Solve steady or backward Euler incompressible flow with linear pressure stabilization.
 
     Parameters
     ----------
@@ -143,7 +143,14 @@ def laminar_flow(*, mesh, viscosity, density, boundary_velocity, force=0, temper
         Dynamic viscosity (Pa s) and mass density (kg/m³).
     boundary_velocity : array_like
         Prescribed velocity in m/s on all exterior nodes, in sorted
-        node order. Net imposed boundary flux must vanish.
+        node order. Net imposed boundary flux must vanish for closed domains.
+    outlet : str, optional
+        Plane name for zero normal viscous traction minus pressure.
+        Velocity data on its interior are ignored. Rim nodes stay fixed.
+    previous : array_like, optional
+        Previous velocity (nodes, dimension) in m/s for a transient step.
+    dt : float, optional
+        Backward Euler step in seconds, required with previous.
     force : array_like
         Volumetric force (N/m³), broadcast to (cells, dimension).
     temperature : array_like, optional
@@ -157,7 +164,7 @@ def laminar_flow(*, mesh, viscosity, density, boundary_velocity, force=0, temper
     Returns
     -------
     FlowResult
-        Pressure pinned at node zero. Use low cell Reynolds numbers.
+        Pressure pinned at node zero for closed domains. Use low cell Reynolds numbers.
         The pressure stabilization includes the convective residual.
     """
     if not (0 < viscosity < np.inf and 0 < density < np.inf and 0 < relaxation <= 1 and 0 < tolerance < 1 and type(iterations) is int and iterations > 0):
@@ -168,12 +175,28 @@ def laminar_flow(*, mesh, viscosity, density, boundary_velocity, force=0, temper
     v, p = mixed.dofs(field="v"), mixed.dofs(field="p").ravel()
     boundary = np.unique(mesh.boundary_facets)
     prescribed = np.broadcast_to(_real(values=boundary_velocity, name="boundary velocity"), (len(boundary), dim))
-    dofs = np.r_[v[boundary].ravel(), p[0]]
-    fixed = np.r_[prescribed.ravel(), 0.0]
+    if outlet is not None:
+        facets = mesh.boundary_facets
+        free = np.zeros(len(facets), bool)
+        free[mesh.face_indices(name=outlet)] = True
+        rim = np.unique(facets[~free])
+        if len(rim) == len(boundary) or not len(rim):
+            raise ValueError("Provide an outlet with interior velocity nodes")
+        prescribed = prescribed[np.isin(boundary, rim)]
+        boundary = rim
+    dofs = v[boundary].ravel() if outlet is not None else np.r_[v[boundary].ravel(), p[0]]
+    fixed = prescribed.ravel() if outlet is not None else np.r_[prescribed.ravel(), 0.0]
     velocity = np.zeros_like(mesh.points)
+    if (previous is None) != (dt is None):
+        raise ValueError("Provide both previous velocity and dt")
+    if previous is not None:
+        previous = _real(values=previous, name="previous velocity")
+        if previous.shape != velocity.shape or not 0 < dt < np.inf:
+            raise ValueError("Check previous velocity shape and positive time step")
+        velocity[:] = previous
     velocity[boundary] = prescribed
     volume = mesh.measures
-    if abs(volume @ forms.divergence(values=velocity)) > 1e-9 * max(volume.sum() ** (1 - 1 / dim) * np.max(abs(velocity)), 1e-30):
+    if outlet is None and abs(volume @ forms.divergence(values=velocity)) > 1e-9 * max(volume.sum() ** (1 - 1 / dim) * np.max(abs(velocity)), 1e-30):
         raise ValueError("Balance prescribed inflow and outflow")
     body = np.broadcast_to(_real(values=force, name="force"), (len(volume), dim)).copy()
     if temperature is not None:
@@ -188,15 +211,43 @@ def laminar_flow(*, mesh, viscosity, density, boundary_velocity, force=0, temper
     tau = (volume ** (2 / dim) / (6 * viscosity))[:, None, None]
     weights = volume[:, None, None]
     divergence = np.broadcast_to(gradients.transpose(0, 2, 1).reshape(len(volume), 1, -1), (len(volume), width, dim * width)) * weights / width
+    inertia = 0 if dt is None else density / dt
+    mass = weights * (np.eye(width) + 1) * (inertia / (width * (width + 1)))
+    if previous is not None:
+        body += inertia * previous[mesh.cells].mean(axis=1)
     pressure_load = (gradients @ body[:, :, None]) * tau * weights
     rhs = mixed.load(sources={"v": body}) + mixed.assemble_load(blocks={"p": pressure_load[:, :, 0]})
+    if previous is not None:
+        # Correct the cell-mean inertial load to consistent P1 mass.
+        correction = mass @ previous[mesh.cells] - weights * inertia * previous[mesh.cells].mean(axis=1)[:, None, :] / width
+        np.add.at(rhs, v[mesh.cells], correction)
+    # All scalar components share the same nodal adjacency. Collapse
+    # element duplicates once, before forming the mixed block matrix.
+    n_nodes = len(velocity)
+    keys = mesh.cells[:, :, None].astype(np.int64) * n_nodes + mesh.cells[:, None, :]
+    unique, scatter = np.unique(keys.ravel(), return_inverse=True)
+    row, column = np.divmod(unique, n_nodes)
+    del keys, unique
+
+    def accumulate(local):
+        """Sum scalar element blocks in the shared adjacency ordering."""
+        return np.bincount(scatter, weights=local.ravel())
+
+    # Unknowns are component-major, followed by pressure. The momentum
+    # block is block diagonal, so only one scalar copy needs assembling.
+    rows = np.concatenate([row + k * n_nodes for k in range(dim)] * 2 + [row + dim * n_nodes] * (dim + 1))
+    columns = np.concatenate([column + k * n_nodes for k in range(dim)] + [column + dim * n_nodes] * dim + [column + k * n_nodes for k in range(dim + 1)])
+    divergence = divergence.reshape(len(volume), width, dim, width)
+    pressure_gradient = [accumulate(-divergence[:, :, k, :].transpose(0, 2, 1)) for k in range(dim)]
+    pressure_stabilization = accumulate(weights * tau * stiffness)
+    base = mass + weights * viscosity * stiffness
     history = []
     for _ in range(iterations):
         advection = density * np.einsum("ti,tji->tj", velocity[mesh.cells].mean(1), gradients)
-        momentum = weights * (viscosity * stiffness + advection[:, None, :] / width)
-        block = np.einsum("ij,tab->tiajb", np.eye(dim), momentum).reshape(len(volume), dim * width, dim * width)
-        stabilization = np.einsum("tai,tb->taib", gradients, advection).reshape(divergence.shape) * tau * weights
-        matrix = mixed.assemble(blocks={("v", "v"): block, ("v", "p"): -divergence.transpose(0, 2, 1), ("p", "v"): divergence + stabilization, ("p", "p"): weights * tau * stiffness})
+        momentum = accumulate(base + weights * advection[:, None, :] / width)
+        continuity = [accumulate(divergence[:, :, k, :] + (weights * tau * gradients[:, :, k, None]) * (advection[:, None, :] + inertia / width)) for k in range(dim)]
+        entries = np.concatenate([momentum] * dim + pressure_gradient + continuity + [pressure_stabilization])
+        matrix = SparseMatrix.from_coo(size=mixed.size, rows=rows, columns=columns, values=entries)
         solved = ConstrainedSystem(matrix=matrix, dofs=dofs, values=fixed).solve(rhs=rhs).values
         update = solved[v] - velocity
         history.append(float(np.linalg.norm(update) / max(np.linalg.norm(solved[v]), np.linalg.norm(velocity), 1e-24)))

@@ -1,7 +1,7 @@
 Studio coverage by symbol
 -------------------------
 
-Studio and its device laboratory directly reference 38 of 121 public engine exports.
+Studio and its device laboratory directly reference 44 of 129 public engine exports.
 This inventory tracks imports and module attributes. A reference can be
 an internal implementation detail. An empty entry can still be reached
 indirectly through another solver. Result types and low-level building
@@ -32,6 +32,8 @@ Regenerate from paired checkouts with ``python tools/studio_coverage.py``.
      - —
    * - ``available_backends``
      - —
+   * - ``beam_signal``
+     - —
    * - ``BlochBands3D``
      - —
    * - ``box_mesh``
@@ -54,10 +56,14 @@ Regenerate from paired checkouts with ``python tools/studio_coverage.py``.
      - —
    * - ``CoupledSystem``
      - ``laboratory.py``
+   * - ``crossing_events``
+     - ``channel.py``
    * - ``CurrentSolver``
      - ``builder.py``, ``studio.py``, ``volume.py``
    * - ``delaunay_mesh``
      - —
+   * - ``design_focus``
+     - ``server.py``
    * - ``DesignResult``
      - —
    * - ``DiffusionSolver``
@@ -88,11 +94,17 @@ Regenerate from paired checkouts with ``python tools/studio_coverage.py``.
      - —
    * - ``EnthalpyHeat``
      - —
+   * - ``extrude_channel``
+     - ``channel.py``
    * - ``fiber_mesh``
      - —
    * - ``FieldTransfer``
      - —
+   * - ``flow_cell``
+     - ``channel.py``
    * - ``FlowResult``
+     - —
+   * - ``focused_flow``
      - —
    * - ``FreeSpaceResult``
      - —
@@ -101,7 +113,7 @@ Regenerate from paired checkouts with ``python tools/studio_coverage.py``.
    * - ``from_tetrahedra``
      - —
    * - ``FunctionSpace``
-     - ``mesh.py``, ``volume.py``
+     - ``channel.py``, ``mesh.py``, ``volume.py``
    * - ``gaussian_sheet``
      - —
    * - ``GeometricMultigrid``
@@ -194,6 +206,8 @@ Regenerate from paired checkouts with ``python tools/studio_coverage.py``.
      - —
    * - ``shape_gradient``
      - —
+   * - ``sheath_study``
+     - ``laboratory.py``
    * - ``solve_bloch_3d``
      - ``bands.py``
    * - ``solve_diffusion``
@@ -234,6 +248,8 @@ Regenerate from paired checkouts with ``python tools/studio_coverage.py``.
      - ``builder.py``, ``studio.py``
    * - ``ThermalSolver``
      - ``builder.py``, ``studio.py``, ``volume.py``
+   * - ``trace_particles``
+     - ``channel.py``
    * - ``track_modes``
      - ``builder.py``, ``studio.py``
    * - ``VectorModes``

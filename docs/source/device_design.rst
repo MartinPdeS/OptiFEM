@@ -61,6 +61,10 @@ Thermal and mechanical limits
 time step and melting transition width separately. Contact links use
 nodal conductances, so distribute the interface conductance by area.
 ``laminar_flow`` solves steady incompressible flow with optional buoyancy.
+Pass ``previous`` and ``dt`` to advance one implicit step. A named outlet
+sets natural zero traction for the vector Laplacian and pressure terms.
+With no outlet, prescribe balanced exterior velocities and use the pinned
+pressure as the gauge.
 Pass cell averages of its velocity into the heat solve for advection.
 Check mass balance and refine high-gradient boundary layers.
 
@@ -358,5 +362,136 @@ The sixth longitudinal mode is compared with the
 `measurement by Russell, Parker and Hughes <https://www.acs.psu.edu/drussell/publications/hologram-ajp-3.pdf#page=2>`_.
 The predicted frequency approaches 1682 Hz, about 16 Hz below the
 measurement. Refining the axial grid cannot explain that whole difference.
+
+Flow-cell residence times
+-------------------------
+
+Consider water between parallel no-slip walls 100 µm apart. A parabolic
+profile enters at 2 mm/s peak speed. The Reynolds number based on gap
+and peak speed is 0.2. The outlet is open at 400 µm. In a fully
+developed channel, the centerline transit takes 200 ms. A tracer released
+at 30% of the gap takes 238.10 ms.
+
+.. code-block:: python
+
+    import OptiFEM as fem
+
+    mesh = fem.rectangle_mesh(size=(400e-6, 100e-6), shape=(48, 24))
+    solution = fem.flow_cell(mesh=mesh, speed=0.002, viscosity=0.001, density=1000)
+    paths = fem.trace_particles(
+        mesh=mesh, velocity=solution["velocity"],
+        seeds=[[0, 50e-6], [0, 30e-6]], duration=0.3, steps=128,
+    )
+    print("Transit times (ms)", 1000 * paths["stop"])
+    print("Pressure drop (Pa)", solution["drop"])
+
+For axial and transverse interval counts in a 2 to 1 ratio, the results
+at fixed particle step count are as follows.
+
+====================  =====================  ==================
+Transverse intervals  Center transit (ms)    Pressure drop (Pa)
+====================  =====================  ==================
+6                     210.86                 0.5777
+12                    202.69                 0.6182
+24                    200.67                 0.6317
+Analytical            200.00                 0.6400
+====================  =====================  ==================
+
+The analytical pressure drop is eight times viscosity, length and peak
+speed divided by the squared gap. The numerical pressure uses the mean
+over each end. The integrated flux mismatch checks conservation only.
+
+Use ``steps=12, duration=0.32`` in ``flow_cell`` to start from rest.
+Pass the same duration to ``trace_particles`` to interpolate velocity
+frames in time. Refine both time grids independently. The midpoint
+integrator stops at the first exterior edge, including an obstacle.
+An infinite stop time means the particle was still inside at the end.
+Default tracers follow the fluid without inertia or diffusion.
+
+Set ``wall_temperature`` and ``inlet_temperature`` in kelvin for passive
+heat transport, or use ``mixing=True`` for a concentration step at the
+inlet. Specify diffusivity in m²/s. The scalar solver adds streamline
+diffusion. Check for overshoots, especially at high cell Péclet numbers.
+The prescribed fluid properties stay fixed.
+
+Three-dimensional focusing
+---------------------------
+
+Use ``extrude_channel`` to sweep a triangular section into tetrahedra.
+Holes extend through the entire depth. Set an even number of layers and
+use grading above one to concentrate planes near both walls. The separate
+``sheath_study`` example has two flowing side ports and one sample inlet.
+
+.. code-block:: python
+
+    import OptiFEM as fem
+
+    sample_rate = 2e-12  # m³/s
+    candidates = [[1.5e-12, 1.5e-12], [3e-12, 3e-12]]  # m³/s
+    design = fem.design_focus(sample_rate=sample_rate, candidates=candidates,
+                              target=50e-6, max_drop=2.0, level=1)
+    if design["best"] is not None:
+        rates = candidates[design["best"]]
+        for level in range(3):
+            run = fem.sheath_study(sample_rate=sample_rate, sheath_rates=rates, level=level)
+            print(len(run["mesh"].cells), run["width"], "m", run["pressures"], "Pa")
+
+The search minimizes the largest transverse miss at the detector among
+feasible candidates. Pass fractional ``offsets`` to test independent inlet
+perturbations. Recheck pressure and missing events after refinement.
+The reported width spans detected particle centers and is undefined for
+incomplete passage. It depends on seeding and differs from a dye width.
+
+``trace_particles`` supports diameter in metres, particle and fluid density
+in kg/m³, gravity in m/s² and an applied force in newtons. Stokes drag
+assumes low particle Reynolds number. Temperature in kelvin enables
+overdamped Brownian diffusion. Refine the time step and repeat stochastic
+runs with different seeds. Particles stop at the boundary without
+collisions, wall corrections or feedback into the flow.
+
+Run ``python validation/report.py`` for three-grid checks and
+``python validation/flow_scaling.py`` in a fresh process for timing and
+peak memory on a uniform grid. Neither test establishes experimental accuracy.
+
+Turbulent mean flow between parallel walls
+------------------------------------------
+
+Model a fully developed stream in a smooth 40 mm by 10 mm plane channel.
+The input friction Reynolds number is based on the half-height and the
+friction velocity. The pressure gradient follows from wall shear.
+
+.. code-block:: python
+
+    import OptiFEM as fem
+
+    mesh = fem.rectangle_mesh(size=(0.04, 0.01), shape=(161, 41))
+    result = fem.turbulent_channel(
+        mesh=mesh, friction_reynolds=550, viscosity=0.001, density=1000
+    )
+    print(result["bulk"], "m/s", result["drop"], "Pa")
+    print(result["shear"], "Pa")
+
+Expect a bulk speed of 2.018 m/s, a 96.8 Pa pressure drop and wall shear
+of 12.1 Pa. Double the friction Reynolds number at fixed geometry and
+fluid properties. Both pressure drop and wall shear increase fourfold.
+
+The solver integrates the streamwise mean momentum balance with the
+`Cess eddy viscosity closure, equation 3.1 <https://www.cambridge.org/core/journals/journal-of-fluid-mechanics/article/optimisation-and-modelling-of-eddy-viscosity-in-the-resolvent-analysis-of-turbulent-channel-flows/D5C942A0BA41175B59396484EF1DCE4F>`_.
+The tabulated profile is sampled at mesh nodes. Refine across the walls
+to check interpolation and trajectories. The bulk speed comes from
+the fine profile integral, independent of the display grid.
+
+We compare the ratio of bulk to friction speed against the direct numerical
+simulations of Lee and Moser (2015), *Journal of Fluid Mechanics* 774,
+395–415. At friction Reynolds numbers
+`543.496 <https://turbulence.oden.utexas.edu/channel2015/data/LM_Channel_0550_mean_prof.dat>`_
+and `1000.512 <https://turbulence.oden.utexas.edu/channel2015/data/LM_Channel_1000_mean_prof.dat>`_
+the model predicts 18.318 and 19.825. The reference values are 18.399
+and 19.990. The regression tolerance is 2% for this observable only.
+
+Use friction Reynolds numbers from 180 to 5200. The calculation assumes
+a turbulent state. It cannot determine transition, separated wakes,
+instantaneous eddies or turbulent particle dispersion. Use ``flow_cell``
+for laminar obstacles, finite depth, startup and scalar transport.
 
 .. include:: _studio_coverage.inc

@@ -342,10 +342,13 @@ class Waveguide:
         labels = np.zeros(len(cells), dtype=np.int64)
         for label, (name, (_, _, level_set)) in enumerate(self._regions.items(), 1):
             values = level_set(points)
-            values[abs(values) < 1e-12 * max(abs(values))] = 0
+            magnitude = np.abs(values)
+            values[magnitude < 1e-12 * magnitude.max()] = 0
             samples = values[cells]
-            cut = (samples.min(axis=1) < 0) & (samples.max(axis=1) > 0)
-            inside = samples.max(axis=1) <= 0
+            # Three fixed corners. Avoid repeated reductions over short rows.
+            first_value, second_value, third_value = samples.T
+            inside = (first_value <= 0) & (second_value <= 0) & (third_value <= 0)
+            cut = ~inside & ((first_value < 0) | (second_value < 0) | (third_value < 0))
             # For constructive geometry, inherit every membership bit on each
             # split piece. Centroid retesting would move curved interfaces.
             if region_operations is None:

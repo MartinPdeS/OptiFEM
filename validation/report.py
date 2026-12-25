@@ -94,8 +94,18 @@ if args.ecosystem:
     for name in ("compare", "optical_ecosystem", "packing", "suspension"):
         check = subprocess.run([sys.executable, root / (name + ".py")], text=True, capture_output=True)
         external[name] = dict(passed=check.returncode == 0, log=check.stdout + check.stderr)
-passed = tube_reference["passed"] and suite.returncode == 0 and all(r["passed"] for r in rows + runs + measurements + list(external.values()))
+focusing = []
+for level in range(3):
+    start = perf_counter()
+    trial = fem.sheath_study(sample_rate=2e-12, sheath_rates=[2e-12, 2e-12], level=level)
+    focusing.append(
+        dict(tetrahedra=len(trial["mesh"].cells), pressure_pa=float(trial["pressures"][0] - trial["pressures"][1]), span_um=None if trial["width"] is None else float(trial["width"] * 1e6), detected=len(trial["events"]["time"]), imbalance=float(trial["imbalance"]), seconds=perf_counter() - start)
+    )
+focus_ok = all(row["detected"] == 27 and row["imbalance"] < 1e-8 for row in focusing) and abs(focusing[2]["span_um"] - focusing[1]["span_um"]) < 0.05 * focusing[2]["span_um"]
+passed = focus_ok and tube_reference["passed"] and suite.returncode == 0 and all(r["passed"] for r in rows + runs + measurements + list(external.values()))
 report = dict(
+    focusing=focusing,
+    focusing_passed=focus_ok,
     acoustic_experiment=tube_reference,
     experiment=dict(source=source_url, calibration_radius_um=20, calibration_nm=7.3, limit=0.02, holdouts=measurements),
     version=fem.__version__,
@@ -139,6 +149,13 @@ for case in dict.fromkeys(r["case"] for r in runs):
         reference = escape(str(row["reference"]))
         html.append(f"<tr><td>{level}<td>{row['unknowns']}<td>{measured}<td>{reference}<td>{error:.3%}<td>{limit:.2%}<td><meter value='{error / limit}'></meter>{'' if row['passed'] else '<b>Failed</b>'}<td>{change}<td>{row['seconds']:.3f}<td>{peak}")
     html.append("</table></section>")
+html.append(
+    f"<h2>3D sheath focusing · {'Pass' if focus_ok else 'Failure'}</h2><section>Each inlet supplies 2 nL/s. Require 27 crossings at 225 µm, relative flow imbalance below 1e-8 and a span change below 5% of the finest span on the last refinement. These checks test numerical consistency. They do not establish experimental accuracy.<table><tr><th>Tetrahedra<th>Detected<th>Span (µm)<th>Pressure drop (Pa)<th>Imbalance<th>Time (s)"
+)
+for row in focusing:
+    span = "Incomplete" if row["span_um"] is None else format(row["span_um"], ".3f")
+    html.append(f"<tr><td>{row['tetrahedra']}<td>{row['detected']}<td>{span}<td>{row['pressure_pa']:.4f}<td>{row['imbalance']:.2g}<td>{row['seconds']:.3f}")
+html.append("</table></section>")
 html.append(f"<h2>{len(rows)} reference checks</h2>")
 for family in dict.fromkeys(r["problem"] for r in rows):
     group = [r for r in rows if r["problem"] == family]

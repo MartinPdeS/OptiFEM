@@ -35,6 +35,8 @@ from .photonics import PlanarMaxwell, GuidedPorts, Resonances, connect_ports, dr
 from .photothermal import PhotothermalResult, solve_photothermal
 from .cad import CAD
 from .resonator import MaxwellVolume, VectorResonances, radial_stretch, gaussian_sheet
+from .focusing import sheath_study, beam_signal, design_focus
+from .flowcell import turbulent_channel, extrude_channel, focused_flow, crossing_events, trace_particles, flow_cell
 from .continuum import EnthalpyHeat, FlowResult, laminar_flow
 from .inverse_design import PortOptimizer, PortDesign
 from .schwarz import SchwarzSolver
@@ -63,6 +65,15 @@ __all__ = [
     "VectorResonances",
     "EnthalpyHeat",
     "FlowResult",
+    "focused_flow",
+    "crossing_events",
+    "extrude_channel",
+    "flow_cell",
+    "turbulent_channel",
+    "sheath_study",
+    "beam_signal",
+    "design_focus",
+    "trace_particles",
     "laminar_flow",
     "PortOptimizer",
     "PortDesign",

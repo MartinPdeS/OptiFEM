@@ -1,6 +1,7 @@
 """Bounded engineering experiments for the Studio digital laboratory."""
 
 import numpy as np
+from .focusing import sheath_study
 from .time_domain import yee_pulse
 from .continuum import laminar_flow
 from .potential import acoustic_pressure, acoustic_resonance, magnetostatic_2d
@@ -17,6 +18,60 @@ from .optimization import robust_front
 def _report(*, axes, maps, metrics, refinement, levels, values, reference, interpretation):
     """Package ascending uniform sample axes and row-major fields for export."""
     return dict(axes=axes, maps={name: np.asarray(field).tolist() for name, field in maps.items()}, metrics={name: float(value) for name, value in metrics.items()}, refinement=refinement, levels=list(levels), values=list(map(float, values)), reference=reference, interpretation=interpretation)
+
+
+def _sheath(*, sample, lower, upper):
+    """Measure passage through a virtual detector downstream of two side ports."""
+    levels = []
+    drops = []
+    widths = []
+    for level in range(3):
+        run = sheath_study(sample_rate=sample * 1e-12, sheath_rates=np.array([lower, upper]) * 1e-12, level=level)
+        mesh = run["mesh"]
+        levels.append(len(mesh.cells))
+        drops.append(float(run["pressures"][0] - run["pressures"][1]))
+        widths.append(None if run["width"] is None else float(run["width"] * 1e6))
+    # Resample the graded midplane onto the uniform plot grid.
+    x, y, z = mesh.points.T
+    mid = np.isclose(z, 30e-6, rtol=0, atol=1e-12)
+    speed = np.linalg.norm(run["flow"].velocity, axis=1) * 1e3
+    maps = {}
+    for title, values in (("Speed (mm/s)", speed), ("Pressure (Pa)", run["flow"].pressure)):
+        rows = []
+        for row in np.unique(y):
+            ids = np.flatnonzero(mid & (y == row))
+            ids = ids[np.argsort(x[ids])]
+            rows.append(np.interp(np.linspace(0, 300e-6, 201), x[ids], values[ids]))
+        maps[title] = rows
+    events = run["events"]
+    count = len(events["time"])
+    metrics = {"Final count / 27": count, "Pressure drop (Pa)": drops[-1], "Outlet (nL/s)": run["outlet"] * 1e12}
+    if run["width"] is not None:
+        metrics["Core span (µm)"] = widths[-1]
+    report = _report(
+        axes=[["Length (µm)", 0, 300], ["Width (µm)", 0, 100]],
+        maps=maps,
+        metrics=metrics,
+        refinement="Tetrahedra · pressure drop (Pa)",
+        levels=levels,
+        values=drops,
+        reference=f"Sample and sheath flows sum to {sample + lower + upper:g} nL/s. The outlet should carry this total. Relative flux defect {run['imbalance']:.2g}.",
+        interpretation="Opposed jets squeeze the central sample. The detector at 225 µm measures first crossings. Span covers the 27 seeded trajectories. The signal sums Gaussian overlap in arbitrary units.",
+    )
+    if count < 27:
+        report["warning"] = "Incomplete detection. A width requires all 27 particles."
+    paths = run["paths"]
+    report["channel"] = dict(
+        points=(paths["positions"] * 1e6).round(5).tolist(),
+        time=(paths["time"] * 1000).tolist(),
+        stops=[float(t * 1000) if np.isfinite(t) else None for t in paths["stop"]],
+        signal=run["signal"].tolist(),
+        crossings=(events["time"] * 1000).tolist(),
+        ids=events["particle"].tolist(),
+        positions=(events["position"] * 1e6).tolist(),
+        widths=widths,
+    )
+    return report
 
 
 def _waveplate(*, angle, thickness, tolerance, bandwidth):
@@ -614,6 +669,7 @@ def _cooler(*, power, conductivity, depth):
 
 
 _STUDIES = {
+    "sheath": (_sheath, "3D sheath focusing", "Double both sheath flows", dict(lower=3, upper=3), dict(sample=["Sample", "nL/s", 2, 4, 0.25, 2], lower=["Lower sheath", "nL/s", 0, 4, 0.25, 1.5], upper=["Upper sheath", "nL/s", 0, 4, 0.25, 1.5])),
     "resonance": (_acoustic_cavity, "Acoustic cavity resonance", "Shorten the cavity", dict(length=500), dict(length=["Length", "mm", 460, 750, 5, 610], speed=["Sound speed", "m/s", 320, 365, 1, 342])),
     "magnet": (_magnet, "Opposed magnetic windings", "Insert a linear core", dict(permeability=8), dict(current=["Peak current density", "MA/m²", 1, 10, 0.5, 2], permeability=["Relative permeability", "", 1, 10, 1, 1])),
     "pulse": (_pulse, "Broadband pulse propagation", "Narrow the pulse", dict(width=0.45), dict(index=["Refractive index", "", 1, 3, 0.05, 1.5], width=["Pulse width", "µm", 0.35, 1.2, 0.05, 0.8])),

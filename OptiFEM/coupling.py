@@ -17,6 +17,47 @@ class CoupledState:
     history: tuple
 
 
+def _locate(*, source, points):
+    """Locate a batch of points by recursive simplex bounding-box filtering."""
+    dimension = source.points.shape[1]
+    cell_ids = np.empty(len(points), int)
+    weights = np.empty((len(points), dimension + 1))
+    vertices = source.points[source.cells]
+    origin = vertices[:, 0]
+    inverse = np.linalg.inv(vertices[:, 1:] - origin[:, None])
+    # Partition queries along their longest normalized axis. A simplex
+    # crossing a split must remain a candidate in both children.
+    low = vertices.min(axis=1)
+    high = vertices.max(axis=1)
+    span = high.max(axis=0) - low.min(axis=0)
+    margin = 1e-9 * span
+    pending = [(np.arange(len(points)), np.arange(len(vertices)))]
+    while pending:
+        indices, candidates = pending.pop()
+        queries = points[indices]
+        lower = queries.min(axis=0) - margin
+        upper = queries.max(axis=0) + margin
+        candidates = candidates[np.all((high[candidates] >= lower) & (low[candidates] <= upper), axis=1)]
+        if not len(candidates):
+            raise ValueError("Target node outside source mesh")
+        if len(indices) > 1 and len(candidates) * len(indices) > 4096:
+            axis = np.argmax((upper - lower) / span)
+            middle = len(indices) // 2
+            ordered = indices[np.argpartition(queries[:, axis], middle)]
+            pending.extend(((ordered[:middle], candidates), (ordered[middle:], candidates)))
+            continue
+        local = np.einsum("qti,tij->qtj", queries[:, None] - origin[candidates], inverse[candidates])
+        inside = (local.min(axis=2) >= -1e-10) & (local.sum(axis=2) <= 1 + 1e-10)
+        if not inside.any(axis=1).all():
+            raise ValueError("Target node outside source mesh")
+        selected = inside.argmax(axis=1)
+        cell_ids[indices] = candidates[selected]
+        weights[indices, 1:] = local[np.arange(len(indices)), selected]
+        weights[indices, 0] = 1 - weights[indices, 1:].sum(axis=1)
+
+    return cell_ids, weights
+
+
 class FieldTransfer:
     """Cache barycentric transfer between overlapping P1 simplex meshes.
 
@@ -32,43 +73,10 @@ class FieldTransfer:
         if source.order != 1 or target.order != 1 or target.points.shape[1] != dimension:
             raise ValueError("Use linear meshes of equal dimension")
         self.size = len(source.points)
-        vertices = source.points[source.cells]
-        origin = vertices[:, 0]
-        inverse = np.linalg.inv(vertices[:, 1:] - origin[:, None])
-        self.nodes = np.empty((len(target.points), dimension + 1), dtype=int)
-        self.weights = np.empty_like(self.nodes, dtype=float)
+        indices, self.weights = _locate(source=source, points=target.points)
+        self.nodes = source.cells[indices]
         self._source_mass = source.integral_weights()
         self._target_mass = target.integral_weights()
-        # Partition queries along their longest normalized axis. A simplex
-        # crossing a split must remain a candidate in both children.
-        low = vertices.min(axis=1)
-        high = vertices.max(axis=1)
-        span = high.max(axis=0) - low.min(axis=0)
-        margin = 1e-9 * span
-        points = target.points
-        pending = [(np.arange(len(points)), np.arange(len(vertices)))]
-        while pending:
-            indices, candidates = pending.pop()
-            queries = points[indices]
-            lower = queries.min(axis=0) - margin
-            upper = queries.max(axis=0) + margin
-            candidates = candidates[np.all((high[candidates] >= lower) & (low[candidates] <= upper), axis=1)]
-            if not len(candidates):
-                raise ValueError("Target node outside source mesh")
-            if len(indices) > 1 and len(candidates) * len(indices) > 4096:
-                axis = np.argmax((upper - lower) / span)
-                middle = len(indices) // 2
-                ordered = indices[np.argpartition(queries[:, axis], middle)]
-                pending.extend(((ordered[:middle], candidates), (ordered[middle:], candidates)))
-                continue
-            local = np.einsum("qti,tij->qtj", queries[:, None] - origin[candidates], inverse[candidates])
-            inside = (local.min(axis=2) >= -1e-10) & (local.sum(axis=2) <= 1 + 1e-10)
-            if not inside.any(axis=1).all():
-                raise ValueError("Target node outside source mesh")
-            selected = inside.argmax(axis=1)
-            self.nodes[indices] = source.cells[candidates[selected]]
-            self.weights[indices, 1:] = local[np.arange(len(indices)), selected]
-            self.weights[indices, 0] = 1 - self.weights[indices, 1:].sum(axis=1)
 
     def conservative_density(self, *, values):
         """Deposit target nodal densities onto the source using lumped masses.

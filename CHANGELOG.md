@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Add a fully developed turbulent plane-channel mean profile using the Cess closure, with two DNS bulk-speed checks.
+
+- Reduce repeated level-set reductions during fitted triangle meshing and verify circle-area convergence.
+
+- Add graded channel extrusion, 3D sheath focusing, Stokes drag, Brownian motion, detector events and pressure-constrained design. Reduce flow assembly memory and publish refinement and timing checks.
+
+- Add open-channel and implicit transient laminar flow, passive heat and dye transport and planar particle tracking.
+
 - Add periodic Yee pulses, rigid acoustic resonances, adaptive scattering enrichment, particle stress forces and small-deformation optical feedback. Include a perforated busbar benchmark, measured tube comparison and five laboratory studies.
 
 - Add independent scattering checks, polarimetry, a broadband retarder study, CAD feature replay and conservative coupled density transfer.
