@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-25
+
 - Solve layered boxes, refine marked tetrahedra, check curved CAD elements and import IGES solids.
 - Add Anderson coupling, streamline stabilization, RMS port optimization and early stopping for vector verification.
 - Track accuracy, memory and runtime for silicon and layered conduction on release tags.
@@ -214,7 +216,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.25.0
 [0.24.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.24.0
 [0.23.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.23.0
 [0.22.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.22.1
