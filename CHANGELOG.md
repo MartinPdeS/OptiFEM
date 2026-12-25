@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-25
+
 - Simulate time-resolved planar channel wakes with obstacles, velocity, pressure and vorticity snapshots.
 - Report failed wake limits with measured values and suggested changes to the recording window, grid or flow model.
 
@@ -227,7 +229,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.27.0
 [0.26.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.26.0
 [0.25.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.25.1
 [0.25.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.25.0
