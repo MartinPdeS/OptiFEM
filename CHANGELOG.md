@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-25
+
 - Solve coherent port networks and verify power, residuals and grid convergence.
 
 ## [0.25.1] - 2026-12-25
@@ -222,7 +224,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.25.1...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.26.0
 [0.25.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.25.1
 [0.25.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.25.0
 [0.24.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.24.0
