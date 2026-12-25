@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Compare STEP and IGES imports with their tetrahedral meshes in three interactive gallery examples.
+
 ## [0.25.0] - 2026-12-25
 
 - Solve layered boxes, refine marked tetrahedra, check curved CAD elements and import IGES solids.

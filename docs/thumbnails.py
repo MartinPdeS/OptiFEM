@@ -1,4 +1,4 @@
-"""Capture each example's embedded Plotly figure after building the docs."""
+"""Capture gallery figures and the README CAD comparison after building the docs."""
 
 import argparse
 from pathlib import Path
@@ -20,12 +20,19 @@ if args.example:
         parser.error(f"Unknown example {args.example!r}")
 
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(executable_path=args.browser)
+    browser = playwright.chromium.launch(executable_path=args.browser, args=["--enable-unsafe-swiftshader"])
     page = browser.new_page(viewport={"width": 756, "height": 416})
     page.route("https://**", lambda route: route.abort())
     for script in scripts:
         name = script.stem
         page.goto((html / "gallery" / script.parent.name / f"{name}.html").as_uri())
+        if name.startswith("cad_"):
+            frame = page.locator('iframe[src*="_static/cad/"]').first
+            page.goto(frame.evaluate("element => element.src"))
+            page.locator("canvas").nth(1).wait_for()
+            page.screenshot(path=output / f"{name}.png")
+            print(f"Captured {name}")
+            continue
         # The result appears first. A companion grid can follow the result.
         frame = page.locator('iframe[src*="_static/interactive/"]').first
         page.goto(frame.evaluate("element => element.src"))
@@ -38,4 +45,9 @@ with sync_playwright() as playwright:
         }""")
         plot.screenshot(path=output / f"{name}.png")
         print(f"Captured {name}")
+    if any(script.stem.startswith("cad_") for script in scripts):
+        page.set_viewport_size({"width": 1200, "height": 1200})
+        page.goto((html / "_static/cad/index.html").as_uri())
+        page.locator("canvas").nth(5).wait_for()
+        page.screenshot(path=output.parent / "cad-imports.png", full_page=True)
     browser.close()

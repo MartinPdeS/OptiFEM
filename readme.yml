@@ -80,6 +80,36 @@ sections:
     and check the heat leaving the pads. For a three-dimensional study, launch
     `OptiFEM Studio <https://github.com/MartinPdeS/OptiFEM-Studio>`__ and open
     **Self-heating microbridge**.
+- title: Import STEP and IGES geometry
+  content: |-
+    `Explore three CAD imports <https://martinpdes.github.io/OptiFEM/docs/latest/_static/cad/index.html>`__
+    in synchronized 3D views. Rotate the model and mesh together, then choose
+    **Cutaway** to inspect the interior tetrahedra.
+
+    .. figure:: https://raw.githubusercontent.com/MartinPdeS/OptiFEM/HEAD/docs/source/_static/cad-imports.png
+       :alt: STEP assembly, machined component and IGES heat sink beside their tetrahedral meshes.
+       :target: https://martinpdes.github.io/OptiFEM/docs/latest/_static/cad/index.html
+       :width: 100%
+
+       The left view shows imported surfaces. The right view shows the exposed
+       faces of the finite element mesh. The two STEP models come from Gmsh.
+
+    * `STEP assembly <https://martinpdes.github.io/OptiFEM/docs/latest/gallery/3D/cad_assembly.html>`__ — preserve 18 solids as separate material regions.
+    * `Machined component <https://martinpdes.github.io/OptiFEM/docs/latest/gallery/3D/cad_component.html>`__ — check the volume error around a curved bore.
+    * `IGES heat sink <https://martinpdes.github.io/OptiFEM/docs/latest/gallery/3D/cad_sink.html>`__ — sew imported surfaces and verify the recovered solid.
+
+    Install the optional CAD tools with ``python -m pip install "OptiFEM[cad]"``.
+    For a STEP file in millimetres, set one model unit to 0.001 m.
+
+    .. code-block:: python
+
+       import OptiFEM as fem
+
+       with fem.CAD(unit=1e-3) as cad:
+           solids = cad.import_step(path="component.step")
+           mesh = cad.mesh(regions={"Part": solids}, spacing=1.5, curvature=24)
+
+       print(len(mesh.points), "nodes", len(mesh.cells), "tetrahedra")
 - title: Installation
   content: |-
     Use CPython 3.12, 3.13 or 3.14 and a C++17 compiler. From this checkout run

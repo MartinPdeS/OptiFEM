@@ -1,6 +1,10 @@
 Layered samples
 ===============
 
+For imported solids, compare the :doc:`STEP assembly <gallery/3D/cad_assembly>`,
+:doc:`machined bore <gallery/3D/cad_component>` and
+:doc:`IGES heat sink <gallery/3D/cad_sink>` with their tetrahedral meshes.
+
 The native mesher aligns grid planes with layers and axis-aligned box
 faces. Local refinement bisects selected longest edges in all incident
 tetrahedra. Each shared edge receives one midpoint. Sphere surfaces,

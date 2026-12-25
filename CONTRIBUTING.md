@@ -95,3 +95,27 @@ Scientific-Mesh checkout. Run its tests, then run `python tools/sync_geometry.py
 from OptiFEM with both checkouts present. Review the snapshots and
 `tools/geometry.json` together. The normal check verifies the recorded
 hashes offline. Users need neither checkout to install OptiFEM.
+
+## CAD gallery
+
+The CAD examples use optional Gmsh data. Install the CAD and thumbnail
+extras, then run `python docs/cad_previews.py` to rebuild the three
+compressed snapshots. Use the Gmsh wheel (tested with 4.15.2) with the
+tutorials and examples under `share/doc/gmsh`. The two STEP sources
+are `tutorials/t20_data.step` and `examples/api/as1-tu-203.stp`.
+The IGES example constructs its own fixture. Do not copy the STEP files
+into the repository.
+
+The viewer loads local assets so the gallery works offline. If you edit
+`docs/cad_viewer.js`, bundle it with esbuild and Three.js 0.180.0.
+With the OptiFEM Studio frontend dependencies installed, run
+
+```sh
+export NODE_PATH="$PWD/../OptiFEM-Studio/frontend/node_modules"
+"$NODE_PATH/.bin/esbuild" docs/cad_viewer.js --minify --bundle --outfile=docs/source/_static/cad/viewer.min.js
+```
+
+Keep the Three.js license next to the bundle. Run `make docs`, then
+`python docs/thumbnails.py --example cad_assembly` (repeat for
+`cad_component` and `cad_sink`). The CAD capture also refreshes the
+combined README screenshot. Rebuild the docs to include the new images.
