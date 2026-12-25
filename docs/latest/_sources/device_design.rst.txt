@@ -495,3 +495,32 @@ instantaneous eddies or turbulent particle dispersion. Use ``flow_cell``
 for laminar obstacles, finite depth, startup and scalar transport.
 
 .. include:: _studio_coverage.inc
+
+
+Time-resolved cylinder wake
+---------------------------
+
+.. code-block:: python
+
+   from OptiFEM.laboratory import run_experiment
+
+   report = run_experiment(study="wake", parameters={"reynolds": 3900, "speed": 1.0})
+   print(report["levels"], report["values"])
+   print(report["movie"]["times"])  # seconds
+
+The inlet speed is in m/s. Diameter is 10 mm. Viscosity follows from
+the specified Reynolds number. The D2Q9 lattice uses a Smagorinsky
+eddy viscosity, full-way bounce-back on a rasterized cylinder, periodic
+transverse boundaries and a copied outlet. The domain spans 12 by 6
+diameters. The three lattices resolve 6, 8 and 10 intervals per diameter.
+The movie contains 32 signed vorticity maps in inverse seconds sampled
+every 0.4 convective units on the finest grid. The mean drag uses the
+same short window on each grid, starting at 19.2 convective units.
+
+At Re = 3900, the planar array gives drag coefficients 1.669, 1.710 and
+1.719. For context, the `three-dimensional DNS comparison
+<https://how4.cenaero.be/sites/how4.cenaero.be/files/2025-01/AS1_Cylinder_West_0.pdf#page=14>`_
+reports 1.015 for an isolated cylinder. Blockage, coarse resolution,
+short averaging and missing spanwise dynamics preclude a quantitative
+validation against that case. Use this experiment to study wake
+dynamics and the distinction between grid sensitivity and model error.

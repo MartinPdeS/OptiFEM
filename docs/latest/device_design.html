@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Device design and verification &#8212; OptiFEM 0.23.0 documentation</title>
+    <title>Device design and verification &#8212; OptiFEM 0.24.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=417b6048"></script>
+    <script src="_static/documentation_options.js?v=a46557d5"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.23.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.24.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.23.0" />
+  <meta name="docsearch:version" content="0.24.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -1490,6 +1490,30 @@ blocks are included. These counts do not measure feature parity.</p>
 </table>
 </div>
 </section>
+<section id="time-resolved-cylinder-wake">
+<h2>Time-resolved cylinder wake<a class="headerlink" href="#time-resolved-cylinder-wake" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM.laboratory</span><span class="w"> </span><span class="kn">import</span> <span class="n">run_experiment</span>
+
+<span class="n">report</span> <span class="o">=</span> <span class="n">run_experiment</span><span class="p">(</span><span class="n">study</span><span class="o">=</span><span class="s2">"wake"</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="p">{</span><span class="s2">"reynolds"</span><span class="p">:</span> <span class="mi">3900</span><span class="p">,</span> <span class="s2">"speed"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">})</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="p">[</span><span class="s2">"levels"</span><span class="p">],</span> <span class="n">report</span><span class="p">[</span><span class="s2">"values"</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="p">[</span><span class="s2">"movie"</span><span class="p">][</span><span class="s2">"times"</span><span class="p">])</span>  <span class="c1"># seconds</span>
+</pre></div>
+</div>
+<p>The inlet speed is in m/s. Diameter is 10 mm. Viscosity follows from
+the specified Reynolds number. The D2Q9 lattice uses a Smagorinsky
+eddy viscosity, full-way bounce-back on a rasterized cylinder, periodic
+transverse boundaries and a copied outlet. The domain spans 12 by 6
+diameters. The three lattices resolve 6, 8 and 10 intervals per diameter.
+The movie contains 32 signed vorticity maps in inverse seconds sampled
+every 0.4 convective units on the finest grid. The mean drag uses the
+same short window on each grid, starting at 19.2 convective units.</p>
+<p>At Re = 3900, the planar array gives drag coefficients 1.669, 1.710 and
+1.719. For context, the <a class="reference external" href="https://how4.cenaero.be/sites/how4.cenaero.be/files/2025-01/AS1_Cylinder_West_0.pdf#page=14">three-dimensional DNS comparison</a>
+reports 1.015 for an isolated cylinder. Blockage, coarse resolution,
+short averaging and missing spanwise dynamics preclude a quantitative
+validation against that case. Use this experiment to study wake
+dynamics and the distinction between grid sensitivity and model error.</p>
+</section>
 </section>
 
 
@@ -1536,6 +1560,7 @@ blocks are included. These counts do not measure feature parity.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#three-dimensional-focusing">Three-dimensional focusing</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#turbulent-mean-flow-between-parallel-walls">Turbulent mean flow between parallel walls</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#studio-coverage-by-symbol">Studio coverage by symbol</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#time-resolved-cylinder-wake">Time-resolved cylinder wake</a></li>
 </ul>
   </nav></div>
 

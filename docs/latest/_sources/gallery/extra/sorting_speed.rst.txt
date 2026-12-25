@@ -98,7 +98,7 @@ The plug-flow model neglects diffusion and particle interactions.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.727 seconds)
+   **Total running time of the script:** (0 minutes 1.023 seconds)
 
 
 .. _sphx_glr_download_gallery_extra_sorting_speed.py:

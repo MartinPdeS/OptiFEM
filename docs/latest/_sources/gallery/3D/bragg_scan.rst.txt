@@ -59,7 +59,7 @@ of optical path at 1 µm.
 
  .. code-block:: none
 
-    Reflectance at 1 µm, FEM and exact 0.9373128261960991 0.9394082840236686
+    Reflectance at 1 µm, FEM and exact 0.9373128261960978 0.9394082840236686
 
 
 
@@ -122,7 +122,7 @@ Finite-element grid
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.975 seconds)
+   **Total running time of the script:** (0 minutes 1.186 seconds)
 
 
 .. _sphx_glr_download_gallery_3D_bragg_scan.py:

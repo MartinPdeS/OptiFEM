@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>API &#8212; OptiFEM 0.23.0 documentation</title>
+    <title>API &#8212; OptiFEM 0.24.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=417b6048"></script>
+    <script src="_static/documentation_options.js?v=a46557d5"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.23.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.24.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.23.0" />
+  <meta name="docsearch:version" content="0.24.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -3275,7 +3275,7 @@ exposing compute_refractive_index. Positive imaginary part denotes loss.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.Waveguide.mesh">
-<span class="sig-name descname"><span class="pre">mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">resolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetry_x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetry_y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_operations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">feature_resolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_refinement</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_triangles</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fit_interfaces</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/waveguide.html#Waveguide.mesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.Waveguide.mesh" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">resolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetry_x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetry_y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_operations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">feature_resolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_refinement</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refinement_seeds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_triangles</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fit_interfaces</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/waveguide.html#Waveguide.mesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.Waveguide.mesh" title="Link to this definition">#</a></dt>
 <dd><p>Mesh the domain and split cut triangles along interpolated interfaces.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -3307,14 +3307,19 @@ This tensor grid also refines strips outside each feature.</p></td>
 of named shapes. Overlapping spans take the largest factor.
 This refines full grid strips along each coordinate axis.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>max_triangles</strong> (<em>int</em><em>, </em><em>optional</em>)</p></td>
+<tr class="row-odd"><td><p><strong>refinement_seeds</strong> (<em>pair</em><em> of </em><em>one-dimensional arrays</em><em>, </em><em>optional</em>)</p></td>
+<td><p>X and Y coordinates in meters, relative to the domain center.
+Bisect each containing grid interval once before interface fitting.
+Repeated seeds in the same interval cause only one split.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>max_triangles</strong> (<em>int</em><em>, </em><em>optional</em>)</p></td>
 <td><p>Reject larger grids before allocating points and cells.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>fit_interfaces</strong> (<em>bool</em>)</p></td>
+<tr class="row-odd"><td><p><strong>fit_interfaces</strong> (<em>bool</em>)</p></td>
 <td><p>Locate shared edge crossings by batched bisection of the true
 level set. Retain straight segments between crossings.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>region_operations</strong> (<em>sequence</em><em> of </em><em>str</em><em>, </em><em>optional</em>)</p></td>
+<tr class="row-even"><td><p><strong>region_operations</strong> (<em>sequence</em><em> of </em><em>str</em><em>, </em><em>optional</em>)</p></td>
 <td><p>One operation per shape in insertion order. Each “layer” starts
 a new region. Subsequent “union”, “subtract” and “intersect”
 operations modify its area and retain its material. Later layers
@@ -6781,6 +6786,38 @@ all, an integer facet vector, or a Boolean facet mask. Unspecified
 boundaries have zero flux. Each connected component needs a fixed
 value or a positive Robin coefficient.</p>
 <dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.multiphysics.SteadySolver.boundary_error">
+<span class="sig-name descname"><span class="pre">boundary_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/multiphysics.html#SteadySolver.boundary_error"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.multiphysics.SteadySolver.boundary_error" title="Link to this definition">#</a></dt>
+<dd><p>Measure the largest absolute mismatch at prescribed nodes.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>values</strong> (<em>array_like</em>)</p></td>
+<td><p>Solved nodal temperatures (K) or potentials (V), shape (N,).</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>scale</strong> (<em>float</em>)</p></td>
+<td><p>Multiplier on prescribed values for a rescaled unit solve.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Maximum error in K or V, or None without prescribed nodes.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.multiphysics.SteadySolver.set_dirichlet">
 <span class="sig-name descname"><span class="pre">set_dirichlet</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/multiphysics.html#SteadySolver.set_dirichlet"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.multiphysics.SteadySolver.set_dirichlet" title="Link to this definition">#</a></dt>
 <dd><p>Prescribe K or V as a scalar or vector in sorted boundary node order.</p>
@@ -8406,6 +8443,7 @@ electric field, normalized to the incident field (m³).</p></td>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.multiphysics.SteadySolver"><code class="docutils literal notranslate"><span class="pre">SteadySolver</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.multiphysics.SteadySolver.boundary_error"><code class="docutils literal notranslate"><span class="pre">SteadySolver.boundary_error()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.multiphysics.SteadySolver.set_dirichlet"><code class="docutils literal notranslate"><span class="pre">SteadySolver.set_dirichlet()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.multiphysics.SteadySolver.set_fixed_nodes"><code class="docutils literal notranslate"><span class="pre">SteadySolver.set_fixed_nodes()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.multiphysics.SteadySolver.set_neumann"><code class="docutils literal notranslate"><span class="pre">SteadySolver.set_neumann()</span></code></a></li>
