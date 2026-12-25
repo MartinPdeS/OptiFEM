@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-25
+
 - Add a fully developed turbulent plane-channel mean profile using the Cess closure, with two DNS bulk-speed checks.
 
 - Reduce repeated level-set reductions during fitted triangle meshing and verify circle-area convergence.
@@ -202,7 +204,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.22.1...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.23.0
 [0.22.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.22.1
 [0.22.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.22.0
 [0.21.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.21.0
