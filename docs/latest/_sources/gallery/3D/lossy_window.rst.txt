@@ -62,9 +62,9 @@ Maxwell GMRES, then check the electric field against sparse LU.
 
  .. code-block:: none
 
-    Index loss 0 missing TEM fraction 0.00014821589143221292 residual 8.386676231356251e-10
-    Index loss 0.05 missing TEM fraction 0.12758157083696264 residual 9.012166565381036e-10
-    Index loss 0.15 missing TEM fraction 0.3333812104721565 residual 9.569744067746793e-10
+    Index loss 0 missing TEM fraction 0.00014821589143176883 residual 8.386691646711473e-10
+    Index loss 0.05 missing TEM fraction 0.1275815708369603 residual 9.012159255679252e-10
+    Index loss 0.15 missing TEM fraction 0.3333812104721575 residual 9.569740817542286e-10
 
 
 
@@ -127,7 +127,7 @@ Finite-element grid
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.079 seconds)
+   **Total running time of the script:** (0 minutes 0.076 seconds)
 
 
 .. _sphx_glr_download_gallery_3D_lossy_window.py:

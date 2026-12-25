@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>API &#8212; OptiFEM 0.22.1 documentation</title>
+    <title>API &#8212; OptiFEM 0.23.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=8cf4c46a"></script>
+    <script src="_static/documentation_options.js?v=417b6048"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.22.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.23.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.1" />
+  <meta name="docsearch:version" content="0.23.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -2555,7 +2555,7 @@ solver and its coefficient snapshots remain reusable.</p>
 <h2><a class="toc-backref" href="#id3" role="doc-backlink">Three-dimensional electromagnetic scattering</a><a class="headerlink" href="#three-dimensional-electromagnetic-scattering" title="Link to this heading">#</a></h2>
 <dl class="py function">
 <dt class="sig sig-object py" id="OptiFEM.solve_scattering_3d">
-<span class="sig-name descname"><span class="pre">solve_scattering_3d</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solver</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-08</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2400</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">restart</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">140</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelength</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">permittivity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pml_depth</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">background_index</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">direction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(1,</span> <span class="pre">0,</span> <span class="pre">0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">polarization</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(0,</span> <span class="pre">1,</span> <span class="pre">0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ellipticity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">local_order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reconstruct</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">angular_order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">16</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/scattering.html#solve_scattering_3d"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.solve_scattering_3d" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">solve_scattering_3d</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solver</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-08</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2400</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">restart</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">140</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelength</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">permittivity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pml_depth</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">background_index</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">direction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(1,</span> <span class="pre">0,</span> <span class="pre">0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">polarization</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(0,</span> <span class="pre">1,</span> <span class="pre">0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ellipticity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">local_order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reconstruct</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">angular_order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">16</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">particles</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/scattering.html#solve_scattering_3d"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.solve_scattering_3d" title="Link to this definition">#</a></dt>
 <dd><p>Solve nonmagnetic plane-wave scattering with first-family Nédélec elements.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -2610,22 +2610,29 @@ of polarization is normalized to 1 V/m.</p></td>
 <td><p>Real propagation and electric vectors (3,). The transverse projection
 of polarization is normalized to 1 V/m.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>ellipticity</strong> (<em>float</em>)</p></td>
+<tr class="row-even"><td><p><strong>particles</strong> (<em>array_like</em><em>, </em><em>optional</em>)</p></td>
+<td><p>Integer labels per tetrahedron. Zero denotes the host. All contrast
+cells must be labeled. Forces use the cycle-averaged Maxwell stress
+in the adjacent host layer at 1 W/m². Require disjoint vertex sets
+and at least one full host layer before the PML. Refine separately
+for force accuracy and compare the sum to far-field momentum.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>ellipticity</strong> (<em>float</em>)</p></td>
 <td><p>Ellipticity angle χ in degrees, from −45 to +45. The normalized
 phasor is cos(χ) e + i sin(χ) (d × e), for direction d and
 transverse reference vector e. Zero is linear and ±45 is circular.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>order</strong> (<em>int</em>)</p></td>
+<tr class="row-even"><td><p><strong>order</strong> (<em>int</em>)</p></td>
 <td><p>1 (six local functions) or 2 (twenty local functions).</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>local_order</strong> (<em>bool</em>)</p></td>
+<tr class="row-odd"><td><p><strong>local_order</strong> (<em>bool</em>)</p></td>
 <td><p>For order 2, enrich only edges and faces of contrast cells. Shared
 functions extend to neighbors to maintain tangential continuity.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>reconstruct</strong> (<em>bool</em>)</p></td>
+<tr class="row-even"><td><p><strong>reconstruct</strong> (<em>bool</em>)</p></td>
 <td><p>Retain element-local samples for quadratic field reconstruction.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>angular_order</strong> (<em>int</em>)</p></td>
+<tr class="row-odd"><td><p><strong>angular_order</strong> (<em>int</em>)</p></td>
 <td><p>Gauss nodes in cosine of scattering angle. Twice as many azimuths.</p></td>
 </tr>
 </tbody>
@@ -2645,7 +2652,7 @@ Refine mesh, shell and angular quadrature to check convergence.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="OptiFEM.FreeSpaceResult">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">FreeSpaceResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">incident</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scattered</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">directions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">amplitude</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scattering</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">absorption</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_absorption</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extinction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unknowns</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residual</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solver</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'direct'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residual_history</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/scattering.html#FreeSpaceResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.FreeSpaceResult" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">FreeSpaceResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">incident</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scattered</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">directions</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">amplitude</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scattering</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">absorption</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_absorption</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">extinction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unknowns</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residual</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">samples</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solver</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'direct'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residual_history</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">direction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(1,</span> <span class="pre">0,</span> <span class="pre">0)</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">background_index</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelength</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">angular_extinction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">particle_forces</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/scattering.html#FreeSpaceResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.FreeSpaceResult" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Unit-amplitude scattering solution with exp(-iωt) time convention.</p>
 <dl class="field-list simple">
@@ -2664,6 +2671,9 @@ Multiply by incident irradiance in W/m² for power in W per cell.</p></li>
 vertices then six edge midpoints in lexicographic local order.</p></li>
 <li><p><strong>iterations</strong> (<a class="reference internal" href="#OptiFEM.FreeSpaceResult.solver" title="OptiFEM.FreeSpaceResult.solver"><em>solver</em></a><em>,</em>) – Solver used and GMRES inner step count, including any fallback.</p></li>
 <li><p><strong>residual_history</strong> (<em>tuple</em><em> of </em><em>float</em>) – Initial and recomputed relative residuals after each restart or solve.</p></li>
+<li><p><strong>background_index</strong> (<a class="reference internal" href="#OptiFEM.FreeSpaceResult.direction" title="OptiFEM.FreeSpaceResult.direction"><em>direction</em></a><em>,</em>) – Incident unit vector and real refractive index of the host.</p></li>
+<li><p><strong>particle_forces</strong> (<em>dict</em><em> or </em><em>None</em>) – Per-label force in N at unit incident irradiance in W/m².</p></li>
+<li><p><strong>angular_extinction</strong> (<a class="reference internal" href="#OptiFEM.FreeSpaceResult.wavelength" title="OptiFEM.FreeSpaceResult.wavelength"><em>wavelength</em></a><em>,</em>) – Vacuum wavelength in metres and helicity-weighted extinction in m².</p></li>
 </ul>
 </dd>
 <dt class="field-even">Parameters<span class="colon">:</span></dt>
@@ -2683,6 +2693,11 @@ vertices then six edge midpoints in lexicographic local order.</p></li>
 <li><p><strong>solver</strong> (<em>str</em>)</p></li>
 <li><p><strong>iterations</strong> (<em>int</em>)</p></li>
 <li><p><strong>residual_history</strong> (<em>tuple</em><em>[</em><em>float</em><em>, </em><em>...</em><em>]</em>)</p></li>
+<li><p><strong>direction</strong> (<em>tuple</em><em>[</em><em>float</em><em>, </em><em>float</em><em>, </em><em>float</em><em>]</em>)</p></li>
+<li><p><strong>background_index</strong> (<em>float</em>)</p></li>
+<li><p><strong>wavelength</strong> (<em>float</em><em> | </em><em>None</em>)</p></li>
+<li><p><strong>angular_extinction</strong> (<em>float</em><em> | </em><em>None</em>)</p></li>
+<li><p><strong>particle_forces</strong> (<em>dict</em><em> | </em><em>None</em>)</p></li>
 </ul>
 </dd>
 </dl>
@@ -2761,6 +2776,68 @@ vertices then six edge midpoints in lexicographic local order.</p></li>
 <span class="sig-name descname"><span class="pre">residual_history</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">()</span></span><a class="headerlink" href="#OptiFEM.FreeSpaceResult.residual_history" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.FreeSpaceResult.direction">
+<span class="sig-name descname"><span class="pre">direction</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(1,</span> <span class="pre">0,</span> <span class="pre">0)</span></span><a class="headerlink" href="#OptiFEM.FreeSpaceResult.direction" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.FreeSpaceResult.background_index">
+<span class="sig-name descname"><span class="pre">background_index</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1.0</span></span><a class="headerlink" href="#OptiFEM.FreeSpaceResult.background_index" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.FreeSpaceResult.wavelength">
+<span class="sig-name descname"><span class="pre">wavelength</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#OptiFEM.FreeSpaceResult.wavelength" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.FreeSpaceResult.angular_extinction">
+<span class="sig-name descname"><span class="pre">angular_extinction</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#OptiFEM.FreeSpaceResult.angular_extinction" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.FreeSpaceResult.particle_forces">
+<span class="sig-name descname"><span class="pre">particle_forces</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">dict</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#OptiFEM.FreeSpaceResult.particle_forces" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.FreeSpaceResult.axial_torque">
+<span class="sig-name descname"><span class="pre">axial_torque</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">irradiance</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/scattering.html#FreeSpaceResult.axial_torque"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.FreeSpaceResult.axial_torque" title="Link to this definition">#</a></dt>
+<dd><p>Compute total torque along the incoming beam through the origin.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>irradiance</strong> (<em>float</em>) – Time-averaged incident intensity in W/m².</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Torque in N m, positive by the right-hand rule. Increase
+angular_order until the outgoing azimuthal spectrum is resolved.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.FreeSpaceResult.radiation_force">
+<span class="sig-name descname"><span class="pre">radiation_force</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">irradiance</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/scattering.html#FreeSpaceResult.radiation_force"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.FreeSpaceResult.radiation_force" title="Link to this definition">#</a></dt>
+<dd><p>Integrate plane-wave momentum transfer over the entire scatterer.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>irradiance</strong> (<em>float</em>) – Time-averaged incident intensity in W/m².</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Cartesian force (3,) in N using canonical momentum in a lossless
+host. Check extinction against scattering plus absorption and
+refine angular quadrature before interpreting small components.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
 <p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a></p>
 </dd></dl>
 
@@ -2833,7 +2910,7 @@ are excluded from reported powers.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="OptiFEM.sweep_maxwell_3d">
-<span class="sig-name descname"><span class="pre">sweep_maxwell_3d</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelengths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">permittivity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">port_index</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solver</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-08</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2400</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">restart</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">140</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field_directory</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">geometry</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/fullwave.html#sweep_maxwell_3d"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.sweep_maxwell_3d" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">sweep_maxwell_3d</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelengths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">permittivity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">port_index</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solver</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rtol</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-08</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2400</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">restart</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">140</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field_directory</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">jobs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ports_only</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">krylov_bytes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">geometry</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/fullwave.html#sweep_maxwell_3d"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.sweep_maxwell_3d" title="Link to this definition">#</a></dt>
 <dd><p>Reuse a TEM fixture across vacuum wavelengths.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -2882,6 +2959,14 @@ nodal gradient and vector corrections. Other choices follow.
 <tr class="row-even"><td><p><strong>restart</strong> (<em>int</em>)</p></td>
 <td><p>Total Krylov steps per wavelength and maximum steps per cycle.</p></td>
 </tr>
+<tr class="row-odd"><td><p><strong>ports_only</strong> (<em>bool</em>)</p></td>
+<td><p>Skip reconstruction and storage of E and H in a spectral scan.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>krylov_bytes</strong> (<em>int</em><em>, </em><em>optional</em>)</p></td>
+<td><p>Combined byte limit for complex Krylov basis and Hessenberg arrays
+across concurrent frequencies. Requires matrix_free, iterative or
+fgmres. Excludes local blocks, factors, preconditioners and scratch.</p></td>
+</tr>
 <tr class="row-odd"><td><p><strong>field_directory</strong> (<em>str</em><em> or </em><em>Path</em><em>, </em><em>optional</em>)</p></td>
 <td><p>New directory for read-only, memory-mapped electric and magnetic
 arrays. Each completed wavelength writes one NumPy file in SI units,
@@ -2906,7 +2991,7 @@ separately at each wavelength.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="OptiFEM.Scattering3D">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Scattering3D</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">electric</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">magnetic</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">s11</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">s21</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residual</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unknowns</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solver</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'direct'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residual_history</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/fullwave.html#Scattering3D"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.Scattering3D" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">Scattering3D</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">electric</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">magnetic</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">s11</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">s21</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residual</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unknowns</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">solver</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'direct'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residual_history</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">warnings</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/fullwave.html#Scattering3D"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.Scattering3D" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Peak phasors and fundamental port amplitudes for unit incident Ey.</p>
 <dl class="field-list simple">
@@ -2923,8 +3008,8 @@ Absorber cells contain transformed computational fields.</p></li>
 </dd>
 <dt class="field-even">Parameters<span class="colon">:</span></dt>
 <dd class="field-even"><ul class="simple">
-<li><p><strong>electric</strong> (<em>ndarray</em>)</p></li>
-<li><p><strong>magnetic</strong> (<em>ndarray</em>)</p></li>
+<li><p><strong>electric</strong> (<em>ndarray</em><em> | </em><em>None</em>)</p></li>
+<li><p><strong>magnetic</strong> (<em>ndarray</em><em> | </em><em>None</em>)</p></li>
 <li><p><strong>s11</strong> (<em>complex</em>)</p></li>
 <li><p><strong>s21</strong> (<em>complex</em>)</p></li>
 <li><p><strong>residual</strong> (<em>float</em>)</p></li>
@@ -2932,17 +3017,18 @@ Absorber cells contain transformed computational fields.</p></li>
 <li><p><strong>solver</strong> (<em>str</em>)</p></li>
 <li><p><strong>iterations</strong> (<em>int</em>)</p></li>
 <li><p><strong>residual_history</strong> (<em>tuple</em><em>[</em><em>float</em><em>, </em><em>...</em><em>]</em>)</p></li>
+<li><p><strong>warnings</strong> (<em>tuple</em><em>[</em><em>str</em><em>, </em><em>...</em><em>]</em>)</p></li>
 </ul>
 </dd>
 </dl>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="OptiFEM.Scattering3D.electric">
-<span class="sig-name descname"><span class="pre">electric</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#OptiFEM.Scattering3D.electric" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">electric</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#OptiFEM.Scattering3D.electric" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="OptiFEM.Scattering3D.magnetic">
-<span class="sig-name descname"><span class="pre">magnetic</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span></span><a class="headerlink" href="#OptiFEM.Scattering3D.magnetic" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">magnetic</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">ndarray</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#OptiFEM.Scattering3D.magnetic" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -2979,6 +3065,17 @@ Absorber cells contain transformed computational fields.</p></li>
 <dt class="sig sig-object py" id="OptiFEM.Scattering3D.residual_history">
 <span class="sig-name descname"><span class="pre">residual_history</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">()</span></span><a class="headerlink" href="#OptiFEM.Scattering3D.residual_history" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.Scattering3D.warnings">
+<span class="sig-name descname"><span class="pre">warnings</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">()</span></span><a class="headerlink" href="#OptiFEM.Scattering3D.warnings" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="OptiFEM.Scattering3D.port_power">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">port_power</span></span><a class="headerlink" href="#OptiFEM.Scattering3D.port_power" title="Link to this definition">#</a></dt>
+<dd><p>Return outgoing fundamental power divided by incident power.</p>
+</dd></dl>
 
 <p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/3D/lossy_window.html">Track energy through a lossy window</a> · <a class="reference internal" href="gallery/3D/moving_film.html">Read displacement from reflected phase</a> · <a class="reference internal" href="gallery/extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a></p>
 </dd></dl>
@@ -7139,7 +7236,7 @@ show the exterior facets of the tetrahedral mesh.</p>
 <h2><a class="toc-backref" href="#id11" role="doc-backlink">Coupled systems and photonics</a><a class="headerlink" href="#coupled-systems-and-photonics" title="Link to this heading">#</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="OptiFEM.CoupledSystem">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">CoupledSystem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">responses</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meshes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dependencies</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/coupling.html#CoupledSystem"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.CoupledSystem" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">CoupledSystem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">responses</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">meshes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dependencies</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conservative</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/coupling.html#CoupledSystem"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.CoupledSystem" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Connect named real or complex response maps in insertion order.</p>
 <dl class="field-list">
@@ -7173,7 +7270,11 @@ declaration order within each strongly connected component.</p></td>
 <tr class="row-odd"><td><p><strong>units</strong> (<em>mapping</em><em>, </em><em>optional</em>)</p></td>
 <td><p>Output unit string per field. Exact matching, no implicit conversions.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>workers</strong> (<em>int</em>)</p></td>
+<tr class="row-even"><td><p><strong>conservative</strong> (<em>sequence</em><em> of </em><em>(</em><em>str</em><em>, </em><em>str</em><em>)</em>)</p></td>
+<td><p>Directed (producer, receiver) links for volumetric density transfer.
+All producer nodes must lie in the receiver mesh.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>workers</strong> (<em>int</em>)</p></td>
 <td><p>Independent blocks may run concurrently. Callbacks must then be
 thread-safe. Defaults to one. Nested native parallelism is independent.</p></td>
 </tr>
@@ -7345,6 +7446,24 @@ The transpose maps integrated nodal loads back conservatively.</p></td>
 </dd>
 </dl>
 <dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.FieldTransfer.conservative_density">
+<span class="sig-name descname"><span class="pre">conservative_density</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/coupling.html#FieldTransfer.conservative_density"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.FieldTransfer.conservative_density" title="Link to this definition">#</a></dt>
+<dd><p>Deposit target nodal densities onto the source using lumped masses.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>values</strong> (<em>array_like</em><em>, </em><a class="reference internal" href="#OptiFEM.SparseMatrix.shape" title="OptiFEM.SparseMatrix.shape"><em>shape</em></a><em> (</em><em>M</em><em>, </em><em>...</em><em>)</em>) – Density on the target grid, for example absorbed power in W/m³.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Source-grid density with the same integral and first moments.
+Sparse samples may give a noisy distribution on a finer grid.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.FieldTransfer.apply">
 <span class="sig-name descname"><span class="pre">apply</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/coupling.html#FieldTransfer.apply"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.FieldTransfer.apply" title="Link to this definition">#</a></dt>
 <dd><p>Interpolate scalar or vector nodal values (N, …) to target nodes.</p>
@@ -7363,8 +7482,8 @@ The transpose maps integrated nodal loads back conservatively.</p></td>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="OptiFEM.solve_photothermal">
-<span class="sig-name descname"><span class="pre">solve_photothermal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelength</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pml_depth</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conductivity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">irradiance</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bath</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">293.15</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">thermo_optic</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">expansion</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">strain_optic</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">young</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">70000000000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">poisson</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clamp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'z_min'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">thermal_slope</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tolerance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-07</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relaxation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">25</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">progress</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photothermal.html#solve_photothermal"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.solve_photothermal" title="Link to this definition">#</a></dt>
-<dd><p>Solve optical heating with a fixed geometry and optional strain feedback.</p>
+<span class="sig-name descname"><span class="pre">solve_photothermal</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelength</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pml_depth</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">conductivity</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">irradiance</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bath</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">293.15</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">thermo_optic</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">expansion</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">strain_optic</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">young</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">70000000000.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">poisson</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">clamp</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'z_min'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">thermal_slope</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tolerance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-07</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relaxation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">25</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">moving_mesh</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">progress</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photothermal.html#solve_photothermal"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.solve_photothermal" title="Link to this definition">#</a></dt>
+<dd><p>Solve optical heating with optional strain and optical mesh feedback.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
@@ -7374,64 +7493,70 @@ The transpose maps integrated nodal loads back conservatively.</p></td>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><strong>mesh</strong> (<a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><em>FunctionSpace</em></a>)</p></td>
+<tr class="row-even"><td><p><strong>moving_mesh</strong> (<em>bool</em>)</p></td>
+<td><p>Recompute the field on elastically displaced nodes, fixing the
+absorber and its interface. Thermal and mechanical solves use the
+reference mesh, with absorbed watts conserved per material cell.
+Mesh updates are normalized by the vacuum wavelength.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>mesh</strong> (<a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><em>FunctionSpace</em></a>)</p></td>
 <td><p>Tetrahedral box including conforming PML layers.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>wavelength</strong> (<em>float</em><em> or </em><em>array_like</em>)</p></td>
+<tr class="row-even"><td><p><strong>wavelength</strong> (<em>float</em><em> or </em><em>array_like</em>)</p></td>
 <td><p>Vacuum wavelength and PML thicknesses in metres.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>pml_depth</strong> (<em>float</em><em> or </em><em>array_like</em>)</p></td>
+<tr class="row-odd"><td><p><strong>pml_depth</strong> (<em>float</em><em> or </em><em>array_like</em>)</p></td>
 <td><p>Vacuum wavelength and PML thicknesses in metres.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>index</strong> (<em>array_like</em>)</p></td>
+<tr class="row-even"><td><p><strong>index</strong> (<em>array_like</em>)</p></td>
 <td><p>Passive complex refractive index at the bath temperature.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>conductivity</strong> (<em>array_like</em>)</p></td>
+<tr class="row-odd"><td><p><strong>conductivity</strong> (<em>array_like</em>)</p></td>
 <td><p>Thermal conductivity in W/(m K) at the bath temperature.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>irradiance</strong> (<em>float</em>)</p></td>
+<tr class="row-even"><td><p><strong>irradiance</strong> (<em>float</em>)</p></td>
 <td><p>Incident W/m² and temperature in K imposed on all six physical faces.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>bath</strong> (<em>float</em>)</p></td>
+<tr class="row-odd"><td><p><strong>bath</strong> (<em>float</em>)</p></td>
 <td><p>Incident W/m² and temperature in K imposed on all six physical faces.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>thermo_optic</strong> (<em>array_like</em>)</p></td>
+<tr class="row-even"><td><p><strong>thermo_optic</strong> (<em>array_like</em>)</p></td>
 <td><p>dn/dT, linear expansion and fractional conductivity slope in 1/K.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>expansion</strong> (<em>array_like</em>)</p></td>
+<tr class="row-odd"><td><p><strong>expansion</strong> (<em>array_like</em>)</p></td>
 <td><p>dn/dT, linear expansion and fractional conductivity slope in 1/K.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>thermal_slope</strong> (<em>array_like</em>)</p></td>
+<tr class="row-even"><td><p><strong>thermal_slope</strong> (<em>array_like</em>)</p></td>
 <td><p>dn/dT, linear expansion and fractional conductivity slope in 1/K.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>strain_optic</strong> (<em>array_like</em>)</p></td>
+<tr class="row-odd"><td><p><strong>strain_optic</strong> (<em>array_like</em>)</p></td>
 <td><p>Real index change per unit volumetric strain. No moving interfaces.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>young</strong> (<em>array_like</em><em> or </em><em>str</em>)</p></td>
+<tr class="row-even"><td><p><strong>young</strong> (<em>array_like</em><em> or </em><em>str</em>)</p></td>
 <td><p>Elastic modulus in Pa, Poisson ratio and clamped plane. Mechanics
 covers the entire physical solid whenever expansion is nonzero.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>poisson</strong> (<em>array_like</em><em> or </em><em>str</em>)</p></td>
+<tr class="row-odd"><td><p><strong>poisson</strong> (<em>array_like</em><em> or </em><em>str</em>)</p></td>
 <td><p>Elastic modulus in Pa, Poisson ratio and clamped plane. Mechanics
 covers the entire physical solid whenever expansion is nonzero.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>clamp</strong> (<em>array_like</em><em> or </em><em>str</em>)</p></td>
+<tr class="row-even"><td><p><strong>clamp</strong> (<em>array_like</em><em> or </em><em>str</em>)</p></td>
 <td><p>Elastic modulus in Pa, Poisson ratio and clamped plane. Mechanics
 covers the entire physical solid whenever expansion is nonzero.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>tolerance</strong> (<em>float</em><em> or </em><em>int</em>)</p></td>
+<tr class="row-odd"><td><p><strong>tolerance</strong> (<em>float</em><em> or </em><em>int</em>)</p></td>
 <td><p>Absolute index and relative conductivity defect target, damping and budget.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>relaxation</strong> (<em>float</em><em> or </em><em>int</em>)</p></td>
+<tr class="row-even"><td><p><strong>relaxation</strong> (<em>float</em><em> or </em><em>int</em>)</p></td>
 <td><p>Absolute index and relative conductivity defect target, damping and budget.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>iterations</strong> (<em>float</em><em> or </em><em>int</em>)</p></td>
+<tr class="row-odd"><td><p><strong>iterations</strong> (<em>float</em><em> or </em><em>int</em>)</p></td>
 <td><p>Absolute index and relative conductivity defect target, damping and budget.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>progress</strong> (<em>callable</em><em>, </em><em>optional</em>)</p></td>
+<tr class="row-even"><td><p><strong>progress</strong> (<em>callable</em><em>, </em><em>optional</em>)</p></td>
 <td><p>Receives the one-based optical solve number.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>**options</strong></p></td>
+<tr class="row-odd"><td><p><strong>**options</strong></p></td>
 <td><p>Remaining solve_scattering_3d options including background_index.
 Cellwise inputs must include the PML cells.</p></td>
 </tr>
@@ -7452,7 +7577,7 @@ absolute index and fractional conductivity updates per iteration.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="OptiFEM.PhotothermalResult">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">PhotothermalResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">optical</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">temperature</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">deformation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">physical</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defects</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photothermal.html#PhotothermalResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.PhotothermalResult" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">PhotothermalResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">optical</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">temperature</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">deformation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">physical</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">defects</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">optical_mesh</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photothermal.html#PhotothermalResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.PhotothermalResult" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Full optical mesh fields, physical-domain temperature, mechanics and index defects.</p>
 <dl class="field-list simple">
@@ -7464,6 +7589,7 @@ absolute index and fractional conductivity updates per iteration.</p>
 <li><p><strong>physical</strong> (<em>ndarray</em>)</p></li>
 <li><p><strong>index</strong> (<em>ndarray</em>)</p></li>
 <li><p><strong>defects</strong> (<em>tuple</em>)</p></li>
+<li><p><strong>optical_mesh</strong> (<a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.space.FunctionSpace"><em>FunctionSpace</em></a><em> | </em><em>None</em>)</p></li>
 </ul>
 </dd>
 </dl>
@@ -7495,6 +7621,11 @@ absolute index and fractional conductivity updates per iteration.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="OptiFEM.PhotothermalResult.defects">
 <span class="sig-name descname"><span class="pre">defects</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">tuple</span></span><a class="headerlink" href="#OptiFEM.PhotothermalResult.defects" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.PhotothermalResult.optical_mesh">
+<span class="sig-name descname"><span class="pre">optical_mesh</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.space.FunctionSpace"><span class="pre">FunctionSpace</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#OptiFEM.PhotothermalResult.optical_mesh" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/3D/thermal_feedback.html">Close an optical heating loop</a></p>
@@ -7702,7 +7833,7 @@ remove propagation phase without changing channel power.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="OptiFEM.connect_ports">
-<span class="sig-name descname"><span class="pre">connect_ports</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">scattering</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">links</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photonics.html#connect_ports"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.connect_ports" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">connect_ports</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">scattering</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">links</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">propagation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photonics.html#connect_ports"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.connect_ports" title="Link to this definition">#</a></dt>
 <dd><p>Eliminate internal guided channels with all multiple reflections.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -7713,19 +7844,25 @@ remove propagation phase without changing channel power.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><strong>scattering</strong> (<em>sequence</em>)</p></td>
-<td><p>Square power-normalized scattering matrices at a common frequency.</p></td>
+<tr class="row-even"><td><p><strong>scattering</strong> (<em>sequence</em><em> of </em><em>array_like</em>)</p></td>
+<td><p>Power-normalized square matrices (…, ports, ports). Leading
+wavelength and design axes broadcast. Match mode order at links.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>links</strong> (<em>sequence</em>)</p></td>
 <td><p>Pairs of distinct channel indices in concatenated order. Connect
-like modes at coincident reference planes, each at most once.</p></td>
+like modes, each at most once.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>propagation</strong> (<em>array_like</em><em>, </em><em>optional</em>)</p></td>
+<td><p>Reciprocal complex field transmission (…, links) for each path,
+e.g. exp(1j*beta*length). Defaults to coincident planes.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Complex S matrix in original order of remaining external channels.</p>
+<dd class="field-even"><p>Complex S matrices in original order of external channels.
+A singular closed feedback loop raises ValueError.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>ndarray</p>
@@ -7940,6 +8077,13 @@ electric field, normalized to the incident field (m³).</p></td>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FreeSpaceResult.solver"><code class="docutils literal notranslate"><span class="pre">FreeSpaceResult.solver</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FreeSpaceResult.iterations"><code class="docutils literal notranslate"><span class="pre">FreeSpaceResult.iterations</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FreeSpaceResult.residual_history"><code class="docutils literal notranslate"><span class="pre">FreeSpaceResult.residual_history</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FreeSpaceResult.direction"><code class="docutils literal notranslate"><span class="pre">FreeSpaceResult.direction</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FreeSpaceResult.background_index"><code class="docutils literal notranslate"><span class="pre">FreeSpaceResult.background_index</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FreeSpaceResult.wavelength"><code class="docutils literal notranslate"><span class="pre">FreeSpaceResult.wavelength</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FreeSpaceResult.angular_extinction"><code class="docutils literal notranslate"><span class="pre">FreeSpaceResult.angular_extinction</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FreeSpaceResult.particle_forces"><code class="docutils literal notranslate"><span class="pre">FreeSpaceResult.particle_forces</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FreeSpaceResult.axial_torque"><code class="docutils literal notranslate"><span class="pre">FreeSpaceResult.axial_torque()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FreeSpaceResult.radiation_force"><code class="docutils literal notranslate"><span class="pre">FreeSpaceResult.radiation_force()</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.solve_maxwell_3d"><code class="docutils literal notranslate"><span class="pre">solve_maxwell_3d()</span></code></a></li>
@@ -7954,6 +8098,8 @@ electric field, normalized to the incident field (m³).</p></td>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Scattering3D.solver"><code class="docutils literal notranslate"><span class="pre">Scattering3D.solver</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Scattering3D.iterations"><code class="docutils literal notranslate"><span class="pre">Scattering3D.iterations</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Scattering3D.residual_history"><code class="docutils literal notranslate"><span class="pre">Scattering3D.residual_history</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Scattering3D.warnings"><code class="docutils literal notranslate"><span class="pre">Scattering3D.warnings</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.Scattering3D.port_power"><code class="docutils literal notranslate"><span class="pre">Scattering3D.port_power</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -8321,6 +8467,7 @@ electric field, normalized to the incident field (m³).</p></td>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FieldTransfer"><code class="docutils literal notranslate"><span class="pre">FieldTransfer</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FieldTransfer.conservative_density"><code class="docutils literal notranslate"><span class="pre">FieldTransfer.conservative_density()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FieldTransfer.apply"><code class="docutils literal notranslate"><span class="pre">FieldTransfer.apply()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FieldTransfer.transpose"><code class="docutils literal notranslate"><span class="pre">FieldTransfer.transpose()</span></code></a></li>
 </ul>
@@ -8333,6 +8480,7 @@ electric field, normalized to the incident field (m³).</p></td>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PhotothermalResult.physical"><code class="docutils literal notranslate"><span class="pre">PhotothermalResult.physical</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PhotothermalResult.index"><code class="docutils literal notranslate"><span class="pre">PhotothermalResult.index</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PhotothermalResult.defects"><code class="docutils literal notranslate"><span class="pre">PhotothermalResult.defects</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PhotothermalResult.optical_mesh"><code class="docutils literal notranslate"><span class="pre">PhotothermalResult.optical_mesh</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PlanarMaxwell"><code class="docutils literal notranslate"><span class="pre">PlanarMaxwell</span></code></a><ul class="nav section-nav flex-column">

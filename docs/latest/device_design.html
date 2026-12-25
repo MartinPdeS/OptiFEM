@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Device design and verification &#8212; OptiFEM 0.22.1 documentation</title>
+    <title>Device design and verification &#8212; OptiFEM 0.23.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=8cf4c46a"></script>
+    <script src="_static/documentation_options.js?v=417b6048"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.22.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.23.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.1" />
+  <meta name="docsearch:version" content="0.23.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -687,6 +687,10 @@ step length and the window before interpreting delayed Raman response.</p></li>
 time step and melting transition width separately. Contact links use
 nodal conductances, so distribute the interface conductance by area.
 <code class="docutils literal notranslate"><span class="pre">laminar_flow</span></code> solves steady incompressible flow with optional buoyancy.
+Pass <code class="docutils literal notranslate"><span class="pre">previous</span></code> and <code class="docutils literal notranslate"><span class="pre">dt</span></code> to advance one implicit step. A named outlet
+sets natural zero traction for the vector Laplacian and pressure terms.
+With no outlet, prescribe balanced exterior velocities and use the pinned
+pressure as the gauge.
 Pass cell averages of its velocity into the heat solve for advection.
 Check mass balance and refine high-gradient boundary layers.</p>
 <p><code class="docutils literal notranslate"><span class="pre">ElasticSolid.finite_strain</span></code> uses a compressible neo-Hookean material.
@@ -798,6 +802,694 @@ on that mesh, not a bound on continuum error. The example uses insulated
 faces and a positive volumetric sink and transfers each cell’s data to
 its children.</p>
 </section>
+<section id="from-ports-to-circuits">
+<h2>From ports to circuits<a class="headerlink" href="#from-ports-to-circuits" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">examples/photonic_circuit.py</span></code> from the checkout. Two identical
+FEM sections share a matched 400 nm guide. At each wavelength the example
+connects the two forward modes to their counterparts and checks conservation
+of the incoming power. Match mode order, phase conventions and normalization
+before combining different components. <code class="docutils literal notranslate"><span class="pre">connect_ports</span></code> numbers ports across
+the concatenated components from zero. The last propagation axis has one
+reciprocal complex transmission per link.</p>
+<p>To compare designs, give <code class="docutils literal notranslate"><span class="pre">robust_front</span></code> losses ordered by design, scenario
+and objective. It rejects designs with any positive constraint violation
+and returns nondominated indices, worst losses and the responsible scenarios.
+Different objectives can reach their worst values in different scenarios.</p>
+</section>
+<section id="radiation-pressure">
+<h2>Radiation pressure<a class="headerlink" href="#radiation-pressure" title="Link to this heading">#</a></h2>
+<p>After a plane-wave solve, call <code class="docutils literal notranslate"><span class="pre">result.radiation_force(irradiance=1000)</span></code>
+for the total Cartesian force in newtons at 1000 W/m². The solver subtracts
+the direction-weighted scattered power divided by the host phase speed from the incident
+momentum removed by extinction, using the host index times power divided by
+the vacuum speed of light. This gives a net force over all objects.
+Check the optical theorem and refine the mesh and angular quadrature.
+The optional PyMieSim sphere comparison in <code class="docutils literal notranslate"><span class="pre">validation/optical_ecosystem.py</span></code>
+checks the axial force against the radiation pressure efficiency times
+geometric area at a 10% relative tolerance.</p>
+<p>Call <code class="docutils literal notranslate"><span class="pre">result.axial_torque(irradiance=1000)</span></code> for the net torque about the
+incident axis through the coordinate origin, in N m. The method sums
+<a class="reference external" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4165981/">azimuthal momentum channels</a>
+in a rotating basis. The incident mean helicity multiplies absorbed plus
+scattered power. A forward-amplitude correction accounts for differential
+extinction of mixed helicities.
+A large optical balance defect can make these estimates disagree. Double
+the angular order to check aliasing, especially for off-axis particles.</p>
+</section>
+<section id="from-a-particle-cluster-to-heating">
+<h2>From a particle cluster to heating<a class="headerlink" href="#from-a-particle-cluster-to-heating" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/suspension.py</span> <span class="pre">--spot</span> <span class="pre">spot.ofem</span></code> with PackLab,
+PyOptik, PyMieSim, MomentRT and the CAD mesher installed. Omit <code class="docutils literal notranslate"><span class="pre">--spot</span></code>
+and choose a different output file for uniform illumination. Open each
+file in Studio to compare the temperature and integrated heat source.</p>
+<p>This demonstration uses one aligned two-particle RSA realization, a
+silica real index with an imposed imaginary part of 0.002, and dilute
+independent clusters. PyMieSim supplies isolated-particle comparisons.
+The cluster field supplies optical coefficients for P1 transport, which
+retains only the first angular moment of the phase function. The thermal
+transfer conserves total absorbed power. The optical balance defect varies
+nonmonotonically under refinement, so the resulting temperature remains
+exploratory. Test more resolutions and average over orientations and
+realizations before interpreting it as an ensemble prediction.</p>
+</section>
+<section id="replay-a-dimensioned-solid">
+<h2>Replay a dimensioned solid<a class="headerlink" href="#replay-a-dimensioned-solid" title="Link to this heading">#</a></h2>
+<p>Use a fresh optional Gmsh context for each design. The same parameter can
+drive multiple sketch vertices. The support lookup fails if the face
+splits or the named solid disappears.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="kn">import</span> <span class="n">CAD</span>
+
+<span class="n">features</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="nb">dict</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"plate"</span><span class="p">,</span> <span class="n">op</span><span class="o">=</span><span class="s2">"box"</span><span class="p">,</span> <span class="n">origin</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">size</span><span class="o">=</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"$height"</span><span class="p">]),</span>
+    <span class="nb">dict</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"tool"</span><span class="p">,</span> <span class="n">op</span><span class="o">=</span><span class="s2">"cylinder"</span><span class="p">,</span> <span class="n">origin</span><span class="o">=</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.1</span><span class="p">],</span>
+         <span class="n">vector</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="n">radius</span><span class="o">=</span><span class="mf">0.2</span><span class="p">),</span>
+    <span class="nb">dict</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"part"</span><span class="p">,</span> <span class="n">op</span><span class="o">=</span><span class="s2">"difference"</span><span class="p">,</span> <span class="n">inputs</span><span class="o">=</span><span class="p">[</span><span class="s2">"plate"</span><span class="p">,</span> <span class="s2">"tool"</span><span class="p">]),</span>
+<span class="p">]</span>
+<span class="k">for</span> <span class="n">height</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">0.4</span><span class="p">,</span> <span class="mf">0.8</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">CAD</span><span class="p">(</span><span class="n">unit</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span> <span class="k">as</span> <span class="n">cad</span><span class="p">:</span>
+        <span class="n">regions</span><span class="p">,</span> <span class="n">faces</span> <span class="o">=</span> <span class="n">cad</span><span class="o">.</span><span class="n">replay</span><span class="p">(</span>
+            <span class="n">features</span><span class="o">=</span><span class="n">features</span><span class="p">,</span> <span class="n">parameters</span><span class="o">=</span><span class="p">{</span><span class="s2">"height"</span><span class="p">:</span> <span class="n">height</span><span class="p">},</span>
+            <span class="n">faces</span><span class="o">=</span><span class="p">{</span><span class="s2">"sink"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"part"</span><span class="p">,</span> <span class="s2">"+z"</span><span class="p">)},</span>
+        <span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">height</span><span class="p">,</span> <span class="s2">"mm"</span><span class="p">,</span> <span class="n">cad</span><span class="o">.</span><span class="n">occ</span><span class="o">.</span><span class="n">getMass</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">faces</span><span class="p">[</span><span class="s2">"sink"</span><span class="p">]),</span> <span class="s2">"mm²"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The live OCC tags are valid until the topology changes. Resolve them
+again in the next build. Mirror keeps its source. Pattern and Boolean
+operations consume their inputs.</p>
+</section>
+<section id="polarization-and-fabrication">
+<h2>Polarization and fabrication<a class="headerlink" href="#polarization-and-fabrication" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">examples/polarization_rotator.py</span></code> to compare four fabrication
+tolerances. <code class="docutils literal notranslate"><span class="pre">retarder</span></code> takes radians. <code class="docutils literal notranslate"><span class="pre">mueller_matrix</span></code> uses the Stokes
+ordering I, Q, U, V with V twice the imaginary part of the conjugate of
+the first electric component times the second. The scattering adapter
+<code class="docutils literal notranslate"><span class="pre">scattering_polarimetry</span></code> solves opposite circular illuminations with one
+observation frame. Its Jones rows use polar and azimuthal components.
+Integrate the outgoing intensity with the returned solid-angle weights.</p>
+</section>
+<section id="power-transfer-across-meshes">
+<h2>Power transfer across meshes<a class="headerlink" href="#power-transfer-across-meshes" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">examples/thermal_transfer.py</span></code> with a 1 mW source. A
+<code class="docutils literal notranslate"><span class="pre">FieldTransfer</span></code> interpolates from source to target. Its
+<code class="docutils literal notranslate"><span class="pre">conservative_density</span></code> operation moves a density in the reverse direction
+using lumped masses and the transposed interpolation. The integrated load
+and its first moments are preserved. Compare peak temperature on several
+meshes because conservation alone does not ensure local accuracy.</p>
+<p>For coupled solves, specify <code class="docutils literal notranslate"><span class="pre">conservative=[(&quot;light&quot;,</span> <span class="pre">&quot;heat&quot;)]</span></code> in
+<code class="docutils literal notranslate"><span class="pre">CoupledSystem</span></code> to deposit the light output on the thermal mesh. Each
+optical node must lie within that mesh. Reuse prepared maps for repeated
+loads. Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/transfer_scaling.py</span></code> to time preparation
+and application separately.</p>
+</section>
+<section id="pulse-propagation-and-particle-forces">
+<h2>Pulse propagation and particle forces<a class="headerlink" href="#pulse-propagation-and-particle-forces" title="Link to this heading">#</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">yee_pulse</span></code> for lossless, nonmagnetic periodic media. A current
+source can excite many frequencies in a single run. Here a uniform sheet
+launches waves along x. The electric field trace starts at time zero.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">current</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">96</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>  <span class="c1"># A/m²</span>
+<span class="n">current</span><span class="p">[</span><span class="mi">12</span><span class="p">,</span> <span class="p">:,</span> <span class="p">:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+<span class="n">pulse</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">128</span><span class="p">)</span> <span class="o">-</span> <span class="mi">25</span><span class="p">)</span> <span class="o">/</span> <span class="mi">7</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">yee_pulse</span><span class="p">(</span>
+    <span class="n">spacing</span><span class="o">=</span><span class="mf">30e-9</span><span class="p">,</span> <span class="n">permittivity</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">current</span><span class="o">.</span><span class="n">shape</span><span class="p">[:</span><span class="mi">3</span><span class="p">]),</span>
+    <span class="n">steps</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span> <span class="n">current</span><span class="o">=</span><span class="n">current</span><span class="p">,</span> <span class="n">waveform</span><span class="o">=</span><span class="n">pulse</span><span class="p">,</span> <span class="n">probes</span><span class="o">=</span><span class="p">[(</span><span class="mi">40</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)],</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"dt"</span><span class="p">],</span> <span class="n">result</span><span class="p">[</span><span class="s2">"traces"</span><span class="p">][:,</span> <span class="mi">0</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>Use the probe spectrum only within the temporal and spatial resolution
+of the grid. The periodic boundaries return outgoing waves. For isolated
+scatterers use <code class="docutils literal notranslate"><span class="pre">solve_scattering_3d</span></code> with absorbing layers instead.</p>
+<p>Pass integer <code class="docutils literal notranslate"><span class="pre">particles</span></code> labels per tetrahedron, zero in the host and a
+positive ID for each separate inclusion. Keep at least one layer of host
+elements around each particle. The returned <code class="docutils literal notranslate"><span class="pre">particle_forces</span></code> use a
+volume integral of the Maxwell stress in that layer, in N for 1 W/m².
+Check each force under refinement and compare their sum with
+<code class="docutils literal notranslate"><span class="pre">radiation_force(irradiance=1)</span></code>. Cancellation can hide errors in one
+particle even if the net force is accurate.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">verify_scattering(hp=True,</span> <span class="pre">...)</span></code>, excessive optical power imbalance
+triggers local second order on the same grid. The two successive spacing
+checks then restart. This is a global spacing study with local polynomial
+enrichment. It does not estimate local errors at arbitrary orders.</p>
+<p>In <code class="docutils literal notranslate"><span class="pre">solve_photothermal(moving_mesh=True,</span> <span class="pre">...)</span></code>, expansion moves interior
+optical vertices. The absorber boundary remains fixed. Heat and mechanics
+use the undeformed reference mesh. Use small displacements and inspect
+<code class="docutils literal notranslate"><span class="pre">optical_mesh</span></code>. The solver rejects elements below 10% of reference volume.</p>
+</section>
+<section id="reproduce-the-engineering-checks">
+<h2>Reproduce the engineering checks<a class="headerlink" href="#reproduce-the-engineering-checks" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/report.py</span> <span class="pre">--busbar</span></code> with the CAD extra installed.
+The HTML and JSON in <code class="docutils literal notranslate"><span class="pre">build/validation</span></code> include a four-hole copper bar
+at 10 mV with isothermal terminals. Compare integrated power, peak
+temperature and memory across three grids. Volume is checked against
+the analytic solid and removed heat against electrical power.</p>
+<p>The acoustic check uses a rigid 610 × 64 × 70 mm cavity at 342 m/s.
+The sixth longitudinal mode is compared with the
+<a class="reference external" href="https://www.acs.psu.edu/drussell/publications/hologram-ajp-3.pdf#page=2">measurement by Russell, Parker and Hughes</a>.
+The predicted frequency approaches 1682 Hz, about 16 Hz below the
+measurement. Refining the axial grid cannot explain that whole difference.</p>
+</section>
+<section id="flow-cell-residence-times">
+<h2>Flow-cell residence times<a class="headerlink" href="#flow-cell-residence-times" title="Link to this heading">#</a></h2>
+<p>Consider water between parallel no-slip walls 100 µm apart. A parabolic
+profile enters at 2 mm/s peak speed. The Reynolds number based on gap
+and peak speed is 0.2. The outlet is open at 400 µm. In a fully
+developed channel, the centerline transit takes 200 ms. A tracer released
+at 30% of the gap takes 238.10 ms.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">rectangle_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">400e-6</span><span class="p">,</span> <span class="mf">100e-6</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">48</span><span class="p">,</span> <span class="mi">24</span><span class="p">))</span>
+<span class="n">solution</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">flow_cell</span><span class="p">(</span><span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">speed</span><span class="o">=</span><span class="mf">0.002</span><span class="p">,</span> <span class="n">viscosity</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="mi">1000</span><span class="p">)</span>
+<span class="n">paths</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">trace_particles</span><span class="p">(</span>
+    <span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">velocity</span><span class="o">=</span><span class="n">solution</span><span class="p">[</span><span class="s2">"velocity"</span><span class="p">],</span>
+    <span class="n">seeds</span><span class="o">=</span><span class="p">[[</span><span class="mi">0</span><span class="p">,</span> <span class="mf">50e-6</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mf">30e-6</span><span class="p">]],</span> <span class="n">duration</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span> <span class="n">steps</span><span class="o">=</span><span class="mi">128</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Transit times (ms)"</span><span class="p">,</span> <span class="mi">1000</span> <span class="o">*</span> <span class="n">paths</span><span class="p">[</span><span class="s2">"stop"</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Pressure drop (Pa)"</span><span class="p">,</span> <span class="n">solution</span><span class="p">[</span><span class="s2">"drop"</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>For axial and transverse interval counts in a 2 to 1 ratio, the results
+at fixed particle step count are as follows.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Transverse intervals</p></th>
+<th class="head"><p>Center transit (ms)</p></th>
+<th class="head"><p>Pressure drop (Pa)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>6</p></td>
+<td><p>210.86</p></td>
+<td><p>0.5777</p></td>
+</tr>
+<tr class="row-odd"><td><p>12</p></td>
+<td><p>202.69</p></td>
+<td><p>0.6182</p></td>
+</tr>
+<tr class="row-even"><td><p>24</p></td>
+<td><p>200.67</p></td>
+<td><p>0.6317</p></td>
+</tr>
+<tr class="row-odd"><td><p>Analytical</p></td>
+<td><p>200.00</p></td>
+<td><p>0.6400</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The analytical pressure drop is eight times viscosity, length and peak
+speed divided by the squared gap. The numerical pressure uses the mean
+over each end. The integrated flux mismatch checks conservation only.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">steps=12,</span> <span class="pre">duration=0.32</span></code> in <code class="docutils literal notranslate"><span class="pre">flow_cell</span></code> to start from rest.
+Pass the same duration to <code class="docutils literal notranslate"><span class="pre">trace_particles</span></code> to interpolate velocity
+frames in time. Refine both time grids independently. The midpoint
+integrator stops at the first exterior edge, including an obstacle.
+An infinite stop time means the particle was still inside at the end.
+Default tracers follow the fluid without inertia or diffusion.</p>
+<p>Set <code class="docutils literal notranslate"><span class="pre">wall_temperature</span></code> and <code class="docutils literal notranslate"><span class="pre">inlet_temperature</span></code> in kelvin for passive
+heat transport, or use <code class="docutils literal notranslate"><span class="pre">mixing=True</span></code> for a concentration step at the
+inlet. Specify diffusivity in m²/s. The scalar solver adds streamline
+diffusion. Check for overshoots, especially at high cell Péclet numbers.
+The prescribed fluid properties stay fixed.</p>
+</section>
+<section id="three-dimensional-focusing">
+<h2>Three-dimensional focusing<a class="headerlink" href="#three-dimensional-focusing" title="Link to this heading">#</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">extrude_channel</span></code> to sweep a triangular section into tetrahedra.
+Holes extend through the entire depth. Set an even number of layers and
+use grading above one to concentrate planes near both walls. The separate
+<code class="docutils literal notranslate"><span class="pre">sheath_study</span></code> example has two flowing side ports and one sample inlet.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">sample_rate</span> <span class="o">=</span> <span class="mf">2e-12</span>  <span class="c1"># m³/s</span>
+<span class="n">candidates</span> <span class="o">=</span> <span class="p">[[</span><span class="mf">1.5e-12</span><span class="p">,</span> <span class="mf">1.5e-12</span><span class="p">],</span> <span class="p">[</span><span class="mf">3e-12</span><span class="p">,</span> <span class="mf">3e-12</span><span class="p">]]</span>  <span class="c1"># m³/s</span>
+<span class="n">design</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">design_focus</span><span class="p">(</span><span class="n">sample_rate</span><span class="o">=</span><span class="n">sample_rate</span><span class="p">,</span> <span class="n">candidates</span><span class="o">=</span><span class="n">candidates</span><span class="p">,</span>
+                          <span class="n">target</span><span class="o">=</span><span class="mf">50e-6</span><span class="p">,</span> <span class="n">max_drop</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">design</span><span class="p">[</span><span class="s2">"best"</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">rates</span> <span class="o">=</span> <span class="n">candidates</span><span class="p">[</span><span class="n">design</span><span class="p">[</span><span class="s2">"best"</span><span class="p">]]</span>
+    <span class="k">for</span> <span class="n">level</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+        <span class="n">run</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">sheath_study</span><span class="p">(</span><span class="n">sample_rate</span><span class="o">=</span><span class="n">sample_rate</span><span class="p">,</span> <span class="n">sheath_rates</span><span class="o">=</span><span class="n">rates</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="n">level</span><span class="p">)</span>
+        <span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">run</span><span class="p">[</span><span class="s2">"mesh"</span><span class="p">]</span><span class="o">.</span><span class="n">cells</span><span class="p">),</span> <span class="n">run</span><span class="p">[</span><span class="s2">"width"</span><span class="p">],</span> <span class="s2">"m"</span><span class="p">,</span> <span class="n">run</span><span class="p">[</span><span class="s2">"pressures"</span><span class="p">],</span> <span class="s2">"Pa"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The search minimizes the largest transverse miss at the detector among
+feasible candidates. Pass fractional <code class="docutils literal notranslate"><span class="pre">offsets</span></code> to test independent inlet
+perturbations. Recheck pressure and missing events after refinement.
+The reported width spans detected particle centers and is undefined for
+incomplete passage. It depends on seeding and differs from a dye width.</p>
+<p><code class="docutils literal notranslate"><span class="pre">trace_particles</span></code> supports diameter in metres, particle and fluid density
+in kg/m³, gravity in m/s² and an applied force in newtons. Stokes drag
+assumes low particle Reynolds number. Temperature in kelvin enables
+overdamped Brownian diffusion. Refine the time step and repeat stochastic
+runs with different seeds. Particles stop at the boundary without
+collisions, wall corrections or feedback into the flow.</p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/report.py</span></code> for three-grid checks and
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/flow_scaling.py</span></code> in a fresh process for timing and
+peak memory on a uniform grid. Neither test establishes experimental accuracy.</p>
+</section>
+<section id="turbulent-mean-flow-between-parallel-walls">
+<h2>Turbulent mean flow between parallel walls<a class="headerlink" href="#turbulent-mean-flow-between-parallel-walls" title="Link to this heading">#</a></h2>
+<p>Model a fully developed stream in a smooth 40 mm by 10 mm plane channel.
+The input friction Reynolds number is based on the half-height and the
+friction velocity. The pressure gradient follows from wall shear.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">rectangle_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">0.04</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">161</span><span class="p">,</span> <span class="mi">41</span><span class="p">))</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">turbulent_channel</span><span class="p">(</span>
+    <span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">friction_reynolds</span><span class="o">=</span><span class="mi">550</span><span class="p">,</span> <span class="n">viscosity</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="mi">1000</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"bulk"</span><span class="p">],</span> <span class="s2">"m/s"</span><span class="p">,</span> <span class="n">result</span><span class="p">[</span><span class="s2">"drop"</span><span class="p">],</span> <span class="s2">"Pa"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"shear"</span><span class="p">],</span> <span class="s2">"Pa"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Expect a bulk speed of 2.018 m/s, a 96.8 Pa pressure drop and wall shear
+of 12.1 Pa. Double the friction Reynolds number at fixed geometry and
+fluid properties. Both pressure drop and wall shear increase fourfold.</p>
+<p>The solver integrates the streamwise mean momentum balance with the
+<a class="reference external" href="https://www.cambridge.org/core/journals/journal-of-fluid-mechanics/article/optimisation-and-modelling-of-eddy-viscosity-in-the-resolvent-analysis-of-turbulent-channel-flows/D5C942A0BA41175B59396484EF1DCE4F">Cess eddy viscosity closure, equation 3.1</a>.
+The tabulated profile is sampled at mesh nodes. Refine across the walls
+to check interpolation and trajectories. The bulk speed comes from
+the fine profile integral, independent of the display grid.</p>
+<p>We compare the ratio of bulk to friction speed against the direct numerical
+simulations of Lee and Moser (2015), <em>Journal of Fluid Mechanics</em> 774,
+395–415. At friction Reynolds numbers
+<a class="reference external" href="https://turbulence.oden.utexas.edu/channel2015/data/LM_Channel_0550_mean_prof.dat">543.496</a>
+and <a class="reference external" href="https://turbulence.oden.utexas.edu/channel2015/data/LM_Channel_1000_mean_prof.dat">1000.512</a>
+the model predicts 18.318 and 19.825. The reference values are 18.399
+and 19.990. The regression tolerance is 2% for this observable only.</p>
+<p>Use friction Reynolds numbers from 180 to 5200. The calculation assumes
+a turbulent state. It cannot determine transition, separated wakes,
+instantaneous eddies or turbulent particle dispersion. Use <code class="docutils literal notranslate"><span class="pre">flow_cell</span></code>
+for laminar obstacles, finite depth, startup and scalar transport.</p>
+</section>
+<section id="studio-coverage-by-symbol">
+<h2>Studio coverage by symbol<a class="headerlink" href="#studio-coverage-by-symbol" title="Link to this heading">#</a></h2>
+<p>Studio and its device laboratory directly reference 44 of 129 public engine exports.
+This inventory tracks imports and module attributes. A reference can be
+an internal implementation detail. An empty entry can still be reached
+indirectly through another solver. Result types and low-level building
+blocks are included. These counts do not measure feature parity.</p>
+<p>Regenerate from paired checkouts with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">tools/studio_coverage.py</span></code>.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Public symbol</p></th>
+<th class="head"><p>Direct references</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">__version__</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">batch.py</span></code>, <code class="docutils literal notranslate"><span class="pre">builder.py</span></code>, <code class="docutils literal notranslate"><span class="pre">refinement.py</span></code>, <code class="docutils literal notranslate"><span class="pre">server.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">acoustic_pressure</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">acoustic_resonance</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AdaptiveResult</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">adjoint_gradient</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AffineElements</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">builder.py</span></code>, <code class="docutils literal notranslate"><span class="pre">equations.py</span></code>, <code class="docutils literal notranslate"><span class="pre">thermal_history.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AnisotropicMaterial</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">builder.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AssemblyPlan</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">available_backends</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">beam_signal</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BlochBands3D</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">box_mesh</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BoxPoisson</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CAD</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">assembly.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">carrier_transport</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">chromatic_dispersion</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">connect_ports</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ConstrainedSystem</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">equations.py</span></code>, <code class="docutils literal notranslate"><span class="pre">thermal_history.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ConvergenceStudy</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CoupledState</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CoupledSystem</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">crossing_events</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">channel.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CurrentSolver</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">builder.py</span></code>, <code class="docutils literal notranslate"><span class="pre">studio.py</span></code>, <code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">delaunay_mesh</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">design_focus</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">server.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DesignResult</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DiffusionSolver</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">dispersion</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">dispersion_slope</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">distributed_cg</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">drude_lorentz</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">duct_flow</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">eigenmode_expansion</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">studio.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ElasticResult</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ElasticSolid</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ElectricalProperties</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">builder.py</span></code>, <code class="docutils literal notranslate"><span class="pre">studio.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ElectrostaticSolver</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">builder.py</span></code>, <code class="docutils literal notranslate"><span class="pre">studio.py</span></code>, <code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ElementOperator</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">EMEResult</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">EnthalpyHeat</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">extrude_channel</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">channel.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">fiber_mesh</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">FieldTransfer</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">flow_cell</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">channel.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">FlowResult</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">focused_flow</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">FreeSpaceResult</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">from_gmsh</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">from_tetrahedra</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">FunctionSpace</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">channel.py</span></code>, <code class="docutils literal notranslate"><span class="pre">mesh.py</span></code>, <code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gaussian_sheet</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GeometricMultigrid</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">geometries</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">goal_refine</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">group_index</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GuidedPorts</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">laminar_flow</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LinearResult</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">LinearSolver</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">magnetostatic_2d</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Material</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">material_library</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MaxwellGeometry</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MaxwellSolver</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">studio.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MaxwellVolume</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Microring</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code>, <code class="docutils literal notranslate"><span class="pre">server.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MixedSpace</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">equations.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mueller_matrix</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MultiphysicsMaterial</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">builder.py</span></code>, <code class="docutils literal notranslate"><span class="pre">studio.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Octree</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">optimize_design</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">optimize_pml</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">parameter_sweep</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PDEProblem</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PDEState</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PhotothermalResult</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PlanarMaxwell</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PMLResult</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">polarization_far_field</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PortDesign</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PortOptimizer</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">propagate_envelope</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">radial_stretch</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">rectangle_mesh</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code>, <code class="docutils literal notranslate"><span class="pre">studio.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Resonances</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">retarder</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">robust_front</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Rotation</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">studio.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Sample</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Scattering3D</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scattering_polarimetry</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SchwarzSolver</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sector_mesh</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sensitivity</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SensitivityResult</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">shape_gradient</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sheath_study</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">solve_bloch_3d</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">bands.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solve_diffusion</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">solve_goal</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solve_kerr_mode</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">solve_maxwell_3d</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solve_mode_adaptive</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">solve_modes</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solve_photothermal</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">solve_scattering_3d</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solve_vector_modes</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SparseLU</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SparseMatrix</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">StaticField</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sweep_maxwell_3d</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sweep_vector_modes</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SweepDataset</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">thermal_topology</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ThermalDesign</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ThermalProperties</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">builder.py</span></code>, <code class="docutils literal notranslate"><span class="pre">studio.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ThermalSolver</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">builder.py</span></code>, <code class="docutils literal notranslate"><span class="pre">studio.py</span></code>, <code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">trace_particles</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">channel.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">track_modes</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">builder.py</span></code>, <code class="docutils literal notranslate"><span class="pre">studio.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">VectorModes</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">VectorResonances</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">VerificationCheck</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">VerificationResult</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">verify_modes</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">verify_ports</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">verify_scattering</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Waveguide</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">builder.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">WaveguideMesh</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">yee_pulse</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 </section>
 
 
@@ -832,6 +1524,18 @@ its children.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bounded-inverse-design">Bounded inverse design</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#assembly-exchange">Assembly exchange</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#coherent-excitation-and-manufacturing-tolerances">Coherent excitation and manufacturing tolerances</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-ports-to-circuits">From ports to circuits</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#radiation-pressure">Radiation pressure</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-a-particle-cluster-to-heating">From a particle cluster to heating</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#replay-a-dimensioned-solid">Replay a dimensioned solid</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#polarization-and-fabrication">Polarization and fabrication</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#power-transfer-across-meshes">Power transfer across meshes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pulse-propagation-and-particle-forces">Pulse propagation and particle forces</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reproduce-the-engineering-checks">Reproduce the engineering checks</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#flow-cell-residence-times">Flow-cell residence times</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#three-dimensional-focusing">Three-dimensional focusing</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#turbulent-mean-flow-between-parallel-walls">Turbulent mean flow between parallel walls</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#studio-coverage-by-symbol">Studio coverage by symbol</a></li>
 </ul>
   </nav></div>
 

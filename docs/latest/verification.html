@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Numerical verification &#8212; OptiFEM 0.22.1 documentation</title>
+    <title>Numerical verification &#8212; OptiFEM 0.23.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=8cf4c46a"></script>
+    <script src="_static/documentation_options.js?v=417b6048"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.22.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.23.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.1" />
+  <meta name="docsearch:version" content="0.23.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -1617,6 +1617,70 @@ relaxation has no minimum feature size and may be mesh dependent.</p>
 </dd></dl>
 
 </section>
+<section id="checking-complex-transmission">
+<h2>Checking complex transmission<a class="headerlink" href="#checking-complex-transmission" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">examples/verified_ports.py</span></code> to track the largest absolute
+change in complex S11 or S21 across a wavelength scan. The test stops
+after two consecutive changes meet the requested tolerance. This preserves
+phase information when power is almost constant. A higher-mode warning
+prevents a passing result, even if the fundamental amplitude stabilizes.
+At a port near cutoff, check the lead dimensions and use a multimode model.
+For heterogeneous media supply a material callback that rebuilds the same
+physical distribution on each mesh. Check alignment of interfaces separately.</p>
+<p>For spectra without field images, use <code class="docutils literal notranslate"><span class="pre">sweep_maxwell_3d(ports_only=True,</span> <span class="pre">...)</span></code>.
+The returned electric and magnetic fields are then None. A positive
+<code class="docutils literal notranslate"><span class="pre">krylov_bytes</span></code> budget caps basis and Hessenberg storage across concurrent
+native iterative solves by reducing the restart length. A small restart
+can slow or prevent convergence. Local operators, factors and other
+temporary storage remain outside this budget. Use
+<code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/port_scaling.py</span></code> on Linux or macOS for two fresh
+processes that compare complex amplitudes, time and peak resident memory.</p>
+</section>
+<section id="measured-ring-spacing">
+<h2>Measured ring spacing<a class="headerlink" href="#measured-ring-spacing" title="Link to this heading">#</a></h2>
+<p>The validation report tests a local spacing model against Table 1 in
+<a class="reference external" href="https://pure.strath.ac.uk/ws/portalfiles/portal/51467231/Wang_etal_SB_2016_Subwavelength_grating_devices_in_silicon_photonics.pdf#page=9">Wang et al., Subwavelength grating devices in silicon photonics</a>.
+Calibrate the group index at 1550 nm with the 20 µm ring (7.3 nm spacing).
+At fixed group index, the predicted spacings at radii of 15 and 25 µm are
+9.733 and 5.840 nm, compared with measured values of 9.8 and 5.8 nm.
+The 2% engineering threshold allows for rounding to 0.1 nm and modest
+radius dependence. This is a within-study transfer test. It provides no
+independent validation of Maxwell fields, absolute index, loss or Q.
+The Studio filter uses different parameters.</p>
+</section>
+<section id="stopping-on-a-sensor-reading">
+<h2>Stopping on a sensor reading<a class="headerlink" href="#stopping-on-a-sensor-reading" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">examples/goal_refinement.py</span></code> to follow the mean temperature
+rise in a sensor on an insulated block. The detector integrates the field
+over the last quarter of the block. The source occupies the first quarter.</p>
+<p><code class="docutils literal notranslate"><span class="pre">solve_goal</span></code> solves screened diffusion with positive reaction and zero
+normal flux. It reuses the primal factorization for the adjoint, then
+estimates error using a finer adjoint. The sum of absolute cell indicators
+and two successive changes in the reading must each fall below the target.
+A spatially constant exact solution can stop on the first level.</p>
+<p>Choose Preview (5%), Standard (1%), High (0.1%), Research (0.01%) or pass
+a relative fraction as <code class="docutils literal notranslate"><span class="pre">accuracy</span></code>. Near zero, set <code class="docutils literal notranslate"><span class="pre">absolute</span></code> in the
+reading’s units. These are empirical stopping criteria. Geometry and
+cellwise inputs are inherited, so a missed feature can remain invisible.
+Check <code class="docutils literal notranslate"><span class="pre">result[&quot;passed&quot;]</span></code> and <code class="docutils literal notranslate"><span class="pre">result[&quot;reason&quot;]</span></code> before using the field.
+The cell cap applies to accepted primal meshes. Budget extra memory for
+the temporary enriched solve.</p>
+</section>
+<section id="verifying-a-free-space-scatterer">
+<h2>Verifying a free-space scatterer<a class="headerlink" href="#verifying-a-free-space-scatterer" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">examples/verified_scattering.py</span></code> to test a 400 nm dielectric
+cube at 1.5 µm. <code class="docutils literal notranslate"><span class="pre">verify_scattering</span></code> samples the supplied material at cell
+centers in a box centered on the origin. Use two or more intervals across
+each absorbing layer and leave the material unchanged as the box expands.</p>
+<p>The three areas in each history row are scattering, absorption and
+extinction in m². Two consecutive mesh changes must meet the relative
+target plus any absolute allowance. The solver also checks the residual
+and the mismatch between extinction and scattering plus absorption.
+It then doubles angular resolution, thickens the absorber and increases
+the physical domain in separate solves. The returned field belongs to
+the final baseline mesh. A budget stop leaves <code class="docutils literal notranslate"><span class="pre">passed</span></code> false.
+Inspect the sampled geometry separately for unresolved thin features.</p>
+</section>
 </section>
 
 
@@ -1680,6 +1744,10 @@ relaxation has no minimum feature size and may be mesh dependent.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.thermal_topology"><code class="docutils literal notranslate"><span class="pre">thermal_topology()</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#checking-complex-transmission">Checking complex transmission</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#measured-ring-spacing">Measured ring spacing</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stopping-on-a-sensor-reading">Stopping on a sensor reading</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#verifying-a-free-space-scatterer">Verifying a free-space scatterer</a></li>
 </ul>
   </nav></div>
 

@@ -58,7 +58,7 @@ opposite face. Verify the temperature at every tetrahedral degree of freedom.
 
  .. code-block:: none
 
-    Maximum temperature error (K) 3.2440539143863134e-10
+    Maximum temperature error (K) 3.241780177631881e-10
 
 
 

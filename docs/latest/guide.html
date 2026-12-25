@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Modeling guide &#8212; OptiFEM 0.22.1 documentation</title>
+    <title>Modeling guide &#8212; OptiFEM 0.23.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=8cf4c46a"></script>
+    <script src="_static/documentation_options.js?v=417b6048"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.22.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.23.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.1" />
+  <meta name="docsearch:version" content="0.23.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -658,6 +658,18 @@ positions follow the mesh ordering.</p>
 <li class="toctree-l2"><a class="reference internal" href="device_design.html#bounded-inverse-design">Bounded inverse design</a></li>
 <li class="toctree-l2"><a class="reference internal" href="device_design.html#assembly-exchange">Assembly exchange</a></li>
 <li class="toctree-l2"><a class="reference internal" href="device_design.html#coherent-excitation-and-manufacturing-tolerances">Coherent excitation and manufacturing tolerances</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device_design.html#from-ports-to-circuits">From ports to circuits</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device_design.html#radiation-pressure">Radiation pressure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device_design.html#from-a-particle-cluster-to-heating">From a particle cluster to heating</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device_design.html#replay-a-dimensioned-solid">Replay a dimensioned solid</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device_design.html#polarization-and-fabrication">Polarization and fabrication</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device_design.html#power-transfer-across-meshes">Power transfer across meshes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device_design.html#pulse-propagation-and-particle-forces">Pulse propagation and particle forces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device_design.html#reproduce-the-engineering-checks">Reproduce the engineering checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device_design.html#flow-cell-residence-times">Flow-cell residence times</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device_design.html#three-dimensional-focusing">Three-dimensional focusing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device_design.html#turbulent-mean-flow-between-parallel-walls">Turbulent mean flow between parallel walls</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device_design.html#studio-coverage-by-symbol">Studio coverage by symbol</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="coupled_photonics.html">Photonic bands and thermal feedback</a><ul>
@@ -733,6 +745,7 @@ positions follow the mesh ordering.</p>
 <li class="toctree-l2"><a class="reference internal" href="meshes.html#quadratic-tetrahedra">Quadratic tetrahedra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="meshes.html#resolving-gaps-and-walls">Resolving gaps and walls</a></li>
 <li class="toctree-l2"><a class="reference internal" href="meshes.html#curved-scalar-elements">Curved scalar elements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="meshes.html#automatic-electrode-clearances">Automatic electrode clearances</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="adaptation.html">Adaptive optical solves</a></li>

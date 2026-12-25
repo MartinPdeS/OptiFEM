@@ -57,7 +57,7 @@ advance its phase by 60 degrees when interpreting adjacent sectors.
 
  .. code-block:: none
 
-    Index (1.4474828961894528-1.755996090271632e-14j)
+    Index (1.4474828961894528-1.75599612048195e-14j)
     Full effective area (µm²) 64.70173426820732
 
 

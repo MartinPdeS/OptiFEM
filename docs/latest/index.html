@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>OptiFEM &#8212; OptiFEM 0.22.1 documentation</title>
+    <title>OptiFEM &#8212; OptiFEM 0.23.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=8cf4c46a"></script>
+    <script src="_static/documentation_options.js?v=417b6048"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.22.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.23.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.1" />
+  <meta name="docsearch:version" content="0.23.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -557,7 +557,7 @@
 
 <section class="mpd-hero">
   <div class="mpd-intro">
-    <div class="mpd-kicker">Computational optics<span>0.22.1</span></div>
+    <div class="mpd-kicker">Computational optics<span>0.23.0</span></div>
     <h1>OptiFEM</h1>
     <p>Solve for guided modes, map light transport in tissue and test mesh convergence with Python and a C++ finite element core.</p>
     <div class="mpd-actions">
@@ -622,13 +622,16 @@ their own simulations.</p>
 <p>Use the Python API to define fields, assemble weak forms and solve sparse
 systems with the C++ core. Applications such as OptiFEM-Studio provide the
 user interface separately. The current engine focuses on optical,
-thermal and electrical problems. Full COMSOL feature parity and direct
+thermal, electrical and channel-flow problems. Full COMSOL feature parity and direct
 compatibility with COMSOL model files are outside its current scope.</p>
 <p>For a browser workflow, install <code class="docutils literal notranslate"><span class="pre">OptiFEM-Studio</span></code> and open <strong>Self-heating
 microbridge</strong>. To see the iteration in Python, explore
 <a class="reference internal" href="gallery/2D/self_heating.html"><span class="doc">a resistive neck with temperature feedback</span></a>.
 The Studio model uses a 3D substrate and the Python example uses a
 2D section cooled at both ends.</p>
+<p>For fluid dynamics, <a class="reference internal" href="device_design.html"><span class="doc">compare channel models</span></a>. Trace
+particles through a constriction, balance side streams in a 3D flow cell,
+or predict wall shear in a fully developed turbulent channel.</p>
 <p>Explore <a class="reference internal" href="coupled_photonics.html"><span class="doc">photonic bands and thermal feedback</span></a> or
 start with <a class="reference internal" href="getting_started.html"><span class="doc">Getting started</span></a> or <a class="reference internal" href="weak_forms.html"><span class="doc">assemble a coupled weak form</span></a>.</p>
 <div class="toctree-wrapper compound">

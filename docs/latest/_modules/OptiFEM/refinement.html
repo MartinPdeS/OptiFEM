@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.refinement &#8212; OptiFEM 0.22.1 documentation</title>
+    <title>OptiFEM.refinement &#8212; OptiFEM 0.23.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=8cf4c46a"></script>
+    <script src="../../_static/documentation_options.js?v=417b6048"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.22.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.23.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.22.1" />
+  <meta name="docsearch:version" content="0.23.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -789,6 +789,72 @@
 <span class="sd">        solve with inherited cell data. It is not a continuous error bound.</span>
 <span class="sd">        The enriched adjoint requires a temporary refined grid.</span>
 <span class="sd">    """</span>
+    <span class="n">refined</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">indicators</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">_goal_step</span><span class="p">(</span><span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">diffusion</span><span class="o">=</span><span class="n">diffusion</span><span class="p">,</span> <span class="n">reaction</span><span class="o">=</span><span class="n">reaction</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">detector</span><span class="o">=</span><span class="n">detector</span><span class="p">,</span> <span class="n">fraction</span><span class="o">=</span><span class="n">fraction</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">refined</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">indicators</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_goal</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">diffusion</span><span class="p">,</span> <span class="n">reaction</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">detector</span><span class="p">,</span> <span class="n">accuracy</span><span class="o">=</span><span class="s2">"standard"</span><span class="p">,</span> <span class="n">absolute</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">max_levels</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">max_cells</span><span class="o">=</span><span class="mi">100000</span><span class="p">,</span> <span class="n">fraction</span><span class="o">=</span><span class="mf">0.5</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Adapt a screened Poisson problem for an integrated sensor.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    mesh, diffusion, reaction, source, detector, fraction</span>
+<span class="sd">        As for goal_refine. Cell data are inherited from parents.</span>
+<span class="sd">    accuracy : str or float</span>
+<span class="sd">        Preview, standard, high or research (5%, 1%, 0.1%, 0.01%),</span>
+<span class="sd">        or a positive relative fraction below one.</span>
+<span class="sd">    absolute : float</span>
+<span class="sd">        Absolute allowance in observable units, used near zero.</span>
+<span class="sd">    max_levels, max_cells : int</span>
+<span class="sd">        Caps on solved primal levels and accepted primal tetrahedra.</span>
+<span class="sd">        The enriched adjoint requires additional temporary memory.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict</span>
+<span class="sd">        Last solved mesh, nodal field, indicators, observable and history.</span>
+<span class="sd">        Both the absolute indicator sum and two successive changes must</span>
+<span class="sd">        meet the target. An exactly represented constant is accepted early.</span>
+<span class="sd">        These are empirical checks, not bounds on continuum error.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">accuracy</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">accuracy</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"preview"</span><span class="p">:</span> <span class="mf">0.05</span><span class="p">,</span> <span class="s2">"standard"</span><span class="p">:</span> <span class="mf">0.01</span><span class="p">,</span> <span class="s2">"high"</span><span class="p">:</span> <span class="mf">0.001</span><span class="p">,</span> <span class="s2">"research"</span><span class="p">:</span> <span class="mf">0.0001</span><span class="p">}</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">accuracy</span><span class="o">.</span><span class="n">lower</span><span class="p">())</span>
+    <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">accuracy</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">accuracy</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">absolute</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Choose a known accuracy or relative fraction and a finite absolute allowance."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">max_levels</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="n">max_levels</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="nb">type</span><span class="p">(</span><span class="n">max_cells</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="n">max_cells</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">cells</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Allow at least one solve and the initial cell count."</span><span class="p">)</span>
+    <span class="n">count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">cells</span><span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">_coefficient</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">value</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="n">count</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">dict</span><span class="p">(</span><span class="n">diffusion</span><span class="o">=</span><span class="n">diffusion</span><span class="p">,</span> <span class="n">reaction</span><span class="o">=</span><span class="n">reaction</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">detector</span><span class="o">=</span><span class="n">detector</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="n">history</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">stable</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">reason</span> <span class="o">=</span> <span class="s2">"level limit"</span>
+    <span class="n">passed</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">for</span> <span class="n">level</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_levels</span><span class="p">):</span>
+        <span class="n">refined</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">indicators</span><span class="p">,</span> <span class="n">field</span> <span class="o">=</span> <span class="n">_goal_step</span><span class="p">(</span><span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">fraction</span><span class="o">=</span><span class="n">fraction</span><span class="p">,</span> <span class="o">**</span><span class="n">data</span><span class="p">)</span>
+        <span class="n">estimate</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">indicators</span><span class="p">)))</span>
+        <span class="n">target</span> <span class="o">=</span> <span class="n">absolute</span> <span class="o">+</span> <span class="n">accuracy</span> <span class="o">*</span> <span class="nb">abs</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+        <span class="n">change</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">value</span> <span class="o">-</span> <span class="n">history</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="s2">"value"</span><span class="p">])</span> <span class="k">if</span> <span class="n">history</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">stable</span> <span class="o">=</span> <span class="n">stable</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">change</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">change</span> <span class="o">&lt;=</span> <span class="n">target</span> <span class="k">else</span> <span class="mi">0</span>
+        <span class="n">history</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">cells</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">cells</span><span class="p">),</span> <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">,</span> <span class="n">change</span><span class="o">=</span><span class="n">change</span><span class="p">,</span> <span class="n">estimate</span><span class="o">=</span><span class="n">estimate</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">target</span><span class="p">))</span>
+        <span class="n">constant</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"source"</span><span class="p">]</span> <span class="o">/</span> <span class="n">data</span><span class="p">[</span><span class="s2">"reaction"</span><span class="p">]</span> <span class="o">==</span> <span class="n">data</span><span class="p">[</span><span class="s2">"source"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="n">data</span><span class="p">[</span><span class="s2">"reaction"</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">estimate</span> <span class="o">&lt;=</span> <span class="n">target</span> <span class="ow">and</span> <span class="p">(</span><span class="n">stable</span> <span class="o">&gt;=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">constant</span><span class="p">):</span>
+            <span class="n">passed</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">reason</span> <span class="o">=</span> <span class="s2">"constant solution"</span> <span class="k">if</span> <span class="n">constant</span> <span class="k">else</span> <span class="s2">"target met"</span>
+            <span class="k">break</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">refined</span><span class="o">.</span><span class="n">cells</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">cells</span><span class="p">):</span>
+            <span class="n">reason</span> <span class="o">=</span> <span class="s2">"no marked cells"</span>
+            <span class="k">break</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">refined</span><span class="o">.</span><span class="n">cells</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">max_cells</span><span class="p">:</span>
+            <span class="n">reason</span> <span class="o">=</span> <span class="s2">"cell limit"</span>
+            <span class="k">break</span>
+        <span class="k">if</span> <span class="n">level</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="n">max_levels</span><span class="p">:</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">values</span><span class="p">[</span><span class="n">refined</span><span class="o">.</span><span class="n">parent_cells</span><span class="p">]</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">data</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+            <span class="n">mesh</span> <span class="o">=</span> <span class="n">refined</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">field</span><span class="o">=</span><span class="n">field</span><span class="p">,</span> <span class="n">indicators</span><span class="o">=</span><span class="n">indicators</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="n">value</span><span class="p">,</span> <span class="n">passed</span><span class="o">=</span><span class="n">passed</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="n">reason</span><span class="p">,</span> <span class="n">history</span><span class="o">=</span><span class="n">history</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_goal_step</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">diffusion</span><span class="p">,</span> <span class="n">reaction</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">detector</span><span class="p">,</span> <span class="n">fraction</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Solve primal and dual problems on nested meshes and propose a refinement."""</span>
     <span class="k">if</span> <span class="n">mesh</span><span class="o">.</span><span class="n">order</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">mesh</span><span class="o">.</span><span class="n">points</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">3</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">fraction</span> <span class="o">&lt;=</span> <span class="mi">1</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Use linear tetrahedra and a marking fraction in (0,1]."</span><span class="p">)</span>
     <span class="n">count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">cells</span><span class="p">)</span>
@@ -823,7 +889,7 @@
         <span class="n">np</span><span class="o">.</span><span class="n">add</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">indicators</span><span class="p">,</span> <span class="n">index</span><span class="p">,</span> <span class="n">residual</span><span class="p">)</span>
     <span class="n">snapshot</span> <span class="o">=</span> <span class="n">TetrahedralMesh</span><span class="p">(</span><span class="n">points</span><span class="o">=</span><span class="n">mesh</span><span class="o">.</span><span class="n">points</span><span class="p">,</span> <span class="n">cells</span><span class="o">=</span><span class="n">mesh</span><span class="o">.</span><span class="n">cells</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="n">mesh</span><span class="o">.</span><span class="n">cell_labels</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="n">mesh</span><span class="o">.</span><span class="n">region_names</span><span class="p">)</span>
     <span class="n">marked</span> <span class="o">=</span> <span class="n">snapshot</span><span class="o">.</span><span class="n">mark</span><span class="p">(</span><span class="n">residual</span><span class="o">=</span><span class="n">indicators</span><span class="p">,</span> <span class="n">adjoint</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">count</span><span class="p">),</span> <span class="n">fraction</span><span class="o">=</span><span class="n">fraction</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">mesh</span><span class="o">.</span><span class="n">refine</span><span class="p">(</span><span class="n">marked</span><span class="o">=</span><span class="n">marked</span><span class="p">)</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">marked</span><span class="p">)</span> <span class="k">else</span> <span class="n">mesh</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">goal</span> <span class="o">@</span> <span class="n">primal</span><span class="p">),</span> <span class="n">indicators</span>
+    <span class="k">return</span> <span class="n">mesh</span><span class="o">.</span><span class="n">refine</span><span class="p">(</span><span class="n">marked</span><span class="o">=</span><span class="n">marked</span><span class="p">)</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">marked</span><span class="p">)</span> <span class="k">else</span> <span class="n">mesh</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">goal</span> <span class="o">@</span> <span class="n">primal</span><span class="p">),</span> <span class="n">indicators</span><span class="p">,</span> <span class="n">primal</span>
 </pre></div>
 
   
