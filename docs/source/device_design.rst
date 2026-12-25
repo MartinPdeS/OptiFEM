@@ -299,3 +299,64 @@ For coupled solves, specify ``conservative=[("light", "heat")]`` in
 optical node must lie within that mesh. Reuse prepared maps for repeated
 loads. Run ``python validation/transfer_scaling.py`` to time preparation
 and application separately.
+
+
+Pulse propagation and particle forces
+--------------------------------------
+
+Use ``yee_pulse`` for lossless, nonmagnetic periodic media. A current
+source can excite many frequencies in a single run. Here a uniform sheet
+launches waves along x. The electric field trace starts at time zero.
+
+.. code-block:: python
+
+    import numpy as np
+    import OptiFEM as fem
+
+    current = np.zeros((96, 4, 4, 3))  # A/m²
+    current[12, :, :, 1] = 1
+    pulse = np.exp(-((np.arange(128) - 25) / 7)**2)
+    result = fem.yee_pulse(
+        spacing=30e-9, permittivity=np.ones(current.shape[:3]),
+        steps=128, current=current, waveform=pulse, probes=[(40, 0, 0, 1)],
+    )
+    print(result["dt"], result["traces"][:, 0])
+
+Use the probe spectrum only within the temporal and spatial resolution
+of the grid. The periodic boundaries return outgoing waves. For isolated
+scatterers use ``solve_scattering_3d`` with absorbing layers instead.
+
+Pass integer ``particles`` labels per tetrahedron, zero in the host and a
+positive ID for each separate inclusion. Keep at least one layer of host
+elements around each particle. The returned ``particle_forces`` use a
+volume integral of the Maxwell stress in that layer, in N for 1 W/m².
+Check each force under refinement and compare their sum with
+``radiation_force(irradiance=1)``. Cancellation can hide errors in one
+particle even if the net force is accurate.
+
+For ``verify_scattering(hp=True, ...)``, excessive optical power imbalance
+triggers local second order on the same grid. The two successive spacing
+checks then restart. This is a global spacing study with local polynomial
+enrichment. It does not estimate local errors at arbitrary orders.
+
+In ``solve_photothermal(moving_mesh=True, ...)``, expansion moves interior
+optical vertices. The absorber boundary remains fixed. Heat and mechanics
+use the undeformed reference mesh. Use small displacements and inspect
+``optical_mesh``. The solver rejects elements below 10% of reference volume.
+
+Reproduce the engineering checks
+---------------------------------
+
+Run ``python validation/report.py --busbar`` with the CAD extra installed.
+The HTML and JSON in ``build/validation`` include a four-hole copper bar
+at 10 mV with isothermal terminals. Compare integrated power, peak
+temperature and memory across three grids. Volume is checked against
+the analytic solid and removed heat against electrical power.
+
+The acoustic check uses a rigid 610 × 64 × 70 mm cavity at 342 m/s.
+The sixth longitudinal mode is compared with the
+`measurement by Russell, Parker and Hughes <https://www.acs.psu.edu/drussell/publications/hologram-ajp-3.pdf#page=2>`_.
+The predicted frequency approaches 1682 Hz, about 16 Hz below the
+measurement. Refining the axial grid cannot explain that whole difference.
+
+.. include:: _studio_coverage.inc

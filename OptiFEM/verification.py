@@ -182,7 +182,7 @@ def verify_ports(*, size, wavelengths, shapes, material=None, tolerance=0.01, **
     return dict(passed=consecutive >= 2 and not warnings, history=history, warnings=warnings, results=results)
 
 
-def verify_scattering(*, wavelength, material, size, spacing, pml_depth, tolerance=0.03, absolute=0.0, max_cells=24000, levels=4, angular_order=8, **options):
+def verify_scattering(*, wavelength, material, size, spacing, pml_depth, tolerance=0.03, absolute=0.0, max_cells=24000, levels=4, angular_order=8, hp=False, **options):
     """Refine a centered scattering box and test three independent perturbations.
 
     Parameters
@@ -201,6 +201,10 @@ def verify_scattering(*, wavelength, material, size, spacing, pml_depth, toleran
         section. The relative threshold also limits the energy defect.
     max_cells, levels, angular_order : int
         Per-solve tetrahedron cap, maximum mesh levels and polar order.
+    hp : bool
+        Start at first order. If the power balance exceeds tolerance,
+        enrich scatterer edges and faces to second order on that grid
+        and restart the mesh comparison with the enriched space.
     **options
         Additional solve_scattering_3d arguments, including direction and solver.
 
@@ -215,6 +219,8 @@ def verify_scattering(*, wavelength, material, size, spacing, pml_depth, toleran
     from .space import FunctionSpace
     from .scattering import solve_scattering_3d
 
+    if hp and ("order" in options or "local_order" in options):
+        raise ValueError("Choose automatic enrichment or a fixed order")
     lengths = _real(values=size, name="physical lengths")
     if lengths.shape != (3,) or np.any(lengths <= 0) or not callable(material):
         raise ValueError("Provide three positive lengths and a material callback")
@@ -256,17 +262,36 @@ def verify_scattering(*, wavelength, material, size, spacing, pml_depth, toleran
                 epsilon = material(points=mesh.points[mesh.cells].mean(axis=1))
             depth = np.full(3, pml_depth) + (padding - layers) * step
             order = angular_order * (2 if check == "quadrature" else 1)
-            result = solve_scattering_3d(mesh=mesh, wavelength=wavelength, permittivity=epsilon, pml_depth=depth, angular_order=order, **options)
-            values = np.array([result.scattering, result.absorption, result.extinction])
-            if not np.all(np.isfinite(values)) or not np.isfinite(result.residual):
-                raise RuntimeError("Nonfinite scattering result")
-            balance = abs(values[2] - values[0] - values[1])
-            delta = None if previous is None else abs(values - previous)
-            close = delta is not None and np.all(delta <= absolute + tolerance * abs(values))
-            valid = bool(values[0] + values[1] > 0 and balance <= absolute + tolerance * abs(values[2]) and result.residual <= tolerance)
-            history.append(
-                dict(level=level, check=check, cells=len(mesh.cells), spacing=step.tolist(), depth=depth.tolist(), angular_order=order, areas=values.tolist(), change=None if delta is None else delta.tolist(), balance=float(balance), residual=float(result.residual), passed=bool(valid and close))
-            )
+            while True:
+                result = solve_scattering_3d(mesh=mesh, wavelength=wavelength, permittivity=epsilon, pml_depth=depth, angular_order=order, **options)
+                values = np.array([result.scattering, result.absorption, result.extinction])
+                if not np.all(np.isfinite(values)) or not np.isfinite(result.residual):
+                    raise RuntimeError("Nonfinite scattering result")
+                balance = abs(values[2] - values[0] - values[1])
+                delta = None if previous is None else abs(values - previous)
+                close = delta is not None and np.all(delta <= absolute + tolerance * abs(values))
+                valid = bool(values[0] + values[1] > 0 and balance <= absolute + tolerance * abs(values[2]) and result.residual <= tolerance)
+                history.append(
+                    dict(
+                        level=level,
+                        element_order=options.get("order", 1),
+                        check=check,
+                        cells=len(mesh.cells),
+                        spacing=step.tolist(),
+                        depth=depth.tolist(),
+                        angular_order=order,
+                        areas=values.tolist(),
+                        change=None if delta is None else delta.tolist(),
+                        balance=float(balance),
+                        residual=float(result.residual),
+                        passed=bool(valid and close),
+                    )
+                )
+                if not (hp and check == "mesh" and options.get("order", 1) == 1 and balance > absolute + tolerance * abs(values[2])):
+                    break
+                options.update(order=2, local_order=True)
+                previous = None
+                stable = 0
             if check == "mesh":
                 baseline = result
                 previous = values

@@ -1,5 +1,6 @@
 """Open-source finite element engine for optics and coupled physics."""
 
+from .time_domain import yee_pulse
 from .polarimetry import mueller_matrix, scattering_polarimetry, retarder
 from .box_solver import BoxPoisson
 from .bands3d import BlochBands3D, solve_bloch_3d
@@ -10,7 +11,7 @@ from .distributed import SweepDataset, distributed_cg
 from .multigrid import GeometricMultigrid
 from .forms import AffineElements
 from .transport import duct_flow, carrier_transport
-from .potential import acoustic_pressure, magnetostatic_2d
+from .potential import acoustic_resonance, acoustic_pressure, magnetostatic_2d
 from .mechanics import ElasticSolid, ElasticResult
 from .mixed import MixedSpace, ConstrainedSystem, LinearResult
 from .evolution import PDEProblem, PDEState
@@ -42,6 +43,7 @@ from .ring import Microring
 from . import geometries
 
 __all__ = [
+    "yee_pulse",
     "goal_refine",
     "solve_goal",
     "mueller_matrix",
@@ -127,6 +129,7 @@ __all__ = [
     "rectangle_mesh",
     "sweep_vector_modes",
     "AffineElements",
+    "acoustic_resonance",
     "acoustic_pressure",
     "magnetostatic_2d",
     "thermal_topology",

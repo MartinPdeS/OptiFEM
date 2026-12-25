@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add periodic Yee pulses, rigid acoustic resonances, adaptive scattering enrichment, particle stress forces and small-deformation optical feedback. Include a perforated busbar benchmark, measured tube comparison and five laboratory studies.
+
 - Add independent scattering checks, polarimetry, a broadband retarder study, CAD feature replay and conservative coupled density transfer.
 - Add sensor-based stopping, reusable Maxwell connectivity, batched circuit networks, robust Pareto selection and plane-wave force and axial torque integration.
 

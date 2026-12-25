@@ -21,13 +21,19 @@ class PhotothermalResult:
     physical: np.ndarray
     index: np.ndarray
     defects: tuple
+    optical_mesh: FunctionSpace | None = None
 
 
-def solve_photothermal(*, mesh, wavelength, index, pml_depth, conductivity, irradiance, bath=293.15, thermo_optic=0, expansion=0, strain_optic=0, young=70e9, poisson=0.2, clamp="z_min", thermal_slope=0, tolerance=1e-7, relaxation=1.0, iterations=25, progress=None, **options):
-    """Solve optical heating with a fixed geometry and optional strain feedback.
+def solve_photothermal(*, mesh, wavelength, index, pml_depth, conductivity, irradiance, bath=293.15, thermo_optic=0, expansion=0, strain_optic=0, young=70e9, poisson=0.2, clamp="z_min", thermal_slope=0, tolerance=1e-7, relaxation=1.0, iterations=25, moving_mesh=False, progress=None, **options):
+    """Solve optical heating with optional strain and optical mesh feedback.
 
     Parameters
     ----------
+    moving_mesh : bool
+        Recompute the field on elastically displaced nodes, fixing the
+        absorber and its interface. Thermal and mechanical solves use the
+        reference mesh, with absorbed watts conserved per material cell.
+        Mesh updates are normalized by the vacuum wavelength.
     mesh : FunctionSpace
         Tetrahedral box including conforming PML layers.
     wavelength, pml_depth : float or array_like
@@ -94,18 +100,32 @@ def solve_photothermal(*, mesh, wavelength, index, pml_depth, conductivity, irra
     defects = []
     deformation = None
     optical = temperature = updated = None
+    optical_mesh = mesh
+    if moving_mesh:
+        if solid is None:
+            raise ValueError("Moving mesh requires nonzero thermal expansion")
+        fixed = np.unique(space.boundary_facets)
+        reference = np.linalg.det(points[mesh.cells[:, 1:]] - points[mesh.cells[:, :1]])
 
     def response(fields, previous, time, dt):
         """Close the loop in index shift and relative conductivity."""
-        nonlocal optical, temperature, deformation, updated
+        nonlocal optical, temperature, deformation, updated, optical_mesh
         if progress:
             progress(len(defects) + 1)
-        shift, ratio = fields["material"]
+        state = fields["material"]
+        shift, ratio = state[: 2 * len(base)].reshape(2, -1)
+        if moving_mesh:
+            moved = points.copy()
+            moved[nodes] += state[2 * len(base) :].reshape(-1, 3) * wavelength
+            volume_ratio = np.linalg.det(moved[mesh.cells[:, 1:]] - moved[mesh.cells[:, :1]]) / reference
+            if not np.all(volume_ratio > 0.1):
+                raise ValueError("Thermal deformation collapses a cell. Reduce the load or remesh.")
+            optical_mesh = FunctionSpace(points=moved, cells=mesh.cells)
         updated = cold.copy()
         updated[physical] += shift
         if np.any(updated.real < 0) or np.any(ratio <= 0):
             raise ValueError("Material law outside the passive range")
-        optical = solve_scattering_3d(mesh=mesh, wavelength=wavelength, permittivity=updated**2, pml_depth=depth, **options)
+        optical = solve_scattering_3d(mesh=optical_mesh, wavelength=wavelength, permittivity=updated**2, pml_depth=depth, **options)
         heat.coefficient = base * ratio
         heat.source = optical.cell_absorption[physical] * irradiance / space.measures
         temperature = heat.solve(backend="cpu", reuse=True)
@@ -114,10 +134,15 @@ def solve_photothermal(*, mesh, wavelength, index, pml_depth, conductivity, irra
         if solid is not None:
             deformation = solid.solve(temperature_change=rise, expansion=alpha)
             correction += photoelastic * elements.divergence(values=deformation.displacement)
-        target = np.stack((correction, 1 + slope * rise))
+        target = np.concatenate((correction, 1 + slope * rise))
+        if moving_mesh:
+            motion = deformation.displacement.copy()
+            motion[fixed] = 0
+            target = np.concatenate((target, motion.ravel() / wavelength))
         defects.append(float(np.max(abs(target - fields["material"]))))
         return target
 
     system = CoupledSystem(responses={"material": response})
-    system.solve(initial={"material": np.stack((np.zeros_like(base), np.ones_like(base)))}, atol=tolerance, rtol=1e-14, iterations=iterations, relaxation=relaxation)
-    return PhotothermalResult(optical, temperature, deformation, physical, updated, tuple(defects))
+    initial = np.concatenate((np.zeros_like(base), np.ones_like(base), np.zeros(3 * len(nodes) if moving_mesh else 0)))
+    system.solve(initial={"material": initial}, atol=tolerance, rtol=1e-14, iterations=iterations, relaxation=relaxation)
+    return PhotothermalResult(optical, temperature, deformation, physical, updated, tuple(defects), optical_mesh)

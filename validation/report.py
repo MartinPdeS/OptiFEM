@@ -16,6 +16,7 @@ parser.add_argument("--output", type=Path, default=Path("build/validation"))
 parser.add_argument("--ecosystem", action="store_true", help="Run the optional cross-package references")
 parser.add_argument("--baseline", type=Path, help="Compare against a previous report.json")
 parser.add_argument("--benchmarks", type=Path, help="Include a scalability.py JSON file")
+parser.add_argument("--busbar", action="store_true", help="Run the optional CAD busbar benchmark")
 args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 root = Path(__file__).parent
@@ -80,13 +81,22 @@ for radius, measured in [(15, 9.8), (25, 5.8)]:
     prediction = sample.free_spectral_range * 1e9
     error = abs(prediction / measured - 1)
     measurements.append(dict(radius_um=radius, measured_nm=measured, prediction_nm=prediction, relative_error=error, passed=bool(error < 0.02)))
+# Choose the shift from geometry alone, independent of the microphone data.
+tube = []
+for intervals in (48, 96, 192):
+    cavity = fem.box_mesh(size=(0.61, 0.064, 0.07), shape=(intervals + 1, 4, 4))
+    predicted, _, residual = fem.acoustic_resonance(space=cavity, speed=342, target=6 * 342 / (2 * 0.61))
+    tube.append(dict(intervals=intervals, frequency_hz=predicted, residual=residual))
+tube_reference = dict(source="https://www.acs.psu.edu/drussell/publications/hologram-ajp-3.pdf#page=2", observed_hz=1698, resolution_hz=2, limit=0.015, levels=tube)
+tube_reference["passed"] = abs(predicted / 1698 - 1) < 0.015 and abs(tube[-2]["frequency_hz"] / predicted - 1) < 0.002
 external = {}
 if args.ecosystem:
     for name in ("compare", "optical_ecosystem", "packing", "suspension"):
         check = subprocess.run([sys.executable, root / (name + ".py")], text=True, capture_output=True)
         external[name] = dict(passed=check.returncode == 0, log=check.stdout + check.stderr)
-passed = suite.returncode == 0 and all(r["passed"] for r in rows + runs + measurements + list(external.values()))
+passed = tube_reference["passed"] and suite.returncode == 0 and all(r["passed"] for r in rows + runs + measurements + list(external.values()))
 report = dict(
+    acoustic_experiment=tube_reference,
     experiment=dict(source=source_url, calibration_radius_um=20, calibration_nm=7.3, limit=0.02, holdouts=measurements),
     version=fem.__version__,
     platform=platform.platform(),
@@ -101,6 +111,9 @@ report = dict(
 baseline = json.loads(args.baseline.read_text()) if args.baseline else {}
 previous = {(r["case"], r["level"]): r["error"] for r in baseline.get("convergence", [])}
 (args.output / "references.json").write_text(json.dumps(rows, indent=2, allow_nan=False), encoding="utf-8")
+if args.busbar:
+    benchmark = subprocess.run([sys.executable, root / "busbar.py"], capture_output=True, text=True, check=True)
+    report["busbar"] = json.loads(benchmark.stdout)
 if args.benchmarks:
     report["benchmarks"] = json.loads(args.benchmarks.read_text())
 (args.output / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False), encoding="utf-8")
@@ -133,6 +146,21 @@ for family in dict.fromkeys(r["problem"] for r in rows):
     for row in group:
         html.append(f"<tr><td>{escape(str(row['parameter']))}<td>{row['value']:.7g}<td>{row['reference']:.7g}<td>{row['relative_error']:.3g}<td>{row['tolerance']:.3g}")
     html.append("</table></details>")
+html.append(f"""<h2>Closed tube · sixth longitudinal mode</h2><section>
+<a href="{tube_reference["source"]}">Russell, Parker and Hughes, Fig. 3</a> · 1698 Hz, swept-sine resolution ±2 Hz.
+Rigid 610 × 64 × 70 mm box, 342 m/s. Acceptance requires a frequency difference below 1.5% and final axial mesh change below 0.2%.
+The measurement resolution is separate from the engineering tolerance.
+<table><tr><th>Intervals<th>Predicted Hz<th>Difference (Hz)<th>Relative residual""")
+for record in tube:
+    html.append(f"""<tr><td>{record["intervals"]}<td>{record["frequency_hz"]:.3f}<td>{record["frequency_hz"] - 1698:+.3f}<td>{record["residual"]:.2e}""")
+html.append("</table></section>")
+if args.busbar:
+    html.append(
+        "<h2>Perforated copper busbar</h2><section>10 mV between 300 K terminals. Peak RSS includes previous meshes. The volume and heat balance checks are independent of run time.<table><tr><th>Spacing mm<th>Tetrahedra<th>Mesh s<th>Solve s<th>Peak MiB<th>Power W<th>Peak K<th>Balance defect"
+    )
+    for record in report["busbar"]:
+        html.append(f"""<tr><td>{record["spacing_mm"]}<td>{record["tetrahedra"]}<td>{record["mesh_seconds"]:.3f}<td>{record["solve_seconds"]:.3f}<td>{record["peak_rss_mib"] or "—"}<td>{record["power_W"]:.5f}<td>{record["temperature_K"]:.5f}<td>{record["heat_balance"]:.2e}""")
+    html.append("</table></section>")
 if args.benchmarks:
     html.append("<h2>Solver benchmarks</h2><section><table><tr><th>Method<th>Tetrahedra<th>Median s<th>Peak MiB")
     for name, row in report["benchmarks"]["results"].items():

@@ -1,6 +1,9 @@
 """Bounded engineering experiments for the Studio digital laboratory."""
 
 import numpy as np
+from .time_domain import yee_pulse
+from .continuum import laminar_flow
+from .potential import acoustic_pressure, acoustic_resonance, magnetostatic_2d
 from .coupling import CoupledSystem
 from .ring import Microring
 from .polarimetry import retarder, mueller_matrix
@@ -47,6 +50,133 @@ def _waveplate(*, angle, thickness, tolerance, bandwidth):
     )
     report["polarization"] = dict(wavelengths=waves.tolist(), mueller=mueller_matrix(jones=selected).tolist(), optimum=float(designs[best]))
     return report
+
+
+def _acoustic_cavity(*, length, speed):
+    """Measure the sixth longitudinal mode below transverse cutoff."""
+    counts = [48, 96, 192]
+    errors = []
+    target = 3 * speed / (length * 1e-3)
+    for count in counts:
+        mesh = rectangle_mesh(size=(length * 1e-3, 0.064), shape=(count, 8))
+        frequency, mode, residual = acoustic_resonance(space=mesh, speed=speed, target=target)
+        errors.append(abs(frequency - target))
+    x, y = mesh.points.T
+    exact = np.cos(6 * np.pi * x / (length * 1e-3))
+    if mode @ exact < 0:
+        mode = -mode
+    order = np.lexsort((x, y))
+    return _report(
+        axes=[["Length (mm)", 0, length], ["Height (mm)", 0, 64]],
+        maps={"Pressure mode": mode[order].reshape(9, -1), "Signed error": (mode - exact)[order].reshape(9, -1)},
+        metrics={"Resonance (Hz)": frequency, "Rigid reference (Hz)": target, "Relative residual": residual},
+        refinement="Axial intervals · frequency error (Hz)",
+        levels=counts,
+        values=errors,
+        reference="Sixth longitudinal resonance at 3c/L. Russell, Parker and Hughes measured 1698 Hz at 610 mm. Compare only at the reference geometry.",
+        interpretation="Rigid walls and a uniform cross section make this mode independent of depth. Shortening the tube raises its resonance. The ideal-wall model omits the microphone and speaker.",
+    )
+
+
+def _magnet(*, current, permeability):
+    """Resolve the magnetic potential of a sinusoidal axial winding density."""
+    counts = [8, 16, 32]
+    errors = []
+    mu = 4e-7 * np.pi * permeability
+    for count in counts:
+        mesh = rectangle_mesh(size=(0.002, 0.002), shape=(count, count))
+        u, v = mesh.points[mesh.cells].mean(axis=1).T
+        density = current * 1e6 * np.sin(1000 * np.pi * u) * np.sin(500 * np.pi * v)
+        potential, flux = magnetostatic_2d(space=mesh, permeability=mu, current_density=density)
+        x, y = mesh.points.T
+        exact = mu * current * 1e6 * np.sin(1000 * np.pi * x) * np.sin(500 * np.pi * y) / (1.25e6 * np.pi**2)
+        errors.append(np.linalg.norm(potential - exact) / np.linalg.norm(exact))
+    order = np.lexsort((x, y))
+    return _report(
+        axes=[["Width (mm)", 0, 2], ["Height (mm)", 0, 2]],
+        maps={"Axial potential (nT m)": 1e9 * potential[order].reshape(count + 1, -1), "Signed error (nT m)": 1e9 * (potential - exact)[order].reshape(count + 1, -1)},
+        metrics={"Peak flux density (mT)": 1e3 * max(np.linalg.norm(flux, axis=1)), "Relative error (%)": 100 * errors[-1]},
+        refinement="Intervals · relative potential error",
+        levels=counts,
+        values=errors,
+        reference="Two opposite current lobes have zero net current. For this sinusoidal source the exact potential is μJ divided by the squared spatial wavenumber.",
+        interpretation="The outer wall fixes the axial potential to zero. A uniform linear permeability scales the field. This model excludes saturation.",
+    )
+
+
+def _pulse(*, index, width):
+    """Split a periodic Gaussian sheet into left and right traveling waves."""
+    counts = [48, 96, 192]
+    errors = []
+    for count in counts:
+        length = 12e-6
+        step = length / count
+        x = np.arange(count) * step
+        sheet = np.zeros((count, 2, 2, 3))
+        sheet[..., 1] = np.exp(-(((x[:, None, None] - length / 2) / (width * 1e-6)) ** 2))
+        run = yee_pulse(spacing=step, permittivity=np.full((count, 2, 2), index**2), electric=sheet, steps=count, probes=[(i, 0, 0, 1) for i in range(count)])
+        # H(-dt/2)=0 centers the free solution at -dt/2.
+        distance = (run["time"][:, None] + run["dt"] / 2) * 299792458 / index
+        exact = sum(np.exp(-((((x + sign * distance) % length - length / 2) / (width * 1e-6)) ** 2)) for sign in (-1, 1)) / 2
+        errors.append(np.sqrt(np.mean((run["traces"] - exact) ** 2)))
+    return _report(
+        axes=[["Position (µm)", 0, x[-1] * 1e6], ["Time (fs)", 0, run["time"][-1] * 1e15]],
+        maps={"Electric field (V/m)": run["traces"], "Signed error (V/m)": run["traces"] - exact},
+        metrics={"Transit time (fs)": length * index / 299792458 * 1e15, "Time step (fs)": run["dt"] * 1e15, "RMS error (V/m)": errors[-1]},
+        refinement="Axial cells · RMS error (V/m)",
+        levels=counts,
+        values=errors,
+        reference="Two half-amplitude Gaussian profiles propagate at c/n. The initial magnetic field vanishes one half step before the first sample.",
+        interpretation="The pulse wraps at the periodic ends. Narrow pulses populate more high frequencies and need smaller cells. The 3D grid is uniform across the sheet.",
+    )
+
+
+def _duct(*, frequency, speed):
+    """Compare the driven pressure field to a rigidly terminated tube."""
+    counts = [12, 24, 48]
+    errors = []
+    for count in counts:
+        mesh = rectangle_mesh(size=(1, 0.2), shape=(count, 8))
+        pressure = acoustic_pressure(space=mesh, speed=speed, frequency=frequency, drive="x_min")
+        x, y = mesh.points.T
+        k = 2 * np.pi * frequency / speed
+        exact = np.cos(k * (1 - x)) / np.cos(k)
+        errors.append(np.sqrt(np.mean(abs(pressure - exact) ** 2)))
+    order = np.lexsort((x, y))
+    return _report(
+        axes=[["Length (m)", 0, 1], ["Height (m)", 0, 0.2]],
+        maps={"Pressure (Pa)": pressure.real[order].reshape(9, -1), "Error (Pa)": abs(pressure - exact)[order].reshape(9, -1)},
+        metrics={"Peak (Pa)": max(abs(pressure)), "First resonance (Hz)": speed / 4, "RMS error (Pa)": errors[-1]},
+        refinement="Axial intervals · RMS error (Pa)",
+        levels=counts,
+        values=errors,
+        reference="The rigid end has zero normal pressure gradient. The inlet imposes 1 Pa. The first quarter-wave resonance is c/(4 L).",
+        interpretation="Approaching the resonance amplifies the standing wave. This homogeneous lossless tube omits viscous wall losses.",
+    )
+
+
+def _channel(*, velocity, viscosity):
+    """Pressure-driven planar flow with prescribed parabolic inlet and outlet."""
+    counts = [5, 9, 17]
+    errors = []
+    for count in counts:
+        mesh = rectangle_mesh(size=(4e-3, 1e-3), shape=(2 * count - 2, count - 1))
+        x, y = mesh.points.T
+        profile = 4 * (velocity * 1e-3) * (y / 1e-3) * (1 - y / 1e-3)
+        boundary = np.unique(mesh.boundary_facets)
+        flow = laminar_flow(mesh=mesh, viscosity=viscosity * 1e-3, density=1000, boundary_velocity=np.column_stack((profile[boundary], np.zeros(len(boundary)))))
+        errors.append(np.sqrt(np.mean((flow.velocity[:, 0] - profile) ** 2)) * 1e3)
+    order = np.lexsort((x, y))
+    return _report(
+        axes=[["Length (mm)", 0, 4], ["Height (mm)", 0, 1]],
+        maps={"Axial speed (mm/s)": 1e3 * flow.velocity[order, 0].reshape(count, -1), "Transverse speed (mm/s)": 1e3 * flow.velocity[order, 1].reshape(count, -1)},
+        metrics={"Peak (mm/s)": 1e3 * max(flow.velocity[:, 0]), "Reynolds number": velocity / viscosity, "RMS error (mm/s)": errors[-1]},
+        refinement="Transverse nodes · RMS velocity error",
+        levels=counts,
+        values=errors,
+        reference="Fully developed flow has u = 4 U y/H (1 − y/H). Reynolds number uses peak speed, gap and a density of 1000 kg/m³.",
+        interpretation="The inlet and outlet impose the analytical profile. Inspect the transverse component to see numerical departures from parallel flow.",
+    )
 
 
 def _trap(*, power, radius, waist):
@@ -484,6 +614,11 @@ def _cooler(*, power, conductivity, depth):
 
 
 _STUDIES = {
+    "resonance": (_acoustic_cavity, "Acoustic cavity resonance", "Shorten the cavity", dict(length=500), dict(length=["Length", "mm", 460, 750, 5, 610], speed=["Sound speed", "m/s", 320, 365, 1, 342])),
+    "magnet": (_magnet, "Opposed magnetic windings", "Insert a linear core", dict(permeability=8), dict(current=["Peak current density", "MA/m²", 1, 10, 0.5, 2], permeability=["Relative permeability", "", 1, 10, 1, 1])),
+    "pulse": (_pulse, "Broadband pulse propagation", "Narrow the pulse", dict(width=0.45), dict(index=["Refractive index", "", 1, 3, 0.05, 1.5], width=["Pulse width", "µm", 0.35, 1.2, 0.05, 0.8])),
+    "duct": (_duct, "Acoustic standing wave", "Approach resonance", dict(frequency=75), dict(frequency=["Frequency", "Hz", 15, 78, 1, 50], speed=["Sound speed", "m/s", 320, 365, 1, 340])),
+    "channel": (_channel, "Laminar microchannel", "Double the flow speed", dict(velocity=2), dict(velocity=["Peak speed", "mm/s", 0.5, 4, 0.1, 1], viscosity=["Viscosity", "mPa s", 0.8, 4, 0.1, 1])),
     "trap": (_trap, "Optical tweezers", "Use 30 mW", dict(power=30), dict(power=["Laser power", "mW", 5, 150, 5, 60], radius=["Bead radius", "nm", 10, 50, 1, 40], waist=["Beam waist", "µm", 0.35, 1, 0.01, 0.55])),
     "splitter": (
         _splitter,
