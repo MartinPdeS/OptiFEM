@@ -59,8 +59,8 @@ measure the total runtime.
 
  .. code-block:: none
 
-    Independent final index (0.9208148327100111+1.8225437245869575e-15j)
-    Recycled final index (0.9208148327100131-6.500908733068764e-20j)
+    Independent final index (0.9208148327100111+1.8226699705691226e-15j)
+    Recycled final index (0.9208148327100131+5.983344713255059e-19j)
 
 
 
@@ -94,7 +94,7 @@ Zoom in and select Nodes to inspect individual mesh points.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.308 seconds)
+   **Total running time of the script:** (0 minutes 0.260 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_sweep_recycling.py:

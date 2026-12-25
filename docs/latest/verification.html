@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Numerical verification &#8212; OptiFEM 0.25.1 documentation</title>
+    <title>Numerical verification &#8212; OptiFEM 0.26.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=69eaf3f7"></script>
+    <script src="_static/documentation_options.js?v=6dfaf75d"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.25.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.26.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.25.1" />
+  <meta name="docsearch:version" content="0.26.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -1705,6 +1705,38 @@ if extrapolation leaves the physical range. For laminar flow,
 <code class="docutils literal notranslate"><span class="pre">streamline=True</span></code> adds momentum stabilization to the pressure-stabilized
 formulation. Check mesh sensitivity at your actual flow speed.</p>
 </section>
+<section id="independent-network-checks">
+<h2>Independent network checks<a class="headerlink" href="#independent-network-checks" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/port_network.py</span></code> to reproduce a JSON report for
+a matched TEM guide and a conducting two-mode guide. The latter compares
+propagation constants against rectangular-guide theory on three meshes.
+For width 1.2 µm, height 0.4 µm and wavelength 1 µm, the maximum relative
+error of the first two propagation constants fell from 0.375% to 0.154%
+to 0.0842% in the reference run. Repeat on the actual device geometry.</p>
+<p>For a reciprocal network in consistently phased, power-normalized bases,
+compare the matrix to its transpose. The largest squared singular value
+measures the worst outgoing power for any unit-power coherent launch.
+Only require every squared singular value to equal one when the device
+is lossless and every power-carrying channel is included.</p>
+</section>
+<section id="scalar-extrapolation">
+<h2>Scalar extrapolation<a class="headerlink" href="#scalar-extrapolation" title="Link to this heading">#</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">refinement_estimate</span></code> on four or more uniform grids with the same
+refinement ratio. For a manufactured second-order sequence, the
+following recovers the limit 3 from four scalar samples.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">spacing</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.125</span><span class="p">])</span> <span class="o">*</span> <span class="mf">1e-6</span>
+<span class="n">values</span> <span class="o">=</span> <span class="mi">3</span> <span class="o">-</span> <span class="p">(</span><span class="n">spacing</span> <span class="o">/</span> <span class="mf">1e-6</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">fem</span><span class="o">.</span><span class="n">refinement_estimate</span><span class="p">(</span><span class="n">spacings</span><span class="o">=</span><span class="n">spacing</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="n">values</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>The estimator withholds extrapolation when changes oscillate, stagnate
+or have unstable observed order. It assumes an asymptotic power law and
+cannot detect a bias shared by all grids. Adaptive studies in Studio
+continue to report measured changes separately.</p>
+</section>
 </section>
 
 
@@ -1773,6 +1805,8 @@ formulation. Check mesh sensitivity at your actual flow speed.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stopping-on-a-sensor-reading">Stopping on a sensor reading</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#verifying-a-free-space-scatterer">Verifying a free-space scatterer</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choosing-a-refinement-budget">Choosing a refinement budget</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#independent-network-checks">Independent network checks</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scalar-extrapolation">Scalar extrapolation</a></li>
 </ul>
   </nav></div>
 

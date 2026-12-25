@@ -60,7 +60,7 @@ both xz and zx components. Track the mode with an electric overlap check.
 
  .. code-block:: none
 
-    Final index (1.5523665925821994-2.0953597833761895e-13j)
+    Final index (1.5523665925821994-2.0953641495796987e-13j)
 
 
 
@@ -95,7 +95,7 @@ Zoom in and select Nodes to inspect individual mesh points.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.272 seconds)
+   **Total running time of the script:** (0 minutes 0.232 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_crystal_tilt.py:

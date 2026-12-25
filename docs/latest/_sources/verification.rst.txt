@@ -393,3 +393,40 @@ The original per-field stopping tests remain in force. Reduce relaxation
 if extrapolation leaves the physical range. For laminar flow,
 ``streamline=True`` adds momentum stabilization to the pressure-stabilized
 formulation. Check mesh sensitivity at your actual flow speed.
+
+Independent network checks
+--------------------------
+
+Run ``python validation/port_network.py`` to reproduce a JSON report for
+a matched TEM guide and a conducting two-mode guide. The latter compares
+propagation constants against rectangular-guide theory on three meshes.
+For width 1.2 µm, height 0.4 µm and wavelength 1 µm, the maximum relative
+error of the first two propagation constants fell from 0.375% to 0.154%
+to 0.0842% in the reference run. Repeat on the actual device geometry.
+
+For a reciprocal network in consistently phased, power-normalized bases,
+compare the matrix to its transpose. The largest squared singular value
+measures the worst outgoing power for any unit-power coherent launch.
+Only require every squared singular value to equal one when the device
+is lossless and every power-carrying channel is included.
+
+Scalar extrapolation
+--------------------
+
+Use ``refinement_estimate`` on four or more uniform grids with the same
+refinement ratio. For a manufactured second-order sequence, the
+following recovers the limit 3 from four scalar samples.
+
+.. code-block:: python
+
+   import numpy as np
+   import OptiFEM as fem
+
+   spacing = np.array([1, 0.5, 0.25, 0.125]) * 1e-6
+   values = 3 - (spacing / 1e-6)**2
+   print(fem.refinement_estimate(spacings=spacing, values=values))
+
+The estimator withholds extrapolation when changes oscillate, stagnate
+or have unstable observed order. It assumes an asymptotic power law and
+cannot detect a bias shared by all grids. Adaptive studies in Studio
+continue to report measured changes separately.

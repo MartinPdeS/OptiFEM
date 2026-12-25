@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Index &#8212; OptiFEM 0.25.1 documentation</title>
+    <title>Index &#8212; OptiFEM 0.26.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=69eaf3f7"></script>
+    <script src="_static/documentation_options.js?v=6dfaf75d"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.25.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.26.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.25.1" />
+  <meta name="docsearch:version" content="0.26.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -888,7 +888,11 @@
       <li><a href="reference.html#OptiFEM.CoupledSystem.evolve">evolve() (CoupledSystem method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.GuidedPorts.excite">excite() (GuidedPorts method)</a>
+
+      <ul>
+        <li><a href="reference.html#OptiFEM.TEMNetwork.excite">(TEMNetwork method)</a>
 </li>
+      </ul></li>
       <li><a href="reference.html#OptiFEM.FreeSpaceResult.extinction">extinction (FreeSpaceResult attribute)</a>
 </li>
   </ul></td>
@@ -922,6 +926,8 @@
       <li><a href="verification.html#OptiFEM.ElasticSolid.finite_strain">finite_strain() (ElasticSolid method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.StaticField.flux">flux (StaticField property)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.TEMNetwork.forward">forward (TEMNetwork attribute)</a>
 </li>
       <li><a href="reference.html#OptiFEM.FreeSpaceResult">FreeSpaceResult (class in OptiFEM)</a>
 </li>
@@ -1319,6 +1325,8 @@
 </li>
       <li><a href="reference.html#OptiFEM.Sample.refine_region">refine_region() (Sample method)</a>
 </li>
+      <li><a href="reference.html#OptiFEM.refinement_estimate">refinement_estimate() (in module OptiFEM)</a>
+</li>
       <li><a href="reference.html#OptiFEM.EMEResult.reflection">reflection (EMEResult property)</a>
 </li>
       <li><a href="reference.html#OptiFEM.WaveguideMesh.refractive_index">refractive_index() (WaveguideMesh method)</a>
@@ -1366,12 +1374,16 @@
       <li><a href="reference.html#OptiFEM.ConvergenceStudy.residuals">residuals (ConvergenceStudy attribute)</a>
 
       <ul>
+        <li><a href="reference.html#OptiFEM.GuidedPorts.residuals">(GuidedPorts attribute)</a>
+</li>
         <li><a href="reference.html#OptiFEM.VectorModes.residuals">(VectorModes attribute)</a>
 </li>
       </ul></li>
       <li><a href="reference.html#OptiFEM.ConvergenceStudy.resolutions">resolutions (ConvergenceStudy attribute)</a>
 </li>
       <li><a href="reference.html#OptiFEM.Resonances">Resonances (class in OptiFEM)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.TEMNetwork.reverse">reverse (TEMNetwork attribute)</a>
 </li>
       <li><a href="reference.html#OptiFEM.geometries.RibWaveguide">RibWaveguide (class in OptiFEM.geometries)</a>
 </li>
@@ -1405,6 +1417,8 @@
         <li><a href="reference.html#OptiFEM.FreeSpaceResult.scattering">(FreeSpaceResult attribute)</a>
 </li>
         <li><a href="reference.html#OptiFEM.GuidedPorts.scattering">(GuidedPorts attribute)</a>
+</li>
+        <li><a href="reference.html#OptiFEM.TEMNetwork.scattering">(TEMNetwork property)</a>
 </li>
       </ul></li>
       <li><a href="reference.html#OptiFEM.Scattering3D">Scattering3D (class in OptiFEM)</a>
@@ -1501,6 +1515,8 @@
 </li>
       <li><a href="reference.html#OptiFEM.solve_scattering_3d">solve_scattering_3d() (in module OptiFEM)</a>
 </li>
+      <li><a href="reference.html#OptiFEM.solve_tem_network">solve_tem_network() (in module OptiFEM)</a>
+</li>
       <li><a href="reference.html#OptiFEM.solve_vector_modes">solve_vector_modes() (in module OptiFEM)</a>
 </li>
       <li><a href="reference.html#OptiFEM.FreeSpaceResult.solver">solver (FreeSpaceResult attribute)</a>
@@ -1572,6 +1588,8 @@
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference.html#OptiFEM.Material.tabulated">tabulated() (Material class method)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.TEMNetwork">TEMNetwork (class in OptiFEM)</a>
 </li>
       <li><a href="reference.html#OptiFEM.PhotothermalResult.temperature">temperature (PhotothermalResult attribute)</a>
 
@@ -1653,10 +1671,10 @@
       </ul></li>
       <li><a href="reference.html#OptiFEM.VectorModes">VectorModes (class in OptiFEM)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference.html#OptiFEM.PMLResult.verification">verification (PMLResult attribute)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference.html#OptiFEM.VerificationCheck">VerificationCheck (class in OptiFEM)</a>
 </li>
       <li><a href="reference.html#OptiFEM.VerificationResult">VerificationResult (class in OptiFEM)</a>
@@ -1664,6 +1682,8 @@
       <li><a href="reference.html#OptiFEM.Waveguide.verify">verify() (Waveguide method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.verify_modes">verify_modes() (in module OptiFEM)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.verify_network">verify_network() (in module OptiFEM)</a>
 </li>
   </ul></td>
 </tr></table>

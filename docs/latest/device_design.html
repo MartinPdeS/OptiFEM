@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Device design and verification &#8212; OptiFEM 0.25.1 documentation</title>
+    <title>Device design and verification &#8212; OptiFEM 0.26.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=69eaf3f7"></script>
+    <script src="_static/documentation_options.js?v=6dfaf75d"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.25.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.26.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.25.1" />
+  <meta name="docsearch:version" content="0.26.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -1086,7 +1086,7 @@ for laminar obstacles, finite depth, startup and scalar transport.</p>
 </section>
 <section id="studio-coverage-by-symbol">
 <h2>Studio coverage by symbol<a class="headerlink" href="#studio-coverage-by-symbol" title="Link to this heading">#</a></h2>
-<p>Studio and its device laboratory directly reference 44 of 129 public engine exports.
+<p>Studio and its device laboratory directly reference 48 of 135 public engine exports.
 This inventory tracks imports and module attributes. A reference can be
 an internal implementation detail. An empty entry can still be reached
 indirectly through another solver. Result types and low-level building
@@ -1247,7 +1247,7 @@ blocks are included. These counts do not measure feature parity.</p>
 <td><p>—</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">FunctionSpace</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">channel.py</span></code>, <code class="docutils literal notranslate"><span class="pre">mesh.py</span></code>, <code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">builder.py</span></code>, <code class="docutils literal notranslate"><span class="pre">channel.py</span></code>, <code class="docutils literal notranslate"><span class="pre">mesh.py</span></code>, <code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">gaussian_sheet</span></code></p></td>
 <td><p>—</p></td>
@@ -1292,7 +1292,7 @@ blocks are included. These counts do not measure feature parity.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">studio.py</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MaxwellVolume</span></code></p></td>
-<td><p>—</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Microring</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code>, <code class="docutils literal notranslate"><span class="pre">server.py</span></code></p></td>
@@ -1351,70 +1351,76 @@ blocks are included. These counts do not measure feature parity.</p>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">rectangle_mesh</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code>, <code class="docutils literal notranslate"><span class="pre">studio.py</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Resonances</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">refinement_estimate</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">retarder</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Resonances</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">retarder</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">robust_front</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">robust_front</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Rotation</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Rotation</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">studio.py</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Sample</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Sample</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Scattering3D</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Scattering3D</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">scattering_polarimetry</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">scattering_polarimetry</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SchwarzSolver</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SchwarzSolver</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sector_mesh</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sector_mesh</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sensitivity</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sensitivity</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SensitivityResult</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SensitivityResult</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">shape_gradient</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">shape_gradient</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">sheath_study</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">sheath_study</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">laboratory.py</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">solve_bloch_3d</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solve_bloch_3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">bands.py</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solve_diffusion</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">solve_diffusion</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">solve_goal</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solve_goal</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solve_kerr_mode</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">solve_kerr_mode</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">solve_maxwell_3d</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solve_maxwell_3d</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solve_mode_adaptive</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">solve_mode_adaptive</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">solve_modes</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solve_modes</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solve_photothermal</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">solve_photothermal</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">solve_scattering_3d</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solve_scattering_3d</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">solve_tem_network</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">solve_vector_modes</span></code></p></td>
@@ -1438,6 +1444,12 @@ blocks are included. These counts do not measure feature parity.</p>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SweepDataset</span></code></p></td>
 <td><p>—</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TEMNetwork</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TetrahedralMesh</span></code></p></td>
+<td><p>—</p></td>
+</tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">thermal_topology</span></code></p></td>
 <td><p>—</p></td>
 </tr>
@@ -1456,20 +1468,26 @@ blocks are included. These counts do not measure feature parity.</p>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">track_modes</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">builder.py</span></code>, <code class="docutils literal notranslate"><span class="pre">studio.py</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">VectorModes</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">turbulent_channel</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">channel.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">VectorModes</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">VectorResonances</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">VectorResonances</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">VerificationCheck</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">VerificationCheck</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">VerificationResult</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">VerificationResult</span></code></p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">verify_modes</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">verify_modes</span></code></p></td>
 <td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">verify_network</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">volume.py</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">verify_ports</span></code></p></td>
 <td><p>—</p></td>
@@ -1478,7 +1496,7 @@ blocks are included. These counts do not measure feature parity.</p>
 <td><p>—</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Waveguide</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">builder.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">builder.py</span></code>, <code class="docutils literal notranslate"><span class="pre">refinement.py</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">WaveguideMesh</span></code></p></td>
 <td><p>—</p></td>

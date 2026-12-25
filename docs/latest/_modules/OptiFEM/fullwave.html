@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.fullwave &#8212; OptiFEM 0.25.1 documentation</title>
+    <title>OptiFEM.fullwave &#8212; OptiFEM 0.26.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=69eaf3f7"></script>
+    <script src="../../_static/documentation_options.js?v=6dfaf75d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.25.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.26.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.25.1" />
+  <meta name="docsearch:version" content="0.26.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -851,7 +851,7 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_port_solutions</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">wavelengths</span><span class="p">,</span> <span class="n">permittivity</span><span class="p">,</span> <span class="n">port_index</span><span class="p">,</span> <span class="n">pml_depth</span><span class="p">,</span> <span class="n">workers</span><span class="p">,</span> <span class="n">field_directory</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">jobs</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">geometry</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ports_only</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">krylov_bytes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_port_solutions</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">wavelengths</span><span class="p">,</span> <span class="n">permittivity</span><span class="p">,</span> <span class="n">port_index</span><span class="p">,</span> <span class="n">pml_depth</span><span class="p">,</span> <span class="n">workers</span><span class="p">,</span> <span class="n">field_directory</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">jobs</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">geometry</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ports_only</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">krylov_bytes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">incident_port</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Return port fields using shared geometry and frequency-independent blocks."""</span>
     <span class="n">workers</span> <span class="o">=</span> <span class="n">_workers</span><span class="p">(</span><span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">)</span>
     <span class="n">wavelengths</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">wavelengths</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"wavelengths"</span><span class="p">)</span>
@@ -991,7 +991,7 @@
             <span class="n">local</span> <span class="o">=</span> <span class="n">single</span>
         <span class="k">for</span> <span class="n">rows</span><span class="p">,</span> <span class="n">trace_mass</span> <span class="ow">in</span> <span class="n">traces</span><span class="p">:</span>
             <span class="n">local</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span> <span class="o">-=</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">beta</span> <span class="o">*</span> <span class="n">trace_mass</span>
-        <span class="n">rhs</span> <span class="o">=</span> <span class="o">-</span><span class="mi">2</span><span class="n">j</span> <span class="o">*</span> <span class="n">beta</span> <span class="o">*</span> <span class="n">ports</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="n">free</span><span class="p">]</span>
+        <span class="n">rhs</span> <span class="o">=</span> <span class="o">-</span><span class="mi">2</span><span class="n">j</span> <span class="o">*</span> <span class="n">beta</span> <span class="o">*</span> <span class="n">ports</span><span class="p">[</span><span class="n">incident_port</span><span class="p">][</span><span class="n">free</span><span class="p">]</span>
         <span class="n">solution</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">edges</span><span class="p">),</span> <span class="nb">complex</span><span class="p">)</span>
         <span class="n">solution</span><span class="p">[</span><span class="n">free</span><span class="p">],</span> <span class="n">history</span><span class="p">,</span> <span class="n">iterations</span><span class="p">,</span> <span class="n">method</span> <span class="o">=</span> <span class="n">solve_edges</span><span class="p">(</span><span class="n">points</span><span class="o">=</span><span class="n">points</span><span class="p">,</span> <span class="n">local</span><span class="o">=</span><span class="n">local</span><span class="p">,</span> <span class="n">rhs</span><span class="o">=</span><span class="n">rhs</span><span class="p">,</span> <span class="n">cells</span><span class="o">=</span><span class="n">cells</span><span class="p">,</span> <span class="n">dofs</span><span class="o">=</span><span class="n">dofs</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
         <span class="n">field</span> <span class="o">=</span> <span class="n">magnetic</span> <span class="o">=</span> <span class="kc">None</span>
@@ -999,7 +999,7 @@
             <span class="n">values</span> <span class="o">=</span> <span class="n">solution</span><span class="p">[</span><span class="n">ids</span><span class="p">]</span>
             <span class="n">field</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ti,tij-&gt;tj"</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">centroid_basis</span><span class="p">)</span>
             <span class="n">magnetic</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"ti,tij-&gt;tj"</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">curl</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">k</span> <span class="o">*</span> <span class="mf">376.730313668</span><span class="p">)</span>
-        <span class="n">reflection</span><span class="p">,</span> <span class="n">transmission</span> <span class="o">=</span> <span class="p">[</span><span class="nb">complex</span><span class="p">(</span><span class="n">v</span> <span class="o">@</span> <span class="n">solution</span> <span class="o">/</span> <span class="p">(</span><span class="n">sizes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">sizes</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">ports</span><span class="p">]</span>
+        <span class="n">reflection</span><span class="p">,</span> <span class="n">transmission</span> <span class="o">=</span> <span class="p">[</span><span class="nb">complex</span><span class="p">(</span><span class="n">v</span> <span class="o">@</span> <span class="n">solution</span> <span class="o">/</span> <span class="p">(</span><span class="n">sizes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">sizes</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="n">ports</span><span class="p">[</span><span class="n">incident_port</span><span class="p">],</span> <span class="n">ports</span><span class="p">[</span><span class="mi">1</span> <span class="o">-</span> <span class="n">incident_port</span><span class="p">])]</span>
         <span class="k">if</span> <span class="n">field_directory</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">path</span> <span class="o">=</span> <span class="n">field_directory</span> <span class="o">/</span> <span class="sa">f</span><span class="s2">"fields-</span><span class="si">{</span><span class="n">number</span><span class="si">:</span><span class="s2">06d</span><span class="si">}</span><span class="s2">.npy"</span>
             <span class="n">storage</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">lib</span><span class="o">.</span><span class="n">format</span><span class="o">.</span><span class="n">open_memmap</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"w+"</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">field</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="o">*</span><span class="n">field</span><span class="o">.</span><span class="n">shape</span><span class="p">))</span>
@@ -1022,6 +1022,76 @@
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">solve_frequency</span><span class="p">,</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">wavelengths</span><span class="p">))))</span>
     <span class="k">with</span> <span class="n">ThreadPoolExecutor</span><span class="p">(</span><span class="n">max_workers</span><span class="o">=</span><span class="n">jobs</span><span class="p">)</span> <span class="k">as</span> <span class="n">pool</span><span class="p">:</span>
         <span class="k">return</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">pool</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">solve_frequency</span><span class="p">,</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">wavelengths</span><span class="p">))))</span>
+
+
+<div class="viewcode-block" id="TEMNetwork">
+<a class="viewcode-back" href="../../reference.html#OptiFEM.TEMNetwork">[docs]</a>
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">TEMNetwork</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Bidirectional unit-Ey responses in identical lossless leads."""</span>
+
+    <span class="n">forward</span><span class="p">:</span> <span class="n">Scattering3D</span>
+    <span class="n">reverse</span><span class="p">:</span> <span class="n">Scattering3D</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">scattering</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return the complex 2×2 S matrix, outgoing rows and incident columns."""</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="bp">self</span><span class="o">.</span><span class="n">forward</span><span class="o">.</span><span class="n">s11</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">reverse</span><span class="o">.</span><span class="n">s21</span><span class="p">],</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">forward</span><span class="o">.</span><span class="n">s21</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">reverse</span><span class="o">.</span><span class="n">s11</span><span class="p">]])</span>
+
+<div class="viewcode-block" id="TEMNetwork.excite">
+<a class="viewcode-back" href="../../reference.html#OptiFEM.TEMNetwork.excite">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">excite</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">amplitudes</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Superpose coherent inputs at the two physical reference planes.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        amplitudes : array_like, shape (2,)</span>
+<span class="sd">            Complex peak Ey in V/m at the lower and upper z faces.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        tuple of ndarray</span>
+<span class="sd">            Outgoing TEM amplitudes (2,) in V/m, centroid electric (T,3)</span>
+<span class="sd">            in V/m and magnetic (T,3) in A/m. Higher modes are excluded</span>
+<span class="sd">            from port amplitudes, including above cutoff.</span>
+<span class="sd">        """</span>
+        <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">amplitudes</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">values</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">2</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Provide two finite complex port amplitudes."</span><span class="p">)</span>
+        <span class="n">first</span><span class="p">,</span> <span class="n">second</span> <span class="o">=</span> <span class="n">values</span>
+        <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">scattering</span> <span class="o">@</span> <span class="n">values</span><span class="p">,</span> <span class="n">first</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">forward</span><span class="o">.</span><span class="n">electric</span> <span class="o">+</span> <span class="n">second</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">reverse</span><span class="o">.</span><span class="n">electric</span><span class="p">,</span> <span class="n">first</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">forward</span><span class="o">.</span><span class="n">magnetic</span> <span class="o">+</span> <span class="n">second</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">reverse</span><span class="o">.</span><span class="n">magnetic</span><span class="p">)</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="solve_tem_network">
+<a class="viewcode-back" href="../../reference.html#OptiFEM.solve_tem_network">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_tem_network</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">wavelength</span><span class="p">,</span> <span class="n">permittivity</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">port_index</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">solver</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="mi">2400</span><span class="p">,</span> <span class="n">restart</span><span class="o">=</span><span class="mi">140</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Solve independent excitations at both ends of a matched rectangular guide.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    mesh : FunctionSpace</span>
+<span class="sd">        Linear tetrahedra in metres with PEC y and PMC x walls.</span>
+<span class="sd">    wavelength : float</span>
+<span class="sd">        Vacuum wavelength in metres.</span>
+<span class="sd">    permittivity : complex or array_like, shape (T,)</span>
+<span class="sd">        Passive relative permittivity, uniform in the two leads.</span>
+<span class="sd">    port_index : float</span>
+<span class="sd">        Common lossless lead index.</span>
+<span class="sd">    workers, solver, rtol, max_iterations, restart : optional</span>
+<span class="sd">        Linear solver controls as in solve_maxwell_3d.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    TEMNetwork</span>
+<span class="sd">        Two independently solved columns, without assuming reciprocity.</span>
+<span class="sd">        Use below higher-mode cutoff. Both ends are matched, without PML.</span>
+<span class="sd">    """</span>
+    <span class="n">settings</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">wavelengths</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">wavelength</span><span class="p">]),</span> <span class="n">permittivity</span><span class="o">=</span><span class="n">permittivity</span><span class="p">,</span> <span class="n">port_index</span><span class="o">=</span><span class="n">port_index</span><span class="p">,</span> <span class="n">pml_depth</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">,</span> <span class="n">solver</span><span class="o">=</span><span class="n">solver</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="n">max_iterations</span><span class="p">,</span> <span class="n">restart</span><span class="o">=</span><span class="n">restart</span><span class="p">)</span>
+    <span class="n">forward</span><span class="p">,</span> <span class="n">reverse</span> <span class="o">=</span> <span class="p">(</span><span class="n">_port_solutions</span><span class="p">(</span><span class="n">incident_port</span><span class="o">=</span><span class="n">side</span><span class="p">,</span> <span class="o">**</span><span class="n">settings</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">side</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">TEMNetwork</span><span class="p">(</span><span class="n">forward</span><span class="o">=</span><span class="n">forward</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="n">reverse</span><span class="p">)</span></div>
+
 </pre></div>
 
   
