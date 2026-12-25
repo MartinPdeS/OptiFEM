@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>3D — Scattering, transmission and transport &#8212; OptiFEM 0.25.0 documentation</title>
+    <title>3D — Scattering, transmission and transport &#8212; OptiFEM 0.25.1 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=c0aa8791"></script>
+    <script src="../../_static/documentation_options.js?v=69eaf3f7"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.25.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.25.0" />
+  <meta name="docsearch:version" content="0.25.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -596,6 +596,9 @@
 <li class="toctree-l2"><a class="reference internal" href="absorber_shadow.html">Image the shadow of a buried absorber</a></li>
 <li class="toctree-l2"><a class="reference internal" href="adaptive_source.html">Refine a surface source</a></li>
 <li class="toctree-l2"><a class="reference internal" href="bragg_scan.html">Build a three-pair Bragg reflector</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad_assembly.html">Mesh a STEP assembly</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad_component.html">Inspect a machined STEP component</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad_sink.html">Sew an IGES heat sink</a></li>
 <li class="toctree-l2"><a class="reference internal" href="field_benchmarks.html">Check three analytical solutions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="film_spectrum.html">Find a dielectric film’s transmission peak</a></li>
 <li class="toctree-l2"><a class="reference internal" href="guided_volume.html">Measure reflections in a straight guide</a></li>
@@ -702,6 +705,8 @@ of a dielectric film using tetrahedral Maxwell elements.</p>
 <p>Explore light transport in a tetrahedral volume. Move the illumination
 across a surface, resolve a buried sphere and measure its effect on the
 transmitted field.</p>
+<p>Import a STEP assembly, inspect a machined bore or sew the surfaces of an
+IGES heat sink. Rotate each model alongside its tetrahedral mesh.</p>
 <div id='sg-tag-list' class='sphx-glr-tag-list'></div><div class="sphx-glr-thumbnails"><div class="sphx-glr-thumbcontainer" tooltip="Illuminate an entire face and compare the opposite face with and without a spherical inclusion. Use the same mesh and diffusion coefficient for both solves to isolate the effect of added absorption."><img alt="" src="../../_images/sphx_glr_absorber_shadow_thumb.png" />
 <p><a class="reference internal" href="absorber_shadow.html"><span class="doc">Image the shadow of a buried absorber</span></a></p>
   <div class="sphx-glr-thumbnail-title">Image the shadow of a buried absorber</div>
@@ -711,6 +716,15 @@ transmitted field.</p>
 </div><div class="sphx-glr-thumbcontainer" tooltip="Stack alternating quarter-wave layers of index 2 and 1 in an air-filled TEM guide. Run two frequencies concurrently and locate the reflection band. Each 125 nm high-index layer and 250 nm air gap adds a half wave of optical path at 1 µm."><img alt="" src="../../_images/sphx_glr_bragg_scan_thumb.png" />
 <p><a class="reference internal" href="bragg_scan.html"><span class="doc">Build a three-pair Bragg reflector</span></a></p>
   <div class="sphx-glr-thumbnail-title">Build a three-pair Bragg reflector</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Import all 18 solids of the AS1 mechanical assembly and keep each part in a separate region."><img alt="" src="../../_images/sphx_glr_cad_assembly_thumb.png" />
+<p><a class="reference internal" href="cad_assembly.html"><span class="doc">Mesh a STEP assembly</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Mesh a STEP assembly</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Compare the circular bore and flat wrench faces with their piecewise planar mesh."><img alt="" src="../../_images/sphx_glr_cad_component_thumb.png" />
+<p><a class="reference internal" href="cad_component.html"><span class="doc">Inspect a machined STEP component</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Inspect a machined STEP component</div>
+</div><div class="sphx-glr-thumbcontainer" tooltip="Recover a single solid from the surfaces of a nine-fin heat sink with four mounting holes."><img alt="" src="../../_images/sphx_glr_cad_sink_thumb.png" />
+<p><a class="reference internal" href="cad_sink.html"><span class="doc">Sew an IGES heat sink</span></a></p>
+  <div class="sphx-glr-thumbnail-title">Sew an IGES heat sink</div>
 </div><div class="sphx-glr-thumbcontainer" tooltip="A small residual alone cannot establish spatial accuracy. Compare pressure in a rigid duct and magnetic flux in a current sheet on three meshes. The clamped bar then checks the scale and sign of displacement."><img alt="" src="../../_images/sphx_glr_field_benchmarks_thumb.png" />
 <p><a class="reference internal" href="field_benchmarks.html"><span class="doc">Check three analytical solutions</span></a></p>
   <div class="sphx-glr-thumbnail-title">Check three analytical solutions</div>

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Computation times &#8212; OptiFEM 0.25.0 documentation</title>
+    <title>Computation times &#8212; OptiFEM 0.25.1 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=c0aa8791"></script>
+    <script src="../../_static/documentation_options.js?v=69eaf3f7"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.25.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.25.0" />
+  <meta name="docsearch:version" content="0.25.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -613,6 +613,9 @@
 <li class="toctree-l3"><a class="reference internal" href="absorber_shadow.html">Image the shadow of a buried absorber</a></li>
 <li class="toctree-l3"><a class="reference internal" href="adaptive_source.html">Refine a surface source</a></li>
 <li class="toctree-l3"><a class="reference internal" href="bragg_scan.html">Build a three-pair Bragg reflector</a></li>
+<li class="toctree-l3"><a class="reference internal" href="cad_assembly.html">Mesh a STEP assembly</a></li>
+<li class="toctree-l3"><a class="reference internal" href="cad_component.html">Inspect a machined STEP component</a></li>
+<li class="toctree-l3"><a class="reference internal" href="cad_sink.html">Sew an IGES heat sink</a></li>
 <li class="toctree-l3"><a class="reference internal" href="field_benchmarks.html">Check three analytical solutions</a></li>
 <li class="toctree-l3"><a class="reference internal" href="film_spectrum.html">Find a dielectric film’s transmission peak</a></li>
 <li class="toctree-l3"><a class="reference internal" href="guided_volume.html">Measure reflections in a straight guide</a></li>
@@ -719,7 +722,7 @@
   
   <section id="computation-times">
 <span id="sphx-glr-gallery-3d-sg-execution-times"></span><h1>Computation times<a class="headerlink" href="#computation-times" title="Link to this heading">#</a></h1>
-<p><strong>00:09.771</strong> total execution time for 18 files <strong>from gallery/3D</strong>:</p>
+<p><strong>00:09.533</strong> total execution time for 21 files <strong>from gallery/3D</strong>:</p>
 <div class="docutils container">
 <style scoped>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet" />
@@ -741,75 +744,87 @@ $(document).ready( function () {
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="thermal_feedback.html#sphx-glr-gallery-3d-thermal-feedback-py"><span class="std std-ref">Close an optical heating loop</span></a> (<code class="docutils literal notranslate"><span class="pre">thermal_feedback.py</span></code>)</p></td>
-<td><p>00:01.880</p></td>
+<td><p>00:01.656</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="film_spectrum.html#sphx-glr-gallery-3d-film-spectrum-py"><span class="std std-ref">Find a dielectric film’s transmission peak</span></a> (<code class="docutils literal notranslate"><span class="pre">film_spectrum.py</span></code>)</p></td>
-<td><p>00:01.460</p></td>
+<td><p>00:01.451</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="ring_heater.html#sphx-glr-gallery-3d-ring-heater-py"><span class="std std-ref">Look beneath a microscopic ring heater</span></a> (<code class="docutils literal notranslate"><span class="pre">ring_heater.py</span></code>)</p></td>
-<td><p>00:01.300</p></td>
+<td><p>00:01.315</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="bragg_scan.html#sphx-glr-gallery-3d-bragg-scan-py"><span class="std std-ref">Build a three-pair Bragg reflector</span></a> (<code class="docutils literal notranslate"><span class="pre">bragg_scan.py</span></code>)</p></td>
-<td><p>00:00.943</p></td>
+<td><p>00:00.962</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="adaptive_source.html#sphx-glr-gallery-3d-adaptive-source-py"><span class="std std-ref">Refine a surface source</span></a> (<code class="docutils literal notranslate"><span class="pre">adaptive_source.py</span></code>)</p></td>
-<td><p>00:00.758</p></td>
+<td><p>00:00.739</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="absorber_shadow.html#sphx-glr-gallery-3d-absorber-shadow-py"><span class="std std-ref">Image the shadow of a buried absorber</span></a> (<code class="docutils literal notranslate"><span class="pre">absorber_shadow.py</span></code>)</p></td>
-<td><p>00:00.738</p></td>
+<td><p>00:00.730</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="polarized_cube.html#sphx-glr-gallery-3d-polarized-cube-py"><span class="std std-ref">Rotate the radiation pattern of a dielectric cube</span></a> (<code class="docutils literal notranslate"><span class="pre">polarized_cube.py</span></code>)</p></td>
-<td><p>00:00.523</p></td>
+<td><p>00:00.522</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="resonant_film.html#sphx-glr-gallery-3d-resonant-film-py"><span class="std std-ref">Track absorption through a dispersive film</span></a> (<code class="docutils literal notranslate"><span class="pre">resonant_film.py</span></code>)</p></td>
-<td><p>00:00.519</p></td>
+<td><p>00:00.512</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="local_mesh.html#sphx-glr-gallery-3d-local-mesh-py"><span class="std std-ref">Refine one absorbing inclusion</span></a> (<code class="docutils literal notranslate"><span class="pre">local_mesh.py</span></code>)</p></td>
-<td><p>00:00.489</p></td>
+<td><p>00:00.500</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="field_benchmarks.html#sphx-glr-gallery-3d-field-benchmarks-py"><span class="std std-ref">Check three analytical solutions</span></a> (<code class="docutils literal notranslate"><span class="pre">field_benchmarks.py</span></code>)</p></td>
-<td><p>00:00.334</p></td>
+<td><p>00:00.328</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="moving_film.html#sphx-glr-gallery-3d-moving-film-py"><span class="std std-ref">Read displacement from reflected phase</span></a> (<code class="docutils literal notranslate"><span class="pre">moving_film.py</span></code>)</p></td>
-<td><p>00:00.156</p></td>
-<td><p>0.0</p></td>
-</tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="source_scan.html#sphx-glr-gallery-3d-source-scan-py"><span class="std std-ref">Scan a source across a slab</span></a> (<code class="docutils literal notranslate"><span class="pre">source_scan.py</span></code>)</p></td>
 <td><p>00:00.155</p></td>
 <td><p>0.0</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="source_scan.html#sphx-glr-gallery-3d-source-scan-py"><span class="std std-ref">Scan a source across a slab</span></a> (<code class="docutils literal notranslate"><span class="pre">source_scan.py</span></code>)</p></td>
+<td><p>00:00.149</p></td>
+<td><p>0.0</p></td>
+</tr>
 <tr class="row-even"><td><p><a class="reference internal" href="guided_volume.html#sphx-glr-gallery-3d-guided-volume-py"><span class="std std-ref">Measure reflections in a straight guide</span></a> (<code class="docutils literal notranslate"><span class="pre">guided_volume.py</span></code>)</p></td>
-<td><p>00:00.142</p></td>
+<td><p>00:00.140</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="heated_ring.html#sphx-glr-gallery-3d-heated-ring-py"><span class="std std-ref">Tune a silicon microring with heat</span></a> (<code class="docutils literal notranslate"><span class="pre">heated_ring.py</span></code>)</p></td>
-<td><p>00:00.108</p></td>
+<td><p>00:00.106</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="thermal_slab.html#sphx-glr-gallery-3d-thermal-slab-py"><span class="std std-ref">Cool a three-dimensional slab</span></a> (<code class="docutils literal notranslate"><span class="pre">thermal_slab.py</span></code>)</p></td>
-<td><p>00:00.087</p></td>
+<td><p>00:00.086</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="lossy_window.html#sphx-glr-gallery-3d-lossy-window-py"><span class="std std-ref">Track energy through a lossy window</span></a> (<code class="docutils literal notranslate"><span class="pre">lossy_window.py</span></code>)</p></td>
-<td><p>00:00.078</p></td>
+<td><p>00:00.077</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="vector_cavity.html#sphx-glr-gallery-3d-vector-cavity-py"><span class="std std-ref">Resolve the loss of a dielectric cavity</span></a> (<code class="docutils literal notranslate"><span class="pre">vector_cavity.py</span></code>)</p></td>
-<td><p>00:00.070</p></td>
+<td><p>00:00.073</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="octree_corner.html#sphx-glr-gallery-3d-octree-corner-py"><span class="std std-ref">Refine a corner in three dimensions</span></a> (<code class="docutils literal notranslate"><span class="pre">octree_corner.py</span></code>)</p></td>
 <td><p>00:00.029</p></td>
+<td><p>0.0</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="cad_sink.html#sphx-glr-gallery-3d-cad-sink-py"><span class="std std-ref">Sew an IGES heat sink</span></a> (<code class="docutils literal notranslate"><span class="pre">cad_sink.py</span></code>)</p></td>
+<td><p>00:00.002</p></td>
+<td><p>0.0</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="cad_assembly.html#sphx-glr-gallery-3d-cad-assembly-py"><span class="std std-ref">Mesh a STEP assembly</span></a> (<code class="docutils literal notranslate"><span class="pre">cad_assembly.py</span></code>)</p></td>
+<td><p>00:00.001</p></td>
+<td><p>0.0</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="cad_component.html#sphx-glr-gallery-3d-cad-component-py"><span class="std std-ref">Inspect a machined STEP component</span></a> (<code class="docutils literal notranslate"><span class="pre">cad_component.py</span></code>)</p></td>
+<td><p>00:00.001</p></td>
 <td><p>0.0</p></td>
 </tr>
 </tbody>
