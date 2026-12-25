@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Simulate time-resolved planar channel wakes with obstacles, velocity, pressure and vorticity snapshots.
+- Report failed wake limits with measured values and suggested changes to the recording window, grid or flow model.
+
 ## [0.26.0] - 2026-12-25
 
 - Solve coherent port networks and verify power, residuals and grid convergence.

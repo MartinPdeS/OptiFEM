@@ -37,6 +37,7 @@ from .photothermal import PhotothermalResult, solve_photothermal
 from .cad import CAD
 from .resonator import MaxwellVolume, VectorResonances, radial_stretch, gaussian_sheet
 from .focusing import sheath_study, beam_signal, design_focus
+from .wake import channel_wake
 from .flowcell import turbulent_channel, extrude_channel, focused_flow, crossing_events, trace_particles, flow_cell
 from .continuum import EnthalpyHeat, FlowResult, laminar_flow
 from .inverse_design import PortOptimizer, PortDesign
@@ -71,6 +72,7 @@ __all__ = [
     "crossing_events",
     "extrude_channel",
     "flow_cell",
+    "channel_wake",
     "turbulent_channel",
     "sheath_study",
     "beam_signal",
