@@ -60,7 +60,7 @@ two orthogonal TE modes have different impedances and preserve parity.
 
  .. code-block:: none
 
-    Maximum field mismatch 6.077720345181913e-09
+    Maximum field mismatch 6.07772105417746e-09
 
 
 
@@ -95,7 +95,7 @@ Zoom in and select Nodes to inspect individual mesh points.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.134 seconds)
+   **Total running time of the script:** (0 minutes 0.102 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_eme_interface.py:

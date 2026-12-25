@@ -65,7 +65,7 @@ hierarchy while the distributed cooling coefficient changes.
 
     2500 W/(m² K) 15 iterations, peak rise (K) 89.01489896614763
     5000 W/(m² K) 13 iterations, peak rise (K) 60.015761751347526
-    10000 W/(m² K) 16 iterations, peak rise (K) 42.398360489370816
+    10000 W/(m² K) 16 iterations, peak rise (K) 42.39836048937082
 
 
 
@@ -129,7 +129,7 @@ Finite-element grid
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.075 seconds)
+   **Total running time of the script:** (0 minutes 0.057 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_cooling_map.py:

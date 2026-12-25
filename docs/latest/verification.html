@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Numerical verification &#8212; OptiFEM 0.24.0 documentation</title>
+    <title>Numerical verification &#8212; OptiFEM 0.25.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=a46557d5"></script>
+    <script src="_static/documentation_options.js?v=c0aa8791"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.25.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.24.0" />
+  <meta name="docsearch:version" content="0.25.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -1681,6 +1681,27 @@ the physical domain in separate solves. The returned field belongs to
 the final baseline mesh. A budget stop leaves <code class="docutils literal notranslate"><span class="pre">passed</span></code> false.
 Inspect the sampled geometry separately for unresolved thin features.</p>
 </section>
+<section id="choosing-a-refinement-budget">
+<h2>Choosing a refinement budget<a class="headerlink" href="#choosing-a-refinement-budget" title="Link to this heading">#</a></h2>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">stop_when_stable=True</span></code> to <code class="docutils literal notranslate"><span class="pre">guide.verify</span></code> with a sequence of
+increasing resolutions. Two consecutive mesh comparisons must meet the
+requested index, residual, overlap and optional loss tolerances. The
+enabled boundary and order checks still run. Inspect the returned
+<code class="docutils literal notranslate"><span class="pre">converged</span></code> flag before using the branch.</p>
+<p>For a conforming linear tetrahedral snapshot use
+<code class="docutils literal notranslate"><span class="pre">refined,</span> <span class="pre">parent,</span> <span class="pre">edges</span> <span class="pre">=</span> <span class="pre">mesh.refine(marked=mesh.mark(residual=r,</span> <span class="pre">adjoint=z))</span></code>.
+Supply a separate adjoint error estimate for the actual measurement.
+Transfer cell values with <code class="docutils literal notranslate"><span class="pre">values[parent]</span></code> and append
+<code class="docutils literal notranslate"><span class="pre">nodal[edges].mean(axis=1)</span></code> to a linear nodal field. Rebuild the space
+with <code class="docutils literal notranslate"><span class="pre">from_tetrahedra(mesh=refined,</span> <span class="pre">check_topology=True)</span></code>.
+Bisection preserves planar interfaces and cannot recover lost curvature.</p>
+<p>For feedback problems <code class="docutils literal notranslate"><span class="pre">CoupledSystem.solve(method=&quot;anderson&quot;,</span> <span class="pre">initial=fields)</span></code>
+uses five recent differences to accelerate simultaneous block updates.
+The original per-field stopping tests remain in force. Reduce relaxation
+if extrapolation leaves the physical range. For laminar flow,
+<code class="docutils literal notranslate"><span class="pre">streamline=True</span></code> adds momentum stabilization to the pressure-stabilized
+formulation. Check mesh sensitivity at your actual flow speed.</p>
+</section>
 </section>
 
 
@@ -1748,6 +1769,7 @@ Inspect the sampled geometry separately for unresolved thin features.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#measured-ring-spacing">Measured ring spacing</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stopping-on-a-sensor-reading">Stopping on a sensor reading</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#verifying-a-free-space-scatterer">Verifying a free-space scatterer</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choosing-a-refinement-budget">Choosing a refinement budget</a></li>
 </ul>
   </nav></div>
 

@@ -98,7 +98,7 @@ Refine the transverse and axial spacing together to improve the spectrum.
  .. code-block:: none
 
     Maximum absolute transmission error 0.010476202861852801
-    Maximum power imbalance 3.971683704678819e-05
+    Maximum power imbalance 3.9716837046122055e-05
 
 
 
@@ -138,7 +138,7 @@ Rotate the box or choose Cutaway to expose whole tetrahedron faces.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.842 seconds)
+   **Total running time of the script:** (0 minutes 1.460 seconds)
 
 
 .. _sphx_glr_download_gallery_3D_film_spectrum.py:

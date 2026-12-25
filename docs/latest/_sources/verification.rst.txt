@@ -369,3 +369,27 @@ It then doubles angular resolution, thickens the absorber and increases
 the physical domain in separate solves. The returned field belongs to
 the final baseline mesh. A budget stop leaves ``passed`` false.
 Inspect the sampled geometry separately for unresolved thin features.
+
+Choosing a refinement budget
+-----------------------------
+
+Pass ``stop_when_stable=True`` to ``guide.verify`` with a sequence of
+increasing resolutions. Two consecutive mesh comparisons must meet the
+requested index, residual, overlap and optional loss tolerances. The
+enabled boundary and order checks still run. Inspect the returned
+``converged`` flag before using the branch.
+
+For a conforming linear tetrahedral snapshot use
+``refined, parent, edges = mesh.refine(marked=mesh.mark(residual=r, adjoint=z))``.
+Supply a separate adjoint error estimate for the actual measurement.
+Transfer cell values with ``values[parent]`` and append
+``nodal[edges].mean(axis=1)`` to a linear nodal field. Rebuild the space
+with ``from_tetrahedra(mesh=refined, check_topology=True)``.
+Bisection preserves planar interfaces and cannot recover lost curvature.
+
+For feedback problems ``CoupledSystem.solve(method="anderson", initial=fields)``
+uses five recent differences to accelerate simultaneous block updates.
+The original per-field stopping tests remain in force. Reduce relaxation
+if extrapolation leaves the physical range. For laminar flow,
+``streamline=True`` adds momentum stabilization to the pressure-stabilized
+formulation. Check mesh sensitivity at your actual flow speed.

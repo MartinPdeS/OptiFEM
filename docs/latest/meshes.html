@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Layered samples &#8212; OptiFEM 0.24.0 documentation</title>
+    <title>Layered samples &#8212; OptiFEM 0.25.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=a46557d5"></script>
+    <script src="_static/documentation_options.js?v=c0aa8791"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.25.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.24.0" />
+  <meta name="docsearch:version" content="0.25.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -838,6 +838,41 @@ single solid and contacts are excluded.</p>
 overlapping neighbors and inconsistent shared quadratic nodes. This
 uses an additional face table and does not check distant intersections.</p>
 </section>
+<section id="thin-coating-with-a-resolved-thermal-interface">
+<h2>Thin coating with a resolved thermal interface<a class="headerlink" href="#thin-coating-with-a-resolved-thermal-interface" title="Link to this heading">#</a></h2>
+<p>This example uses a 10 µm film over a 90 µm substrate. Both layers
+have equal thermal resistance per unit area. The exact interface
+temperature is 310 K and the heat flux is 1 MW/m² along positive z.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">section</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">rectangle_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">1e-3</span><span class="p">,</span> <span class="mf">2e-3</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+<span class="n">labels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tile</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">section</span><span class="o">.</span><span class="n">cells</span><span class="p">),</span> <span class="mi">1</span><span class="p">))</span><span class="o">.</span><span class="n">T</span>
+<span class="n">stack</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">TetrahedralMesh</span><span class="o">.</span><span class="n">extrude</span><span class="p">(</span>
+    <span class="n">points</span><span class="o">=</span><span class="n">section</span><span class="o">.</span><span class="n">points</span><span class="p">,</span>
+    <span class="n">triangles</span><span class="o">=</span><span class="n">section</span><span class="o">.</span><span class="n">cells</span><span class="p">,</span>
+    <span class="n">heights</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1e-5</span><span class="p">,</span> <span class="mf">5e-5</span><span class="p">,</span> <span class="mf">1e-4</span><span class="p">],</span>
+    <span class="n">labels</span><span class="o">=</span><span class="n">labels</span><span class="p">,</span>
+    <span class="n">names</span><span class="o">=</span><span class="p">(</span><span class="s2">"film"</span><span class="p">,</span> <span class="s2">"base"</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="n">refined</span><span class="p">,</span> <span class="n">parents</span><span class="p">,</span> <span class="n">endpoints</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">refine</span><span class="p">(</span>
+    <span class="n">marked</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">stack</span><span class="o">.</span><span class="n">labels</span> <span class="o">==</span> <span class="mi">0</span><span class="p">),</span>
+    <span class="n">lengths</span><span class="o">=</span><span class="p">[</span><span class="mf">200e-6</span><span class="p">,</span> <span class="mf">200e-6</span><span class="p">,</span> <span class="mf">2e-6</span><span class="p">],</span>
+<span class="p">)</span>
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">from_tetrahedra</span><span class="p">(</span><span class="n">mesh</span><span class="o">=</span><span class="n">refined</span><span class="p">,</span> <span class="n">check_topology</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">solver</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">ThermalSolver</span><span class="p">(</span><span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">conductivity</span><span class="o">=</span><span class="p">{</span><span class="s2">"film"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"base"</span><span class="p">:</span> <span class="mf">9.0</span><span class="p">})</span>
+<span class="n">solver</span><span class="o">.</span><span class="n">set_temperature</span><span class="p">(</span><span class="n">boundary</span><span class="o">=</span><span class="s2">"z_min"</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mi">320</span><span class="p">)</span>
+<span class="n">solver</span><span class="o">.</span><span class="n">set_temperature</span><span class="p">(</span><span class="n">boundary</span><span class="o">=</span><span class="s2">"z_max"</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span>
+<span class="n">state</span> <span class="o">=</span> <span class="n">solver</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Mean axial heat flux (W/m²)"</span><span class="p">,</span> <span class="n">state</span><span class="o">.</span><span class="n">flux</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>Each marked tetrahedron requests one split along its longest edge
+in the scaled coordinate system. The lengths bias the direction of
+one pass. They do not enforce a final spacing. Splits propagate
+around incident edges to preserve shared faces. Inspect quality
+when layer thickness is small compared with the planar spacing.</p>
+</section>
 </section>
 
 
@@ -872,6 +907,7 @@ uses an additional face table and does not check distant intersections.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#resolving-gaps-and-walls">Resolving gaps and walls</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#curved-scalar-elements">Curved scalar elements</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#automatic-electrode-clearances">Automatic electrode clearances</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#thin-coating-with-a-resolved-thermal-interface">Thin coating with a resolved thermal interface</a></li>
 </ul>
   </nav></div>
 

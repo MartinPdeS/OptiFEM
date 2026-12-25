@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:03.147** total execution time for 16 files **from gallery/extra**:
+**00:02.336** total execution time for 16 files **from gallery/extra**:
 
 .. container::
 
@@ -33,50 +33,50 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_gallery_extra_sorting_speed.py` (``sorting_speed.py``)
-     - 00:01.023
+     - 00:00.725
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_parallel_assembly.py` (``parallel_assembly.py``)
-     - 00:00.556
+     - 00:00.457
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_quadratic_tetrahedra.py` (``quadratic_tetrahedra.py``)
-     - 00:00.433
+     - 00:00.314
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_preconditioned_diffusion.py` (``preconditioned_diffusion.py``)
-     - 00:00.399
+     - 00:00.311
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_sparsity.py` (``sparsity.py``)
-     - 00:00.235
+     - 00:00.165
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_maxwell_restarts.py` (``maxwell_restarts.py``)
-     - 00:00.104
-     - 0.0
-   * - :ref:`sphx_glr_gallery_extra_adaptive_heater.py` (``adaptive_heater.py``)
-     - 00:00.074
+     - 00:00.076
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_repeated_systems.py` (``repeated_systems.py``)
-     - 00:00.072
+     - 00:00.053
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_adaptive_heater.py` (``adaptive_heater.py``)
+     - 00:00.046
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_array_lobes.py` (``array_lobes.py``)
-     - 00:00.057
+     - 00:00.044
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_alignment_budget.py` (``alignment_budget.py``)
-     - 00:00.037
-     - 0.0
-   * - :ref:`sphx_glr_gallery_extra_mirror_sag.py` (``mirror_sag.py``)
-     - 00:00.033
-     - 0.0
-   * - :ref:`sphx_glr_gallery_extra_bead_capture.py` (``bead_capture.py``)
-     - 00:00.033
-     - 0.0
-   * - :ref:`sphx_glr_gallery_extra_defect_light.py` (``defect_light.py``)
      - 00:00.027
      - 0.0
+   * - :ref:`sphx_glr_gallery_extra_mirror_sag.py` (``mirror_sag.py``)
+     - 00:00.025
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_bead_capture.py` (``bead_capture.py``)
+     - 00:00.025
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_defect_light.py` (``defect_light.py``)
+     - 00:00.020
+     - 0.0
    * - :ref:`sphx_glr_gallery_extra_coupled_newton.py` (``coupled_newton.py``)
-     - 00:00.024
+     - 00:00.017
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_metal_dispersion.py` (``metal_dispersion.py``)
-     - 00:00.021
+     - 00:00.015
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_dipole_array.py` (``dipole_array.py``)
-     - 00:00.019
+     - 00:00.015
      - 0.0

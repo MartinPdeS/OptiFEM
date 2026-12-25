@@ -70,8 +70,8 @@ Repeat with zero expansion to separate the direct thermal shift from the strain 
  .. code-block:: none
 
     Final defect history (0.0,)
-    Final defect history (0.023533838699146867, 0.0003909475229935712, 6.086923831073038e-06, 9.420457145956074e-08)
-    Final defect history (0.024561599350589595, 0.0004183411002174446, 6.52409599274234e-06, 1.0066069358258267e-07, 1.5491633219288925e-09)
+    Final defect history (0.023533838699146895, 0.0003909475229935677, 6.086923831104263e-06, 9.420457145956074e-08)
+    Final defect history (0.024561599350589623, 0.00041834110021747584, 6.524095992718054e-06, 1.0066069352707152e-07, 1.5491633774400437e-09)
 
 
 
@@ -105,7 +105,7 @@ Inspect the final mesh used in this experiment.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.823 seconds)
+   **Total running time of the script:** (0 minutes 1.880 seconds)
 
 
 .. _sphx_glr_download_gallery_3D_thermal_feedback.py:

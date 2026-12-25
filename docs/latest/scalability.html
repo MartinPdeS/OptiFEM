@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Solver scalability and benchmarks &#8212; OptiFEM 0.24.0 documentation</title>
+    <title>Solver scalability and benchmarks &#8212; OptiFEM 0.25.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=a46557d5"></script>
+    <script src="_static/documentation_options.js?v=c0aa8791"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.25.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.24.0" />
+  <meta name="docsearch:version" content="0.25.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -967,6 +967,171 @@ The report in <code class="docutils literal notranslate"><span class="pre">build
 convergence data and comparisons. The PackLab case transfers a nonperiodic
 sphere packing and compares volumes. This checks geometric fidelity only.</p>
 </section>
+<section id="layered-heat-and-high-contrast-silicon">
+<h2>Layered heat and high-contrast silicon<a class="headerlink" href="#layered-heat-and-high-contrast-silicon" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/accuracy_scaling.py</span></code> to measure both problems in
+fresh processes. The release benchmark workflow also builds the full
+HTML report with these measurements and its machine-readable records.
+Download the verification artifact from the
+<a class="reference external" href="https://github.com/MartinPdeS/OptiFEM/actions/workflows/benchmark.yml">benchmark runs</a>.
+A failed accuracy threshold fails the benchmark job. Time and memory are
+observations, with no speed threshold.</p>
+<p>This local development run used macOS arm64, Python 3.13.7 and NumPy 2.2.6.
+Elapsed time covers one solve, excluding mesh generation. Peak RSS includes
+the interpreter and input arrays. The two solvers use different representations.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Case</p></th>
+<th class="head"><p>Elements</p></th>
+<th class="head"><p>Maximum absolute error</p></th>
+<th class="head"><p>Observed order</p></th>
+<th class="head"><p>Seconds</p></th>
+<th class="head"><p>Peak MiB</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Heat</p></td>
+<td><p>196,608</p></td>
+<td><p>1.539e-4 K</p></td>
+<td><p>—</p></td>
+<td><p>0.0037</p></td>
+<td><p>37</p></td>
+</tr>
+<tr class="row-odd"><td><p>Heat</p></td>
+<td><p>1,572,864</p></td>
+<td><p>3.849e-5 K</p></td>
+<td><p>2.00</p></td>
+<td><p>0.0104</p></td>
+<td><p>53</p></td>
+</tr>
+<tr class="row-even"><td><p>Heat</p></td>
+<td><p>12,582,912</p></td>
+<td><p>9.624e-6 K</p></td>
+<td><p>2.00</p></td>
+<td><p>0.0784</p></td>
+<td><p>116</p></td>
+</tr>
+<tr class="row-odd"><td><p>TE0</p></td>
+<td><p>192</p></td>
+<td><p>1.187e-5</p></td>
+<td><p>—</p></td>
+<td><p>0.0218</p></td>
+<td><p>46</p></td>
+</tr>
+<tr class="row-even"><td><p>TE0</p></td>
+<td><p>768</p></td>
+<td><p>7.661e-7</p></td>
+<td><p>3.95</p></td>
+<td><p>0.0675</p></td>
+<td><p>66</p></td>
+</tr>
+<tr class="row-odd"><td><p>TE0</p></td>
+<td><p>3,072</p></td>
+<td><p>4.833e-8</p></td>
+<td><p>3.99</p></td>
+<td><p>0.3250</p></td>
+<td><p>176</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The heat benchmark prescribes the exact temperature rise on all six
+faces of a unit cube. It uses sinusoidal transverse forcing with a
+piecewise quadratic axial profile and a tenfold conductivity jump at
+mid-height. The interface flux vanishes there. The counts correspond
+to six linear tetrahedra per Cartesian cell. Fast diagonalization avoids
+storing them. These figures apply only to uniform grid boxes with planar
+layers and prescribed boundary values. The test suite also compares
+nonuniform loads and nonzero interface flux against assembled P1 systems.</p>
+<p>The TE0 benchmark solves a 400 nm silicon slab (index 3.48) with 1 µm of
+silica (index 1.44) on each side and conducting walls. At 1.55 µm vacuum
+wavelength the reference comes from matching the even core mode to the
+cladding solution that vanishes at the walls. The error is absolute
+effective index error. Both axes are refined together. This does not
+test open boundaries or loss. The order floors of 1.9 and 3.2 screen
+for loss of expected second and fourth order convergence on these
+particular smooth or interface-aligned problems.</p>
+<section id="example-of-a-layered-thermal-solve">
+<h3>Example of a layered thermal solve<a class="headerlink" href="#example-of-a-layered-thermal-solve" title="Link to this heading">#</a></h3>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="kn">import</span> <span class="n">BoxPoisson</span>
+
+<span class="n">solver</span> <span class="o">=</span> <span class="n">BoxPoisson</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">2e-3</span><span class="p">,</span> <span class="mf">1e-3</span><span class="p">,</span> <span class="mf">1e-3</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">65</span><span class="p">,</span> <span class="mi">33</span><span class="p">,</span> <span class="mi">33</span><span class="p">))</span>
+<span class="n">conductivity</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">([</span><span class="mf">1.4</span><span class="p">,</span> <span class="mf">150.0</span><span class="p">],</span> <span class="mi">16</span><span class="p">)</span>  <span class="c1"># W/(m K)</span>
+<span class="n">temperature</span> <span class="o">=</span> <span class="n">solver</span><span class="o">.</span><span class="n">solve_layers</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="mf">1e8</span><span class="p">,</span> <span class="n">coefficients</span><span class="o">=</span><span class="n">conductivity</span><span class="p">,</span> <span class="n">boundary</span><span class="o">=</span><span class="mf">293.15</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Peak temperature (K)"</span><span class="p">,</span> <span class="n">temperature</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+</pre></div>
+</div>
+</section>
+</section>
+<section id="explicit-mesh-workload-results">
+<h2>Explicit mesh workload results<a class="headerlink" href="#explicit-mesh-workload-results" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/scaling_targets.py</span> <span class="pre">--large</span></code> to reproduce the six
+cases below. The release benchmark workflow runs these cases and records
+the console output. On the same macOS system, one run used a cumulative
+peak of 2,289 MiB. The times below exclude mesh generation and include
+the elasticity solver setup. They vary with system load. Only the
+accuracy checks determine acceptance.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Case</p></th>
+<th class="head"><p>Elements</p></th>
+<th class="head"><p>Solve (s)</p></th>
+<th class="head"><p>Error</p></th>
+<th class="head"><p>Acceptance</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Linear temperature</p></td>
+<td><p>1,053,696 tetrahedra</p></td>
+<td><p>1.65</p></td>
+<td><p>1.90e-10 K</p></td>
+<td><p>1e-6 K</p></td>
+</tr>
+<tr class="row-odd"><td><p>Linear potential</p></td>
+<td><p>1,053,696 tetrahedra</p></td>
+<td><p>1.63</p></td>
+<td><p>1.90e-10 V</p></td>
+<td><p>1e-6 V</p></td>
+</tr>
+<tr class="row-even"><td><p>Elastic bar</p></td>
+<td><p>511,104 tetrahedra</p></td>
+<td><p>4.57</p></td>
+<td><p>5.56e-14 m</p></td>
+<td><p>1e-8 m</p></td>
+</tr>
+<tr class="row-odd"><td><p>TEM transmission</p></td>
+<td><p>250,080 tetrahedra</p></td>
+<td><p>2.52</p></td>
+<td><p>3.21e-5</p></td>
+<td><p>2e-4</p></td>
+</tr>
+<tr class="row-even"><td><p>Square duct flow rate</p></td>
+<td><p>500,000 triangles</p></td>
+<td><p>0.96</p></td>
+<td><p>1.30e-5 relative</p></td>
+<td><p>3e-5 relative</p></td>
+</tr>
+<tr class="row-odd"><td><p>Scalar optical index</p></td>
+<td><p>250,000 triangles</p></td>
+<td><p>0.56</p></td>
+<td><p>1.42e-6</p></td>
+<td><p>5e-6</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The first three problems have affine exact solutions. Their errors test
+assembly, boundary conditions and iterative solution. The slender TEM
+guide has only five nodes along each transverse direction, reducing
+factorization fill. Transmission is compared with unit complex amplitude
+after one wavelength, with zero reflection. The square duct uses a fully
+developed axial solution on the cross section, compared with an odd Fourier
+series. The last case uses a scalar rectangular Dirichlet eigenmode.
+These cases do not establish the same capacity for general scattering,
+transient 3D flow or vector eigenproblems. The limits are regression
+screens for these fixed configurations. They are not design tolerances.</p>
+</section>
 </section>
 
 
@@ -1001,6 +1166,11 @@ sphere packing and compares volumes. This checks geometric fidelity only.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#multigrid-and-distributed-scalar-systems">Multigrid and distributed scalar systems</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#gpu-selection">GPU selection</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#homogeneous-boxes">Homogeneous boxes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#layered-heat-and-high-contrast-silicon">Layered heat and high-contrast silicon</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#example-of-a-layered-thermal-solve">Example of a layered thermal solve</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#explicit-mesh-workload-results">Explicit mesh workload results</a></li>
 </ul>
   </nav></div>
 

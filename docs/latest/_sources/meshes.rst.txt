@@ -195,3 +195,41 @@ For a Scientific-Mesh snapshot, pass ``check_topology=True`` to
 ``from_tetrahedra`` to reject duplicate cells, nonmanifold faces,
 overlapping neighbors and inconsistent shared quadratic nodes. This
 uses an additional face table and does not check distant intersections.
+
+Thin coating with a resolved thermal interface
+-------------------------------------------------
+
+This example uses a 10 µm film over a 90 µm substrate. Both layers
+have equal thermal resistance per unit area. The exact interface
+temperature is 310 K and the heat flux is 1 MW/m² along positive z.
+
+.. code-block:: python
+
+   import numpy as np
+   import OptiFEM as fem
+
+   section = fem.rectangle_mesh(size=(1e-3, 2e-3), shape=(5, 6))
+   labels = np.tile([0, 1, 1], (len(section.cells), 1)).T
+   stack = fem.TetrahedralMesh.extrude(
+       points=section.points,
+       triangles=section.cells,
+       heights=[0, 1e-5, 5e-5, 1e-4],
+       labels=labels,
+       names=("film", "base"),
+   )
+   refined, parents, endpoints = stack.refine(
+       marked=np.flatnonzero(stack.labels == 0),
+       lengths=[200e-6, 200e-6, 2e-6],
+   )
+   mesh = fem.from_tetrahedra(mesh=refined, check_topology=True)
+   solver = fem.ThermalSolver(mesh=mesh, conductivity={"film": 1.0, "base": 9.0})
+   solver.set_temperature(boundary="z_min", temperature=320)
+   solver.set_temperature(boundary="z_max", temperature=300)
+   state = solver.solve()
+   print("Mean axial heat flux (W/m²)", state.flux[:, 2].mean())
+
+Each marked tetrahedron requests one split along its longest edge
+in the scaled coordinate system. The lengths bias the direction of
+one pass. They do not enforce a final spacing. Splits propagate
+around incident edges to preserve shared faces. Inspect quality
+when layer thickness is small compared with the planar spacing.
