@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Support selective interval bisection with physical refinement seeds in Waveguide.mesh.
+
+- Add eight engineering studies, a time-resolved planar wake model and prescribed-node verification.
+
 ## [0.23.0] - 2026-12-25
 
 - Add a fully developed turbulent plane-channel mean profile using the Cess closure, with two DNS bulk-speed checks.

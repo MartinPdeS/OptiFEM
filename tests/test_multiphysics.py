@@ -219,3 +219,15 @@ def test_repeated_loads(backend, monkeypatch):
         field = heat.solve(backend=backend, reuse=True, preconditioner="amg" if backend else "auto")
         np.testing.assert_allclose(field.values, 300 + flux * mesh.points[:, 0] / conductivity, atol=2e-8, rtol=0)
     assert len(factors) == 2
+
+
+def test_boundary_error():
+    """Detect an incorrect rescaling independently of free-node residuals."""
+    mesh = fem.rectangle_mesh(size=(1, 1), shape=(5, 5))
+    solver = fem.ThermalSolver(mesh=mesh, conductivity=1)
+    assert solver.boundary_error(values=np.zeros(len(mesh.points))) is None
+    solver.set_dirichlet(boundary="x_min", value=300)
+    solution = solver.solve()
+    assert solver.boundary_error(values=solution.values) < 1e-10
+    assert solver.boundary_error(values=solution.values * 2, scale=2) < 1e-10
+    assert solver.boundary_error(values=solution.values + 2) == pytest.approx(2)

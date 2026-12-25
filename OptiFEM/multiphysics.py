@@ -259,6 +259,29 @@ class SteadySolver:
             raise ValueError("Expected distinct nonempty boundary facet indices or mask")
         return indices
 
+    def boundary_error(self, *, values, scale=1.0):
+        """Measure the largest absolute mismatch at prescribed nodes.
+
+        Parameters
+        ----------
+        values : array_like
+            Solved nodal temperatures (K) or potentials (V), shape (N,).
+        scale : float
+            Multiplier on prescribed values for a rescaled unit solve.
+
+        Returns
+        -------
+        float or None
+            Maximum error in K or V, or None without prescribed nodes.
+        """
+        values = np.asarray(values)
+        if values.shape != self._values.shape or not np.isfinite(values).all() or not np.isfinite(scale):
+            raise ValueError("Expected finite values at all nodes and a finite scale.")
+        fixed = self._fixed != 0
+        if not fixed.any():
+            return None
+        return float(np.max(np.abs(values[fixed] - scale * self._values[fixed])))
+
     def set_dirichlet(self, *, boundary, value):
         """Prescribe K or V as a scalar or vector in sorted boundary node order."""
         self.set_fixed_nodes(nodes=np.unique(self.space.boundary_facets[self._facets(boundary=boundary)]), value=value)

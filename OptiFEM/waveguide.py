@@ -262,7 +262,19 @@ class Waveguide:
             raise ValueError("Expected a nondegenerate convex polygon in perimeter order")
         self._add(name=name, material=material, anchors=[*corners, corners.mean(axis=0)], level_set=lambda points: (points @ normals.T - offsets).max(axis=1))
 
-    def mesh(self, *, resolution: int | None = None, symmetry_x=None, symmetry_y=None, region_operations=None, feature_resolution: int = 1, region_refinement: Mapping[str, int] | None = None, max_triangles: int | None = None, fit_interfaces: bool = False) -> WaveguideMesh:
+    def mesh(
+        self,
+        *,
+        resolution: int | None = None,
+        symmetry_x=None,
+        symmetry_y=None,
+        region_operations=None,
+        feature_resolution: int = 1,
+        region_refinement: Mapping[str, int] | None = None,
+        refinement_seeds: tuple[ArrayLike, ArrayLike] | None = None,
+        max_triangles: int | None = None,
+        fit_interfaces: bool = False,
+    ) -> WaveguideMesh:
         """Mesh the domain and split cut triangles along interpolated interfaces.
 
         Parameters
@@ -280,6 +292,10 @@ class Waveguide:
             Multiply subdivisions by 1–4 within the projected anchor spans
             of named shapes. Overlapping spans take the largest factor.
             This refines full grid strips along each coordinate axis.
+        refinement_seeds : pair of one-dimensional arrays, optional
+            X and Y coordinates in meters, relative to the domain center.
+            Bisect each containing grid interval once before interface fitting.
+            Repeated seeds in the same interval cause only one split.
         max_triangles : int, optional
             Reject larger grids before allocating points and cells.
         fit_interfaces : bool
@@ -312,6 +328,8 @@ class Waveguide:
         refinement = {} if region_refinement is None else region_refinement
         if not isinstance(refinement, Mapping) or any(name not in self._regions or type(factor) is not int or not 1 <= factor <= 4 for name, factor in refinement.items()):
             raise ValueError("Use existing shape names and integer refinement factors from 1 to 4")
+        if refinement_seeds is not None and (not isinstance(refinement_seeds, (tuple, list)) or len(refinement_seeds) != 2):
+            raise ValueError("Provide x and y refinement seeds.")
         axes = []
         for axis, length in enumerate(self.size):
             spans = [(min(pt[axis] for pt in positions), max(pt[axis] for pt in positions), refinement[name]) for name, (_, positions, _) in self._regions.items() if name in refinement]
@@ -328,7 +346,15 @@ class Waveguide:
                     midpoint = (start + end) / 2
                     count *= max((factor for low, high, factor in spans if low <= midpoint <= high), default=1)
                 segments.extend(np.linspace(start, end, count, endpoint=False))
-            axes.append([*segments, length / 2])
+            segments.append(length / 2)
+            if refinement_seeds is not None:
+                seeds = np.asarray(refinement_seeds[axis])
+                if seeds.ndim != 1 or seeds.dtype.kind not in "iuf" or not np.all(np.abs(seeds) <= length / 2):
+                    raise ValueError("Refinement seeds must lie inside the domain.")
+                grid = np.asarray(segments)
+                indices = np.unique(np.searchsorted(grid, seeds, side="right").clip(1, len(grid) - 1))
+                segments = np.sort(np.concatenate((grid, (grid[indices - 1] + grid[indices]) / 2)))
+            axes.append(segments)
         if max_triangles is not None:
             if type(max_triangles) is not int or max_triangles < 1:
                 raise ValueError("Choose a positive integer triangle limit")

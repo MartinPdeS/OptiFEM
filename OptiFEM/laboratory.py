@@ -1,6 +1,8 @@
 """Bounded engineering experiments for the Studio digital laboratory."""
 
+from math import erf
 import numpy as np
+from .wake import cylinder_wake
 from .focusing import sheath_study
 from .time_domain import yee_pulse
 from .continuum import laminar_flow
@@ -668,7 +670,218 @@ def _cooler(*, power, conductivity, depth):
     )
 
 
+def _profile_integral(*, samples, coordinates):
+    """Integrate a sampled profile on a one-dimensional grid."""
+    return np.dot(np.diff(coordinates), (samples[1:] + samples[:-1]) / 2)
+
+
+def _wake(*, reynolds, speed):
+    """Compare short-window drag on three lattices at fixed Reynolds number."""
+    levels = [6, 8, 10]
+    values = []
+    for diameter in levels:
+        solution = cylinder_wake(reynolds=reynolds, diameter=diameter, speed=speed)
+        values.append(solution["drag"])
+    report = _report(
+        axes=[["x / D", -2.95, 8.95], ["y / D", -2.95, 2.95]],
+        maps={"Vorticity (1/s)": solution["frames"][-1]},
+        metrics={"Mean drag coefficient": values[-1], "Reynolds number": reynolds, "Diameter (mm)": 10},
+        refinement="Intervals / diameter · mean drag coefficient",
+        levels=levels,
+        values=values,
+        reference="At Re = 3900, Lehmkuhl et al. (2013) report 3D mean drag coefficient 1.015 for an isolated cylinder. Compare the default only. This periodic array has greater blockage.",
+        interpretation="Positive and negative vorticity mark opposite rotation. A planar lattice with Smagorinsky viscosity resolves unsteady motion, omitting spanwise turbulent structures.",
+    )
+    report["movie"] = dict(frames=solution["frames"], times=solution["times"])
+    report["warning"] = "Exploratory 2D wake. Short averaging window and six-diameter spacing. Do not use for isolated-cylinder loads."
+    return report
+
+
+def _spiral(*, speed, radius):
+    """Integrate centrifugal slip along an Archimedean spiral in a reduced Dean model."""
+    angle = np.linspace(0, 4 * np.pi, 481)
+    bend = 2 + angle / (2 * np.pi)
+    # First-order lateral drag balance in water for a 500 kg/m³ density contrast.
+    slip = 2 * 500 * (radius * 1e-6) ** 2 * (speed * 1e-3) / (9 * 1e-3) * 1e6
+    levels = [12, 24, 48, 96]
+    # Prescribe a weak secondary circulation at the particle height proportional to De²/Re.
+    coefficient = 0.0002 * speed * 0.1 * 0.05
+    values = []
+    for count in levels:
+        theta = np.linspace(0, 4 * np.pi, count + 1)
+        local = 2 + theta / (2 * np.pi)
+        values.append(_profile_integral(samples=(slip + 1000 * coefficient) * np.sqrt(1 + (1 / (2 * np.pi * local)) ** 2), coordinates=theta))
+    slope = 1 / (2 * np.pi)
+    primitive = np.sqrt(bend**2 + slope**2) / slope - np.arcsinh(slope / bend)
+    offset = (slip + 1000 * coefficient) * (primitive - primitive[0])
+    lateral = np.linspace(-50, 50, 151)[:, None]
+    return _report(
+        axes=[["Turns", 0, 2], ["Lateral position (µm)", -50, 50]],
+        maps={"Relative particle density": np.exp(-0.5 * ((lateral - offset) / 3) ** 2), "Dean number": np.broadcast_to(speed * 0.1 * np.sqrt(0.05 / bend), (151, len(angle)))},
+        metrics={"Exit shift (µm)": values[-1], "Slip contribution (µm)": slip * (primitive[-1] - primitive[0])},
+        refinement="Arc intervals · shift (µm)",
+        levels=levels,
+        values=values,
+        reference=f"Exact spiral arc integral predicts {offset[-1]:.6g} µm. At zero density contrast only the prescribed secondary drift remains.",
+        interpretation="Unwrapped two-turn spiral, 100 µm hydraulic diameter. Compare bead sizes. The prescribed outward Dean drift at one height and centrifugal slip exclude lift, recirculation and wall capture.",
+    )
+
+
+def _sorting(*, voltage, radius, contrast):
+    """Trace a narrow band of spherical cells under a constant RMS field-squared gradient."""
+    gradient = 2 * voltage**2 / (100e-6) ** 3
+    drift = 7.08e-10 * (radius * 1e-6) ** 2 * contrast * gradient / (3 * 1e-3)
+    # Gaussian electrode envelope along a 1 mm channel at 10 mm/s.
+    levels = [8, 16, 32, 64]
+    values = []
+    for count in levels:
+        x = np.linspace(0, 1, count + 1)
+        values.append(drift * 1e5 * _profile_integral(samples=np.exp(-16 * (x - 0.5) ** 2), coordinates=x))
+    exact = drift * 1e5 * np.sqrt(np.pi) * erf(2) / 4
+    x = np.linspace(0, 1, 321)
+    y = np.linspace(-60, 60, 161)[:, None]
+    track = drift * 1e5 * np.sqrt(np.pi) * (np.array([erf(4 * t - 2) for t in x]) + erf(2)) / 8
+    return _report(
+        axes=[["Length (mm)", 0, 1], ["Position (µm)", -60, 60]],
+        maps={"Relative cell density": np.exp(-0.5 * ((y - track) / 5) ** 2), "Field² gradient (V²/m³)": np.broadcast_to(gradient * np.exp(-16 * (x - 0.5) ** 2), (161, len(x)))},
+        metrics={"Deflection (µm)": values[-1], "Peak drift (µm/s)": drift * 1e6},
+        refinement="Axial intervals · deflection (µm)",
+        levels=levels,
+        values=values,
+        reference=f"Gaussian integral gives {exact:.6g} µm. Reversing the contrast reverses the sorting direction.",
+        interpretation="Dipole force balances Stokes drag in water at 10 mm/s. The electrode gradient is prescribed. Ignore cell interactions and electrothermal flow.",
+    )
+
+
+def _flow_trap(*, power, speed):
+    """Advance overdamped bead displacement in a harmonic trap."""
+    stiffness = power * 0.4  # pN/µm
+    drag = 6 * np.pi * 1e-3 * 1e-6 * 1e6  # pN s/µm
+    equilibrium = drag * speed / stiffness
+    levels = [16, 32, 64, 128]
+    values = [equilibrium * (1 - (1 + 5 / n) ** (-n)) for n in levels]
+    time = np.linspace(0, 5, 301)
+    y = np.linspace(-0.2, 1.3, 161)[:, None]
+    return _report(
+        axes=[["Time (ms)", 0, 5000 * drag / stiffness], ["Downstream (µm)", -0.2, 1.3]],
+        maps={"Relative bead density": np.exp(-0.5 * ((y - equilibrium * (1 - np.exp(-time))) / 0.05) ** 2)},
+        metrics={"Offset (µm)": values[-1], "Relaxation (ms)": 1000 * drag / stiffness},
+        refinement="Implicit steps · offset (µm)",
+        levels=levels,
+        values=values,
+        reference=f"After five relaxation times the exact offset is {equilibrium * (1 - np.exp(-5)):.6g} µm.",
+        interpretation="A 1 µm radius bead in water sees plug flow and a calibrated linear optical spring. The band shows a 50 nm observation width. This local model cannot predict escape.",
+    )
+
+
+def _nanothermal(*, intensity, radius):
+    """Compute quasistatic dipole absorption and steady radial conduction."""
+    wavelength = 532e-9
+    medium = 1.33
+    epsilon = -5.3 + 2.6j
+    k = 2 * np.pi * medium / wavelength
+    a = radius * 1e-9
+    alpha = 4 * np.pi * a**3 * (epsilon - medium**2) / (epsilon + 2 * medium**2)
+    alpha /= 1 - 1j * k**3 * alpha / (6 * np.pi)
+    absorption = k * alpha.imag - k**4 * abs(alpha) ** 2 / (6 * np.pi)
+    power = absorption * intensity * 1e9
+    rise = power / (4 * np.pi * 0.6 * a)
+    levels = [16, 32, 64, 128]
+    values = []
+    for count in levels:
+        r = np.linspace(1, 10, count + 1)
+        values.append(rise * (_profile_integral(samples=1 / r**2, coordinates=r) + 0.1))
+    y, x = np.mgrid[-100:100:161j, -100:100:161j]
+    return _report(
+        axes=[["x (nm)", -100, 100], ["y (nm)", -100, 100]],
+        maps={"Temperature rise (K)": rise / np.maximum(np.hypot(x, y) / radius, 1)},
+        metrics={"Surface rise (K)": values[-1], "Absorbed (µW)": power * 1e6, "Absorption (nm²)": absorption * 1e18},
+        refinement="Radial shells · rise (K)",
+        levels=levels,
+        values=values,
+        reference=f"An isothermal sphere in infinite water gives P/(4πka) = {rise:.5g} K. The integral includes the analytical tail beyond ten radii.",
+        interpretation="At 532 nm a lossy dipole (relative permittivity −5.3 + 2.6i) heats water. Fixed properties and negligible interfacial resistance are assumed.",
+    )
+
+
+def _gpu(*, power, rate):
+    """Integrate bulk coolant enthalpy beneath a centrally loaded cold plate."""
+    capacity = rate / 60 * 4180
+    levels = [8, 16, 32, 64]
+    values = []
+    for count in levels:
+        x = np.linspace(0, 1, count + 1)
+        values.append(power * _profile_integral(samples=6 * x * (1 - x), coordinates=x) / capacity)
+    y, x = np.mgrid[0:1:161j, 0:1:241j]
+    bulk = 20 + power / capacity * (3 * x * x - 2 * x**3)
+    wall = bulk + power * 6 * x * (1 - x) * 6 * y * (1 - y) / (0.08 * 0.06 * 6000)
+    return _report(
+        axes=[["Flow direction (mm)", 0, 80], ["Width (mm)", 0, 60]],
+        maps={"Wall temperature (°C)": wall, "Coolant (°C)": bulk},
+        metrics={"Peak wall (°C)": wall.max(), "Coolant rise (K)": values[-1]},
+        refinement="Flow intervals · outlet rise (K)",
+        levels=levels,
+        values=values,
+        reference=f"Energy balance gives a {power / capacity:.5g} K coolant rise at 20 °C inlet.",
+        interpretation="A single mixed water stream carries a parabolic heat load. Fixed film coefficient 6000 W/m²K. Lateral conduction and boiling are excluded.",
+    )
+
+
+def _biosensor(*, index, overlap):
+    """Estimate a photonic crystal defect shift using a normalized evanescent tail."""
+    levels = [8, 16, 32, 64, 128]
+    values = []
+    factor = 1550 * overlap / 100 * (index - 1.33) / 1.33
+    for count in levels:
+        z = np.linspace(0, 4, count + 1)
+        values.append(factor * _profile_integral(samples=2 * np.exp(-2 * z), coordinates=z))
+    fraction = 1 - np.exp(-8)
+    y, x = np.mgrid[1.33:1.38:151j, 1549:1564:481j]
+    center = 1550 + 1550 * overlap / 100 * (y - 1.33) / 1.33 * fraction
+    return _report(
+        axes=[["Wavelength (nm)", 1549, 1564], ["Analyte index", 1.33, 1.38]],
+        maps={"Through power (%)": 100 - 95 / (1 + ((x - center) / 0.16) ** 2)},
+        metrics={"Resonance (nm)": 1550 + values[-1], "Shift (nm)": values[-1]},
+        refinement="Tail intervals · shift (nm)",
+        levels=levels,
+        values=values,
+        reference=f"Analytic exponential overlap predicts {factor * fraction:.6g} nm shift from water.",
+        interpretation="First-order perturbation of a 1550 nm photonic crystal defect with a Lorentzian notch. Overlap is supplied, not calculated from a lattice.",
+    )
+
+
+def _bimorph(*, rise, length):
+    """Integrate constant thermal curvature of a symmetric bilayer cantilever."""
+    curvature = 1.5 * 12e-6 * rise / 4e-6
+    span = length * 1e-6
+    levels = [8, 16, 32, 64]
+    values = []
+    for count in levels:
+        angle = curvature * span * (np.arange(count) + 0.5) / count
+        values.append(1e6 * span * np.sin(angle).mean())
+    y, x = np.mgrid[-50:50:101j, 0:1:251j]
+    shape = 2e6 * np.sin(curvature * span * x / 2) ** 2 / curvature
+    return _report(
+        axes=[["Arc length (µm)", 0, length], ["Width (µm)", -50, 50]],
+        maps={"Deflection (µm)": shape, "Reflected phase (rad)": np.angle(np.exp(4j * np.pi * shape / 1.55))},
+        metrics={"Tip (µm)": values[-1], "Beam steering (°)": 2 * np.degrees(curvature * span)},
+        refinement="Beam segments · tip (µm)",
+        levels=levels,
+        values=values,
+        reference=f"Exact circular arc gives {shape[0, -1]:.6g} µm tip deflection. Reflection doubles the local tilt.",
+        interpretation="Equal stiffness and thickness layers, total 4 µm with 12 ppm/K expansion mismatch. Uniform heating, free tip and normal incidence at 1550 nm.",
+    )
+
+
 _STUDIES = {
+    "wake": (_wake, "Cylinder wake · 2D eddy viscosity", "Reduce Reynolds number", dict(reynolds=100), dict(reynolds=["Reynolds number", "", 100, 3900, 100, 3900], speed=["Speed", "m/s", 0.1, 2, 0.1, 1])),
+    "spiral": (_spiral, "Dean-flow spiral separator", "Increase bead size", dict(radius=9), dict(speed=["Speed", "mm/s", 10, 150, 5, 80], radius=["Bead radius", "µm", 1, 10, 0.5, 4])),
+    "sorting": (_sorting, "Dielectrophoretic cell sorting", "Reverse cell contrast", dict(contrast=-0.5), dict(voltage=["RMS voltage", "V", 0, 10, 0.5, 6], radius=["Cell radius", "µm", 2, 6, 0.25, 4], contrast=["Contrast", "", -0.5, 0.5, 0.05, 0.5])),
+    "flow_trap": (_flow_trap, "Microfluidic optical trap", "Double the flow", dict(speed=120), dict(speed=["Speed", "µm/s", 10, 120, 5, 60], power=["Laser power", "mW", 5, 40, 1, 15])),
+    "nanothermal": (_nanothermal, "Laser-heated nanoparticle", "Double irradiance", dict(intensity=1), dict(intensity=["Irradiance", "mW/µm²", 0.05, 1, 0.05, 0.5], radius=["Radius", "nm", 5, 25, 1, 15])),
+    "gpu": (_gpu, "Liquid-cooled GPU heatsink", "Halve coolant flow", dict(rate=0.5), dict(rate=["Water flow", "L/min", 0.5, 3, 0.1, 1], power=["Chip power", "W", 50, 450, 10, 300])),
+    "biosensor": (_biosensor, "Photonic crystal biosensor", "Increase analyte index", dict(index=1.37), dict(index=["Analyte index", "", 1.33, 1.38, 0.001, 1.34], overlap=["Modal overlap", "%", 1, 20, 0.5, 12])),
+    "bimorph": (_bimorph, "Thermal MEMS mirror", "Increase heating", dict(rise=80), dict(rise=["Temperature rise", "K", 5, 100, 5, 35], length=["Mirror length", "µm", 100, 600, 10, 400])),
     "sheath": (_sheath, "3D sheath focusing", "Double both sheath flows", dict(lower=3, upper=3), dict(sample=["Sample", "nL/s", 2, 4, 0.25, 2], lower=["Lower sheath", "nL/s", 0, 4, 0.25, 1.5], upper=["Upper sheath", "nL/s", 0, 4, 0.25, 1.5])),
     "resonance": (_acoustic_cavity, "Acoustic cavity resonance", "Shorten the cavity", dict(length=500), dict(length=["Length", "mm", 460, 750, 5, 610], speed=["Sound speed", "m/s", 320, 365, 1, 342])),
     "magnet": (_magnet, "Opposed magnetic windings", "Insert a linear core", dict(permeability=8), dict(current=["Peak current density", "MA/m²", 1, 10, 0.5, 2], permeability=["Relative permeability", "", 1, 10, 1, 1])),

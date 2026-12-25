@@ -160,3 +160,17 @@ def test_fitted_ellipse():
         np.testing.assert_allclose(section.space.measures.sum(), 15e-12, atol=0, rtol=1e-12)
         errors.append(abs(section.space.measures[section.labels == 1].sum() / (np.pi * 0.77e-12) - 1))
     assert errors[0] > errors[1] > errors[2] and errors[2] < 0.002
+
+
+def test_strip_bisection():
+    """Split only selected intervals, conserve area and enforce allocation limits."""
+    guide = fem.Waveguide(size=(2e-6, 1e-6), background=fem.Material(index=1.5), resolution=8)
+    seeds = ([-0.9e-6, -0.85e-6], [-0.4e-6, 0.4e-6])
+    space = guide.mesh(refinement_seeds=seeds).space
+    assert len(space.cells) == 2 * 9 * 6
+    assert np.isclose(space.measures.sum(), 2e-12, rtol=1e-12, atol=0)
+    assert np.isclose(np.unique(space.points[:, 0])[1], -0.875e-6, atol=1e-18)
+    with pytest.raises(ValueError, match="triangles"):
+        guide.mesh(refinement_seeds=seeds, max_triangles=100)
+    with pytest.raises(ValueError, match="domain"):
+        guide.mesh(refinement_seeds=([np.nan], []))
