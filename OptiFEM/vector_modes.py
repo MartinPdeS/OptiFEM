@@ -65,6 +65,48 @@ class VectorModes:
             object.__setattr__(self, "region_names", self.space.region_names or ("background",))
             object.__setattr__(self, "cell_labels", self.space.cell_labels)
 
+    def resolved_modes(self, *, minimum_physical_fraction=0.01, residual_tolerance=1e-8) -> np.ndarray:
+        """Screen suspect eigenpairs in solver order.
+
+        Parameters
+        ----------
+        minimum_physical_fraction : float
+            Minimum fraction of area-weighted centroid electric intensity
+            outside the absorbing layer, between zero and one.
+        residual_tolerance : float
+            Maximum relative backward error.
+
+        Returns
+        -------
+        ndarray of bool, shape (M,)
+            Excludes nonfinite, zero and numerically duplicate fields.
+            Absorber localization is heuristic. Passing does not establish
+            mesh or radiation convergence.
+        """
+        if not 0 <= minimum_physical_fraction <= 1 or not 0 < residual_tolerance < np.inf:
+            raise ValueError("Check physical fraction and residual tolerance.")
+        keep = np.isfinite(self.effective_indices) & (self.residuals >= 0) & (self.residuals <= residual_tolerance)
+        basis = []
+        weight = np.sqrt(self.physical_weights)[:, None]
+        for index in np.flatnonzero(keep):
+            field = self.electric[:, :, index]
+            keep[index] = False
+            if not np.isfinite(field).all() or not np.isfinite(self.magnetic[:, :, index]).all():
+                continue
+            vector = (weight * field).ravel()
+            norm = np.linalg.norm(vector)
+            total = self.space.measures @ np.sum(abs(field) ** 2, axis=1)
+            if not np.isfinite(total) or not norm or norm**2 < minimum_physical_fraction * total * (1 - 1e-12):
+                continue
+            vector = vector / norm
+            for other in basis:
+                vector -= np.vdot(other, vector) * other
+            independent = np.linalg.norm(vector)
+            if independent > 1e-10:
+                basis.append(vector / independent)
+                keep[index] = True
+        return keep
+
     def plot(self, *, component: str = "intensity", mode: int = 0, part: str = "magnitude", show_edges: bool = False, log_scale: bool = False):
         """Return a Plotly field explorer for a zero-based mode and component.
 

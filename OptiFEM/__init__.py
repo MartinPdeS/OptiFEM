@@ -18,11 +18,12 @@ from .mechanics import ElasticSolid, ElasticResult
 from .mixed import MixedSpace, ConstrainedSystem, LinearResult
 from .evolution import PDEProblem, PDEState
 from .refinement import flux_metric, Octree, delaunay_mesh, goal_refine, solve_goal
-from .tracking import adaptive_mode_sweep, track_modes
-from .verification import refinement_estimate, verify_network, VerificationResult, VerificationCheck, verify_modes, verify_ports, verify_scattering
+from .tracking import adaptive_mode_sweep, track_modes, ModeSweepError
+from .verification import estimate_mode_errors, refinement_estimate, verify_network, VerificationResult, VerificationCheck, verify_modes, verify_ports, verify_scattering
 from .materials import AnisotropicMaterial, Material, material_library
 from .multiphysics import ThermalProperties, ElectricalProperties, MultiphysicsMaterial, ThermalSolver, ElectrostaticSolver, CurrentSolver, StaticField
 from .waveguide import Waveguide, WaveguideMesh, ConvergenceStudy, parameter_sweep
+from .continuation import ModeTracker
 from .maxwell import MaxwellSolver, sweep_vector_modes, VectorModes, solve_vector_modes, dispersion, group_index, chromatic_dispersion, dispersion_slope
 from .meshes import curve_inclusions, inclusion_mesh, rectangle_mesh, Sample, box_mesh, fiber_mesh, from_gmsh, from_tetrahedra
 from .solvers import solve_kerr_mode, AdaptiveResult, solve_mode_adaptive, DiffusionSolver, solve_diffusion, solve_modes
@@ -155,6 +156,9 @@ __all__ = [
     "PMLResult",
     "optimize_pml",
     "adaptive_mode_sweep",
+    "ModeTracker",
+    "ModeSweepError",
+    "estimate_mode_errors",
     "track_modes",
     "VerificationResult",
     "VerificationCheck",

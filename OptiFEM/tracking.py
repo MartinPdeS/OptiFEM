@@ -78,7 +78,7 @@ def _sample_fields(*, left: VectorModes, right: VectorModes) -> tuple[np.ndarray
     for field in samples:
         matrix = field.reshape(-1, field.shape[-1])
         norms = np.linalg.norm(matrix, axis=0)
-        if np.any(norms == 0):
+        if np.any(norms == 0) or not np.isfinite(norms).all():
             raise ValueError("No common resolved physical field for mode tracking")
         result.append(matrix / norms)
     return tuple(result)
@@ -90,7 +90,8 @@ def track_modes(*, results, degeneracy_tolerance: float = 1e-8, minimum_overlap:
     Parameters
     ----------
     results : sequence of VectorModes
-        Equal mode counts in a common coordinate frame. Meshes may differ.
+        The first sample sets the branch count. Later samples may contain
+        extra candidates. Meshes may differ in a common coordinate frame.
     degeneracy_tolerance : float
         Absolute complex index separation for identifying a near-degenerate group.
     minimum_overlap : float
@@ -112,46 +113,73 @@ def track_modes(*, results, degeneracy_tolerance: float = 1e-8, minimum_overlap:
         if not tracked:
             tracked.append(replace(current, tracking_confidence=np.ones(count)))
             continue
-        last = tracked[-1]
-        if len(last.effective_indices) != count:
-            raise ValueError("Tracking requires equal mode counts")
-        left, right = _sample_fields(left=last, right=current)
-        overlap = left.conj().T @ right
-        order = _assignment(scores=np.abs(overlap))
-        matched = overlap[np.arange(count), order]
-        confidence = np.minimum(1, abs(matched))
-        # A basis may rotate arbitrarily inside a degenerate eigenspace.
-        # Compare whole subspaces when either side of a step is degenerate.
-        connected = np.eye(count, dtype=bool)
-        for indices in (last.effective_indices, current.effective_indices[order]):
-            connected |= abs(indices[:, None] - indices[None, :]) <= tolerance
-        remaining = np.ones(count, dtype=bool)
-        while remaining.any():
-            group = connected[remaining.argmax()].copy()
-            while True:
-                expanded = connected[group].any(axis=0)
-                if np.array_equal(expanded, group):
-                    break
-                group = expanded
-            remaining[group] = False
-            if group.sum() > 1:
-                bases = []
-                for matrix in (left[:, group], right[:, order[group]]):
-                    basis, values, _ = np.linalg.svd(matrix, full_matrices=False)
-                    if values[-1] <= 1e-10 * values[0]:
-                        raise ValueError("Rank-deficient mode group")
-                    bases.append(basis)
-                confidence[group] = min(1, np.linalg.svd(bases[0].conj().T @ bases[1], compute_uv=False)[-1])
-        if np.any(confidence < threshold):
-            raise ValueError(f"Mode tracking confidence {confidence.min():.4g} below requested minimum")
-        aligned = current._transform(order=order, scale=np.exp(-1j * np.angle(matched)))
-        tracked.append(replace(aligned, tracking_confidence=confidence))
+        aligned, _ = _align(last=tracked[-1], current=current, tolerance=tolerance)
+        if np.any(aligned.tracking_confidence < threshold):
+            raise ValueError(f"Mode tracking confidence {aligned.tracking_confidence.min():.4g} below requested minimum")
+        tracked.append(aligned)
     if not tracked:
         raise ValueError("Expected at least one mode result")
     return tracked
 
 
-def adaptive_mode_sweep(*, solve, wavelengths, minimum_overlap=0.95, degeneracy_tolerance=1e-8, max_depth=6) -> list[VectorModes]:
+def _align(*, last, current, tolerance):
+    """Align the best subset and return its column indices for solver recycling."""
+    count = len(current.effective_indices)
+    if len(last.effective_indices) > count:
+        raise ValueError("Too few candidates for the tracked branches")
+    count = len(last.effective_indices)
+    left, right = _sample_fields(left=last, right=current)
+    overlap = left.conj().T @ right
+    # Pad with zero-score rows for candidates outside the tracked set.
+    scores = np.zeros((overlap.shape[1], overlap.shape[1]))
+    scores[:count] = abs(overlap)
+    order = _assignment(scores=scores)[:count]
+    matched = overlap[np.arange(count), order]
+    confidence = np.minimum(1, abs(matched))
+    # A basis may rotate arbitrarily inside a degenerate eigenspace.
+    # Compare whole subspaces when either side of a step is degenerate.
+    connected = np.eye(count, dtype=bool)
+    for indices in (last.effective_indices, current.effective_indices[order]):
+        connected |= abs(indices[:, None] - indices[None, :]) <= tolerance
+    remaining = np.ones(count, dtype=bool)
+    while remaining.any():
+        group = connected[remaining.argmax()].copy()
+        while True:
+            expanded = connected[group].any(axis=0)
+            if np.array_equal(expanded, group):
+                break
+            group = expanded
+        remaining[group] = False
+        if group.sum() > 1:
+            bases = []
+            for matrix in (left[:, group], right[:, order[group]]):
+                basis, values, _ = np.linalg.svd(matrix, full_matrices=False)
+                if values[-1] <= 1e-10 * values[0]:
+                    raise ValueError("Rank-deficient mode group")
+                bases.append(basis)
+            confidence[group] = min(1, np.linalg.svd(bases[0].conj().T @ bases[1], compute_uv=False)[-1])
+    aligned = current._transform(order=order, scale=np.exp(-1j * np.angle(matched)))
+    return replace(aligned, tracking_confidence=confidence), order
+
+
+def _reversal(*, previous, current, degeneracy_tolerance):
+    """Detect an ordering reversal of resolved real indices."""
+    a, b = previous.effective_indices.real, current.effective_indices.real
+    i, j = np.triu_indices(len(a), 1)
+    before, after = a[i] - a[j], b[i] - b[j]
+    resolved = np.minimum(abs(before), abs(after)) > degeneracy_tolerance
+    return np.any(resolved & (before * after < 0))
+
+
+class ModeSweepError(RuntimeError):
+    """Unresolved optical step with completed samples in accepted."""
+
+    def __init__(self, message, *, accepted):
+        super().__init__(message)
+        self.accepted = tuple(accepted)
+
+
+def adaptive_mode_sweep(*, solve, wavelengths, minimum_overlap=0.95, degeneracy_tolerance=1e-8, max_depth=6, index_tolerance=None) -> list[VectorModes]:
     """Refine spectral intervals with ambiguous field matches or fast relative motion.
 
     Parameters
@@ -166,7 +194,11 @@ def adaptive_mode_sweep(*, solve, wavelengths, minimum_overlap=0.95, degeneracy_
     degeneracy_tolerance : float
         Dimensionless index gap treated as an unresolved eigenspace.
     max_depth : int
-        Maximum bisections per interval. A missed threshold raises RuntimeError.
+        Maximum bisections per interval. ModeSweepError retains accepted samples.
+    index_tolerance : float, optional
+        Maximum midpoint deviation from linear interpolation in complex
+        effective index. Probes each interval even with stable field shapes.
+        A feature narrower than the probes may still be missed.
 
     Returns
     -------
@@ -178,25 +210,42 @@ def adaptive_mode_sweep(*, solve, wavelengths, minimum_overlap=0.95, degeneracy_
     grid = _real(values=wavelengths, name="wavelengths")
     if grid.ndim != 1 or len(grid) < 2 or grid.min() <= 0 or np.any(np.diff(grid) <= 0) or not 0 < minimum_overlap <= 1 or not 0 <= degeneracy_tolerance < np.inf or type(max_depth) is not int or not 0 <= max_depth <= 12:
         raise ValueError("Check the wavelength grid, tracking tolerances and bisection depth.")
-    accepted = track_modes(results=[solve(wavelength=grid[0])])
+    if index_tolerance is not None and not 0 < index_tolerance < np.inf:
+        raise ValueError("Use a positive finite index tolerance.")
+    accepted = []
+    cache = {}
+
+    def sample(*, wavelength):
+        """Keep midpoint probes until their interval has been processed."""
+        if wavelength not in cache:
+            try:
+                cache[wavelength] = solve(wavelength=wavelength)
+            except RuntimeError as error:
+                raise ModeSweepError(f"Optical solve failed at {wavelength:g} m: {error}", accepted=accepted) from error
+        return cache[wavelength]
+
+    accepted.extend(track_modes(results=[sample(wavelength=grid[0])]))
     for wave in grid[1:]:
-        pending = [(solve(wavelength=wave), 0)]
+        cache.clear()
+        pending = [(sample(wavelength=wave), 0)]
         while pending:
             candidate, depth = pending.pop()
             previous = accepted[-1]
             current = track_modes(results=[previous, candidate], degeneracy_tolerance=degeneracy_tolerance)[-1]
             # An apparent reversal can have nearly unit overlap when a coarse
             # step skips both sides of an avoided crossing.
-            a, b = previous.effective_indices.real, current.effective_indices.real
-            i, j = np.triu_indices(len(a), 1)
-            before, after = a[i] - a[j], b[i] - b[j]
-            resolved = np.minimum(abs(before), abs(after)) > degeneracy_tolerance
-            reversal = np.any(resolved & (before * after < 0))
-            if current.tracking_confidence.min() >= minimum_overlap and not reversal:
+            reversal = _reversal(previous=previous, current=current, degeneracy_tolerance=degeneracy_tolerance)
+            middle = (previous.wavelength + candidate.wavelength) / 2
+            resolved = current.tracking_confidence.min() >= minimum_overlap and not reversal
+            if resolved and index_tolerance is not None:
+                probe = track_modes(results=[previous, sample(wavelength=middle)], degeneracy_tolerance=degeneracy_tolerance)[-1]
+                deviation = abs(probe.effective_indices - (previous.effective_indices + current.effective_indices) / 2)
+                resolved = probe.tracking_confidence.min() >= minimum_overlap and deviation.max() <= index_tolerance
+            if resolved:
+                cache.pop(middle, None)
                 accepted.append(current)
                 continue
-            middle = (previous.wavelength + candidate.wavelength) / 2
             if depth >= max_depth or not previous.wavelength < middle < candidate.wavelength:
-                raise RuntimeError(f"Unresolved mode crossing between {previous.wavelength:g} and {candidate.wavelength:g} m")
-            pending.extend([(candidate, depth + 1), (solve(wavelength=middle), depth + 1)])
+                raise ModeSweepError(f"Unresolved mode interval from {previous.wavelength:g} to {candidate.wavelength:g} m. Increase wavelength sampling.", accepted=accepted)
+            pending.extend([(candidate, depth + 1), (sample(wavelength=middle), depth + 1)])
     return accepted

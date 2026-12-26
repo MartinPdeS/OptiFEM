@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add ModeTracker for optical sweeps with warm starts, wider searches and recovery at intermediate wavelengths.
+- Track branches through larger candidate sets and retain accepted samples on unresolved spectral intervals.
+- Screen suspect modes and estimate mesh corrections for effective indices and polarization splitting.
+
 ## [0.33.0] - 2026-12-26
 
 - Add cubic vector modes and curved interfaces. Reject ambiguous three-cell permittivity.

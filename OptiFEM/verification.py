@@ -435,3 +435,39 @@ def refinement_estimate(*, spacings, values, order_tolerance=0.25) -> dict[str, 
     if not np.isfinite([limit, correction]).all():
         return dict(unavailable, reason="Unresolved limit")
     return dict(limit=float(limit), correction=float(abs(correction)), orders=orders.tolist(), reason="Stable observed order")
+
+
+def estimate_mode_errors(*, results, spacings, minimum_overlap=0.95, order_tolerance=0.25) -> dict[str, object]:
+    """Estimate mesh corrections to real modal indices and pair splitting.
+
+    Parameters
+    ----------
+    results : sequence of VectorModes
+        At least four solutions of the same model at one wavelength,
+        ordered coarse to fine. Use the same polynomial order and domain.
+    spacings : array_like
+        Physical mesh spacings in metres on uniformly scaled grids.
+    minimum_overlap : float
+        Minimum accepted field or degenerate subspace overlap.
+    order_tolerance : float
+        Allowed variation in the observed convergence order.
+
+    Returns
+    -------
+    dict
+        Dimensionless Richardson estimates for each real index and, for
+        two modes, absolute real splitting. Unstable sequences include a
+        reason instead of a correction. These exclude material, domain,
+        and model errors and are not confidence bounds.
+    """
+    if len(results) < 4 or any(mode.wavelength != results[0].wavelength or len(mode.effective_indices) != len(results[0].effective_indices) for mode in results):
+        raise ValueError("Use four or more refinements at a fixed wavelength and mode count.")
+    if any(not mode.resolved_modes().all() for mode in results):
+        raise ValueError("Check residuals and absorber localization before estimating mesh errors.")
+    aligned = track_modes(results=results, minimum_overlap=minimum_overlap)
+    indices = np.array([mode.effective_indices.real for mode in aligned])
+    estimates = [refinement_estimate(spacings=spacings, values=values, order_tolerance=order_tolerance) for values in indices.T]
+    splitting = None
+    if indices.shape[1] == 2:
+        splitting = refinement_estimate(spacings=spacings, values=abs(indices[:, 0] - indices[:, 1]), order_tolerance=order_tolerance)
+    return dict(indices=estimates, splitting=splitting)

@@ -293,7 +293,10 @@ class MaxwellSolver:
         left, right = (SparseMatrix(operator=matrix) for matrix in assemble(k0, eps, mu, assembly_workers))
         if projection is not None:
             left, right = projection.reduce(matrix=left), projection.reduce(matrix=right)
-        factors = (left - right * shift).factorize()
+        try:
+            factors = (left - right * shift).factorize()
+        except RuntimeError as error:
+            raise ConvergenceError(f"Cannot factor the shifted mode system at index {target}. Try a nearby target.") from error
 
         def backward_error(*, field, eigenvalues):
             """Measure relative residuals against the original generalized eigenproblem."""
@@ -322,7 +325,7 @@ class MaxwellSolver:
             field = field[:, selection]
             residual = backward_error(field=field, eigenvalues=eigenvalues)
             if not np.all(residual <= rtol):
-                raise RuntimeError(f"Arnoldi residual exceeds tolerance: {residual.max():.3g}")
+                raise ConvergenceError(f"Arnoldi residual exceeds tolerance: {residual.max():.3g}")
         else:
             rng = np.random.default_rng(42)
             q = rng.normal(size=(size, width)) + 1j * rng.normal(size=(size, width))
@@ -335,7 +338,7 @@ class MaxwellSolver:
                 values, vectors = np.linalg.eig(q.conj().T @ action)
                 selected = np.argsort(-np.abs(values))[:count]
                 if np.any(np.abs(values[selected]) < np.finfo(float).tiny):
-                    raise RuntimeError("Singular projected eigenproblem")
+                    raise ConvergenceError("Singular projected eigenproblem")
                 eigenvalues = shift + 1 / values[selected]
                 field = q @ vectors[:, selected]
                 residual = backward_error(field=field, eigenvalues=eigenvalues)
