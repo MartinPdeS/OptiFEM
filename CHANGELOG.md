@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-26
+
 - Add nonlinear reaction systems, coupled device analysis, assembly editing and optical particle detection.
 - Extend turbulence transport, multiphase flow, particle forcing and flexible-wall coupling.
 - Add MPI checkpoints, mesh warm starts, memory-aware sweeps and 100 manufactured verification cases.
@@ -238,7 +240,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.28.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.29.0
 [0.28.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.28.0
 [0.27.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.27.0
 [0.26.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.26.0
