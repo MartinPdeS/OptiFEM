@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.multiphysics &#8212; OptiFEM 0.28.0 documentation</title>
+    <title>OptiFEM.multiphysics &#8212; OptiFEM 0.29.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=7cb79e26"></script>
+    <script src="../../_static/documentation_options.js?v=18784e62"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.28.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.29.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.28.0" />
+  <meta name="docsearch:version" content="0.29.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -584,6 +584,8 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.backends</span><span class="w"> </span><span class="kn">import</span> <span class="n">select_backend</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.coupling</span><span class="w"> </span><span class="kn">import</span> <span class="n">FieldTransfer</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArrayLike</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.evolution</span><span class="w"> </span><span class="kn">import</span> <span class="n">PDEProblem</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.materials</span><span class="w"> </span><span class="kn">import</span> <span class="n">AnisotropicMaterial</span><span class="p">,</span> <span class="n">Material</span><span class="p">,</span> <span class="n">material_library</span>
@@ -951,7 +953,7 @@
 
 <div class="viewcode-block" id="SteadySolver.solve">
 <a class="viewcode-back" href="../../reference.html#OptiFEM.SteadySolver.solve">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">backend</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">precision</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"float64"</span><span class="p">,</span> <span class="n">reuse</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">preconditioner</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">,</span> <span class="n">matrix_free</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">StaticField</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">backend</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">precision</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"float64"</span><span class="p">,</span> <span class="n">reuse</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">preconditioner</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">,</span> <span class="n">matrix_free</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">previous</span><span class="p">:</span> <span class="n">StaticField</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">StaticField</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return steady-state values, gradients and constrained reactions.</span>
 
 <span class="sd">        Parameters</span>
@@ -959,7 +961,9 @@
 <span class="sd">        backend : str, optional</span>
 <span class="sd">            Use CG on cpu, auto, metal or cuda. Omit for direct CPU LU.</span>
 <span class="sd">        precision : str</span>
-<span class="sd">            float64, mixed or float32. Metal requires mixed or float32.</span>
+<span class="sd">            float64, mixed, float32 or auto. Auto uses mixed on GPUs and</span>
+<span class="sd">            retries a failed mixed solve with CPU float64 CG. The returned</span>
+<span class="sd">            field records the actual backend and precision.</span>
 <span class="sd">        reuse : bool</span>
 <span class="sd">            Retain one factorization for repeated loads and warm-start CG</span>
 <span class="sd">            from the previous field. Reassemble loads and check all matrix</span>
@@ -971,6 +975,10 @@
 <span class="sd">        matrix_free : bool</span>
 <span class="sd">            Apply native element products with CPU float64 CG and Jacobi</span>
 <span class="sd">            scaling instead of forming a global sparse matrix.</span>
+<span class="sd">        previous : StaticField, optional</span>
+<span class="sd">            Warm-start CG from the same physics after a local refinement.</span>
+<span class="sd">            Interpolates linear nodal values and reapplies new constraints.</span>
+<span class="sd">            All target vertices must be inside the previous domain.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -978,6 +986,21 @@
 <span class="sd">            Nodal solution and reaction diagnostics in SI units.</span>
 <span class="sd">        """</span>
         <span class="n">selected</span> <span class="o">=</span> <span class="s2">"cpu"</span>
+        <span class="k">if</span> <span class="n">previous</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">previous</span><span class="p">,</span> <span class="n">StaticField</span><span class="p">)</span> <span class="ow">or</span> <span class="n">previous</span><span class="o">.</span><span class="n">kind</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kind</span> <span class="ow">or</span> <span class="p">(</span><span class="n">backend</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">matrix_free</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Provide a matching previous field and select a CG backend."</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">precision</span> <span class="o">==</span> <span class="s2">"auto"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">backend</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">matrix_free</span><span class="p">:</span>
+                <span class="n">precision</span> <span class="o">=</span> <span class="s2">"float64"</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">backend</span> <span class="o">=</span> <span class="n">select_backend</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="s2">"mixed"</span> <span class="k">if</span> <span class="n">preconditioner</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"auto"</span><span class="p">,</span> <span class="s2">"none"</span><span class="p">,</span> <span class="s2">"jacobi"</span><span class="p">)</span> <span class="k">else</span> <span class="s2">"float64"</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="o">.</span><span class="n">points</span><span class="p">),</span> <span class="n">compatible</span><span class="o">=</span><span class="n">preconditioner</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"auto"</span><span class="p">,</span> <span class="s2">"none"</span><span class="p">,</span> <span class="s2">"jacobi"</span><span class="p">))</span>
+                <span class="k">if</span> <span class="n">backend</span> <span class="o">!=</span> <span class="s2">"cpu"</span><span class="p">:</span>
+                    <span class="k">try</span><span class="p">:</span>
+                        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="s2">"mixed"</span><span class="p">,</span> <span class="n">reuse</span><span class="o">=</span><span class="n">reuse</span><span class="p">,</span> <span class="n">preconditioner</span><span class="o">=</span><span class="n">preconditioner</span><span class="p">,</span> <span class="n">previous</span><span class="o">=</span><span class="n">previous</span><span class="p">)</span>
+                    <span class="k">except</span> <span class="p">(</span><span class="ne">RuntimeError</span><span class="p">,</span> <span class="ne">FloatingPointError</span><span class="p">):</span>
+                        <span class="bp">self</span><span class="o">.</span><span class="n">_prepared</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_previous</span> <span class="o">=</span> <span class="kc">None</span>
+                        <span class="n">backend</span> <span class="o">=</span> <span class="s2">"cpu"</span>
+                <span class="n">precision</span> <span class="o">=</span> <span class="s2">"float64"</span>
         <span class="k">if</span> <span class="n">matrix_free</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">backend</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"cpu"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">precision</span> <span class="o">!=</span> <span class="s2">"float64"</span> <span class="ow">or</span> <span class="n">preconditioner</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"auto"</span><span class="p">,</span> <span class="s2">"none"</span><span class="p">,</span> <span class="s2">"jacobi"</span><span class="p">):</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Matrix-free steady solves require CPU float64 CG with Jacobi or none"</span><span class="p">)</span>
@@ -1018,7 +1041,10 @@
                 <span class="k">return</span> <span class="n">solver</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">rhs</span><span class="o">=</span><span class="n">rhs</span><span class="p">)</span>
             <span class="n">selected</span> <span class="o">=</span> <span class="n">solver</span><span class="o">.</span><span class="n">backend</span>
             <span class="n">initial</span> <span class="o">=</span> <span class="kc">None</span>
-            <span class="k">if</span> <span class="n">reuse</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_previous</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_previous</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">is</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">previous</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">guess</span> <span class="o">=</span> <span class="n">previous</span><span class="o">.</span><span class="n">values</span> <span class="k">if</span> <span class="n">previous</span><span class="o">.</span><span class="n">space</span> <span class="ow">is</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span> <span class="k">else</span> <span class="n">FieldTransfer</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="n">previous</span><span class="o">.</span><span class="n">space</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="p">)</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">previous</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
+                <span class="n">initial</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fixed</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">guess</span><span class="p">)</span>
+            <span class="k">elif</span> <span class="n">reuse</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_previous</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_previous</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">is</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="p">:</span>
                 <span class="n">initial</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fixed</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_previous</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
             <span class="k">return</span> <span class="n">solver</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">rhs</span><span class="o">=</span><span class="n">rhs</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="n">initial</span><span class="p">)</span>
 

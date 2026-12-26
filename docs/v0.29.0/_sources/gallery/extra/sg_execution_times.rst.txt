@@ -1,0 +1,82 @@
+
+:orphan:
+
+.. _sphx_glr_gallery_extra_sg_execution_times:
+
+
+Computation times
+=================
+**00:02.320** total execution time for 16 files **from gallery/extra**:
+
+.. container::
+
+  .. raw:: html
+
+    <style scoped>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+    </style>
+    <script src="https://code.jquery.com/jquery-3.7.0.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script type="text/javascript" class="init">
+    $(document).ready( function () {
+        $('table.sg-datatable').DataTable({order: [[1, 'desc']]});
+    } );
+    </script>
+
+  .. list-table::
+   :header-rows: 1
+   :class: table table-striped sg-datatable
+
+   * - Example
+     - Time
+     - Mem (MB)
+   * - :ref:`sphx_glr_gallery_extra_sorting_speed.py` (``sorting_speed.py``)
+     - 00:00.720
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_parallel_assembly.py` (``parallel_assembly.py``)
+     - 00:00.452
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_preconditioned_diffusion.py` (``preconditioned_diffusion.py``)
+     - 00:00.308
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_quadratic_tetrahedra.py` (``quadratic_tetrahedra.py``)
+     - 00:00.307
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_sparsity.py` (``sparsity.py``)
+     - 00:00.165
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_maxwell_restarts.py` (``maxwell_restarts.py``)
+     - 00:00.082
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_repeated_systems.py` (``repeated_systems.py``)
+     - 00:00.054
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_adaptive_heater.py` (``adaptive_heater.py``)
+     - 00:00.045
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_array_lobes.py` (``array_lobes.py``)
+     - 00:00.045
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_alignment_budget.py` (``alignment_budget.py``)
+     - 00:00.027
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_mirror_sag.py` (``mirror_sag.py``)
+     - 00:00.025
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_bead_capture.py` (``bead_capture.py``)
+     - 00:00.024
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_defect_light.py` (``defect_light.py``)
+     - 00:00.020
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_coupled_newton.py` (``coupled_newton.py``)
+     - 00:00.018
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_metal_dispersion.py` (``metal_dispersion.py``)
+     - 00:00.015
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_dipole_array.py` (``dipole_array.py``)
+     - 00:00.015
+     - 0.0

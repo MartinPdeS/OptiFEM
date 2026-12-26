@@ -58,7 +58,7 @@ Absorption raises temperature, which feeds back into the refractive index.
  .. code-block:: none
 
     0 W/m, peak temperature rises (K) [(40, 1.3753101034906314), (60, 1.4838203512123351), (80, 1.5532300812557354)]
-    100 W/m, peak temperature rises (K) [(40, 16.59437690905426), (60, 16.61786240326417), (80, 16.639737791411807)]
+    100 W/m, peak temperature rises (K) [(40, 16.594376909054265), (60, 16.617862403264166), (80, 16.639737791411807)]
 
 
 
@@ -123,7 +123,7 @@ Finite-element grid
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.607 seconds)
+   **Total running time of the script:** (0 minutes 0.676 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_heated_bus.py:

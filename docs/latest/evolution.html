@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Stationary and transient PDEs &#8212; OptiFEM 0.28.0 documentation</title>
+    <title>Stationary and transient PDEs &#8212; OptiFEM 0.29.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=7cb79e26"></script>
+    <script src="_static/documentation_options.js?v=18784e62"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.28.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.29.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.28.0" />
+  <meta name="docsearch:version" content="0.29.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -914,6 +914,31 @@ For Crank–Nicolson this is the balance averaged over the step.</p></li>
 </dd></dl>
 
 </section>
+<section id="nonlinear-sources-from-expressions">
+<h2>Nonlinear sources from expressions<a class="headerlink" href="#nonlinear-sources-from-expressions" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">reaction_diffusion</span></code> assembles scalar diffusion and evaluates a
+dimensionally checked reaction with a lumped nodal source. Use
+dimensionless unknowns, rates in inverse seconds, t in seconds and
+coordinates in metres. Constants have no units. Multiplication,
+division, addition, subtraction and positive integer powers up to
+eight are supported. Calls and attribute access are rejected.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">rectangle_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="mi">16</span><span class="p">))</span>
+<span class="n">model</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">reaction_diffusion</span><span class="p">(</span><span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">diffusivity</span><span class="o">=</span><span class="mf">0.02</span><span class="p">,</span>
+                               <span class="n">reaction</span><span class="o">=</span><span class="s2">"k*u*(1-u)"</span><span class="p">,</span> <span class="n">rates</span><span class="o">=</span><span class="p">{</span><span class="s2">"k"</span><span class="p">:</span> <span class="mi">1</span><span class="p">})</span>
+<span class="k">for</span> <span class="n">state</span> <span class="ow">in</span> <span class="n">model</span><span class="o">.</span><span class="n">integrate</span><span class="p">(</span><span class="n">initial</span><span class="o">=</span><span class="mf">0.2</span><span class="p">,</span> <span class="n">times</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">33</span><span class="p">),</span> <span class="n">theta</span><span class="o">=</span><span class="mf">0.5</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">time</span><span class="p">,</span> <span class="n">state</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>For coupled systems, use <code class="docutils literal notranslate"><span class="pre">reaction_system</span></code> with a <code class="docutils literal notranslate"><span class="pre">MixedSpace</span></code> linear
+operator and one expression per field in the same order. Expressions
+can depend on each other. The solver differentiates each reaction with
+respect to every unknown and inserts the diagonal nodal blocks into the
+Newton matrix. Provide a mass matrix for transient problems. Divide by
+a scale before passing dimensional data as a prescribed field.</p>
+</section>
 </section>
 
 
@@ -960,6 +985,7 @@ For Crank–Nicolson this is the balance averaged over the step.</p></li>
 </li>
 </ul>
 </li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#nonlinear-sources-from-expressions">Nonlinear sources from expressions</a></li>
 </ul>
   </nav></div>
 

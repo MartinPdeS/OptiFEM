@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Solver scalability and benchmarks &#8212; OptiFEM 0.28.0 documentation</title>
+    <title>Solver scalability and benchmarks &#8212; OptiFEM 0.29.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=7cb79e26"></script>
+    <script src="_static/documentation_options.js?v=18784e62"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.28.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.29.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.28.0" />
+  <meta name="docsearch:version" content="0.29.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -1135,6 +1135,30 @@ These cases do not establish the same capacity for general scattering,
 transient 3D flow or vector eigenproblems. The limits are regression
 screens for these fixed configurations. They are not design tolerances.</p>
 </section>
+<section id="restarting-a-distributed-solve">
+<h2>Restarting a distributed solve<a class="headerlink" href="#restarting-a-distributed-solve" title="Link to this heading">#</a></h2>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">checkpoint=&quot;job-a&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">interval=50</span></code> to <code class="docutils literal notranslate"><span class="pre">distributed_cg</span></code>.
+Every rank writes its own atomic snapshot. Pass <code class="docutils literal notranslate"><span class="pre">initial=&quot;job-a&quot;</span></code>
+on restart with the same partition. The solver reconciles duplicate
+interface values and recomputes the true residual. A restart is a
+warm start, so iteration counts can change. Keep a directory per study.
+The optional <code class="docutils literal notranslate"><span class="pre">monitor</span></code> receives iteration and relative_residual on all
+ranks. Run <code class="docutils literal notranslate"><span class="pre">mpiexec</span> <span class="pre">-n</span> <span class="pre">2</span> <span class="pre">python</span> <span class="pre">validation/distributed.py</span></code> to exercise
+a forced interruption and restart.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">SweepDataset.run</span></code>, supply <code class="docutils literal notranslate"><span class="pre">memory_bytes</span></code> per rank and <code class="docutils literal notranslate"><span class="pre">case_bytes</span></code>
+per active solve to limit concurrency. Use conservative measured peaks.
+The optional thread-safe monitor receives index, seconds and output_bytes.
+The budget controls scheduling and cannot prevent a solver from exceeding
+its estimate. Steady scalar solvers accept <code class="docutils literal notranslate"><span class="pre">backend=&quot;auto&quot;,</span> <span class="pre">precision=&quot;auto&quot;</span></code>
+to select mixed precision on compatible accelerators and double precision
+on the CPU. Failed mixed iterations can retry with CPU double precision.</p>
+<p>After local linear mesh refinement, use <code class="docutils literal notranslate"><span class="pre">solver.solve(backend=&quot;cpu&quot;,</span>
+<span class="pre">previous=field)</span></code> on the new steady heat, voltage or current solver.
+The previous field supplies a barycentric initial guess. Reset materials
+and boundary data on the new mesh. The solver recomputes the residual
+with the new operator. This transfer cannot extrapolate outside the old
+domain and does not transfer integrated loads.</p>
+</section>
 </section>
 
 
@@ -1174,6 +1198,7 @@ screens for these fixed configurations. They are not design tolerances.</p>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#explicit-mesh-workload-results">Explicit mesh workload results</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#restarting-a-distributed-solve">Restarting a distributed solve</a></li>
 </ul>
   </nav></div>
 

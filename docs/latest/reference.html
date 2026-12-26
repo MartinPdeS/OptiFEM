@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>API &#8212; OptiFEM 0.28.0 documentation</title>
+    <title>API &#8212; OptiFEM 0.29.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=7cb79e26"></script>
+    <script src="_static/documentation_options.js?v=18784e62"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.28.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.29.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -68,7 +68,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.28.0" />
+  <meta name="docsearch:version" content="0.29.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -7074,7 +7074,7 @@ value or a positive Robin coefficient.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.multiphysics.SteadySolver.solve">
-<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">precision</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'float64'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reuse</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preconditioner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix_free</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/multiphysics.html#SteadySolver.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.multiphysics.SteadySolver.solve" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">precision</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'float64'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reuse</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">preconditioner</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">matrix_free</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">previous</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/multiphysics.html#SteadySolver.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.multiphysics.SteadySolver.solve" title="Link to this definition">#</a></dt>
 <dd><p>Return steady-state values, gradients and constrained reactions.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -7089,7 +7089,9 @@ value or a positive Robin coefficient.</p>
 <td><p>Use CG on cpu, auto, metal or cuda. Omit for direct CPU LU.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>precision</strong> (<em>str</em>)</p></td>
-<td><p>float64, mixed or float32. Metal requires mixed or float32.</p></td>
+<td><p>float64, mixed, float32 or auto. Auto uses mixed on GPUs and
+retries a failed mixed solve with CPU float64 CG. The returned
+field records the actual backend and precision.</p></td>
 </tr>
 <tr class="row-even"><td><p><strong>reuse</strong> (<em>bool</em>)</p></td>
 <td><p>Retain one factorization for repeated loads and warm-start CG
@@ -7103,6 +7105,11 @@ selects multigrid for CPU float64 systems with 10000+ nodes.</p></td>
 <tr class="row-even"><td><p><strong>matrix_free</strong> (<em>bool</em>)</p></td>
 <td><p>Apply native element products with CPU float64 CG and Jacobi
 scaling instead of forming a global sparse matrix.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>previous</strong> (<a class="reference internal" href="#OptiFEM.StaticField" title="OptiFEM.multiphysics.StaticField"><em>StaticField</em></a><em>, </em><em>optional</em>)</p></td>
+<td><p>Warm-start CG from the same physics after a local refinement.
+Interpolates linear nodal values and reapplies new constraints.
+All target vertices must be inside the previous domain.</p></td>
 </tr>
 </tbody>
 </table>

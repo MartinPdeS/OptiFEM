@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Three-dimensional Maxwell studies &#8212; OptiFEM 0.28.0 documentation</title>
+    <title>Three-dimensional Maxwell studies &#8212; OptiFEM 0.29.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=7cb79e26"></script>
+    <script src="_static/documentation_options.js?v=18784e62"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.28.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.29.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.28.0" />
+  <meta name="docsearch:version" content="0.29.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -733,7 +733,9 @@ fields in V/m. A phase difference of 90° gives a coherent superposition.</p>
 </pre></div>
 </div>
 <p>Use the TE/TM port formulation for a guide with conducting sidewalls
-and uniform, lossless, simply connected ends. Channels are ordered by
+and straight, lossless, simply connected ends. The cross-section can
+contain multiple positive isotropic dielectrics. Keep it constant along
+each lead. Loaded ports use hybrid edge and nodal modes. Channels are ordered by
 decreasing propagation constant within each lead, lower plane first.
 The incoming amplitudes are square roots of watts. The following
 launches the first two modes with 0.5 W each.</p>
@@ -754,6 +756,29 @@ launches the first two modes with 0.5 W each.</p>
 <p>Check that the intended modes propagate before exciting them. Eigenvectors
 can change sign or rotate in degenerate subspaces. Compare powers across
 mesh changes and match modal bases before interpreting phase changes.</p>
+</section>
+<section id="from-a-device-to-a-circuit">
+<h2>From a device to a circuit<a class="headerlink" href="#from-a-device-to-a-circuit" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">examples/vector_cascade.py</span></code> for a 960–1040 nm insert
+study. <code class="docutils literal notranslate"><span class="pre">optimize_volume_port</span></code> optimizes regional relative permittivity
+using the reciprocal full-vector derivative of complex transmission.
+The leads and mesh remain fixed. Fabrication errors here are sampled
+material offsets. The subsequent dispersive sweep evaluates low,
+nominal and high permittivity and connects two identical networks.
+The coarse grid demonstrates the workflow. Refine both the mesh and
+the lead lengths before interpreting device performance.</p>
+<p><code class="docutils literal notranslate"><span class="pre">port_sweep</span></code> tracks field overlap and sign independently at each end.
+A channel cutoff requires separate bands. Degenerate modes need a
+consistent external basis. For a calibrated pair of polarizations,
+<code class="docutils literal notranslate"><span class="pre">polarization_block</span></code> transforms the selected complex scattering
+submatrix into the chosen orthonormal bases.</p>
+<p>Given complex scattering samples at fixed reference planes, use
+<code class="docutils literal notranslate"><span class="pre">fit_circuit</span></code> with frequencies in Hz and a chosen number of simple
+poles. For the negative imaginary time convention the loaded Q equals
+the real pole frequency divided by twice the magnitude of its imaginary
+part. Check the fit on withheld samples, verify passivity and vary the
+order. A flat direct term limits its bandwidth. A stable fit alone does
+not certify passivity or resolve an undersampled linewidth.</p>
 </section>
 </section>
 
@@ -786,6 +811,7 @@ mesh changes and match modal bases before interpreting phase changes.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#select-a-linear-solver">Select a linear solver</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#read-the-diagnostics">Read the diagnostics</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#two-independent-launches">Two independent launches</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-a-device-to-a-circuit">From a device to a circuit</a></li>
 </ul>
   </nav></div>
 

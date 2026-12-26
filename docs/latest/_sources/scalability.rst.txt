@@ -400,3 +400,30 @@ series. The last case uses a scalar rectangular Dirichlet eigenmode.
 These cases do not establish the same capacity for general scattering,
 transient 3D flow or vector eigenproblems. The limits are regression
 screens for these fixed configurations. They are not design tolerances.
+
+Restarting a distributed solve
+-------------------------------
+
+Pass ``checkpoint="job-a"`` and ``interval=50`` to ``distributed_cg``.
+Every rank writes its own atomic snapshot. Pass ``initial="job-a"``
+on restart with the same partition. The solver reconciles duplicate
+interface values and recomputes the true residual. A restart is a
+warm start, so iteration counts can change. Keep a directory per study.
+The optional ``monitor`` receives iteration and relative_residual on all
+ranks. Run ``mpiexec -n 2 python validation/distributed.py`` to exercise
+a forced interruption and restart.
+
+For ``SweepDataset.run``, supply ``memory_bytes`` per rank and ``case_bytes``
+per active solve to limit concurrency. Use conservative measured peaks.
+The optional thread-safe monitor receives index, seconds and output_bytes.
+The budget controls scheduling and cannot prevent a solver from exceeding
+its estimate. Steady scalar solvers accept ``backend="auto", precision="auto"``
+to select mixed precision on compatible accelerators and double precision
+on the CPU. Failed mixed iterations can retry with CPU double precision.
+
+After local linear mesh refinement, use ``solver.solve(backend="cpu",
+previous=field)`` on the new steady heat, voltage or current solver.
+The previous field supplies a barycentric initial guess. Reset materials
+and boundary data on the new mesh. The solver recomputes the residual
+with the new operator. This transfer cannot extrapolate outside the old
+domain and does not transfer integrated loads.

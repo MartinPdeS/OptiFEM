@@ -96,7 +96,7 @@ maximizes the integrated intensity on the left half of the device.
 
  .. code-block:: none
 
-    Left rail contrast 9.07821662220583
+    Left rail contrast 9.078216622205765
 
 
 
@@ -193,7 +193,7 @@ Zoom in and select Nodes to inspect individual mesh points.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.420 seconds)
+   **Total running time of the script:** (0 minutes 0.520 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_rail_transfer.py:

@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Native engine &#8212; OptiFEM 0.29.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="_static/martinpdes_layout.css?v=47ef99a5" />
+    <link rel="stylesheet" type="text/css" href="_static/martinpdes_brand.css?v=050412cf" />
+    <link rel="stylesheet" type="text/css" href="_static/gallery.css?v=b95f6980" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="_static/documentation_options.js?v=18784e62"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/sg-tags.js?v=d80f6fa4"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'native';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.29.0';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="_static/martinpdes_ui.js?v=30bbec54"></script>
+    <script src="_static/gallery.js?v=a1a59c94"></script>
+    <link rel="icon" href="_static/mesh.svg"/>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="API" href="reference.html" />
+    <link rel="prev" title="Periodic cells and validation" href="periodic_cells.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.29.0" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+  
+  </head>
+  
+    
+    <body data-default-mode="auto"
+          data-mpd-layout="docs"
+          >
+  
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+    
+    <div class="mpd-masthead d-print-none">
+      <div class="mpd-masthead-inner bd-page-width">
+        <span class="mpd-byline">
+          <span class="mpd-mark" aria-hidden="true"></span>
+          <span>Martin Poinsinet de Sivry-Houle</span>
+        </span>
+        
+          <details class="mpd-projects"><summary>Projects</summary><nav>
+            <a href="https://martinpdes.github.io/MomentRT/">MomentRT</a><a href="https://martinpdes.github.io/PyFiberModes/">PyFiberModes</a>
+          </nav></details>
+        
+      </div>
+    </div>
+  
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="_static/logo-light.svg" class="logo__image only-light" alt="OptiFEM"/>
+    <img src="_static/logo-dark.svg" class="logo__image only-dark pst-js-only" alt="OptiFEM"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="getting_started.html">
+    Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="guide.html">
+    Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="gallery/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="verification.html">
+    Verification
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="scalability.html">
+    Solver benchmarks
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="periodic_cells.html">
+    Periodic cells and validation
+  </a>
+</li>
+
+
+<li class=" current active">
+  <a class="nav-link dropdown-item nav-internal" href="#" aria-current="page">
+    C++
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="reference.html">
+    Reference
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/MartinPdeS/OptiFEM" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/OptiFEM/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-box fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://anaconda.org/MartinPdeS/OptiFEM" title="Anaconda" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">Anaconda</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+  
+
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="getting_started.html">
+    Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="guide.html">
+    Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="gallery/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="verification.html">
+    Verification
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="scalability.html">
+    Solver benchmarks
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="periodic_cells.html">
+    Periodic cells and validation
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="#" aria-current="page">
+    C++
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="reference.html">
+    Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/MartinPdeS/OptiFEM" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/OptiFEM/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-box fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://anaconda.org/MartinPdeS/OptiFEM" title="Anaconda" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">Anaconda</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+
+  
+
+
+
+  
+
+<nav class="bd-docs-nav bd-links" aria-label="Section Navigation">
+  <p class="bd-links__title">
+    
+    <a href="index.html">Documentation</a>
+    
+  </p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="getting_started.html">Start</a></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="guide.html">Guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2"><a class="reference internal" href="weak_forms.html">Build a coupled weak form</a></li>
+<li class="toctree-l2"><a class="reference internal" href="evolution.html">Stationary and transient PDEs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="multiphysics.html">Steady multiphysics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="device_design.html">Device design and verification</a></li>
+<li class="toctree-l2"><a class="reference internal" href="coupled_photonics.html">Photonic bands and thermal feedback</a></li>
+<li class="toctree-l2"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="maxwell_3d.html">Three-dimensional Maxwell studies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="waveguides.html">Build and compare waveguides</a></li>
+<li class="toctree-l2"><a class="reference internal" href="optical_design.html">Fitted fibers, bends and numerical checks</a></li>
+<li class="toctree-l2"><a class="reference internal" href="design.html">Optical design studies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="sectors.html">Rotational and mirror symmetry</a></li>
+<li class="toctree-l2"><a class="reference internal" href="eme.html">Eigenmode expansion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="observables.html">Measure optical modes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diffusion.html">Steady diffusion</a></li>
+<li class="toctree-l2"><a class="reference internal" href="meshes.html">Layered samples</a></li>
+<li class="toctree-l2"><a class="reference internal" href="adaptation.html">Adaptive optical solves</a></li>
+<li class="toctree-l2"><a class="reference internal" href="resolution.html">Where to refine a mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="systems.html">Choosing a linear solver</a></li>
+</ul>
+</details></li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="gallery/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="gallery/1D/index.html">1D — Slab profiles</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="gallery/1D/harmonic_diffusion.html">Measure phase lag in a modulated slab</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/1D/internal_source.html">Find the peak of an internally illuminated slab</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/1D/layered_slab.html">Locate a change in scattering</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/1D/slab_balance.html">Verify diffusion against a slab solution</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="gallery/2D/index.html">2D — Waveguides and fibers</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/angular_classes.html">Compare angular phase classes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/birefringent_cell.html">Rotate a birefringent crystal</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/bragg_bands.html">Open a photonic stop band</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/capacitor_field.html">Resolve a dielectric interface</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/cooling_map.html">Cool a pair of chip hot spots</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/core_confinement.html">Track how light leaves the core</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/coupler_modes.html">Inspect coupled silicon rails</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/crystal_tilt.html">Tilt a uniaxial crystal</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/cyclic_fiber.html">Solve one sixth of a circular fiber</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/fiber_launch.html">Match a Gaussian launch to a fiber</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/fiber_mode.html">Map a guided fiber mode</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/fiber_parity.html">Check a mirror-reduced polarization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/heated_bus.html">Switch off a microring heater</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/joule_heat.html">Heat a resistor with a DC voltage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/lossy_cavity.html">Measure loss in a sealed cavity</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/mesh_exchange.html">Transfer a hot spot across two grids</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/modal_network.html">Join two guided-mode cavities</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/mode_convergence.html">Measure mode convergence</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/mode_converter.html">Convert guided modes with an offset insert</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/patterned_electrode.html">Select a finite top electrode</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/pml_search.html">Choose an absorber for a leaky slab</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/pockels_sweep.html">Reverse the electro-optic bias</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/port_topology.html">Split power between two guided modes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/pulse_diffusion.html">Watch two hot spots diffuse</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/rail_transfer.html">Watch light cross between silicon waveguides</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/self_heating.html">Find the hot spot in a resistive neck</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/sensor_archive.html">Locate a hidden heater with two sensors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/splitter_design.html">Shape a 70/30 photonic mode splitter</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/sweep_recycling.html">Measure the effect of warm starts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/thermal_layout.html">Design a conductive path to a cold wall</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/thermo_optic.html">Tune a strip with a heat source</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/vector_fiber.html">Resolve the HE11 polarization pair</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/vector_waveguide.html">Find the fundamental vector mode</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/2D/width_sensitivity.html">Check a fabrication derivative</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="gallery/3D/index.html">3D — Scattering, transmission and transport</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/absorber_shadow.html">Image the shadow of a buried absorber</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/adaptive_source.html">Refine a surface source</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/bragg_scan.html">Build a three-pair Bragg reflector</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/cad_assembly.html">Mesh a STEP assembly</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/cad_component.html">Inspect a machined STEP component</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/cad_sink.html">Sew an IGES heat sink</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/field_benchmarks.html">Check three analytical solutions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/film_spectrum.html">Find a dielectric film’s transmission peak</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/guided_volume.html">Measure reflections in a straight guide</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/heated_ring.html">Tune a silicon microring with heat</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/local_mesh.html">Refine one absorbing inclusion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/lossy_window.html">Track energy through a lossy window</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/moving_film.html">Read displacement from reflected phase</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/octree_corner.html">Refine a corner in three dimensions</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/resonant_film.html">Track absorption through a dispersive film</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/ring_heater.html">Look beneath a microscopic ring heater</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/source_scan.html">Scan a source across a slab</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/thermal_feedback.html">Close an optical heating loop</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/thermal_slab.html">Cool a three-dimensional slab</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/3D/vector_cavity.html">Resolve the loss of a dielectric cavity</a></li>
+</ul>
+</details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="gallery/extra/index.html">Extra — Laboratory and numerical methods</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/adaptive_heater.html">Control time steps during warm-up</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/alignment_budget.html">Find a fiber alignment tolerance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/array_lobes.html">Steer scattering with a nanoparticle array</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/bead_capture.html">Watch a bead relax into an optical trap</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/coupled_newton.html">Compare nonlinear heater iterations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/defect_light.html">Localize light inside a Bragg nanocavity</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/dipole_array.html">Steer a three-element optical antenna</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/metal_dispersion.html">Resolve a damped optical resonance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/mirror_sag.html">Bend a micromirror with voltage</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/parallel_assembly.html">Time parallel stiffness assembly</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/repeated_systems.html">Reuse a mesh while changing absorption</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/sorting_speed.html">Choose a flow speed for acoustic sorting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gallery/extra/sparsity.html">See which nodes share a matrix entry</a></li>
+</ul>
+</details></li>
+</ul>
+</details></li>
+<li class="toctree-l1"><a class="reference internal" href="verification.html">Verification</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scalability.html">Solver benchmarks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="periodic_cells.html">Periodic cells and validation</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">C++</a></li>
+<li class="toctree-l1"><a class="reference internal" href="reference.html">Reference</a></li>
+</ul>
+</div>
+  
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Native engine</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  
+  
+  
+  <section id="native-engine">
+<h1>Native engine<a class="headerlink" href="#native-engine" title="Link to this heading">#</a></h1>
+<p>The C++17 library uses Eigen for sparse assembly and symmetric LDLᵀ
+factorization. For scalar modes, Spectra applies the generalized shift-invert method to
+interior nodes. The spectral shift is the largest squared material index.
+Ring meshes connect successive angular edges, so material interfaces
+remain element boundaries. Cell ordering can differ from older SciPy
+triangulations. Recompute material labels on a newly generated mesh.</p>
+<p>OptiFEM’s matrix methods return a native sparse operator. Use
+<code class="docutils literal notranslate"><span class="pre">matrix.to_scipy()</span></code> for optional SciPy CSR interoperability. NumPy views
+of mesh data are read-only and keep their native owner alive.</p>
+<section id="coupled-fields-and-repeated-solves">
+<h2>Coupled fields and repeated solves<a class="headerlink" href="#coupled-fields-and-repeated-solves" title="Link to this heading">#</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">SparseMatrix.from_coo</span></code> to sum local element contributions with
+repeated node indices. For fields on the same nodes, assemble the blocks
+in field order. Each load vector follows the same order as the block rows.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span>
+
+<span class="n">space</span> <span class="o">=</span> <span class="n">OptiFEM</span><span class="o">.</span><span class="n">box_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">1e-3</span><span class="p">,</span> <span class="mf">1e-3</span><span class="p">,</span> <span class="mf">1e-3</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="n">mass</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">mass</span><span class="p">()</span>
+<span class="n">coupling</span> <span class="o">=</span> <span class="n">mass</span> <span class="o">*</span> <span class="mf">0.25</span>
+<span class="n">system</span> <span class="o">=</span> <span class="n">OptiFEM</span><span class="o">.</span><span class="n">SparseMatrix</span><span class="o">.</span><span class="n">from_blocks</span><span class="p">(</span>
+    <span class="n">blocks</span><span class="o">=</span><span class="p">[[</span><span class="n">mass</span><span class="p">,</span> <span class="n">coupling</span><span class="p">],</span> <span class="p">[</span><span class="n">coupling</span><span class="p">,</span> <span class="n">mass</span><span class="p">]],</span>
+<span class="p">)</span>
+<span class="n">factors</span> <span class="o">=</span> <span class="n">system</span><span class="o">.</span><span class="n">factorize</span><span class="p">()</span>
+<span class="n">load</span> <span class="o">=</span> <span class="n">mass</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">points</span><span class="p">))</span>
+<span class="n">first</span> <span class="o">=</span> <span class="n">factors</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">rhs</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="n">load</span><span class="p">,</span> <span class="mi">0</span> <span class="o">*</span> <span class="n">load</span><span class="p">)))</span>
+<span class="n">second</span> <span class="o">=</span> <span class="n">factors</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">rhs</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">((</span><span class="mi">0</span> <span class="o">*</span> <span class="n">load</span><span class="p">,</span> <span class="n">load</span><span class="p">)))</span>
+</pre></div>
+</div>
+<p>The factors own their storage. Reuse them while the matrix stays fixed.
+Changing the coefficients or mesh requires a new factorization.</p>
+</section>
+<section id="build-without-python">
+<h2>Build without Python<a class="headerlink" href="#build-without-python" title="Link to this heading">#</a></h2>
+<p>Use CMake 3.21 or newer and a C++17 compiler. The source distribution
+includes both pinned header archives. No system Eigen installation or
+Python interpreter is required for these steps.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake -S . -B build/native -DCMAKE_BUILD_TYPE=Release</span>
+<span class="go">cmake --build build/native --config Release --parallel 2</span>
+<span class="go">ctest --test-dir build/native -C Release --output-on-failure</span>
+</pre></div>
+</div>
+<p>For an application with a sibling OptiFEM checkout, add these lines
+after creating your executable target.</p>
+<div class="highlight-cmake notranslate"><div class="highlight"><pre><span></span><span class="nb">add_subdirectory</span><span class="p">(</span><span class="s">../OptiFEM</span><span class="w"> </span><span class="s">optifem-build</span><span class="p">)</span>
+<span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">my_solver</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="s">OptiFEM::optifem</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>A C++ <code class="docutils literal notranslate"><span class="pre">Space</span></code> owns its arrays. Copy a returned reference if you need the
+data after destroying the space. The native diffusion solver owns its
+factors or preconditioner and load maps. A refined mesh is a separate object, and the
+old solver still acts on the old geometry.</p>
+</section>
+<section id="standalone-c-example">
+<h2>Standalone C++ example<a class="headerlink" href="#standalone-c-example" title="Link to this heading">#</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">"maxwell.hpp"</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;cmath&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;iostream&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdexcept&gt;</span>
+
+<span class="k">using</span><span class="w"> </span><span class="k">namespace</span><span class="w"> </span><span class="nn">optifem</span><span class="p">;</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// The PML mass term is complex symmetric, without conjugation.</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Points</span><span class="w"> </span><span class="n">gradients</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">Points</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">).</span><span class="n">finished</span><span class="p">();</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">order</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">local</span><span class="p">,</span><span class="w"> </span><span class="n">load</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">maxwell_elements</span><span class="p">(</span><span class="n">gradients</span><span class="p">.</span><span class="n">replicate</span><span class="p">(</span><span class="mi">1024</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="n">Points3C</span><span class="o">::</span><span class="n">Ones</span><span class="p">(</span><span class="mi">1024</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span>
+<span class="w">                                              </span><span class="n">Points3C</span><span class="o">::</span><span class="n">Constant</span><span class="p">(</span><span class="mi">1024</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">Complex</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)),</span><span class="w"> </span><span class="n">Points3C</span><span class="o">::</span><span class="n">Ones</span><span class="p">(</span><span class="mi">1024</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span>
+<span class="w">                                              </span><span class="n">ComplexVector</span><span class="o">::</span><span class="n">Unit</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">Points</span><span class="o">::</span><span class="n">Constant</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mf">0.25</span><span class="p">),</span>
+<span class="w">                                              </span><span class="n">Vector</span><span class="o">::</span><span class="n">Ones</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="n">order</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">local</span><span class="p">(</span><span class="mi">1023</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">Complex</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.375</span><span class="p">))</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-12</span><span class="w"> </span><span class="o">||</span>
+<span class="w">            </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">load</span><span class="p">(</span><span class="mi">1023</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">0.5</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-12</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">load</span><span class="p">.</span><span class="n">cols</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="p">(</span><span class="n">order</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">6</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">20</span><span class="p">))</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Incorrect tetrahedral Maxwell element"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// The tiny diagonal has a weak load. Check its coefficient as well as the residual.</span>
+<span class="w">    </span><span class="n">Points3C</span><span class="w"> </span><span class="n">block</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Points3C</span><span class="o">::</span><span class="n">Zero</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">36</span><span class="p">);</span>
+<span class="w">    </span><span class="n">ComplexVector</span><span class="w"> </span><span class="n">expected</span><span class="p">(</span><span class="mi">6</span><span class="p">),</span><span class="w"> </span><span class="n">load</span><span class="p">(</span><span class="mi">6</span><span class="p">);</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">6</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">block</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">Complex</span><span class="p">(</span><span class="mf">1e-8</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Complex</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.5</span><span class="p">);</span>
+<span class="w">        </span><span class="n">expected</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Complex</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+<span class="w">        </span><span class="n">load</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">block</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">expected</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Cells</span><span class="w"> </span><span class="n">vertices</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">Cells</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">).</span><span class="n">finished</span><span class="p">();</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Cells</span><span class="w"> </span><span class="n">numbering</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">Cells</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">).</span><span class="n">finished</span><span class="p">();</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">topology</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tetra_edges</span><span class="p">(</span><span class="n">vertices</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">topology</span><span class="p">.</span><span class="n">first</span><span class="p">.</span><span class="n">rows</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">6</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">topology</span><span class="p">.</span><span class="n">second</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">numbering</span><span class="p">)</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Incorrect Maxwell edge ordering"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="o">&amp;</span><span class="n">method</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="s">"direct"</span><span class="p">,</span><span class="w"> </span><span class="s">"iterative"</span><span class="p">,</span><span class="w"> </span><span class="s">"fgmres"</span><span class="p">,</span><span class="w"> </span><span class="s">"matrix_free"</span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">solve_edges</span><span class="p">(</span><span class="n">block</span><span class="p">,</span><span class="w"> </span><span class="n">vertices</span><span class="p">,</span><span class="w"> </span><span class="n">numbering</span><span class="p">,</span><span class="w"> </span><span class="n">load</span><span class="p">,</span><span class="w"> </span><span class="n">method</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nb">false</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">std</span><span class="o">::</span><span class="n">get</span><span class="o">&lt;</span><span class="mi">0</span><span class="o">&gt;</span><span class="p">(</span><span class="n">result</span><span class="p">).</span><span class="n">isApprox</span><span class="p">(</span><span class="n">expected</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-8</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">get</span><span class="o">&lt;</span><span class="mi">1</span><span class="o">&gt;</span><span class="p">(</span><span class="n">result</span><span class="p">).</span><span class="n">back</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">)</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Incorrect Maxwell edge coefficients"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// All lengths are SI. No Python headers or runtime are needed.</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">box</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Space</span><span class="o">::</span><span class="n">box</span><span class="p">({</span><span class="mf">0.002</span><span class="p">,</span><span class="w"> </span><span class="mf">0.004</span><span class="p">,</span><span class="w"> </span><span class="mf">0.003</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">});</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">cells</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">box</span><span class="p">.</span><span class="n">cells</span><span class="p">().</span><span class="n">rows</span><span class="p">();</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">faces</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">box</span><span class="p">.</span><span class="n">facets</span><span class="p">().</span><span class="n">rows</span><span class="p">();</span>
+<span class="w">    </span><span class="n">DiffusionSolver</span><span class="w"> </span><span class="n">solver</span><span class="p">(</span><span class="n">box</span><span class="p">,</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Constant</span><span class="p">(</span><span class="n">cells</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0004</span><span class="p">),</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Constant</span><span class="p">(</span><span class="n">cells</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">),</span>
+<span class="w">                           </span><span class="n">Vector</span><span class="o">::</span><span class="n">Zero</span><span class="p">(</span><span class="n">faces</span><span class="p">));</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Matrix</span><span class="w"> </span><span class="n">sources</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Constant</span><span class="p">(</span><span class="n">cells</span><span class="p">,</span><span class="w"> </span><span class="mi">500</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">fluence</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">solver</span><span class="p">.</span><span class="n">solve</span><span class="p">({},</span><span class="w"> </span><span class="n">sources</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">fluence</span><span class="p">.</span><span class="n">array</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">25</span><span class="p">).</span><span class="n">abs</span><span class="p">().</span><span class="n">maxCoeff</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-10</span><span class="p">)</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Constant-source diffusion failed"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">box</span><span class="p">.</span><span class="n">boundary_measures</span><span class="p">().</span><span class="n">sum</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">52e-6</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-15</span><span class="p">)</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Incorrect surface area"</span><span class="p">);</span>
+
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">quadratic</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">box</span><span class="p">.</span><span class="n">quadratic</span><span class="p">();</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">nodes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">quadratic</span><span class="p">.</span><span class="n">points</span><span class="p">().</span><span class="n">rows</span><span class="p">();</span>
+<span class="w">        </span><span class="n">Eigen</span><span class="o">::</span><span class="n">VectorXi</span><span class="w"> </span><span class="n">fixed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Eigen</span><span class="o">::</span><span class="n">VectorXi</span><span class="o">::</span><span class="n">Zero</span><span class="p">(</span><span class="n">nodes</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Vector</span><span class="w"> </span><span class="n">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">quadratic</span><span class="p">.</span><span class="n">points</span><span class="p">().</span><span class="n">col</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">500</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">nodes</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span>
+<span class="w">            </span><span class="n">fixed</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">expected</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">expected</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">values</span><span class="p">,</span><span class="w"> </span><span class="n">reactions</span><span class="p">,</span><span class="w"> </span><span class="n">gradient</span><span class="p">,</span><span class="w"> </span><span class="n">mean</span><span class="p">,</span><span class="w"> </span><span class="n">energy</span><span class="p">]</span><span class="w"> </span><span class="o">=</span>
+<span class="w">            </span><span class="n">Space</span><span class="p">(</span><span class="n">quadratic</span><span class="p">).</span><span class="n">steady</span><span class="p">(</span><span class="n">Vector</span><span class="o">::</span><span class="n">Ones</span><span class="p">(</span><span class="n">cells</span><span class="p">),</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Zero</span><span class="p">(</span><span class="n">cells</span><span class="p">),</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Zero</span><span class="p">(</span><span class="n">faces</span><span class="p">),</span>
+<span class="w">                                    </span><span class="n">Vector</span><span class="o">::</span><span class="n">Zero</span><span class="p">(</span><span class="n">faces</span><span class="p">),</span><span class="w"> </span><span class="n">fixed</span><span class="p">,</span><span class="w"> </span><span class="n">expected</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">values</span><span class="p">.</span><span class="n">isApprox</span><span class="p">(</span><span class="n">expected</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-11</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">gradient</span><span class="p">.</span><span class="n">col</span><span class="p">(</span><span class="mi">0</span><span class="p">).</span><span class="n">array</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">500</span><span class="p">).</span><span class="n">abs</span><span class="p">().</span><span class="n">maxCoeff</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-7</span><span class="w"> </span><span class="o">||</span>
+<span class="w">            </span><span class="p">(</span><span class="n">energy</span><span class="p">.</span><span class="n">array</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">250000</span><span class="p">).</span><span class="n">abs</span><span class="p">().</span><span class="n">maxCoeff</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-4</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">reactions</span><span class="p">.</span><span class="n">sum</span><span class="p">())</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">)</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Incorrect DC potential or dissipation"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">quadratic</span><span class="p">.</span><span class="n">steady</span><span class="p">(</span><span class="n">Vector</span><span class="p">(),</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Zero</span><span class="p">(</span><span class="n">cells</span><span class="p">),</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Zero</span><span class="p">(</span><span class="n">faces</span><span class="p">),</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Zero</span><span class="p">(</span><span class="n">faces</span><span class="p">),</span>
+<span class="w">                             </span><span class="n">fixed</span><span class="p">,</span><span class="w"> </span><span class="n">expected</span><span class="p">);</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Accepted missing conductivity"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="o">&amp;</span><span class="n">preconditioner</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="s">"jacobi"</span><span class="p">,</span><span class="w"> </span><span class="s">"incomplete_cholesky"</span><span class="p">,</span><span class="w"> </span><span class="s">"amg"</span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">DiffusionSolver</span><span class="w"> </span><span class="n">iterative</span><span class="p">(</span><span class="n">quadratic</span><span class="p">,</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Constant</span><span class="p">(</span><span class="n">cells</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0004</span><span class="p">),</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Constant</span><span class="p">(</span><span class="n">cells</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">),</span>
+<span class="w">                                  </span><span class="n">Vector</span><span class="o">::</span><span class="n">Zero</span><span class="p">(</span><span class="n">faces</span><span class="p">),</span><span class="w"> </span><span class="s">"cg"</span><span class="p">,</span><span class="w"> </span><span class="n">preconditioner</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-11</span><span class="p">,</span><span class="w"> </span><span class="mi">500</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">values</span><span class="p">,</span><span class="w"> </span><span class="n">iterations</span><span class="p">,</span><span class="w"> </span><span class="n">residuals</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">iterative</span><span class="p">.</span><span class="n">solve_with_info</span><span class="p">({},</span><span class="w"> </span><span class="n">sources</span><span class="p">.</span><span class="n">replicate</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">));</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">quadratic</span><span class="p">.</span><span class="n">cells</span><span class="p">().</span><span class="n">cols</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">quadratic</span><span class="p">.</span><span class="n">facets</span><span class="p">().</span><span class="n">cols</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">6</span><span class="w"> </span><span class="o">||</span>
+<span class="w">            </span><span class="p">(</span><span class="n">values</span><span class="p">.</span><span class="n">array</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">25</span><span class="p">).</span><span class="n">abs</span><span class="p">().</span><span class="n">maxCoeff</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-7</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">iterations</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">residuals</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-11</span><span class="p">)</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Quadratic diffusion or preconditioning failed"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">parallel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Space</span><span class="o">::</span><span class="n">box</span><span class="p">({</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">}).</span><span class="n">quadratic</span><span class="p">();</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">AssemblyPlan</span><span class="w"> </span><span class="n">plan</span><span class="p">(</span><span class="n">parallel</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">unit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Ones</span><span class="p">(</span><span class="n">parallel</span><span class="p">.</span><span class="n">cells</span><span class="p">().</span><span class="n">rows</span><span class="p">()).</span><span class="n">eval</span><span class="p">();</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">leak</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Constant</span><span class="p">(</span><span class="n">parallel</span><span class="p">.</span><span class="n">facets</span><span class="p">().</span><span class="n">rows</span><span class="p">(),</span><span class="w"> </span><span class="mf">0.25</span><span class="p">).</span><span class="n">eval</span><span class="p">();</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Matrix</span><span class="w"> </span><span class="n">trial_fields</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Matrix</span><span class="o">::</span><span class="n">Random</span><span class="p">(</span><span class="n">parallel</span><span class="p">.</span><span class="n">points</span><span class="p">().</span><span class="n">rows</span><span class="p">(),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Sparse</span><span class="w"> </span><span class="n">assembled</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">plan</span><span class="p">.</span><span class="n">assemble</span><span class="p">(</span><span class="n">unit</span><span class="p">,</span><span class="w"> </span><span class="n">unit</span><span class="p">,</span><span class="w"> </span><span class="n">leak</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">parallel</span><span class="p">.</span><span class="n">apply</span><span class="p">(</span><span class="n">trial_fields</span><span class="p">,</span><span class="w"> </span><span class="n">unit</span><span class="p">,</span><span class="w"> </span><span class="n">unit</span><span class="p">,</span><span class="w"> </span><span class="n">leak</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">).</span><span class="n">isApprox</span><span class="p">(</span><span class="n">assembled</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">trial_fields</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">))</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Matrix-free action disagrees with assembled operator"</span><span class="p">);</span>
+
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">ComplexVector</span><span class="w"> </span><span class="n">weights</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ComplexVector</span><span class="o">::</span><span class="n">Constant</span><span class="p">(</span><span class="n">parallel</span><span class="p">.</span><span class="n">cells</span><span class="p">().</span><span class="n">rows</span><span class="p">(),</span><span class="w"> </span><span class="n">Complex</span><span class="p">(</span><span class="mf">1.</span><span class="p">,</span><span class="w"> </span><span class="mf">2.</span><span class="p">));</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">mass_complex</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">parallel</span><span class="p">.</span><span class="n">complex_mass</span><span class="p">(</span><span class="n">weights</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">mass_complex</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">parallel</span><span class="p">.</span><span class="n">complex_mass</span><span class="p">(</span><span class="n">weights</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)).</span><span class="n">norm</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">mass_complex</span><span class="p">.</span><span class="n">sum</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">Complex</span><span class="p">(</span><span class="mf">1.</span><span class="p">,</span><span class="w"> </span><span class="mf">2.</span><span class="p">))</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-10</span><span class="p">)</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Complex parallel assembly failed"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">system</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">quadratic</span><span class="p">.</span><span class="n">complex_mass</span><span class="p">(</span><span class="n">ComplexVector</span><span class="o">::</span><span class="n">Constant</span><span class="p">(</span><span class="n">cells</span><span class="p">,</span><span class="w"> </span><span class="n">Complex</span><span class="p">(</span><span class="mf">2.</span><span class="p">,</span><span class="w"> </span><span class="mf">-1.</span><span class="p">)),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">ComplexMatrix</span><span class="w"> </span><span class="n">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ComplexMatrix</span><span class="o">::</span><span class="n">Constant</span><span class="p">(</span><span class="n">system</span><span class="p">.</span><span class="n">rows</span><span class="p">(),</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">Complex</span><span class="p">(</span><span class="mf">1.</span><span class="p">,</span><span class="w"> </span><span class="mf">2.</span><span class="p">));</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">solve_sparse</span><span class="p">(</span><span class="n">system</span><span class="p">,</span><span class="w"> </span><span class="n">ComplexMatrix</span><span class="p">(</span><span class="n">system</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">input</span><span class="p">)).</span><span class="n">isApprox</span><span class="p">(</span><span class="n">input</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-11</span><span class="p">))</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Complex sparse solve failed"</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">Sample</span><span class="w"> </span><span class="n">pair</span><span class="p">({</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">});</span>
+<span class="w">    </span><span class="n">pair</span><span class="p">.</span><span class="n">add_sphere</span><span class="p">(</span><span class="s">"left"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="mf">1.1</span><span class="p">,</span><span class="w"> </span><span class="mf">0.7</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">},</span><span class="w"> </span><span class="mf">0.45</span><span class="p">);</span>
+<span class="w">    </span><span class="n">pair</span><span class="p">.</span><span class="n">add_sphere</span><span class="p">(</span><span class="s">"right"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="mf">1.82</span><span class="p">,</span><span class="w"> </span><span class="mf">1.24</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">},</span><span class="w"> </span><span class="mf">0.35</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">coarse_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pair</span><span class="p">.</span><span class="n">mesh</span><span class="p">(</span><span class="mf">0.35</span><span class="p">).</span><span class="n">cells</span><span class="p">().</span><span class="n">rows</span><span class="p">();</span>
+<span class="w">    </span><span class="n">pair</span><span class="p">.</span><span class="n">feature_sizing</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">resolved</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pair</span><span class="p">.</span><span class="n">mesh</span><span class="p">(</span><span class="mf">0.35</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">resolved</span><span class="p">.</span><span class="n">cells</span><span class="p">().</span><span class="n">rows</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">coarse_count</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">resolved</span><span class="p">.</span><span class="n">measures</span><span class="p">().</span><span class="n">sum</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">12</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-10</span><span class="w"> </span><span class="o">||</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">resolved</span><span class="p">.</span><span class="n">boundary_measures</span><span class="p">().</span><span class="n">sum</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">32</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-10</span><span class="p">)</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Incorrect curved gap refinement"</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">Sample</span><span class="w"> </span><span class="n">sample</span><span class="p">({</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">});</span>
+<span class="w">    </span><span class="n">sample</span><span class="p">.</span><span class="n">add_layer</span><span class="p">(</span><span class="s">"layer"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">    </span><span class="n">sample</span><span class="p">.</span><span class="n">add_sphere</span><span class="p">(</span><span class="s">"sphere"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">},</span><span class="w"> </span><span class="mf">0.8</span><span class="p">);</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">tissue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sample</span><span class="p">.</span><span class="n">mesh</span><span class="p">(</span><span class="mf">0.5</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tissue</span><span class="p">.</span><span class="n">region_names</span><span class="p">().</span><span class="n">at</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s">"sphere"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">tissue</span><span class="p">.</span><span class="n">cell_labels</span><span class="p">().</span><span class="n">maxCoeff</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">||</span>
+<span class="w">        </span><span class="n">tissue</span><span class="p">.</span><span class="n">face_indices</span><span class="p">(</span><span class="s">"z_min"</span><span class="p">).</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">tissue</span><span class="p">.</span><span class="n">measures</span><span class="p">().</span><span class="n">sum</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">8</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-12</span><span class="w"> </span><span class="o">||</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">tissue</span><span class="p">.</span><span class="n">boundary_measures</span><span class="p">().</span><span class="n">sum</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">24</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">)</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Incorrect sample mesh"</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">sample</span><span class="p">.</span><span class="n">refine_interface</span><span class="p">(</span><span class="s">"sphere"</span><span class="p">,</span><span class="w"> </span><span class="mf">0.15</span><span class="p">,</span><span class="w"> </span><span class="mf">0.02</span><span class="p">,</span><span class="w"> </span><span class="mf">0.1</span><span class="p">);</span>
+<span class="w">    </span><span class="n">sample</span><span class="p">.</span><span class="n">refine_point</span><span class="p">({</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="mf">0.1</span><span class="p">,</span><span class="w"> </span><span class="mf">0.1</span><span class="p">,</span><span class="w"> </span><span class="mf">0.3</span><span class="p">);</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">local</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sample</span><span class="p">.</span><span class="n">mesh</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">refined</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">local</span><span class="p">.</span><span class="n">refine</span><span class="p">(</span><span class="n">Eigen</span><span class="o">::</span><span class="n">VectorXi</span><span class="o">::</span><span class="n">Zero</span><span class="p">(</span><span class="mi">1</span><span class="p">));</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">refined</span><span class="p">.</span><span class="n">parents</span><span class="p">().</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">refined</span><span class="p">.</span><span class="n">cells</span><span class="p">().</span><span class="n">rows</span><span class="p">()</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">refined</span><span class="p">.</span><span class="n">quality</span><span class="p">().</span><span class="n">minCoeff</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">refined</span><span class="p">.</span><span class="n">measures</span><span class="p">().</span><span class="n">sum</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">8</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-11</span><span class="w"> </span><span class="o">||</span>
+<span class="w">        </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">refined</span><span class="p">.</span><span class="n">boundary_measures</span><span class="p">().</span><span class="n">sum</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">24</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-11</span><span class="p">)</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Adaptive topology failed"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">residual</span><span class="w"> </span><span class="o">=</span>
+<span class="w">        </span><span class="n">box</span><span class="p">.</span><span class="n">indicators</span><span class="p">(</span><span class="n">fluence</span><span class="p">.</span><span class="n">col</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Constant</span><span class="p">(</span><span class="n">cells</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0004</span><span class="p">),</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Constant</span><span class="p">(</span><span class="n">cells</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">),</span>
+<span class="w">                       </span><span class="n">sources</span><span class="p">.</span><span class="n">col</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Zero</span><span class="p">(</span><span class="n">faces</span><span class="p">),</span><span class="w"> </span><span class="n">Vector</span><span class="o">::</span><span class="n">Zero</span><span class="p">(</span><span class="n">faces</span><span class="p">));</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">residual</span><span class="p">.</span><span class="n">first</span><span class="p">.</span><span class="n">norm</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-15</span><span class="p">)</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Constant residual failed"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Points</span><span class="w"> </span><span class="n">points</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">        </span><span class="n">points</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mf">0.</span><span class="p">,</span><span class="w"> </span><span class="mf">0.</span><span class="p">,</span><span class="w"> </span><span class="mf">1.</span><span class="p">,</span><span class="w"> </span><span class="mf">0.</span><span class="p">,</span><span class="w"> </span><span class="mf">0.</span><span class="p">,</span><span class="w"> </span><span class="mf">1.</span><span class="p">;</span>
+<span class="w">        </span><span class="n">Cells</span><span class="w"> </span><span class="n">triangle</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+<span class="w">        </span><span class="n">triangle</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="w">        </span><span class="n">Space</span><span class="w"> </span><span class="n">wedge</span><span class="p">(</span><span class="n">points</span><span class="p">,</span><span class="w"> </span><span class="n">triangle</span><span class="p">);</span>
+<span class="w">        </span><span class="n">MaxwellPlan</span><span class="w"> </span><span class="n">periodic</span><span class="p">(</span><span class="n">wedge</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nb">false</span><span class="p">,</span><span class="w"> </span><span class="nb">false</span><span class="p">,</span><span class="w"> </span><span class="p">{{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">}});</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">periodic</span><span class="p">.</span><span class="n">rotation_pairs</span><span class="p">().</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Missing cyclic traces"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">MaxwellPlan</span><span class="w"> </span><span class="n">invalid</span><span class="p">(</span><span class="n">wedge</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nb">false</span><span class="p">,</span><span class="w"> </span><span class="nb">false</span><span class="p">,</span><span class="w"> </span><span class="p">{{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">}});</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Accepted invalid seam"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">constexpr</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">radius</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">4.1e-6</span><span class="p">;</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">MaxwellPlan</span><span class="w"> </span><span class="n">plan</span><span class="p">(</span><span class="n">Space</span><span class="o">::</span><span class="n">fiber</span><span class="p">(</span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Space</span><span class="o">::</span><span class="n">fiber</span><span class="p">(</span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">).</span><span class="n">cells</span><span class="p">().</span><span class="n">rows</span><span class="p">();</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">material</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ComplexMatrix</span><span class="o">::</span><span class="n">Ones</span><span class="p">(</span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">left</span><span class="p">,</span><span class="w"> </span><span class="n">right</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">plan</span><span class="p">.</span><span class="n">assemble</span><span class="p">(</span><span class="mf">4e6</span><span class="p">,</span><span class="w"> </span><span class="n">material</span><span class="p">,</span><span class="w"> </span><span class="n">material</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">left</span><span class="p">.</span><span class="n">rows</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">plan</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">left</span><span class="p">.</span><span class="n">nonZeros</span><span class="p">()</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">right</span><span class="p">.</span><span class="n">nonZeros</span><span class="p">()</span><span class="w"> </span><span class="o">||</span>
+<span class="w">            </span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">plan</span><span class="p">.</span><span class="n">weights</span><span class="p">().</span><span class="n">sum</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">)</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Invalid vector operators"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">ComplexMatrix</span><span class="w"> </span><span class="n">full</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ComplexMatrix</span><span class="o">::</span><span class="n">Zero</span><span class="p">(</span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+<span class="w">        </span><span class="n">full</span><span class="p">.</span><span class="n">col</span><span class="p">(</span><span class="mi">0</span><span class="p">).</span><span class="n">setOnes</span><span class="p">();</span>
+<span class="w">        </span><span class="n">full</span><span class="p">.</span><span class="n">col</span><span class="p">(</span><span class="mi">4</span><span class="p">).</span><span class="n">setOnes</span><span class="p">();</span>
+<span class="w">        </span><span class="n">full</span><span class="p">.</span><span class="n">col</span><span class="p">(</span><span class="mi">8</span><span class="p">).</span><span class="n">setOnes</span><span class="p">();</span>
+<span class="w">        </span><span class="n">full</span><span class="p">.</span><span class="n">col</span><span class="p">(</span><span class="mi">2</span><span class="p">).</span><span class="n">setConstant</span><span class="p">(</span><span class="n">Complex</span><span class="p">(</span><span class="mf">0.1</span><span class="p">,</span><span class="w"> </span><span class="mf">0.02</span><span class="p">));</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">tensor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">plan</span><span class="p">.</span><span class="n">tensor</span><span class="p">(</span><span class="mf">4e6</span><span class="p">,</span><span class="w"> </span><span class="n">full</span><span class="p">,</span><span class="w"> </span><span class="n">material</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">duplicate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MaxwellPlan</span><span class="p">(</span><span class="n">plan</span><span class="p">).</span><span class="n">tensor</span><span class="p">(</span><span class="mf">4e6</span><span class="p">,</span><span class="w"> </span><span class="n">full</span><span class="p">,</span><span class="w"> </span><span class="n">material</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tensor</span><span class="p">.</span><span class="n">first</span><span class="p">.</span><span class="n">rows</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">plan</span><span class="p">.</span><span class="n">size</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">plan</span><span class="p">.</span><span class="n">transverse_indices</span><span class="p">().</span><span class="n">size</span><span class="p">())</span><span class="w"> </span><span class="o">||</span>
+<span class="w">            </span><span class="p">(</span><span class="n">tensor</span><span class="p">.</span><span class="n">first</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">duplicate</span><span class="p">.</span><span class="n">first</span><span class="p">).</span><span class="n">norm</span><span class="p">()</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">tensor</span><span class="p">.</span><span class="n">second</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">duplicate</span><span class="p">.</span><span class="n">second</span><span class="p">).</span><span class="n">norm</span><span class="p">())</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Invalid parallel tensor assembly"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">plan</span><span class="p">.</span><span class="n">tensor</span><span class="p">(</span><span class="mf">4e6</span><span class="p">,</span><span class="w"> </span><span class="n">ComplexMatrix</span><span class="p">(),</span><span class="w"> </span><span class="n">material</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Accepted missing permittivity tensors"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">auto</span><span class="w"> </span><span class="n">fields</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">plan</span><span class="p">.</span><span class="n">fields</span><span class="p">(</span><span class="mf">4e6</span><span class="p">,</span><span class="w"> </span><span class="n">material</span><span class="p">,</span><span class="w"> </span><span class="n">ComplexVector</span><span class="o">::</span><span class="n">Ones</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="n">ComplexMatrix</span><span class="o">::</span><span class="n">Ones</span><span class="p">(</span><span class="n">plan</span><span class="p">.</span><span class="n">size</span><span class="p">(),</span><span class="w"> </span><span class="mi">1</span><span class="p">));</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">fields</span><span class="p">.</span><span class="n">first</span><span class="p">.</span><span class="n">rows</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">21</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">fields</span><span class="p">.</span><span class="n">second</span><span class="p">.</span><span class="n">allFinite</span><span class="p">())</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Invalid reconstructed fields"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">plan</span><span class="p">.</span><span class="n">assemble</span><span class="p">(</span><span class="mf">4e6</span><span class="p">,</span><span class="w"> </span><span class="n">material</span><span class="p">,</span><span class="w"> </span><span class="n">ComplexMatrix</span><span class="p">());</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Accepted missing magnetic tensors"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invalid_argument</span><span class="w"> </span><span class="o">&amp;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">curved</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Space</span><span class="o">::</span><span class="n">fiber</span><span class="p">(</span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">MaxwellPlan</span><span class="w"> </span><span class="n">fitted</span><span class="p">(</span><span class="n">curved</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">weights</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fitted</span><span class="p">.</span><span class="n">cell_weights</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">weights</span><span class="p">.</span><span class="n">rows</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">12</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">weights</span><span class="p">.</span><span class="n">cols</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">curved</span><span class="p">.</span><span class="n">cells</span><span class="p">().</span><span class="n">rows</span><span class="p">()</span><span class="w"> </span><span class="o">||</span>
+<span class="w">            </span><span class="p">(</span><span class="n">weights</span><span class="p">.</span><span class="n">colwise</span><span class="p">().</span><span class="n">sum</span><span class="p">().</span><span class="n">array</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">).</span><span class="n">abs</span><span class="p">().</span><span class="n">maxCoeff</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-12</span><span class="w"> </span><span class="o">||</span>
+<span class="w">            </span><span class="p">(</span><span class="n">fitted</span><span class="p">.</span><span class="n">interpolation</span><span class="p">().</span><span class="n">rowwise</span><span class="p">().</span><span class="n">sum</span><span class="p">().</span><span class="n">array</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">).</span><span class="n">abs</span><span class="p">().</span><span class="n">maxCoeff</span><span class="p">()</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">)</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Invalid curved quadrature"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">sample_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">curved</span><span class="p">.</span><span class="n">cells</span><span class="p">().</span><span class="n">rows</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">weights</span><span class="p">.</span><span class="n">rows</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="n">ComplexMatrix</span><span class="w"> </span><span class="n">tensor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ComplexMatrix</span><span class="o">::</span><span class="n">Ones</span><span class="p">(</span><span class="n">sample_count</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+<span class="w">        </span><span class="n">tensor</span><span class="p">.</span><span class="n">col</span><span class="p">(</span><span class="mi">2</span><span class="p">).</span><span class="n">setConstant</span><span class="p">(</span><span class="n">Complex</span><span class="p">(</span><span class="mf">1.</span><span class="p">,</span><span class="w"> </span><span class="mf">0.001</span><span class="p">));</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">operators</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fitted</span><span class="p">.</span><span class="n">assemble</span><span class="p">(</span><span class="mf">4e6</span><span class="p">,</span><span class="w"> </span><span class="n">tensor</span><span class="p">,</span><span class="w"> </span><span class="n">tensor</span><span class="p">);</span>
+<span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">threaded</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fitted</span><span class="p">.</span><span class="n">assemble</span><span class="p">(</span><span class="mf">4e6</span><span class="p">,</span><span class="w"> </span><span class="n">tensor</span><span class="p">,</span><span class="w"> </span><span class="n">tensor</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">operators</span><span class="p">.</span><span class="n">first</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">threaded</span><span class="p">.</span><span class="n">first</span><span class="p">).</span><span class="n">norm</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span>
+<span class="w">            </span><span class="p">(</span><span class="n">operators</span><span class="p">.</span><span class="n">second</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">threaded</span><span class="p">.</span><span class="n">second</span><span class="p">).</span><span class="n">norm</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Threaded vector assembly changed a matrix entry"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">operators</span><span class="p">.</span><span class="n">first</span><span class="p">.</span><span class="n">coeffs</span><span class="p">().</span><span class="n">allFinite</span><span class="p">()</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">operators</span><span class="p">.</span><span class="n">second</span><span class="p">.</span><span class="n">coeffs</span><span class="p">().</span><span class="n">allFinite</span><span class="p">())</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Nonfinite curved assembly"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">auto</span><span class="w"> </span><span class="n">mesh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Space</span><span class="o">::</span><span class="n">fiber</span><span class="p">(</span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">radius</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">    </span><span class="n">Vector</span><span class="w"> </span><span class="n">index</span><span class="p">(</span><span class="n">mesh</span><span class="p">.</span><span class="n">cells</span><span class="p">().</span><span class="n">rows</span><span class="p">());</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">index</span><span class="p">.</span><span class="n">size</span><span class="p">();</span><span class="w"> </span><span class="o">++</span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">bool</span><span class="w"> </span><span class="n">core</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">true</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">j</span><span class="p">)</span>
+<span class="w">            </span><span class="n">core</span><span class="w"> </span><span class="o">&amp;=</span><span class="w"> </span><span class="n">mesh</span><span class="p">.</span><span class="n">points</span><span class="p">().</span><span class="n">row</span><span class="p">(</span><span class="n">mesh</span><span class="p">.</span><span class="n">cells</span><span class="p">()(</span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">)).</span><span class="n">norm</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">radius</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+<span class="w">        </span><span class="n">index</span><span class="p">[</span><span class="n">t</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">core</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mf">1.450794341054928</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">1.444023621703261</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="p">[</span><span class="n">indices</span><span class="p">,</span><span class="w"> </span><span class="n">fields</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mesh</span><span class="p">.</span><span class="n">modes</span><span class="p">(</span><span class="mf">1550e-9</span><span class="p">,</span><span class="w"> </span><span class="n">index</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">std</span><span class="o">::</span><span class="n">abs</span><span class="p">(</span><span class="n">indices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1.447490504877299</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">5e-8</span><span class="p">)</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"LP01 accuracy regression"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">mass</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mesh</span><span class="p">.</span><span class="n">mass</span><span class="p">(</span><span class="n">Vector</span><span class="o">::</span><span class="n">Ones</span><span class="p">(</span><span class="n">index</span><span class="p">.</span><span class="n">size</span><span class="p">()));</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Matrix</span><span class="w"> </span><span class="n">gram</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fields</span><span class="p">.</span><span class="n">transpose</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">mass</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">fields</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">gram</span><span class="p">.</span><span class="n">isApprox</span><span class="p">(</span><span class="n">Matrix</span><span class="o">::</span><span class="n">Identity</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mf">1e-10</span><span class="p">))</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">runtime_error</span><span class="p">(</span><span class="s">"Mode normalization failed"</span><span class="p">);</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="p">.</span><span class="n">precision</span><span class="p">(</span><span class="mi">12</span><span class="p">);</span>
+<span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"Fluence "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">fluence</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">" W/m^2, LP01 n_eff "</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">indices</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</section>
+<section id="complex-matrices-and-sparse-solves">
+<h2>Complex matrices and sparse solves<a class="headerlink" href="#complex-matrices-and-sparse-solves" title="Link to this heading">#</a></h2>
+<p>Passing a complex scalar or coefficient array to <code class="docutils literal notranslate"><span class="pre">mass</span></code>, <code class="docutils literal notranslate"><span class="pre">stiffness</span></code>
+or <code class="docutils literal notranslate"><span class="pre">boundary_mass</span></code> produces a complex128 sparse matrix. Real inputs
+default to float64. In C++, use <code class="docutils literal notranslate"><span class="pre">Space::complex_mass</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Space::complex_stiffness</span></code> and <code class="docutils literal notranslate"><span class="pre">Space::complex_boundary_mass</span></code>.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">matrix.solve(rhs=loads)</span></code> or C++ <code class="docutils literal notranslate"><span class="pre">solve_sparse</span></code> for a nonsingular
+square system. In Python, supply a nodal vector of shape <code class="docutils literal notranslate"><span class="pre">(nodes,)</span></code>
+or one column per load in <code class="docutils literal notranslate"><span class="pre">(nodes,</span> <span class="pre">loads)</span></code>. Each call factors the matrix
+once and returns the solution with the input shape. The result is complex
+if either operand is complex.</p>
+</section>
+<section id="parallel-assembly">
+<h2>Parallel assembly<a class="headerlink" href="#parallel-assembly" title="Link to this heading">#</a></h2>
+<p>Set <code class="docutils literal notranslate"><span class="pre">workers=4</span></code> when assembling a matrix or setting up a diffusion
+or mode solve. The default is one worker. Values from 1 through 64
+set an upper limit, and small meshes can use fewer threads. Workers own
+separate columns and accumulate contributions in the same element order
+as serial assembly. Native CPU diffusion CG also distributes independent
+source columns among workers. A single column uses one CG worker.
+Each worker owns its search directions and writes its own solution and
+diagnostic entries. The operator and preconditioner are shared read-only.
+All workers join before a failure propagates to Python.</p>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">workers</span></code> to <code class="docutils literal notranslate"><span class="pre">FunctionSpace</span></code> for geometry construction or
+<code class="docutils literal notranslate"><span class="pre">sample_grid</span></code> for evaluation on independent column tiles. Matrix-free
+products parallelize across source columns. The vector wavelength sweep
+runs independent problems concurrently and needs memory for one set of
+factors per active wavelength.</p>
+<p>The C++ <code class="docutils literal notranslate"><span class="pre">AssemblyPlan</span></code> borrows its space. Keep the space alive and
+unchanged for the entire lifetime of the plan. Python retains the space
+automatically. Each returned sparse matrix owns its own storage.</p>
+<p>Use <a class="reference internal" href="gallery/extra/parallel_assembly.html"><span class="doc">Time parallel stiffness assembly</span></a> to time assembly on your machine.
+When running several solves concurrently, account for the workers used
+by each call.</p>
+</section>
+<section id="parallel-maxwell-assembly">
+<h2>Parallel Maxwell assembly<a class="headerlink" href="#parallel-maxwell-assembly" title="Link to this heading">#</a></h2>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">assembly_workers=4</span></code> to a vector solve or sweep to request up to
+four native threads per assembly. The default is one. Sweep <code class="docutils literal notranslate"><span class="pre">workers</span></code>
+controls independent solves, each with its own local matrices and factors.
+For example, two simultaneous solves with four assembly workers each can
+use eight assembly threads. Small jobs use fewer threads. This setting
+does not parallelize sparse factorization or the eigensolver.</p>
+<p>The native plan precomputes the sparse structure and the ordered local
+contributions to each global entry. Each assembly owns its packed element
+matrices. Workers first evaluate disjoint cells and then reduce disjoint
+global entries in a fixed cell order. This avoids shared accumulators
+and preserves reproducibility. Reuse a <a class="reference internal" href="reference.html#OptiFEM.MaxwellSolver" title="OptiFEM.MaxwellSolver"><code class="xref py py-class docutils literal notranslate"><span class="pre">OptiFEM.MaxwellSolver</span></code></a>
+to amortize the setup and storage of the two sparsity patterns.</p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/maxwell_assembly.py</span></code> for a local benchmark.
+On macOS arm64 with Python 3.13.7 and NumPy 2.2.6, a fitted fiber with
+4160 triangles, order-two fields and 28961 unknowns gave the following
+assembly times in milliseconds. Each row summarizes 12 warmed calls
+with alternating trial order. The script compares both matrices with
+the serial result. Timings include output allocation and exclude the
+16 ms plan setup, factorization, eigensolve and field reconstruction.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Workers</p></th>
+<th class="head"><p>Q1</p></th>
+<th class="head"><p>Median</p></th>
+<th class="head"><p>Q3</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1</p></td>
+<td><p>81.00</p></td>
+<td><p>81.42</p></td>
+<td><p>81.90</p></td>
+</tr>
+<tr class="row-odd"><td><p>2</p></td>
+<td><p>42.86</p></td>
+<td><p>43.41</p></td>
+<td><p>44.41</p></td>
+</tr>
+<tr class="row-even"><td><p>4</p></td>
+<td><p>24.02</p></td>
+<td><p>24.32</p></td>
+<td><p>25.24</p></td>
+</tr>
+<tr class="row-odd"><td><p>8</p></td>
+<td><p>20.98</p></td>
+<td><p>21.71</p></td>
+<td><p>22.91</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="steady-scalar-fields">
+<h2>Steady scalar fields<a class="headerlink" href="#steady-scalar-fields" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">Space::steady</span></code> assembles scalar stiffness and Robin terms, integrates
+volume and exterior loads with local mass row sums, eliminates prescribed
+degrees of freedom and solves with sparse LU. The call borrows the mesh
+for its duration. It returns independent nodal solutions, unconstrained
+equation imbalances, physical cell gradients at reference barycenters,
+cell means and mean squared gradients. The Python binding releases the
+GIL during this calculation. Keep inputs fixed while solves are running.</p>
+</section>
+</section>
+
+
+  
+
+                </article>
+              
+              
+              
+              
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#coupled-fields-and-repeated-solves">Coupled fields and repeated solves</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#build-without-python">Build without Python</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#standalone-c-example">Standalone C++ example</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#complex-matrices-and-sparse-solves">Complex matrices and sparse solves</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parallel-assembly">Parallel assembly</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#parallel-maxwell-assembly">Parallel Maxwell assembly</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#steady-scalar-fields">Steady scalar fields</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+  
+    <div class="footer-items__center">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright Martin Poinsinet de Sivry-Houle.
+      <br/>
+    
+  </p>
+</div>
+      
+    </div>
+  
+  
+</div>
+
+  </footer>
+  </body>
+</html>

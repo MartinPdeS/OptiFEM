@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Numerical verification &#8212; OptiFEM 0.28.0 documentation</title>
+    <title>Numerical verification &#8212; OptiFEM 0.29.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=7cb79e26"></script>
+    <script src="_static/documentation_options.js?v=18784e62"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.28.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.29.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.28.0" />
+  <meta name="docsearch:version" content="0.29.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -1737,6 +1737,29 @@ or have unstable observed order. It assumes an asymptotic power law and
 cannot detect a bias shared by all grids. Adaptive studies in Studio
 continue to report measured changes separately.</p>
 </section>
+<section id="manufactured-boundary-problems">
+<h2>Manufactured boundary problems<a class="headerlink" href="#manufactured-boundary-problems" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/report.py</span></code> to generate <code class="docutils literal notranslate"><span class="pre">build/validation/index.html</span></code>
+and <code class="docutils literal notranslate"><span class="pre">report.json</span></code>. The tag benchmark workflow uploads the report. The
+screened Poisson study adds 100 manufactured problems in one equation
+family. It is separate from the existing 100 parameter checks.</p>
+<p>On a 1 m by 0.8 m rectangle, take the product of one sine or cosine in
+each coordinate with mode numbers 1 through 5. A sine has homogeneous
+Dirichlet data on the pair of normal faces. A cosine has zero flux.
+The source is the exact product times
+<span class="math notranslate nohighlight">\(1 + (i\pi)^2 + (j\pi/0.8)^2\)</span> in SI units. Each of four
+boundary combinations reuses one factorization for 25 loads.
+The code interpolates the continuous source at mesh nodes and
+integrates against the consistent mass matrix.</p>
+<p>The weighted nodal relative error must fall below 5% on the finest
+grid and the last observed order must exceed or equal 1.5. This
+allows a margin around the expected second-order regime. The reduced
+linear residual must remain below 1e-8. These gates assess the numerical
+method on smooth solutions. They provide no experimental uncertainty
+estimate. In a local run the worst errors at 32, 64 and 128 intervals
+were 41.83%, 10.47% and 2.62%. The pure Neumann high-frequency forcing
+is particularly sensitive to interpolation of the source mean.</p>
+</section>
 </section>
 
 
@@ -1807,6 +1830,7 @@ continue to report measured changes separately.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choosing-a-refinement-budget">Choosing a refinement budget</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#independent-network-checks">Independent network checks</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scalar-extrapolation">Scalar extrapolation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#manufactured-boundary-problems">Manufactured boundary problems</a></li>
 </ul>
   </nav></div>
 

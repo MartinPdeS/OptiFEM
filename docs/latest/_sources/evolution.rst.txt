@@ -96,3 +96,31 @@ API
    :members: solve, integrate
 
 .. autoclass:: OptiFEM.PDEState
+
+Nonlinear sources from expressions
+----------------------------------
+
+``reaction_diffusion`` assembles scalar diffusion and evaluates a
+dimensionally checked reaction with a lumped nodal source. Use
+dimensionless unknowns, rates in inverse seconds, t in seconds and
+coordinates in metres. Constants have no units. Multiplication,
+division, addition, subtraction and positive integer powers up to
+eight are supported. Calls and attribute access are rejected.
+
+.. code-block:: python
+
+   import numpy as np
+   import OptiFEM as fem
+
+   mesh = fem.rectangle_mesh(size=(1, 1), shape=(16, 16))
+   model = fem.reaction_diffusion(mesh=mesh, diffusivity=0.02,
+                                  reaction="k*u*(1-u)", rates={"k": 1})
+   for state in model.integrate(initial=0.2, times=np.linspace(0, 1, 33), theta=0.5):
+       print(state.time, state.values.mean())
+
+For coupled systems, use ``reaction_system`` with a ``MixedSpace`` linear
+operator and one expression per field in the same order. Expressions
+can depend on each other. The solver differentiates each reaction with
+respect to every unknown and inserts the diagonal nodal blocks into the
+Newton matrix. Provide a mass matrix for transient problems. Divide by
+a scale before passing dimensional data as a prescribed field.

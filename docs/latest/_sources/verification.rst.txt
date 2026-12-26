@@ -430,3 +430,29 @@ The estimator withholds extrapolation when changes oscillate, stagnate
 or have unstable observed order. It assumes an asymptotic power law and
 cannot detect a bias shared by all grids. Adaptive studies in Studio
 continue to report measured changes separately.
+
+Manufactured boundary problems
+------------------------------
+
+Run ``python validation/report.py`` to generate ``build/validation/index.html``
+and ``report.json``. The tag benchmark workflow uploads the report. The
+screened Poisson study adds 100 manufactured problems in one equation
+family. It is separate from the existing 100 parameter checks.
+
+On a 1 m by 0.8 m rectangle, take the product of one sine or cosine in
+each coordinate with mode numbers 1 through 5. A sine has homogeneous
+Dirichlet data on the pair of normal faces. A cosine has zero flux.
+The source is the exact product times
+:math:`1 + (i\pi)^2 + (j\pi/0.8)^2` in SI units. Each of four
+boundary combinations reuses one factorization for 25 loads.
+The code interpolates the continuous source at mesh nodes and
+integrates against the consistent mass matrix.
+
+The weighted nodal relative error must fall below 5% on the finest
+grid and the last observed order must exceed or equal 1.5. This
+allows a margin around the expected second-order regime. The reduced
+linear residual must remain below 1e-8. These gates assess the numerical
+method on smooth solutions. They provide no experimental uncertainty
+estimate. In a local run the worst errors at 32, 64 and 128 intervals
+were 41.83%, 10.47% and 2.62%. The pure Neumann high-frequency forcing
+is particularly sensitive to interpolation of the source mean.
