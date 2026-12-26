@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-26
+
 - Add ModeTracker for optical sweeps with warm starts, wider searches and recovery at intermediate wavelengths.
 - Track branches through larger candidate sets and retain accepted samples on unresolved spectral intervals.
 - Screen suspect modes and estimate mesh corrections for effective indices and polarization splitting.
@@ -267,7 +269,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.33.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.34.0...HEAD
+[0.34.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.34.0
 [0.33.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.33.0
 [0.32.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.32.0
 [0.31.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.31.0
