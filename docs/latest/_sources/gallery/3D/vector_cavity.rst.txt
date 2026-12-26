@@ -62,8 +62,8 @@ The two coarse grids have comparable frequency error near 1%.
 
  .. code-block:: none
 
-    3 relative error 0.010377069574052822 material Q 100.00249993750265
-    4 relative error 0.010534794818657378 material Q 100.00249993750617
+    3 relative error 0.010377069574051934 material Q 100.00249993750342
+    4 relative error 0.010534794818663595 material Q 100.00249993750231
 
 
 
@@ -95,7 +95,7 @@ absorption contributes to decay because no power escapes through the box.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.097 seconds)
+   **Total running time of the script:** (0 minutes 0.095 seconds)
 
 
 .. _sphx_glr_download_gallery_3D_vector_cavity.py:

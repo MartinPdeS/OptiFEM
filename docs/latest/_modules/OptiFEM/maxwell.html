@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.maxwell &#8212; OptiFEM 0.32.0 documentation</title>
+    <title>OptiFEM.maxwell &#8212; OptiFEM 0.33.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=5461fa55"></script>
+    <script src="../../_static/documentation_options.js?v=30ae2a11"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.32.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.33.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.32.0" />
+  <meta name="docsearch:version" content="0.33.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -526,6 +526,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_coefficient</span><span class="p">,</span> <span class="n">_numeric</span><span class="p">,</span> <span class="n">_real</span><span class="p">,</span> <span class="n">_workers</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.vector_modes</span><span class="w"> </span><span class="kn">import</span> <span class="n">VectorModes</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._dispersion</span><span class="w"> </span><span class="kn">import</span> <span class="n">dispersion</span><span class="p">,</span> <span class="n">group_index</span><span class="p">,</span> <span class="n">chromatic_dispersion</span><span class="p">,</span> <span class="n">dispersion_slope</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._native</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConvergenceError</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"MaxwellSolver"</span><span class="p">,</span> <span class="s2">"VectorModes"</span><span class="p">,</span> <span class="s2">"solve_vector_modes"</span><span class="p">,</span> <span class="s2">"sweep_vector_modes"</span><span class="p">,</span> <span class="s2">"dispersion"</span><span class="p">,</span> <span class="s2">"group_index"</span><span class="p">,</span> <span class="s2">"chromatic_dispersion"</span><span class="p">,</span> <span class="s2">"dispersion_slope"</span><span class="p">]</span>
 
@@ -569,8 +570,8 @@
 <span class="sd">        Scalar or (T,) cell indices. Positive imaginary part denotes loss.</span>
 <span class="sd">    permittivity : array_like, optional</span>
 <span class="sd">        Relative diagonal permittivity (3,) or (T, 3), or a full complex</span>
-<span class="sd">        tensor (3, 3) or (T, 3, 3) in Cartesian order. For T=3 supply</span>
-<span class="sd">        full tensors per triangle to distinguish legacy diagonal arrays.</span>
+<span class="sd">        tensor (3, 3) or (T, 3, 3) in Cartesian order. With exactly three</span>
+<span class="sd">        triangles, use (3, 3, 3) for tensors or unequal cell diagonals.</span>
 <span class="sd">    rotation : Rotation, optional</span>
 <span class="sd">        Cyclic phase class on a fitted sector with matching radial sides.</span>
 <span class="sd">    symmetry_x, symmetry_y : str, optional</span>
@@ -580,7 +581,7 @@
 <span class="sd">        Number of modes nearest the shift in squared index for diagonal</span>
 <span class="sd">        input or signed index for full tensor input.</span>
 <span class="sd">    order : int</span>
-<span class="sd">        First-family Nédélec degree 1 or 2 with matching nodal degree.</span>
+<span class="sd">        First-family Nédélec degree 1, 2 or 3 with matching nodal degree.</span>
 <span class="sd">    bend_radius : float, optional</span>
 <span class="sd">        Constant bend radius in meters at the bounding-box center. None is straight.</span>
 <span class="sd">    bend_angle : float</span>
@@ -643,7 +644,7 @@
 <span class="sd">    space : FunctionSpace</span>
 <span class="sd">        Linear or quadratic triangular mesh in meters. Assembly and factorization are per solve.</span>
 <span class="sd">    order : int</span>
-<span class="sd">        Matched Nédélec and nodal degree, one or two.</span>
+<span class="sd">        Matched Nédélec and nodal degree, one to three.</span>
 <span class="sd">    rotation : Rotation, optional</span>
 <span class="sd">        Cyclic phase class on a fitted sector with matching radial sides.</span>
 <span class="sd">    symmetry_x, symmetry_y : str, optional</span>
@@ -651,6 +652,7 @@
 <span class="sd">    """</span>
 
     <span class="n">space</span><span class="p">:</span> <span class="n">FunctionSpace</span>
+    <span class="n">supported_orders</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
     <span class="n">order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span>
     <span class="n">symmetry_x</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">symmetry_y</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
@@ -658,8 +660,8 @@
 
     <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Validate element degree before constructing the native plan."""</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">order</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">order</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">))</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">order</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected order 1 or 2"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">order</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">order</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">))</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">order</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">supported_orders</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected order 1, 2 or 3"</span><span class="p">)</span>
         <span class="n">mirrors</span> <span class="o">=</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">symmetry_x</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">symmetry_y</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">axis</span><span class="p">,</span> <span class="n">mirror</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">mirrors</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">mirror</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">"electric"</span><span class="p">,</span> <span class="s2">"magnetic"</span><span class="p">):</span>
@@ -737,6 +739,8 @@
             <span class="n">epsilon</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">index</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">epsilon</span> <span class="o">=</span> <span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">permittivity</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"permittivity"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">nt</span> <span class="o">==</span> <span class="mi">3</span> <span class="ow">and</span> <span class="n">epsilon</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Ambiguous permittivity on three triangles. Supply (3,) for a uniform diagonal or (3, 3, 3) for per-cell tensors."</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">epsilon</span><span class="o">.</span><span class="n">shape</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">((</span><span class="mi">3</span><span class="p">,),</span> <span class="p">(</span><span class="n">nt</span><span class="p">,</span> <span class="mi">3</span><span class="p">)):</span>
                 <span class="k">if</span> <span class="n">epsilon</span><span class="o">.</span><span class="n">shape</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">((</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="p">(</span><span class="n">nt</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">)):</span>
                     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected diagonal or full relative permittivity globally or per triangle"</span><span class="p">)</span>
@@ -863,7 +867,7 @@
                 <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">residual</span> <span class="o">&lt;=</span> <span class="n">rtol</span><span class="p">):</span>
                     <span class="k">break</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Vector mode iteration did not converge, largest residual </span><span class="si">{</span><span class="n">residual</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+                <span class="k">raise</span> <span class="n">ConvergenceError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Vector mode iteration did not converge, largest residual </span><span class="si">{</span><span class="n">residual</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">_recycle</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">_recycle</span><span class="p">[:]</span> <span class="o">=</span> <span class="p">[</span><span class="n">field</span><span class="o">.</span><span class="n">copy</span><span class="p">()]</span>
         <span class="k">if</span> <span class="n">projection</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>

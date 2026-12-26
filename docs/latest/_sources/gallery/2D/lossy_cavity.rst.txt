@@ -69,9 +69,9 @@ Halve the imaginary permittivity and check that the material Q approximately dou
 
  .. code-block:: none
 
-    7 (121.47237151862865-0.6073466743058682j) THz, Q 100.00249993750151
-    11 (119.70539617444493-0.5985120184458391j) THz, Q 100.00249993749907
-    17 (119.00447265617015-0.595007488465968j) THz, Q 100.0024999374245
+    7 (121.47237151862805-0.6073466743058613j) THz, Q 100.00249993750212
+    11 (119.70539617445009-0.5985120184457011j) THz, Q 100.00249993752642
+    17 (119.00447265616265-0.5950074884660207j) THz, Q 100.00249993740934
 
 
 
@@ -105,7 +105,7 @@ Inspect the final mesh used in this experiment.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.166 seconds)
+   **Total running time of the script:** (0 minutes 0.160 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_lossy_cavity.py:

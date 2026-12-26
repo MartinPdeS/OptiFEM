@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.scattering &#8212; OptiFEM 0.32.0 documentation</title>
+    <title>OptiFEM.scattering &#8212; OptiFEM 0.33.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=5461fa55"></script>
+    <script src="../../_static/documentation_options.js?v=30ae2a11"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.32.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.33.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.32.0" />
+  <meta name="docsearch:version" content="0.33.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -645,7 +645,7 @@
 
 <div class="viewcode-block" id="polarization_far_field">
 <a class="viewcode-back" href="../../reference.html#OptiFEM.polarization_far_field">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">polarization_far_field</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">locations</span><span class="p">,</span> <span class="n">moments</span><span class="p">,</span> <span class="n">directions</span><span class="p">,</span> <span class="n">wavelength</span><span class="p">,</span> <span class="n">background_index</span><span class="o">=</span><span class="mf">1.0</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">polarization_far_field</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">locations</span><span class="p">,</span> <span class="n">moments</span><span class="p">,</span> <span class="n">directions</span><span class="p">,</span> <span class="n">wavelength</span><span class="p">,</span> <span class="n">background_index</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Transform integrated polarization samples to outgoing electric amplitudes.</span>
 
 <span class="sd">    Parameters</span>
@@ -789,7 +789,7 @@
 <span class="sd">        "direct" for sparse LU, "iterative" for vertex-patch GMRES,</span>
 <span class="sd">        "matrix_free" for element-by-element GMRES,</span>
 <span class="sd">        "fgmres" for flexible two-sweep preconditioning or</span>
-<span class="sd">        "auto" for GMRES from 10,000 free unknowns and LU below.</span>
+<span class="sd">        "auto" selects LU below 10,000 free unknowns and GMRES above.</span>
 <span class="sd">    rtol : float</span>
 <span class="sd">        Required relative linear residual, independent of mesh error.</span>
 <span class="sd">    max_iterations : int</span>

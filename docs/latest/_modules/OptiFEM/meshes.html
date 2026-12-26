@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.meshes &#8212; OptiFEM 0.32.0 documentation</title>
+    <title>OptiFEM.meshes &#8212; OptiFEM 0.33.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=5461fa55"></script>
+    <script src="../../_static/documentation_options.js?v=30ae2a11"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.32.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.33.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.32.0" />
+  <meta name="docsearch:version" content="0.33.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -1056,7 +1056,7 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">from_tetrahedra</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">check_topology</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">from_tetrahedra</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">check_topology</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FunctionSpace</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Build a finite element space from a Scientific-Mesh SI snapshot.</span>
 
 <span class="sd">    Parameters</span>
@@ -1127,7 +1127,7 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">inclusion_mesh</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">size</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">radii</span><span class="p">,</span> <span class="n">spacing</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="n">max_triangles</span><span class="o">=</span><span class="mi">200000</span><span class="p">,</span> <span class="n">seeds</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">inclusion_mesh</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">size</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">radii</span><span class="p">,</span> <span class="n">spacing</span><span class="p">,</span> <span class="n">targets</span><span class="p">,</span> <span class="n">max_triangles</span><span class="o">=</span><span class="mi">200000</span><span class="p">,</span> <span class="n">seeds</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">curved</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FunctionSpace</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Fit separated elliptical inclusions in a centered rectangle.</span>
 
 <span class="sd">    Parameters</span>
@@ -1142,6 +1142,8 @@
 <span class="sd">        Requested inclusion boundary spacing in metres.</span>
 <span class="sd">    max_triangles : int</span>
 <span class="sd">        Hard triangle budget.</span>
+<span class="sd">    curved : bool, optional</span>
+<span class="sd">        Elevate to six-node triangles and project shared interface nodes onto the ellipses.</span>
 <span class="sd">    seeds : pair of arrays, optional</span>
 <span class="sd">        X and Y coordinates in metres where field indicators request</span>
 <span class="sd">        smaller local spacing.</span>
@@ -1149,10 +1151,12 @@
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    FunctionSpace or None</span>
-<span class="sd">        Labeled linear mesh. Zero is background. Returns None for</span>
+<span class="sd">        Labeled linear or curved mesh. Zero is background. Returns None for</span>
 <span class="sd">        touching or overlapping bounding rectangles and boundary contact</span>
 <span class="sd">        so the caller can use a Boolean mesher instead.</span>
 <span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">curved</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">bool</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Choose curved geometry on or off."</span><span class="p">)</span>
     <span class="n">lengths</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">size</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"size"</span><span class="p">)</span>
     <span class="n">origins</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">centers</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"centers"</span><span class="p">)</span>
     <span class="n">axes</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">radii</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"radii"</span><span class="p">)</span>
@@ -1200,7 +1204,54 @@
     <span class="n">regions</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"background"</span><span class="p">:</span> <span class="p">(</span><span class="n">border</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">clearance</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.25</span><span class="p">)}</span>
     <span class="n">regions</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="sa">f</span><span class="s2">"inclusion</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="n">point</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">point</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">origins</span><span class="p">)})</span>
     <span class="n">points</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">labels</span> <span class="o">=</span> <span class="n">fill_planar</span><span class="p">(</span><span class="n">points</span><span class="o">=</span><span class="n">points</span><span class="p">,</span> <span class="n">segments</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">(</span><span class="n">segments</span><span class="p">),</span> <span class="n">spacing</span><span class="o">=</span><span class="n">sizes</span><span class="p">,</span> <span class="n">regions</span><span class="o">=</span><span class="n">regions</span><span class="p">,</span> <span class="n">max_cells</span><span class="o">=</span><span class="n">max_triangles</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">FunctionSpace</span><span class="o">.</span><span class="n">_from_native</span><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="n">_native</span><span class="o">.</span><span class="n">Space</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">regions</span><span class="p">)))</span>
+    <span class="n">space</span> <span class="o">=</span> <span class="n">FunctionSpace</span><span class="o">.</span><span class="n">_from_native</span><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="n">_native</span><span class="o">.</span><span class="n">Space</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">regions</span><span class="p">)))</span>
+    <span class="k">return</span> <span class="n">curve_inclusions</span><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="n">space</span><span class="p">,</span> <span class="n">centers</span><span class="o">=</span><span class="n">origins</span><span class="p">,</span> <span class="n">radii</span><span class="o">=</span><span class="n">axes</span><span class="p">)</span> <span class="k">if</span> <span class="n">curved</span> <span class="k">else</span> <span class="n">space</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">curve_inclusions</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">space</span><span class="p">,</span> <span class="n">centers</span><span class="p">,</span> <span class="n">radii</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FunctionSpace</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Fit shared quadratic edge nodes to labelled ellipse interfaces.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    space : FunctionSpace</span>
+<span class="sd">        Linear triangular inclusion mesh with exterior label 0.</span>
+<span class="sd">    centers, radii : array_like, shape (N, 2)</span>
+<span class="sd">        Centers and positive semiaxes in metres in order of labels 1 through N.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    FunctionSpace</span>
+<span class="sd">        Six-node triangles in the original cell order. Only material interfaces</span>
+<span class="sd">        move. Unmatched endpoints or invalid mapped elements raise ValueError.</span>
+<span class="sd">    """</span>
+    <span class="n">origins</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">centers</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"centers"</span><span class="p">)</span>
+    <span class="n">axes</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">radii</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"radii"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">space</span><span class="o">.</span><span class="n">order</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">space</span><span class="o">.</span><span class="n">points</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">origins</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">origins</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">origins</span><span class="p">)</span> <span class="ow">or</span> <span class="n">axes</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">origins</span><span class="o">.</span><span class="n">shape</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">axes</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">cell_labels</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">axes</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected a linear mesh with one label per ellipse and background."</span><span class="p">)</span>
+    <span class="n">elevated</span> <span class="o">=</span> <span class="n">space</span><span class="o">.</span><span class="n">quadratic</span><span class="p">()</span>
+    <span class="n">cells</span> <span class="o">=</span> <span class="n">elevated</span><span class="o">.</span><span class="n">cells</span>
+    <span class="n">edges</span> <span class="o">=</span> <span class="n">cells</span><span class="p">[:,</span> <span class="mi">3</span><span class="p">:]</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">cell_labels</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="n">low</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">elevated</span><span class="o">.</span><span class="n">points</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">axes</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">high</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">low</span><span class="p">)</span>
+    <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">low</span><span class="p">,</span> <span class="n">edges</span><span class="p">,</span> <span class="n">labels</span><span class="p">)</span>
+    <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">high</span><span class="p">,</span> <span class="n">edges</span><span class="p">,</span> <span class="n">labels</span><span class="p">)</span>
+    <span class="n">rows</span><span class="p">,</span> <span class="n">cols</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">nonzero</span><span class="p">((</span><span class="n">high</span><span class="p">[</span><span class="n">edges</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">low</span><span class="p">[</span><span class="n">edges</span><span class="p">])</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">cell_labels</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">))</span>
+    <span class="n">nodes</span> <span class="o">=</span> <span class="n">cells</span><span class="p">[</span><span class="n">rows</span><span class="p">,</span> <span class="mi">3</span> <span class="o">+</span> <span class="n">cols</span><span class="p">]</span>
+    <span class="n">region</span> <span class="o">=</span> <span class="n">high</span><span class="p">[</span><span class="n">nodes</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">low</span><span class="p">[</span><span class="n">nodes</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">region</span><span class="p">))</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">axes</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected isolated ellipse interfaces."</span><span class="p">)</span>
+    <span class="n">vertices</span> <span class="o">=</span> <span class="n">cells</span><span class="p">[</span><span class="n">rows</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">],</span> <span class="p">(</span><span class="n">cols</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span> <span class="o">%</span> <span class="mi">3</span><span class="p">]</span>
+    <span class="n">relative</span> <span class="o">=</span> <span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">points</span><span class="p">[</span><span class="n">vertices</span><span class="p">]</span> <span class="o">-</span> <span class="n">origins</span><span class="p">[</span><span class="n">region</span><span class="p">,</span> <span class="kc">None</span><span class="p">])</span> <span class="o">/</span> <span class="n">axes</span><span class="p">[</span><span class="n">region</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">relative</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">2</span><span class="p">),</span> <span class="mi">1</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Interface endpoints do not match the ellipse."</span><span class="p">)</span>
+    <span class="n">direction</span> <span class="o">=</span> <span class="n">relative</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">norm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">direction</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">norm</span> <span class="o">&lt;</span> <span class="mf">1e-10</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Refine diametrically opposed ellipse endpoints."</span><span class="p">)</span>
+    <span class="n">points</span> <span class="o">=</span> <span class="n">elevated</span><span class="o">.</span><span class="n">points</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="n">points</span><span class="p">[</span><span class="n">nodes</span><span class="p">]</span> <span class="o">=</span> <span class="n">origins</span><span class="p">[</span><span class="n">region</span><span class="p">]</span> <span class="o">+</span> <span class="n">axes</span><span class="p">[</span><span class="n">region</span><span class="p">]</span> <span class="o">*</span> <span class="n">direction</span> <span class="o">/</span> <span class="n">norm</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">FunctionSpace</span><span class="o">.</span><span class="n">_from_native</span><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="n">_native</span><span class="o">.</span><span class="n">Space</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">space</span><span class="o">.</span><span class="n">cell_labels</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">region_names</span><span class="p">)))</span>
 </pre></div>
 
   

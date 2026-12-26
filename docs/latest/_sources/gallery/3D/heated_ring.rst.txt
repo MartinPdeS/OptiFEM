@@ -60,9 +60,9 @@ The tolerance band spans ±10 nm.
 
  .. code-block:: none
 
-    24 sectors, mean rise (K) 20.45048049284367 balance (W) 1.2248774043654986e-16
-    48 sectors, mean rise (K) 20.275523937746136 balance (W) 1.940721888749053e-17
-    96 sectors, mean rise (K) 20.232112519485188 balance (W) 8.212831456577696e-18
+    24 sectors, mean rise (K) 20.450480492843653 balance (W) 1.226503707624227e-16
+    48 sectors, mean rise (K) 20.275523937746076 balance (W) 2.0030635136669694e-17
+    96 sectors, mean rise (K) 20.232112519485177 balance (W) 8.104411239329146e-18
     Robust gap (nm) 225.5717022611591 worst leakage 0.003981574691026097
 
 
@@ -97,7 +97,7 @@ below resolves the thermal column at the coarsest angular resolution.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.134 seconds)
+   **Total running time of the script:** (0 minutes 0.139 seconds)
 
 
 .. _sphx_glr_download_gallery_3D_heated_ring.py:

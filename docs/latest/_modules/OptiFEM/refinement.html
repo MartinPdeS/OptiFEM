@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.refinement &#8212; OptiFEM 0.32.0 documentation</title>
+    <title>OptiFEM.refinement &#8212; OptiFEM 0.33.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=5461fa55"></script>
+    <script src="../../_static/documentation_options.js?v=30ae2a11"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.32.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.33.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.32.0" />
+  <meta name="docsearch:version" content="0.33.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -699,7 +699,7 @@
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">goal_refine</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">diffusion</span><span class="p">,</span> <span class="n">reaction</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">detector</span><span class="p">,</span> <span class="n">fraction</span><span class="o">=</span><span class="mf">0.5</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">goal_refine</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">diffusion</span><span class="p">,</span> <span class="n">reaction</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">detector</span><span class="p">,</span> <span class="n">fraction</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">FunctionSpace</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Refine linear tetrahedra for a weighted integral of a screened Poisson field.</span>
 
 <span class="sd">    Parameters</span>
@@ -727,7 +727,7 @@
     <span class="k">return</span> <span class="n">refined</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">indicators</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">solve_goal</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">diffusion</span><span class="p">,</span> <span class="n">reaction</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">detector</span><span class="p">,</span> <span class="n">accuracy</span><span class="o">=</span><span class="s2">"standard"</span><span class="p">,</span> <span class="n">absolute</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">max_levels</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">max_cells</span><span class="o">=</span><span class="mi">100000</span><span class="p">,</span> <span class="n">fraction</span><span class="o">=</span><span class="mf">0.5</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_goal</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">diffusion</span><span class="p">,</span> <span class="n">reaction</span><span class="p">,</span> <span class="n">source</span><span class="p">,</span> <span class="n">detector</span><span class="p">,</span> <span class="n">accuracy</span><span class="o">=</span><span class="s2">"standard"</span><span class="p">,</span> <span class="n">absolute</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">max_levels</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">max_cells</span><span class="o">=</span><span class="mi">100000</span><span class="p">,</span> <span class="n">fraction</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Adapt a screened Poisson problem for an integrated sensor.</span>
 
 <span class="sd">    Parameters</span>
@@ -826,7 +826,7 @@
     <span class="k">return</span> <span class="n">mesh</span><span class="o">.</span><span class="n">refine</span><span class="p">(</span><span class="n">marked</span><span class="o">=</span><span class="n">marked</span><span class="p">)</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">marked</span><span class="p">)</span> <span class="k">else</span> <span class="n">mesh</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">goal</span> <span class="o">@</span> <span class="n">primal</span><span class="p">),</span> <span class="n">indicators</span><span class="p">,</span> <span class="n">primal</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">flux_metric</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">points</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">flux</span><span class="p">,</span> <span class="n">marked</span><span class="p">,</span> <span class="n">stretch</span><span class="o">=</span><span class="mf">2.0</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">flux_metric</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">points</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">flux</span><span class="p">,</span> <span class="n">marked</span><span class="p">,</span> <span class="n">stretch</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Orient local bisections along the strongest flux jump across a facet.</span>
 
 <span class="sd">    Parameters</span>

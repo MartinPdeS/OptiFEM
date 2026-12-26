@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.transport &#8212; OptiFEM 0.32.0 documentation</title>
+    <title>OptiFEM.transport &#8212; OptiFEM 0.33.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=5461fa55"></script>
+    <script src="../../_static/documentation_options.js?v=30ae2a11"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.32.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.33.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.32.0" />
+  <meta name="docsearch:version" content="0.33.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -524,7 +524,7 @@
 
 <div class="viewcode-block" id="duct_flow">
 <a class="viewcode-back" href="../../verification.html#OptiFEM.duct_flow">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">duct_flow</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">space</span><span class="p">:</span> <span class="n">FunctionSpace</span><span class="p">,</span> <span class="n">viscosity</span><span class="p">,</span> <span class="n">pressure_drop_per_length</span><span class="p">:</span> <span class="nb">float</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">duct_flow</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">space</span><span class="p">:</span> <span class="n">FunctionSpace</span><span class="p">,</span> <span class="n">viscosity</span><span class="p">,</span> <span class="n">pressure_drop_per_length</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Solve fully developed laminar flow in a straight no-slip duct.</span>
 
 <span class="sd">    Parameters</span>
@@ -557,7 +557,7 @@
 
 <div class="viewcode-block" id="carrier_transport">
 <a class="viewcode-back" href="../../verification.html#OptiFEM.carrier_transport">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">carrier_transport</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">space</span><span class="p">:</span> <span class="n">FunctionSpace</span><span class="p">,</span> <span class="n">potential</span><span class="p">,</span> <span class="n">mobility</span><span class="p">,</span> <span class="n">contacts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">thermal_voltage</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">species</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"electron"</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">carrier_transport</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">space</span><span class="p">:</span> <span class="n">FunctionSpace</span><span class="p">,</span> <span class="n">potential</span><span class="p">,</span> <span class="n">mobility</span><span class="p">,</span> <span class="n">contacts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">thermal_voltage</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">species</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"electron"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Solve steady single-carrier drift diffusion at a prescribed bias.</span>
 
 <span class="sd">    Parameters</span>

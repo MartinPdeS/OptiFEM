@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Vector waveguide modes &#8212; OptiFEM 0.32.0 documentation</title>
+    <title>Vector waveguide modes &#8212; OptiFEM 0.33.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=5461fa55"></script>
+    <script src="_static/documentation_options.js?v=30ae2a11"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.32.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.33.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.32.0" />
+  <meta name="docsearch:version" content="0.33.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -706,6 +706,69 @@ nonzero propagation constant. A complex shift-invert subspace iteration
 solves for squared effective index. For related weak-form derivations see
 the <a class="reference external" href="https://docs.fenicsproject.org/dolfinx/v0.7.2/python/demos/demo_half_loaded_waveguide.html">DOLFINx waveguide example</a>.</p>
 </section>
+<section id="resolve-a-small-modal-splitting">
+<h2>Resolve a small modal splitting<a class="headerlink" href="#resolve-a-small-modal-splitting" title="Link to this heading">#</a></h2>
+<p>For a smooth mode, <code class="docutils literal notranslate"><span class="pre">order=3</span></code> gives three oriented transverse traces per
+edge, six interior transverse functions and a ten-function cubic longitudinal
+space. The 12-point rule integrates degree-six products on straight cells.
+Curved geometry remains quadratic. Refine both the geometry and the field
+when comparing a small difference of large indices.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">guide</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">Waveguide</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">6e-6</span><span class="p">,</span> <span class="mf">5e-6</span><span class="p">),</span> <span class="n">background</span><span class="o">=</span><span class="mf">1.44</span><span class="p">)</span>
+<span class="n">guide</span><span class="o">.</span><span class="n">add_ellipse</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"core"</span><span class="p">,</span> <span class="n">radii</span><span class="o">=</span><span class="p">(</span><span class="mf">1.1e-6</span><span class="p">,</span> <span class="mf">0.85e-6</span><span class="p">),</span> <span class="n">material</span><span class="o">=</span><span class="mf">1.50</span><span class="p">)</span>
+<span class="n">study</span> <span class="o">=</span> <span class="n">guide</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span>
+    <span class="n">wavelength</span><span class="o">=</span><span class="mf">1.55e-6</span><span class="p">,</span> <span class="n">target_index</span><span class="o">=</span><span class="mf">1.47</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="n">curved</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">resolutions</span><span class="o">=</span><span class="p">[</span><span class="mi">8</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">20</span><span class="p">],</span>
+    <span class="n">index_tolerance</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">,</span> <span class="n">splitting_tolerance</span><span class="o">=</span><span class="mf">1e-7</span><span class="p">,</span>
+    <span class="n">check_order</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">stop_when_stable</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">study</span><span class="o">.</span><span class="n">report</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">study</span><span class="o">.</span><span class="n">modes</span><span class="o">.</span><span class="n">birefringence</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The splitting tolerance is an absolute change in the dimensionless gap
+between the real parts of two indices. Confirm that these are orthogonal
+polarizations of the same spatial mode. The same calculation also applies
+to even and odd supermodes, where the physical interpretation differs.
+The mesh check needs two successive changes below tolerance. Inspect the
+domain and order checks separately. A failed check calls for more work
+before quoting digits.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">curved=True</span></code> on separated circular or elliptical inclusions without
+mirror cuts or Boolean operations. Interface nodes are projected onto the
+ellipse. The field order is independent of this map. Use the existing
+radial geometry option for a concentric fiber.</p>
+<p>For a leaky guide use <code class="docutils literal notranslate"><span class="pre">guide.optimize_pml</span></code> with a loss tolerance in dB/m.
+Add <code class="docutils literal notranslate"><span class="pre">relative_loss_tolerance=0.01</span></code> to require stability to one percent
+per tracked branch. A pair of zero losses cannot establish relative accuracy.
+When selecting two modes, pass <code class="docutils literal notranslate"><span class="pre">splitting_tolerance</span></code> as well. The candidate
+ranking includes both changes. Inspect the width, strength and domain
+perturbations before interpreting weak attenuation. The <code class="docutils literal notranslate"><span class="pre">pml=&quot;auto&quot;</span></code>
+solve raises if the selected candidate fails verification.</p>
+</section>
+<section id="follow-an-avoided-crossing">
+<h2>Follow an avoided crossing<a class="headerlink" href="#follow-an-avoided-crossing" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="n">solve</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span><span class="n">guide</span><span class="o">.</span><span class="n">solve</span><span class="p">,</span> <span class="n">target_index</span><span class="o">=</span><span class="mf">1.47</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
+                <span class="n">count</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">curved</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">modes</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">adaptive_mode_sweep</span><span class="p">(</span>
+    <span class="n">solve</span><span class="o">=</span><span class="n">solve</span><span class="p">,</span> <span class="n">wavelengths</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">1.50e-6</span><span class="p">,</span> <span class="mf">1.60e-6</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span>
+    <span class="n">minimum_overlap</span><span class="o">=</span><span class="mf">0.95</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">wavelengths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">mode</span><span class="o">.</span><span class="n">wavelength</span> <span class="k">for</span> <span class="n">mode</span> <span class="ow">in</span> <span class="n">modes</span><span class="p">])</span>
+<span class="n">indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">mode</span><span class="o">.</span><span class="n">effective_indices</span> <span class="k">for</span> <span class="n">mode</span> <span class="ow">in</span> <span class="n">modes</span><span class="p">])</span>
+<span class="n">velocity</span><span class="p">,</span> <span class="n">beta2</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">dispersion</span><span class="p">(</span><span class="n">wavelengths</span><span class="o">=</span><span class="n">wavelengths</span><span class="p">,</span> <span class="n">effective_indices</span><span class="o">=</span><span class="n">indices</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">velocity</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">beta2</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])</span>  <span class="c1"># m/s and s²/m</span>
+</pre></div>
+</div>
+<p>Weak overlap or a reversal in the real index ordering triggers bisection.
+At degeneracy, only the joint subspace can be identified. Recheck with
+a smaller initial step to detect narrow crossings that went unsampled.
+Local fits use up to five frequencies. Compare derivatives over multiple
+wavelength spacings and mesh levels, especially near one-sided endpoints.</p>
+</section>
 </section>
 
 
@@ -740,6 +803,8 @@ the <a class="reference external" href="https://docs.fenicsproject.org/dolfinx/v
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#track-a-wavelength-sweep">Track a wavelength sweep</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#open-boundaries-and-loss">Open boundaries and loss</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discretization">Discretization</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#resolve-a-small-modal-splitting">Resolve a small modal splitting</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#follow-an-avoided-crossing">Follow an avoided crossing</a></li>
 </ul>
   </nav></div>
 

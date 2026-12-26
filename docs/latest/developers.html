@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Developer guide &#8212; OptiFEM 0.32.0 documentation</title>
+    <title>Developer guide &#8212; OptiFEM 0.33.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=5461fa55"></script>
+    <script src="_static/documentation_options.js?v=30ae2a11"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.32.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.33.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.32.0" />
+  <meta name="docsearch:version" content="0.33.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -633,6 +633,40 @@ before proposing a release.</p>
 </ul>
 </div>
 </section>
+<section id="public-api-and-compatibility">
+<h2>Public API and compatibility<a class="headerlink" href="#public-api-and-compatibility" title="Link to this heading">#</a></h2>
+<p>The v1 candidate surface is the names in <code class="docutils literal notranslate"><span class="pre">OptiFEM.__all__</span></code> and their
+documented public members. The contract test compares constructors, public
+methods, property access and parameter conventions against
+<code class="docutils literal notranslate"><span class="pre">tests/public_api.json</span></code>. Inspect changes before accepting an intentional
+break. From an editable checkout, run the following and review the diff.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">python tests/test_api_contract.py &gt; tests/public_api.json</span>
+<span class="go">git diff -- tests/public_api.json</span>
+<span class="go">python -m pytest tests/test_api_contract.py tests/test_geometry_stress.py</span>
+</pre></div>
+</div>
+<p>The snapshot records return types for top-level functions. Nonprimitive
+defaults appear as an ellipsis. Physical regressions still need to cover
+array shape, SI units, convergence and the meaning of returned data.
+Experimental modules and names outside the documented surface can change.
+Remove superseded names directly during the development cycle. A stable 1.x
+contract requires a major version change for incompatible signatures or units.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> for invalid parameter values and <code class="docutils literal notranslate"><span class="pre">TypeError</span></code> for
+unsupported types. Catch <code class="docutils literal notranslate"><span class="pre">OptiFEM.ConvergenceError</span></code> to handle exhausted
+numerical iterations separately from input errors. It derives from
+<code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>. An unsuccessful solve should never replace the last
+accepted field. Check the residual, boundary conditions and mesh before
+changing the solver. Methods that return convergence histories can expose
+an explicit unsuccessful status for analysis.</p>
+<p>For exactly three triangles, a 3 by 3 array could mean either a global
+tensor or three local diagonals. Supply a length-three uniform diagonal
+or an explicit tensor per cell with shape (3, 3, 3).</p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/vector_capacity.py</span></code> for the vector TE10 study
+and <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/scaling_targets.py</span> <span class="pre">--large</span></code> for the multi-solver
+capacity studies. Record hardware, interpreter, engine revision, residuals
+and problem size with the timings. Peak RSS is cumulative within each
+process. These examples exercise specific geometries and boundary data.</p>
+</section>
 </section>
 
 
@@ -664,6 +698,7 @@ before proposing a release.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#trace-a-calculation">Trace a calculation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#test-a-change">Test a change</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#publish-an-example">Publish an example</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#public-api-and-compatibility">Public API and compatibility</a></li>
 </ul>
   </nav></div>
 

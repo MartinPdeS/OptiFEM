@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.tracking &#8212; OptiFEM 0.32.0 documentation</title>
+    <title>OptiFEM.tracking &#8212; OptiFEM 0.33.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=5461fa55"></script>
+    <script src="../../_static/documentation_options.js?v=30ae2a11"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.32.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.33.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.32.0" />
+  <meta name="docsearch:version" content="0.33.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -516,12 +516,9 @@
 <span></span><span class="sd">"""One-to-one optical mode tracking across fixed and changing meshes."""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_real</span>
-
-<span class="k">if</span> <span class="n">TYPE_CHECKING</span><span class="p">:</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">.maxwell</span><span class="w"> </span><span class="kn">import</span> <span class="n">VectorModes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.vector_modes</span><span class="w"> </span><span class="kn">import</span> <span class="n">VectorModes</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_assignment</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">scores</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
@@ -555,7 +552,7 @@
     <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_sample_fields</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">left</span><span class="p">:</span> <span class="s2">"VectorModes"</span><span class="p">,</span> <span class="n">right</span><span class="p">:</span> <span class="s2">"VectorModes"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_sample_fields</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">left</span><span class="p">:</span> <span class="n">VectorModes</span><span class="p">,</span> <span class="n">right</span><span class="p">:</span> <span class="n">VectorModes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Sample electric fields on common physical cells with area weights.</span>
 
 <span class="sd">    Across meshes use symmetric nearest-centroid interpolation. Each mesh</span>
@@ -604,7 +601,7 @@
 
 <div class="viewcode-block" id="track_modes">
 <a class="viewcode-back" href="../../reference.html#OptiFEM.track_modes">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">track_modes</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">results</span><span class="p">,</span> <span class="n">degeneracy_tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-8</span><span class="p">,</span> <span class="n">minimum_overlap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="s2">"VectorModes"</span><span class="p">]:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">track_modes</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">results</span><span class="p">,</span> <span class="n">degeneracy_tolerance</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-8</span><span class="p">,</span> <span class="n">minimum_overlap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">VectorModes</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Assign branches and align phases across an ordered parameter sweep.</span>
 
 <span class="sd">    Parameters</span>
@@ -670,6 +667,57 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected at least one mode result"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">tracked</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">adaptive_mode_sweep</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">solve</span><span class="p">,</span> <span class="n">wavelengths</span><span class="p">,</span> <span class="n">minimum_overlap</span><span class="o">=</span><span class="mf">0.95</span><span class="p">,</span> <span class="n">degeneracy_tolerance</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">VectorModes</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Refine spectral intervals with ambiguous field matches or fast relative motion.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    solve : callable</span>
+<span class="sd">        Accepts wavelength in metres as a keyword and returns VectorModes.</span>
+<span class="sd">        Supply a common mode count and spectral window throughout the scan.</span>
+<span class="sd">    wavelengths : array_like</span>
+<span class="sd">        Increasing vacuum wavelengths (m), at least two.</span>
+<span class="sd">    minimum_overlap : float</span>
+<span class="sd">        Required normalized mode or degenerate subspace overlap, in (0, 1].</span>
+<span class="sd">    degeneracy_tolerance : float</span>
+<span class="sd">        Dimensionless index gap treated as an unresolved eigenspace.</span>
+<span class="sd">    max_depth : int</span>
+<span class="sd">        Maximum bisections per interval. A missed threshold raises RuntimeError.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list of VectorModes</span>
+<span class="sd">        Includes inserted samples in wavelength order. At exact degeneracy</span>
+<span class="sd">        only the subspace is identifiable. Unsampled narrow crossings can</span>
+<span class="sd">        still escape detection. Check against a finer initial sweep.</span>
+<span class="sd">    """</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">wavelengths</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"wavelengths"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">grid</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">grid</span><span class="o">.</span><span class="n">min</span><span class="p">()</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">minimum_overlap</span> <span class="o">&lt;=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">degeneracy_tolerance</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span> <span class="ow">or</span> <span class="nb">type</span><span class="p">(</span><span class="n">max_depth</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">max_depth</span> <span class="o">&lt;=</span> <span class="mi">12</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Check the wavelength grid, tracking tolerances and bisection depth."</span><span class="p">)</span>
+    <span class="n">accepted</span> <span class="o">=</span> <span class="n">track_modes</span><span class="p">(</span><span class="n">results</span><span class="o">=</span><span class="p">[</span><span class="n">solve</span><span class="p">(</span><span class="n">wavelength</span><span class="o">=</span><span class="n">grid</span><span class="p">[</span><span class="mi">0</span><span class="p">])])</span>
+    <span class="k">for</span> <span class="n">wave</span> <span class="ow">in</span> <span class="n">grid</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+        <span class="n">pending</span> <span class="o">=</span> <span class="p">[(</span><span class="n">solve</span><span class="p">(</span><span class="n">wavelength</span><span class="o">=</span><span class="n">wave</span><span class="p">),</span> <span class="mi">0</span><span class="p">)]</span>
+        <span class="k">while</span> <span class="n">pending</span><span class="p">:</span>
+            <span class="n">candidate</span><span class="p">,</span> <span class="n">depth</span> <span class="o">=</span> <span class="n">pending</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+            <span class="n">previous</span> <span class="o">=</span> <span class="n">accepted</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">current</span> <span class="o">=</span> <span class="n">track_modes</span><span class="p">(</span><span class="n">results</span><span class="o">=</span><span class="p">[</span><span class="n">previous</span><span class="p">,</span> <span class="n">candidate</span><span class="p">],</span> <span class="n">degeneracy_tolerance</span><span class="o">=</span><span class="n">degeneracy_tolerance</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+            <span class="c1"># An apparent reversal can have nearly unit overlap when a coarse</span>
+            <span class="c1"># step skips both sides of an avoided crossing.</span>
+            <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">previous</span><span class="o">.</span><span class="n">effective_indices</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="n">current</span><span class="o">.</span><span class="n">effective_indices</span><span class="o">.</span><span class="n">real</span>
+            <span class="n">i</span><span class="p">,</span> <span class="n">j</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">triu_indices</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="n">before</span><span class="p">,</span> <span class="n">after</span> <span class="o">=</span> <span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="n">a</span><span class="p">[</span><span class="n">j</span><span class="p">],</span> <span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="n">b</span><span class="p">[</span><span class="n">j</span><span class="p">]</span>
+            <span class="n">resolved</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">before</span><span class="p">),</span> <span class="nb">abs</span><span class="p">(</span><span class="n">after</span><span class="p">))</span> <span class="o">&gt;</span> <span class="n">degeneracy_tolerance</span>
+            <span class="n">reversal</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">resolved</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">before</span> <span class="o">*</span> <span class="n">after</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">current</span><span class="o">.</span><span class="n">tracking_confidence</span><span class="o">.</span><span class="n">min</span><span class="p">()</span> <span class="o">&gt;=</span> <span class="n">minimum_overlap</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">reversal</span><span class="p">:</span>
+                <span class="n">accepted</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">current</span><span class="p">)</span>
+                <span class="k">continue</span>
+            <span class="n">middle</span> <span class="o">=</span> <span class="p">(</span><span class="n">previous</span><span class="o">.</span><span class="n">wavelength</span> <span class="o">+</span> <span class="n">candidate</span><span class="o">.</span><span class="n">wavelength</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+            <span class="k">if</span> <span class="n">depth</span> <span class="o">&gt;=</span> <span class="n">max_depth</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">previous</span><span class="o">.</span><span class="n">wavelength</span> <span class="o">&lt;</span> <span class="n">middle</span> <span class="o">&lt;</span> <span class="n">candidate</span><span class="o">.</span><span class="n">wavelength</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unresolved mode crossing between </span><span class="si">{</span><span class="n">previous</span><span class="o">.</span><span class="n">wavelength</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="n">candidate</span><span class="o">.</span><span class="n">wavelength</span><span class="si">:</span><span class="s2">g</span><span class="si">}</span><span class="s2"> m"</span><span class="p">)</span>
+            <span class="n">pending</span><span class="o">.</span><span class="n">extend</span><span class="p">([(</span><span class="n">candidate</span><span class="p">,</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="n">solve</span><span class="p">(</span><span class="n">wavelength</span><span class="o">=</span><span class="n">middle</span><span class="p">),</span> <span class="n">depth</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)])</span>
+    <span class="k">return</span> <span class="n">accepted</span>
 </pre></div>
 
   

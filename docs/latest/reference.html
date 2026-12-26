@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>API &#8212; OptiFEM 0.32.0 documentation</title>
+    <title>API &#8212; OptiFEM 0.33.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=5461fa55"></script>
+    <script src="_static/documentation_options.js?v=30ae2a11"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.32.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.33.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.32.0" />
+  <meta name="docsearch:version" content="0.33.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -2527,7 +2527,7 @@ nodal gradient and vector corrections. Other choices follow.
 “direct” for sparse LU, “iterative” for vertex-patch GMRES,
 “matrix_free” for element-by-element GMRES,
 “fgmres” for flexible two-sweep preconditioning or
-“auto” for GMRES from 10,000 free unknowns and LU below.</p></td>
+“auto” selects LU below 10,000 free unknowns and GMRES above.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>rtol</strong> (<em>float</em>)</p></td>
 <td><p>Required relative linear residual, independent of mesh error.</p></td>
@@ -2816,7 +2816,8 @@ nodal gradient and vector corrections. Other choices follow.
 “direct” for sparse LU, “iterative” for vertex-patch GMRES,
 “matrix_free” for element-by-element GMRES without global assembly,
 “fgmres” for flexible two-sweep preconditioning or
-“auto” for GMRES from 10,000 free unknowns and LU below.</p></td>
+“auto” uses plan_tem_solver. For small guides the final choice is
+LU below 10,000 free unknowns and vertex-patch GMRES above.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>rtol</strong> (<em>float</em>)</p></td>
 <td><p>Required relative linear residual, independent of mesh error.</p></td>
@@ -3407,7 +3408,7 @@ exposing compute_refractive_index. Positive imaginary part denotes loss.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.Waveguide.mesh">
-<span class="sig-name descname"><span class="pre">mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">resolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetry_x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetry_y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_operations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">feature_resolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_refinement</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refinement_seeds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_triangles</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fit_interfaces</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">quality_passes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unstructured</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mesh_wavelength</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/waveguide.html#Waveguide.mesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.Waveguide.mesh" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">resolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetry_x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetry_y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_operations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">feature_resolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">region_refinement</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refinement_seeds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_triangles</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fit_interfaces</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">quality_passes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">unstructured</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">curved</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mesh_wavelength</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/waveguide.html#Waveguide.mesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.Waveguide.mesh" title="Link to this definition">#</a></dt>
 <dd><p>Mesh the domain and split cut triangles along interpolated interfaces.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -3456,16 +3457,20 @@ level set. Retain straight segments between crossings.</p></td>
 Cap target lengths at one eighth of each local wavelength and
 one third of an amplitude attenuation length.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>unstructured</strong> (<em>bool</em><em>, </em><em>optional</em>)</p></td>
+<tr class="row-odd"><td><p><strong>curved</strong> (<em>bool</em><em>, </em><em>optional</em>)</p></td>
+<td><p>Use a constrained mesh with shared quadratic ellipse edges.
+Requires separated ellipses and a full rectangular domain.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>unstructured</strong> (<em>bool</em><em>, </em><em>optional</em>)</p></td>
 <td><p>Use a graded constrained triangulation for separated ellipses.
 Other geometry, mirror cuts and Booleans retain the fitted grid.</p></td>
 </tr>
-<tr class="row-even"><td><p><strong>quality_passes</strong> (<em>int</em><em>, </em><em>optional</em>)</p></td>
+<tr class="row-odd"><td><p><strong>quality_passes</strong> (<em>int</em><em>, </em><em>optional</em>)</p></td>
 <td><p>Up to eight local smoothing and diagonal exchange passes.
 Keep boundary and final material interface edges intact. No
 triangles are added. Zero preserves the original connectivity.</p></td>
 </tr>
-<tr class="row-odd"><td><p><strong>region_operations</strong> (<em>sequence</em><em> of </em><em>str</em><em>, </em><em>optional</em>)</p></td>
+<tr class="row-even"><td><p><strong>region_operations</strong> (<em>sequence</em><em> of </em><em>str</em><em>, </em><em>optional</em>)</p></td>
 <td><p>One operation per shape in insertion order. Each “layer” starts
 a new region. Subsequent “union”, “subtract” and “intersect”
 operations modify its area and retain its material. Later layers
@@ -3750,7 +3755,7 @@ to inverse permittivity. All tensor axes are Cartesian lab axes.</p>
 <td><p>Linear or quadratic triangular mesh in meters. Assembly and factorization are per solve.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>order</strong> (<em>int</em>)</p></td>
-<td><p>Matched Nédélec and nodal degree, one or two.</p></td>
+<td><p>Matched Nédélec and nodal degree, one to three.</p></td>
 </tr>
 <tr class="row-even"><td><p><strong>rotation</strong> (<a class="reference internal" href="#OptiFEM.Rotation" title="OptiFEM.Rotation"><em>Rotation</em></a><em>, </em><em>optional</em>)</p></td>
 <td><p>Cyclic phase class on a fitted sector with matching radial sides.</p></td>
@@ -3769,6 +3774,11 @@ to inverse permittivity. All tensor axes are Cartesian lab axes.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="OptiFEM.MaxwellSolver.space">
 <span class="sig-name descname"><span class="pre">space</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.space.FunctionSpace"><span class="pre">FunctionSpace</span></a></span><a class="headerlink" href="#OptiFEM.MaxwellSolver.space" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.MaxwellSolver.supported_orders">
+<span class="sig-name descname"><span class="pre">supported_orders</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(1,</span> <span class="pre">2,</span> <span class="pre">3)</span></span><a class="headerlink" href="#OptiFEM.MaxwellSolver.supported_orders" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 <dl class="py attribute">
@@ -3960,7 +3970,7 @@ matched subspaces. No linear combinations of distinct eigenpairs are made.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="OptiFEM.verify_modes">
-<span class="sig-name descname"><span class="pre">verify_modes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">guide</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelength</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">resolutions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">index_tolerance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">loss_tolerance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">minimum_overlap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.9</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">domain_factor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.25</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">check_order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stop_when_stable</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/verification.html#verify_modes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.verify_modes" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">verify_modes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">guide</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelength</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target_index</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">resolutions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">index_tolerance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">loss_tolerance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">splitting_tolerance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relative_loss_tolerance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">minimum_overlap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.9</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">domain_factor</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.25</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">check_order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stop_when_stable</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/verification.html#verify_modes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.verify_modes" title="Link to this definition">#</a></dt>
 <dd><p>Refine a guide and independently perturb its boundaries.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -3990,6 +4000,14 @@ matched subspaces. No linear combinations of distinct eigenpairs are made.</p>
 <tr class="row-odd"><td><p><strong>loss_tolerance</strong> (<em>float</em><em>, </em><em>optional</em>)</p></td>
 <td><p>Additional maximum absolute attenuation change in dB/m.</p></td>
 </tr>
+<tr class="row-even"><td><p><strong>relative_loss_tolerance</strong> (<em>float</em><em>, </em><em>optional</em>)</p></td>
+<td><p>Maximum fractional loss change per branch relative to the larger
+magnitude. Two zero losses cannot establish a relative accuracy.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>splitting_tolerance</strong> (<em>float</em><em>, </em><em>optional</em>)</p></td>
+<td><p>Absolute change allowed in the real index gap of two modes.
+Applies also to order, domain and absorber perturbations.</p></td>
+</tr>
 <tr class="row-even"><td><p><strong>minimum_overlap</strong> (<em>float</em>)</p></td>
 <td><p>Required branch or subspace confidence.</p></td>
 </tr>
@@ -3997,7 +4015,7 @@ matched subspaces. No linear combinations of distinct eigenpairs are made.</p>
 <td><p>Enlarge the domain at similar spacing. Use None for physical metal walls.</p></td>
 </tr>
 <tr class="row-even"><td><p><strong>check_order</strong> (<em>bool</em>)</p></td>
-<td><p>Also compare both polynomial orders on the final mesh.</p></td>
+<td><p>Also compare against a neighboring polynomial order on the final mesh.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>stop_when_stable</strong> (<em>bool</em>)</p></td>
 <td><p>Stop the mesh sequence after two consecutive successful changes.
@@ -4022,7 +4040,7 @@ check must pass. These are sensitivity tests, not certified error bounds.</p>
 
 <dl class="py class">
 <dt class="sig sig-object py" id="OptiFEM.VerificationCheck">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">VerificationCheck</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">triangles</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">index_change</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">loss_change</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residual</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">confidence</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">passed</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/verification.html#VerificationCheck"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VerificationCheck" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">VerificationCheck</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">triangles</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">index_change</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">loss_change</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">residual</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">confidence</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">passed</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">splitting_change</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relative_loss_change</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/verification.html#VerificationCheck"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VerificationCheck" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
 <p>Maximum differences across tracked branches for one perturbation.</p>
 <p>Index and residual are dimensionless. Loss changes are absolute dB/m.</p>
@@ -4036,6 +4054,8 @@ check must pass. These are sensitivity tests, not certified error bounds.</p>
 <li><p><strong>residual</strong> (<em>float</em>)</p></li>
 <li><p><strong>confidence</strong> (<em>float</em>)</p></li>
 <li><p><strong>passed</strong> (<em>bool</em>)</p></li>
+<li><p><strong>splitting_change</strong> (<em>float</em><em> | </em><em>None</em>)</p></li>
+<li><p><strong>relative_loss_change</strong> (<em>float</em><em> | </em><em>None</em>)</p></li>
 </ul>
 </dd>
 </dl>
@@ -4072,6 +4092,16 @@ check must pass. These are sensitivity tests, not certified error bounds.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="OptiFEM.VerificationCheck.passed">
 <span class="sig-name descname"><span class="pre">passed</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bool</span></span><a class="headerlink" href="#OptiFEM.VerificationCheck.passed" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.VerificationCheck.splitting_change">
+<span class="sig-name descname"><span class="pre">splitting_change</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#OptiFEM.VerificationCheck.splitting_change" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.VerificationCheck.relative_loss_change">
+<span class="sig-name descname"><span class="pre">relative_loss_change</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#OptiFEM.VerificationCheck.relative_loss_change" title="Link to this definition">#</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
@@ -4283,8 +4313,8 @@ the initial polygonal approximation during refinement.</p></td>
 </tr>
 <tr class="row-even"><td><p><strong>permittivity</strong> (<em>array_like</em><em>, </em><em>optional</em>)</p></td>
 <td><p>Relative diagonal permittivity (3,) or (T, 3), or a full complex
-tensor (3, 3) or (T, 3, 3) in Cartesian order. For T=3 supply
-full tensors per triangle to distinguish legacy diagonal arrays.</p></td>
+tensor (3, 3) or (T, 3, 3) in Cartesian order. With exactly three
+triangles, use (3, 3, 3) for tensors or unequal cell diagonals.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>rotation</strong> (<a class="reference internal" href="#OptiFEM.Rotation" title="OptiFEM.Rotation"><em>Rotation</em></a><em>, </em><em>optional</em>)</p></td>
 <td><p>Cyclic phase class on a fitted sector with matching radial sides.</p></td>
@@ -4302,7 +4332,7 @@ of an already reduced mesh. Omit the PML on that face.</p></td>
 input or signed index for full tensor input.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>order</strong> (<em>int</em>)</p></td>
-<td><p>First-family Nédélec degree 1 or 2 with matching nodal degree.</p></td>
+<td><p>First-family Nédélec degree 1, 2 or 3 with matching nodal degree.</p></td>
 </tr>
 <tr class="row-even"><td><p><strong>bend_radius</strong> (<em>float</em><em>, </em><em>optional</em>)</p></td>
 <td><p>Constant bend radius in meters at the bounding-box center. None is straight.</p></td>
@@ -4471,7 +4501,7 @@ be lost. Inspect successive overlaps before differentiating.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p><strong>velocity, beta2</strong> – Group velocity in m/s and second frequency derivative in s²/m.
-Endpoint estimates are one-sided. Check wavelength-grid convergence.</p>
+Local polynomials use up to five samples. Endpoints are one-sided. Check wavelength-grid convergence.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>ndarray</p>
@@ -8354,6 +8384,7 @@ electric field, normalized to the incident field (m³).</p></td>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.MaxwellSolver"><code class="docutils literal notranslate"><span class="pre">MaxwellSolver</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.MaxwellSolver.space"><code class="docutils literal notranslate"><span class="pre">MaxwellSolver.space</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.MaxwellSolver.supported_orders"><code class="docutils literal notranslate"><span class="pre">MaxwellSolver.supported_orders</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.MaxwellSolver.order"><code class="docutils literal notranslate"><span class="pre">MaxwellSolver.order</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.MaxwellSolver.symmetry_x"><code class="docutils literal notranslate"><span class="pre">MaxwellSolver.symmetry_x</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.MaxwellSolver.symmetry_y"><code class="docutils literal notranslate"><span class="pre">MaxwellSolver.symmetry_y</span></code></a></li>
@@ -8385,6 +8416,8 @@ electric field, normalized to the incident field (m³).</p></td>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.VerificationCheck.residual"><code class="docutils literal notranslate"><span class="pre">VerificationCheck.residual</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.VerificationCheck.confidence"><code class="docutils literal notranslate"><span class="pre">VerificationCheck.confidence</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.VerificationCheck.passed"><code class="docutils literal notranslate"><span class="pre">VerificationCheck.passed</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.VerificationCheck.splitting_change"><code class="docutils literal notranslate"><span class="pre">VerificationCheck.splitting_change</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.VerificationCheck.relative_loss_change"><code class="docutils literal notranslate"><span class="pre">VerificationCheck.relative_loss_change</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.VerificationResult"><code class="docutils literal notranslate"><span class="pre">VerificationResult</span></code></a><ul class="nav section-nav flex-column">
