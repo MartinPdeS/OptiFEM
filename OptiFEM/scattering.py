@@ -203,6 +203,28 @@ def _scattering_dofs(*, points, cells, active, order, local_order):
     return dofs, count
 
 
+def _incident_basis(*, direction, polarization, ellipticity):
+    """Normalize Cartesian inputs and construct the elliptic phasor from the tilt in degrees."""
+    propagation = np.array(direction, dtype=float)
+    electric = np.array(polarization, dtype=float)
+    for vector in (propagation, electric):
+        if vector.shape != (3,) or not np.isfinite(vector).all() or not np.linalg.norm(vector):
+            raise ValueError("Expected finite nonzero Cartesian vectors.")
+        vector /= np.linalg.norm(vector)
+    electric -= propagation * (electric @ propagation)
+    if np.linalg.norm(electric) < 1e-10:
+        raise ValueError("Polarization cannot be parallel to propagation.")
+    electric /= np.linalg.norm(electric)
+    if not -45 <= ellipticity <= 45:
+        raise ValueError("Ellipticity must be between −45° and +45°.")
+    transverse = electric
+    perpendicular = np.cross(propagation, transverse)
+    if ellipticity:
+        angle = np.deg2rad(ellipticity)
+        electric = np.cos(angle) * transverse + 1j * np.sin(angle) * perpendicular
+    return propagation, electric, transverse, perpendicular
+
+
 def solve_scattering_3d(
     *,
     mesh: FunctionSpace,
@@ -288,23 +310,7 @@ def solve_scattering_3d(
         raise ValueError("Choose order 1 or 2 and at least two angular nodes.")
     if not (0 < wavelength < np.inf and 0 < background_index < np.inf):
         raise ValueError("Expected positive finite wavelength and background index.")
-    propagation = np.array(direction, dtype=float)
-    electric = np.array(polarization, dtype=float)
-    for vector in (propagation, electric):
-        if vector.shape != (3,) or not np.isfinite(vector).all() or not np.linalg.norm(vector):
-            raise ValueError("Expected finite nonzero Cartesian vectors.")
-        vector /= np.linalg.norm(vector)
-    electric -= propagation * (electric @ propagation)
-    if np.linalg.norm(electric) < 1e-10:
-        raise ValueError("Polarization cannot be parallel to propagation.")
-    electric /= np.linalg.norm(electric)
-    if not -45 <= ellipticity <= 45:
-        raise ValueError("Ellipticity must be between −45° and +45°.")
-    transverse = electric
-    perpendicular = np.cross(propagation, transverse)
-    if ellipticity:
-        angle = np.deg2rad(ellipticity)
-        electric = np.cos(angle) * transverse + 1j * np.sin(angle) * perpendicular
+    propagation, electric, transverse, perpendicular = _incident_basis(direction=direction, polarization=polarization, ellipticity=ellipticity)
     vacuum = 2 * np.pi / wavelength
     wave = vacuum * background_index
     points = mesh.points

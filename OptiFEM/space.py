@@ -3,7 +3,7 @@
 import numpy as np
 from numpy.typing import ArrayLike
 from . import _native
-from .core.arrays import _numeric, _real, _workers, _coefficient
+from .core.arrays import _real, _workers, _coefficient
 from .core.operators import SparseLU, SparseMatrix, ElementOperator, LinearSolver
 
 __all__ = ["FunctionSpace", "AssemblyPlan", "SparseLU", "SparseMatrix", "ElementOperator", "LinearSolver"]

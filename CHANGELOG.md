@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Expose existing solvers through thermal, electrostatics, fluidics, electromagnetics and photonics modules.
+- Isolate incident polarization setup and verify transverse and circular polarization conventions.
+
 ## [0.27.0] - 2026-12-25
 
 - Simulate time-resolved planar channel wakes with obstacles, velocity, pressure and vorticity snapshots.

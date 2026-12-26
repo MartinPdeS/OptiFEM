@@ -4,6 +4,26 @@ from dataclasses import dataclass
 import numpy as np
 from .forms import AffineElements
 from .core.arrays import _numeric, _real
+from .waveguide import Waveguide, WaveguideMesh, ConvergenceStudy, parameter_sweep
+from .maxwell import MaxwellSolver, solve_vector_modes, VectorModes, group_index, dispersion, sweep_vector_modes
+
+__all__ = [
+    "ConvergenceStudy",
+    "GuidedPorts",
+    "MaxwellSolver",
+    "PlanarMaxwell",
+    "Resonances",
+    "VectorModes",
+    "Waveguide",
+    "WaveguideMesh",
+    "connect_ports",
+    "dispersion",
+    "drude_lorentz",
+    "group_index",
+    "parameter_sweep",
+    "solve_vector_modes",
+    "sweep_vector_modes",
+]
 
 
 @dataclass(frozen=True)

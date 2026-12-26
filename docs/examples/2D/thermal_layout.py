@@ -8,7 +8,6 @@ minimize the temperature rise weighted by heater power.
 """
 
 import matplotlib.pyplot as plt
-import numpy as np
 import OptiFEM as fem
 
 mesh = fem.rectangle_mesh(size=(0.006, 0.004), shape=(48, 32))
