@@ -74,3 +74,42 @@ def test_optimized_memberships():
         volumes.append(np.bincount(masks, weights=mesh.measures))
         assert np.all((mesh.points[mesh.cells].mean(axis=1)[:, 0] > 0) == ((np.asarray(masks) & 2) != 0))
     np.testing.assert_allclose(*volumes, rtol=1e-12)
+
+
+def test_capped_cylinder_quality_convergence():
+    """Track slivers and analytical volume independently for an offset cylinder."""
+    sample = _native.Sample([2] * 3, [-1] * 3)
+    sample.add_footprint("core", [-0.42, -0.57, -0.31], [0.58, 0.43, 0.49], [])
+    caps = [-0.31, 0.49]
+    errors = []
+    for intervals in (8, 12, 16):
+        for passes in (0, 2):
+            native, masks = sample.mesh_memberships([2 / intervals] * 3, 50000, caps, workers=2, passes=passes)
+            space = fem.FunctionSpace._from_native(space=native)
+            z = space.points[space.cells, 2]
+            for cap in caps:
+                assert not np.any((z.min(axis=1) < cap - 1e-12) & (z.max(axis=1) > cap + 1e-12))
+            inside = (np.asarray(masks) == 1) & (np.abs(z.mean(axis=1) - 0.09) < 0.4)
+            assert space.measures.sum() == pytest.approx(8, rel=1e-12)
+            assert space.boundary_measures.sum() == pytest.approx(24, rel=1e-12)
+            error = abs(space.measures[inside].sum() / (np.pi * 0.5**2 * 0.8) - 1)
+            poor = np.count_nonzero(space.cell_quality < 0.1)
+            if passes == 0:
+                baseline_error, baseline_poor = error, poor
+            else:
+                assert poor < baseline_poor and error < baseline_error
+                errors.append(error)
+    assert errors[0] > errors[1] > errors[2]
+    assert errors[2] < 0.003
+
+
+def test_prescribed_layers_and_budget():
+    """Retain internal wall planes even when the cells have identical material."""
+    sample = _native.Sample([1] * 3, [0] * 3)
+    sample.boundary_layers("x_min", 0.015, 2, 2.0)
+    mesh, _ = sample.mesh_memberships([0.25] * 3, 5000, [0.39], passes=2)
+    for axis, depth in ((0, 0.015), (0, 0.045), (2, 0.39)):
+        coords = mesh.points[mesh.cells, axis]
+        assert not np.any((coords.min(axis=1) < depth - 1e-12) & (coords.max(axis=1) > depth + 1e-12))
+    with pytest.raises(OverflowError):
+        sample.mesh_memberships([0.25] * 3, 10, [0.39], passes=2)

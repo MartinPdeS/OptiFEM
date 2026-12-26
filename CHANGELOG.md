@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add optional quality passes to planar waveguide meshes. Smooth interior nodes and swap triangle diagonals while retaining material edges.
+- Protect end planes and wall layers during tetrahedral optimization. Improve circular footprint fitting and recover curvature on isolated cylinder walls.
+- Add a reproducible comparison of interface accuracy, poor elements and meshing time in validation/interface_quality.py.
+
 ## [0.30.0] - 2026-12-26
 
 - Solve thermal and electrical contact resistance and bonded or frictionless mechanical interfaces on conforming tetrahedral assemblies.

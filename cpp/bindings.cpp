@@ -331,6 +331,7 @@ PYBIND11_MODULE(_native, module) {
         .def("refine_interface", &Sample::refine_interface)
         .def("refine_region", &Sample::refine_region)
         .def("set_spacing", &Sample::set_spacing)
+        .def_property_readonly_static("preserves_mesh_planes", [](py::object) { return true; })
         .def("add_footprint", &Sample::add_footprint)
         .def("mesh_memberships", [](const Sample &source, Sample::Position resolution, int budget,
                                      const std::vector<double> &planes, int workers, int passes) {

@@ -174,3 +174,36 @@ def test_strip_bisection():
         guide.mesh(refinement_seeds=seeds, max_triangles=100)
     with pytest.raises(ValueError, match="domain"):
         guide.mesh(refinement_seeds=([np.nan], []))
+
+
+def test_planar_quality_repair():
+    """Improve an offset disk while preserving interface edges, area and budget."""
+    guide = fem.Waveguide(size=(2e-6, 2e-6), background=1, resolution=48)
+    guide.add_circle(name="disk", radius=0.5e-6, position=(0.08e-6, -0.07e-6), material=2)
+    raw = guide.mesh(fit_interfaces=True)
+    clean = guide.mesh(fit_interfaces=True, quality_passes=2, max_triangles=len(raw.labels))
+    assert np.count_nonzero(clean.space.cell_quality < 0.1) < np.count_nonzero(raw.space.cell_quality < 0.1) / 2
+    assert clean.space.cell_quality.min() > raw.space.cell_quality.min()
+    np.testing.assert_array_equal(clean.labels, raw.labels)
+    np.testing.assert_array_equal(clean.space.cell_labels, clean.labels)
+    np.testing.assert_allclose(np.bincount(clean.labels, weights=clean.space.measures), np.bincount(raw.labels, weights=raw.space.measures), atol=0, rtol=1e-12)
+    edges = []
+    for section in (raw, clean):
+        cells = section.space.cells
+        interface = np.intersect1d(cells[section.labels == 0], cells[section.labels == 1])
+        np.testing.assert_array_equal(section.space.points[interface], raw.space.points[interface])
+        sides = np.sort(np.stack((cells, np.roll(cells, 1, axis=1)), axis=2), axis=2)
+        edges.append(set(map(tuple, sides[np.isin(sides, interface).all(axis=2)])))
+    assert edges[0] == edges[1]
+    for invalid in (-1, True, 1.5, 9):
+        with pytest.raises(ValueError, match="quality passes"):
+            guide.mesh(quality_passes=invalid)
+
+
+def test_diagonal_exchange():
+    """Improve a skew quadrilateral even when every vertex is fixed."""
+    mesh = fem.FunctionSpace(points=[[0, 0], [1, 0], [1, 1], [0, 0.25]], cells=[[0, 1, 2], [0, 2, 3]])
+    improved = mesh.optimized()
+    assert improved.cell_quality.min() > mesh.cell_quality.min()
+    np.testing.assert_array_equal(improved.points, mesh.points)
+    assert improved.measures.sum() == pytest.approx(0.625)

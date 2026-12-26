@@ -397,7 +397,7 @@ Space Sample::mesh(Position base, int workers, int optimize, int budget, std::ve
     }
     // Snap near-surface nodes before cutting. Keep planar interfaces and
     // previously fitted surfaces fixed, and reject inverted or distorted stars.
-    std::vector<bool> fixed(points.size());
+    std::vector<bool> fixed(points.size()), lateral_fixed(points.size());
     for (size_t i = 0; i < points.size(); ++i)
         for (int a = 0; a < 3; ++a) {
             fixed[i] = fixed[i] || points[i][a] == lower_[a] || points[i][a] == upper_[a];
@@ -409,6 +409,8 @@ Space Sample::mesh(Position base, int workers, int optimize, int budget, std::ve
             for (auto &r : regions_)
                 if (!r.radius && !r.fitted)
                     fixed[i] = fixed[i] || points[i][a] == r.lower[a] || points[i][a] == r.upper[a];
+            if (a == 1)
+                lateral_fixed[i] = fixed[i];
         }
     int number = 0;
     for (const auto &region : regions_) {
@@ -417,19 +419,28 @@ Space Sample::mesh(Position base, int workers, int optimize, int budget, std::ve
         const Point low = Eigen::Map<const Point>(region.lower.data());
         const Point high = Eigen::Map<const Point>(region.upper.data());
         if (region.radius || region.fitted) {
-            if (!region.callback) {
+            // Circular sidewalls extend through the end planes. Project only
+            // in XY so that near-vertex cuts do not leave needles on every layer.
+            const bool radial = region.circular_footprint && optimize > 0;
+            if (!region.callback || radial) {
                 Point center = (low + high) / 2;
                 double scale = (high - low).minCoeff() / 2;
+                if (radial)
+                    scale = (high.x() - low.x()) / 2;
                 std::vector<std::vector<int>> star(points.size());
                 for (int t = 0; t < int(cells.size()); ++t)
                     for (int v : cells[t])
                         star[v].push_back(t);
                 for (size_t i = 0; i < points.size(); ++i) {
-                    if (fixed[i])
+                    if (radial ? lateral_fixed[i] : fixed[i])
                         continue;
                     Point old = points[i], offset = old - center;
                     Point proposed = old;
-                    if (region.radius) {
+                    if (radial) {
+                        if (offset.head<2>().norm() == 0)
+                            continue;
+                        proposed.head<2>() = center.head<2>() + scale * offset.head<2>().normalized();
+                    } else if (region.radius) {
                         if (offset.norm() == 0)
                             continue;
                         proposed = center + region.radius * offset.normalized();
@@ -456,9 +467,22 @@ Space Sample::mesh(Position base, int workers, int optimize, int budget, std::ve
                             continue;
                     }
                     double delta = (proposed - old).norm();
-                    if (delta > 0.1 * scale)
+                    if (delta > (radial ? 0.05 : 0.1) * scale)
                         continue;
                     bool valid = true;
+                    if (radial) {
+                        for (const auto &other : regions_) {
+                            if (&other == &region || (other.callback && !other.circular_footprint))
+                                continue;
+                            if ((other.radius || other.fitted) &&
+                                other.distance(old) * other.distance(proposed) <= 0) {
+                                valid = false;
+                                break;
+                            }
+                        }
+                        if (!valid)
+                            continue;
+                    }
                     for (int t : star[i]) {
                         auto &c = cells[t];
                         double det = work.determinant(c);
@@ -481,10 +505,100 @@ Space Sample::mesh(Position base, int workers, int optimize, int budget, std::ve
             }
             fit_surface(work, region.distance, (high - low).minCoeff() / 2, label,
                         region.callback ? 1 : workers, memberships != nullptr);
+            // Snapping can replace several short chords with a long one.
+            // Recover curvature on isolated round walls by bisecting the
+            // complete edge star. Each accepted split stays within budget.
+            // Avoid projecting through a second surface when footprints
+            // intersect. A shared cross section must be fitted jointly.
+            const bool isolated =
+                radial && std::all_of(regions_.begin(), regions_.end(), [&](const Region &r) {
+                    return &r == &region || r.upper[0] < low.x() || r.lower[0] > high.x() ||
+                           r.upper[1] < low.y() || r.lower[1] > high.y();
+                });
+            if (isolated) {
+                const Point center = (low + high) / 2;
+                const double radius = (high.x() - low.x()) / 2;
+                double target = std::min(base[0], base[1]);
+                for (const auto &field : fields)
+                    if (field.region == region.name)
+                        target = std::min(target, field.spacing);
+                // Two independent sets allow adjacent long edges to be
+                // revisited with fresh incidence after the first split.
+                const double chord = target / std::sqrt(2.);
+                for (int pass = 0; pass < 2; ++pass) {
+                    std::vector<bool> surface(points.size());
+                    for (size_t i = 0; i < points.size(); ++i)
+                        surface[i] = std::abs(region.distance(points[i])) < radius * 1e-8;
+
+                    std::map<Edge, std::vector<int>> rings;
+                    for (int t = 0; t < int(cells.size()); ++t) {
+                        const auto &c = cells[t];
+                        for (int i = 0; i < 4; ++i)
+                            if (surface[c[i]])
+                                for (int j = 0; j < i; ++j)
+                                    if (surface[c[j]] &&
+                                        (points[c[i]] - points[c[j]]).head<2>().norm() > chord)
+                                        rings[std::minmax(c[i], c[j])].push_back(t);
+                    }
+                    std::vector<bool> used(cells.size());
+                    std::vector<Edge> candidates;
+                    for (const auto &item : rings)
+                        candidates.push_back(item.first);
+                    std::stable_sort(candidates.begin(), candidates.end(), [&](Edge a, Edge b) {
+                        return (points[a.first] - points[a.second]).head<2>().squaredNorm() >
+                               (points[b.first] - points[b.second]).head<2>().squaredNorm();
+                    });
+                    for (const auto &edge : candidates) {
+                        const auto &ring = rings.at(edge);
+                        const auto [a, b] = edge;
+                        if (cells.size() + ring.size() > work.max_cells ||
+                            std::any_of(ring.begin(), ring.end(), [&](int t) { return used[t]; }))
+                            continue;
+                        bool inside = false, outside = false;
+                        for (int t : ring) {
+                            const bool member = memberships ? (labels[t] & label) != 0 : labels[t] == label;
+                            inside |= member;
+                            outside |= !member;
+                        }
+                        if (!inside || !outside)
+                            continue;
+                        Point midpoint = (points[a] + points[b]) / 2;
+                        auto offset = (midpoint - center).head<2>().eval();
+                        if (offset.norm() < radius * 0.8)
+                            continue;
+                        midpoint.head<2>() = center.head<2>() + radius * offset.normalized();
+                        const int node = int(points.size());
+                        points.push_back(midpoint);
+                        bool valid = true;
+                        for (int t : ring) {
+                            const double det = work.determinant(cells[t]);
+                            for (int endpoint : {a, b}) {
+                                Tet child = cells[t];
+                                std::replace(child.begin(), child.end(), endpoint, node);
+                                if (work.determinant(child) / det < 0.2 || work.quality(child) < 0.12)
+                                    valid = false;
+                            }
+                        }
+                        if (!valid) {
+                            points.pop_back();
+                            continue;
+                        }
+                        for (int t : ring) {
+                            used[t] = true;
+                            Tet other = cells[t];
+                            std::replace(cells[t].begin(), cells[t].end(), a, node);
+                            std::replace(other.begin(), other.end(), b, node);
+                            cells.push_back(other);
+                            labels.push_back(labels[t]);
+                        }
+                    }
+                }
+            }
             fixed.resize(points.size(), true);
+            lateral_fixed.resize(points.size(), true);
             for (size_t i = 0; i < points.size(); ++i)
                 if (std::abs(region.distance(points[i])) < 1e-8 * (high - low).minCoeff())
-                    fixed[i] = true;
+                    lateral_fixed[i] = fixed[i] = true;
         } else {
             // All box planes were inserted before tetrahedralization.
             for (size_t t = 0; t < cells.size(); ++t) {
@@ -496,7 +610,34 @@ Space Sample::mesh(Position base, int workers, int optimize, int budget, std::ve
             }
         }
     }
-    work.optimize(optimize);
+    // Give each slab a temporary material identity. Both vertex relocation
+    // and cavity flips then respect end caps and prescribed wall layers.
+    auto cuts = layers_;
+    cuts[2].insert(cuts[2].end(), planes.begin(), planes.end());
+    if (optimize && (!cuts[0].empty() || !cuts[1].empty() || !cuts[2].empty())) {
+        for (auto &axis : cuts)
+            std::sort(axis.begin(), axis.end());
+        std::map<std::array<int, 4>, int> partitions;
+        std::vector<int> original;
+        for (size_t t = 0; t < cells.size(); ++t) {
+            Point center = Point::Zero();
+            for (int v : cells[t])
+                center += points[v] * 0.25;
+            std::array<int, 4> key{labels[t]};
+            for (int a = 0; a < 3; ++a)
+                key[a + 1] =
+                    int(std::upper_bound(cuts[a].begin(), cuts[a].end(), center[a]) - cuts[a].begin());
+            auto [entry, fresh] = partitions.emplace(key, int(original.size()));
+            if (fresh)
+                original.push_back(labels[t]);
+            labels[t] = entry->second;
+        }
+        work.optimize(optimize);
+        for (int &label : labels)
+            label = original[label];
+    } else {
+        work.optimize(optimize);
+    }
     auto [x, c] = work.arrays();
     Space space(std::move(x), std::move(c));
     if (memberships)

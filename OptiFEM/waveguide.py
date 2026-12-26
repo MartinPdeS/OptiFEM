@@ -13,6 +13,7 @@ from .symmetry import Rotation
 from .tracking import track_modes
 from .verification import VerificationResult, verify_modes
 from .maxwell import MaxwellSolver, VectorModes, solve_vector_modes, sweep_vector_modes
+from . import _native
 from .space import FunctionSpace
 from .core.arrays import _coefficient, _real, _workers
 
@@ -274,6 +275,7 @@ class Waveguide:
         refinement_seeds: tuple[ArrayLike, ArrayLike] | None = None,
         max_triangles: int | None = None,
         fit_interfaces: bool = False,
+        quality_passes: int = 0,
     ) -> WaveguideMesh:
         """Mesh the domain and split cut triangles along interpolated interfaces.
 
@@ -301,6 +303,10 @@ class Waveguide:
         fit_interfaces : bool
             Locate shared edge crossings by batched bisection of the true
             level set. Retain straight segments between crossings.
+        quality_passes : int, optional
+            Up to eight local smoothing and diagonal exchange passes.
+            Keep boundary and final material interface edges intact. No
+            triangles are added. Zero preserves the original connectivity.
         region_operations : sequence of str, optional
             One operation per shape in insertion order. Each "layer" starts
             a new region. Subsequent "union", "subtract" and "intersect"
@@ -448,7 +454,17 @@ class Waveguide:
                 vertices, inverse = np.unique(cells[keep], return_inverse=True)
                 cells = inverse.reshape(-1, 3)
                 points = points[vertices]
-        return WaveguideMesh(space=FunctionSpace(points=points, cells=cells), labels=labels, names=("background", *self._regions), models=(self.background, *(entry[0] for entry in self._regions.values())))
+        names = ("background", *self._regions)
+        if type(quality_passes) is not int or not 0 <= quality_passes <= 8:
+            raise ValueError("Choose zero to eight mesh quality passes.")
+        if quality_passes:
+            # The optimizer uses the final Boolean ownership to lock interfaces.
+            space = FunctionSpace._from_native(space=_native.Space(points, cells, labels, names))
+            if space.cell_quality.min() < 0.65:
+                space = space.optimized(passes=quality_passes)
+        else:
+            space = FunctionSpace(points=points, cells=cells)
+        return WaveguideMesh(space=space, labels=labels, names=names, models=(self.background, *(entry[0] for entry in self._regions.values())))
 
     def _section(self, *, options, resolution=None):
         """Cut a rectangular section at each requested center plane."""

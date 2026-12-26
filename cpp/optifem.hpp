@@ -170,6 +170,7 @@ class Sample {
         bool callback = false;
         bool layer = false;
         bool fitted = false;
+        bool circular_footprint = false;
     };
     struct Field {
         Distance distance;

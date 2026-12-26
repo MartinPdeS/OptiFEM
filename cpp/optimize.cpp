@@ -66,8 +66,47 @@ void Grid::optimize(int passes) {
                 points[v] = origin;
             }
         }
-        if (width != 4)
+        if (width == 3) {
+            // Exchange a shared diagonal only inside a convex quadrilateral.
+            // Each triangle participates at most once per adjacency snapshot.
+            std::vector<bool> used(cells.size());
+            std::set<Edge> created;
+            for (const auto &[face, ts] : faces) {
+                if (ts.size() != 2 || used[ts[0]] || used[ts[1]] || labels[ts[0]] != labels[ts[1]])
+                    continue;
+                const int a = face[1], b = face[2];
+                int opposite[2] = {-1, -1};
+                for (int i = 0; i < 2; ++i)
+                    for (int node : cells[ts[i]])
+                        if (node >= 0 && node != a && node != b)
+                            opposite[i] = node;
+                const int u = opposite[0], v = opposite[1];
+                if (u == v || u < 0 || v < 0)
+                    continue;
+                Tet first{u, v, a, -1}, second{v, u, b, -1};
+                if (determinant(first) * determinant(second) <= 0 ||
+                    determinant({a, b, u, -1}) * determinant({a, b, v, -1}) >= 0)
+                    continue;
+                auto &left = cells[ts[0]];
+                auto &right = cells[ts[1]];
+                const double before = std::min(quality(left), quality(right));
+                const double q1 = quality(first), q2 = quality(second);
+                if (std::min(q1, q2) <= before + 1e-10 ||
+                    (q1 < 0.1) + (q2 < 0.1) > (quality(left) < 0.1) + (quality(right) < 0.1))
+                    continue;
+                Edge diagonal = std::minmax(u, v);
+                if (faces.count({-1, diagonal.first, diagonal.second}) || !created.insert(diagonal).second)
+                    continue;
+                if (determinant(left) * determinant(first) < 0)
+                    std::swap(first[0], first[1]);
+                if (determinant(right) * determinant(second) < 0)
+                    std::swap(second[0], second[1]);
+                left = first;
+                right = second;
+                used[ts[0]] = used[ts[1]] = true;
+            }
             continue;
+        }
         // A 2-to-3 face flip and its inverse replace the same triangular
         // bipyramid. Accept only strictly convex, single-material cavities.
         std::vector<bool> used(cells.size()), removed(cells.size());
@@ -100,7 +139,7 @@ void Grid::optimize(int passes) {
                 if (q3 <= q2 + 1e-8 || edges.count(e) || !created.insert(e).second)
                     return;
                 if (cells.size() >= max_cells)
-                    throw std::overflow_error("Too many cells");
+                    return;
                 cells[ts[0]] = triple[0];
                 cells[ts[1]] = triple[1];
                 cells.push_back(triple[2]);

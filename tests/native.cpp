@@ -108,6 +108,20 @@ int main() {
         std::abs(resolved.boundary_measures().sum() - 32) > 1e-10)
         throw std::runtime_error("Incorrect curved gap refinement");
 
+    Sample column({2, 2, 2}, {-1, -1, -1});
+    column.add_footprint("core", {-0.42, -0.57, -0.31}, {0.58, 0.43, 0.49}, {});
+    std::vector<int> masks;
+    auto cylinder = column.mesh({0.25, 0.25, 0.25}, 2, 2, 10000, &masks, {-0.31, 0.49});
+    if (masks.size() != size_t(cylinder.cells().rows()) || cylinder.quality().minCoeff() <= 0 ||
+        std::abs(cylinder.measures().sum() - 8) > 1e-10)
+        throw std::runtime_error("Invalid optimized cylinder");
+
+    const Points corners = (Points(4, 2) << 0, 0, 1, 0, 1, 1, 0, 0.25).finished();
+    const Cells diagonal_cells = (Cells(2, 3) << 0, 1, 2, 0, 2, 3).finished();
+    Space skew(corners, diagonal_cells);
+    if (skew.optimized(1).quality().minCoeff() <= skew.quality().minCoeff())
+        throw std::runtime_error("No improvement after diagonal exchange");
+
     Sample sample({2, 2, 2});
     sample.add_layer("layer", 1);
     sample.add_sphere("sphere", {1, 1, 1}, 0.8);

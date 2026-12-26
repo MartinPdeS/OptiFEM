@@ -365,7 +365,7 @@ class FunctionSpace:
         return self._space.face_parents
 
     def optimized(self, *, passes: int = 1) -> "FunctionSpace":
-        """Smooth free interior nodes and try local tetrahedral flips.
+        """Smooth free interior nodes and try local triangle or tetrahedron flips.
 
         Parameters
         ----------
