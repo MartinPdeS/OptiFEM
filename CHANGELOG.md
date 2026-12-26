@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-26
+
 - Add cubic vector modes and curved interfaces. Reject ambiguous three-cell permittivity.
 - Report iteration failures through ConvergenceError and plan slender TEM solves before assembly.
 - Verify public function return types, add the typing marker and extend geometry and capacity regressions.
@@ -261,7 +263,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.32.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.33.0...HEAD
+[0.33.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.33.0
 [0.32.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.32.0
 [0.31.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.31.0
 [0.30.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.30.0
