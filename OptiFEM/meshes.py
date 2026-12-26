@@ -4,6 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 import numpy as np
 from .core.tetrahedra import TetrahedralMesh
+from .core.planar import fill_planar
 from numpy.typing import ArrayLike
 from . import _native
 from .space import FunctionSpace
@@ -543,3 +544,79 @@ def rectangle_mesh(*, size: ArrayLike, shape: tuple[int, int], workers: int = 1)
     first = np.arange(x.size).reshape(x.shape)[:-1, :-1].ravel()
     cells = np.vstack([first[:, None] + offset for offset in [[0, 1, nx + 2], [0, nx + 2, nx + 1]]])
     return FunctionSpace(points=np.column_stack((x.ravel(), y.ravel())), cells=cells, workers=workers)
+
+
+def inclusion_mesh(*, size, centers, radii, spacing, targets, max_triangles=200000, seeds=None):
+    """Fit separated elliptical inclusions in a centered rectangle.
+
+    Parameters
+    ----------
+    size : array_like, shape (2,)
+        Domain dimensions in metres.
+    centers, radii : array_like, shape (N,2)
+        Ellipse centers and positive semiaxes in metres.
+    spacing : float
+        Maximum nominal background spacing in metres.
+    targets : array_like, shape (N,)
+        Requested inclusion boundary spacing in metres.
+    max_triangles : int
+        Hard triangle budget.
+    seeds : pair of arrays, optional
+        X and Y coordinates in metres where field indicators request
+        smaller local spacing.
+
+    Returns
+    -------
+    FunctionSpace or None
+        Labeled linear mesh. Zero is background. Returns None for
+        touching or overlapping bounding rectangles and boundary contact
+        so the caller can use a Boolean mesher instead.
+    """
+    lengths = _real(values=size, name="size")
+    origins = _real(values=centers, name="centers")
+    axes = _real(values=radii, name="radii")
+    steps = _real(values=targets, name="targets")
+    if lengths.shape != (2,) or np.any(lengths <= 0) or axes.ndim != 2 or axes.shape[1] != 2 or not len(axes) or origins.shape != axes.shape or steps.shape != (len(axes),) or np.any(axes <= 0) or np.any(steps <= 0) or not 0 < spacing < np.inf or type(max_triangles) is not int or max_triangles < 1:
+        raise ValueError("Check domain, ellipse dimensions, spacing and triangle budget.")
+    clearance = (lengths / 2 - abs(origins) - axes).min(axis=1)
+    for index in range(len(axes)):
+        gaps = (abs(origins - origins[index]) - axes - axes[index]).max(axis=1)
+        gaps[index] = np.inf
+        clearance[index] = min(clearance[index], gaps.min())
+    if np.any(clearance <= 0):
+        return None
+    local = np.minimum(np.minimum(steps, spacing), np.maximum(clearance / 2, steps / 4))
+    divisions = np.ceil(lengths / spacing)
+    counts = 4 * np.maximum(4, np.ceil(np.pi * axes.max(axis=1) / (2 * local)))
+    if 2 * divisions.sum() + 2 * counts.sum() - 2 > max_triangles or np.prod(divisions) > max_triangles:
+        raise ValueError("Reduce resolution to fit the budget for triangles.")
+    corners = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * lengths / 2
+    border = np.vstack([np.linspace(corners[i], corners[(i + 1) % 4], int(divisions[i % 2]), endpoint=False) for i in range(4)])
+    loops = [border]
+    sizes = [np.full(len(border), spacing)]
+    for center, axis, step, count in zip(origins, axes, local, counts.astype(int)):
+        angle = 2 * np.pi * np.arange(count) / count
+        loops.append(center + axis * np.column_stack((np.cos(angle), np.sin(angle))))
+        sizes.append(np.full(count, step))
+    segments = []
+    start = 0
+    for loop in loops:
+        nodes = start + np.arange(len(loop))
+        segments.append(np.column_stack((nodes, np.roll(nodes, -1))))
+        start += len(loop)
+    points = np.vstack(loops)
+    sizes = np.concatenate(sizes)
+    if seeds is not None:
+        if len(seeds) != 2:
+            raise ValueError("Supply two axes of sizing seeds.")
+        for axis, positions in enumerate(seeds):
+            positions = _real(values=positions, name="seeds")
+            if positions.ndim != 1 or np.any(abs(positions) > lengths[axis] / 2):
+                raise ValueError("Seeds must lie in the domain.")
+            for coordinate in positions:
+                sizes[abs(points[:, axis] - coordinate) < spacing] *= 0.85
+        sizes = np.maximum(sizes, np.min(local) / 4)
+    regions = {"background": (border[0] + np.min(clearance) * 0.25)}
+    regions.update({f"inclusion{i}": point for i, point in enumerate(origins)})
+    points, cells, labels = fill_planar(points=points, segments=np.vstack(segments), spacing=sizes, regions=regions, max_cells=max_triangles)
+    return FunctionSpace._from_native(space=_native.Space(points, cells, labels, tuple(regions)))

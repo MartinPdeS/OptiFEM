@@ -15,6 +15,7 @@ from .verification import VerificationResult, verify_modes
 from .maxwell import MaxwellSolver, VectorModes, solve_vector_modes, sweep_vector_modes
 from . import _native
 from .space import FunctionSpace
+from .meshes import inclusion_mesh
 from .core.arrays import _coefficient, _real, _workers
 
 
@@ -217,6 +218,7 @@ class Waveguide:
         self.resolution = resolution
         self.background = _material(value=background)
         self._regions = {}
+        self._ellipses = {}
 
     def _add(self, *, name, material, anchors, level_set):
         """Register a negative-inside shape with mesh anchors in meters."""
@@ -245,6 +247,8 @@ class Waveguide:
         # Sample small inclusions even when the background grid is coarser
         # than their diameter. Further subdivision follows the global spacing.
         self._add(name=name, material=material, anchors=np.linspace(center - axes, center + axes, 7), level_set=lambda points: np.linalg.norm((points - center) / axes, axis=1) - 1)
+
+        self._ellipses[name] = (center, axes)
 
     def add_polygon(self, *, name: str, vertices: ArrayLike, material):
         """Insert a convex polygon with ordered vertices of shape (N,2) in meters."""
@@ -276,6 +280,8 @@ class Waveguide:
         max_triangles: int | None = None,
         fit_interfaces: bool = False,
         quality_passes: int = 0,
+        unstructured: bool = False,
+        mesh_wavelength: float | None = None,
     ) -> WaveguideMesh:
         """Mesh the domain and split cut triangles along interpolated interfaces.
 
@@ -303,6 +309,13 @@ class Waveguide:
         fit_interfaces : bool
             Locate shared edge crossings by batched bisection of the true
             level set. Retain straight segments between crossings.
+        mesh_wavelength : float, optional
+            Vacuum wavelength in metres for the unstructured optical path.
+            Cap target lengths at one eighth of each local wavelength and
+            one third of an amplitude attenuation length.
+        unstructured : bool, optional
+            Use a graded constrained triangulation for separated ellipses.
+            Other geometry, mirror cuts and Booleans retain the fitted grid.
         quality_passes : int, optional
             Up to eight local smoothing and diagonal exchange passes.
             Keep boundary and final material interface edges intact. No
@@ -336,6 +349,29 @@ class Waveguide:
             raise ValueError("Use existing shape names and integer refinement factors from 1 to 4")
         if refinement_seeds is not None and (not isinstance(refinement_seeds, (tuple, list)) or len(refinement_seeds) != 2):
             raise ValueError("Provide x and y refinement seeds.")
+        if type(quality_passes) is not int or not 0 <= quality_passes <= 8:
+            raise ValueError("Choose zero to eight mesh quality passes.")
+        if type(unstructured) is not bool:
+            raise ValueError("Choose unstructured sizing on or off.")
+        if mesh_wavelength is not None and (not unstructured or not 0 < mesh_wavelength < np.inf):
+            raise ValueError("Provide a positive wavelength for unstructured meshing.")
+        if unstructured and self._ellipses and len(self._ellipses) == len(self._regions) and not any(mirrors) and all(op == "layer" for op in region_operations or ()):
+            centers, radii = zip(*self._ellipses.values())
+            spacing = max(self.size) / level
+            targets = [min(spacing, axis.min() / feature_resolution) / refinement.get(name, 1) for name, (_, axis) in self._ellipses.items()]
+            if mesh_wavelength is not None:
+                limits = []
+                for material in [self.background, *(entry[0] for entry in self._regions.values())]:
+                    value = material(wavelength=mesh_wavelength)
+                    indices = np.sqrt(np.linalg.eigvals(value).astype(complex)) if np.ndim(value) else np.array([value])
+                    limits.append(mesh_wavelength / max(8 * abs(indices.real).max(), 6 * np.pi * abs(indices.imag).max(), 1e-12))
+                spacing = min(spacing, limits[0])
+                targets = np.minimum(targets, limits[1:])
+            space = inclusion_mesh(size=self.size, centers=centers, radii=radii, spacing=spacing, targets=targets, seeds=refinement_seeds, max_triangles=2000000 if max_triangles is None else max_triangles)
+            if space is not None:
+                if quality_passes:
+                    space = space.optimized(passes=quality_passes)
+                return WaveguideMesh(space=space, labels=space.cell_labels, names=("background", *self._regions), models=(self.background, *(entry[0] for entry in self._regions.values())))
         axes = []
         for axis, length in enumerate(self.size):
             spans = [(min(pt[axis] for pt in positions), max(pt[axis] for pt in positions), refinement[name]) for name, (_, positions, _) in self._regions.items() if name in refinement]
@@ -455,8 +491,6 @@ class Waveguide:
                 cells = inverse.reshape(-1, 3)
                 points = points[vertices]
         names = ("background", *self._regions)
-        if type(quality_passes) is not int or not 0 <= quality_passes <= 8:
-            raise ValueError("Choose zero to eight mesh quality passes.")
         if quality_passes:
             # The optimizer uses the final Boolean ownership to lock interfaces.
             space = FunctionSpace._from_native(space=_native.Space(points, cells, labels, names))

@@ -9,6 +9,7 @@
 #include <limits>
 
 namespace py = pybind11;
+#include "planar.hpp"
 using namespace optifem;
 using Release = py::call_guard<py::gil_scoped_release>;
 
@@ -172,6 +173,7 @@ template <class Scalar> void bind_operator(py::module_ &module, const char *name
 }
 
 PYBIND11_MODULE(_native, module) {
+    bind_planar(module);
     module.def("tetra_edges", &tetra_edges, Release(),
                "Return unique sorted edges and six edge IDs per tetrahedron.");
     py::class_<EdgePattern>(module, "EdgePattern",

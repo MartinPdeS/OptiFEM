@@ -16,14 +16,14 @@ from .potential import acoustic_resonance, acoustic_pressure, magnetostatic_2d
 from .mechanics import ElasticSolid, ElasticResult
 from .mixed import MixedSpace, ConstrainedSystem, LinearResult
 from .evolution import PDEProblem, PDEState
-from .refinement import Octree, delaunay_mesh, goal_refine, solve_goal
+from .refinement import flux_metric, Octree, delaunay_mesh, goal_refine, solve_goal
 from .tracking import track_modes
 from .verification import refinement_estimate, verify_network, VerificationResult, VerificationCheck, verify_modes, verify_ports, verify_scattering
 from .materials import AnisotropicMaterial, Material, material_library
 from .multiphysics import ThermalProperties, ElectricalProperties, MultiphysicsMaterial, ThermalSolver, ElectrostaticSolver, CurrentSolver, StaticField
 from .waveguide import Waveguide, WaveguideMesh, ConvergenceStudy, parameter_sweep
 from .maxwell import MaxwellSolver, sweep_vector_modes, VectorModes, solve_vector_modes, dispersion, group_index, chromatic_dispersion, dispersion_slope
-from .meshes import rectangle_mesh, Sample, box_mesh, fiber_mesh, from_gmsh, from_tetrahedra
+from .meshes import inclusion_mesh, rectangle_mesh, Sample, box_mesh, fiber_mesh, from_gmsh, from_tetrahedra
 from .solvers import solve_kerr_mode, AdaptiveResult, solve_mode_adaptive, DiffusionSolver, solve_diffusion, solve_modes
 from .optimization import DesignResult, adjoint_gradient, optimize_design, shape_gradient, robust_front
 from .design import thermal_topology, ThermalDesign, sensitivity, SensitivityResult, PMLResult, optimize_pml
@@ -169,6 +169,7 @@ __all__ = [
     "FunctionSpace",
     "AssemblyPlan",
     "rectangle_mesh",
+    "inclusion_mesh",
     "sweep_vector_modes",
     "AffineElements",
     "acoustic_resonance",
@@ -185,6 +186,7 @@ __all__ = [
     "ConstrainedSystem",
     "LinearResult",
     "Octree",
+    "flux_metric",
     "delaunay_mesh",
     "VectorModes",
     "solve_vector_modes",

@@ -294,3 +294,61 @@ def _goal_step(*, mesh, diffusion, reaction, source, detector, fraction):
     snapshot = TetrahedralMesh(points=mesh.points, cells=mesh.cells, labels=mesh.cell_labels, names=mesh.region_names)
     marked = snapshot.mark(residual=indicators, adjoint=np.ones(count), fraction=fraction)
     return mesh.refine(marked=marked) if len(marked) else mesh, float(goal @ primal), indicators, primal
+
+
+def flux_metric(*, points, cells, flux, marked, stretch=2.0):
+    """Orient local bisections along the strongest flux jump across a facet.
+
+    Parameters
+    ----------
+    points, cells : array_like
+        Coordinates (N,3) in metres and tetrahedron indices (M,4).
+    flux : array_like, shape (M,3)
+        Real element heat flux, current density or electric displacement in SI.
+    marked : integer array_like
+        Tetrahedra in requested output order.
+    stretch : float
+        Ratio of tangential to normal target lengths, from one to four.
+
+    Returns
+    -------
+    ndarray
+        Relative symmetric metric per marked cell (K,3,3). Multiply by
+        inverse squared base spacing for absolute sizing. Zero jumps use
+        identity. This is a refinement heuristic, not an error bound.
+    """
+    xyz = _real(values=points, name="points")
+    vectors = _real(values=flux, name="flux")
+    indices, selected = np.asarray(cells), np.asarray(marked)
+    if xyz.ndim != 2 or xyz.shape[1] != 3 or indices.ndim != 2 or indices.shape[1] != 4 or not len(indices) or indices.dtype.kind not in "iu" or indices.min() < 0 or indices.max() >= len(xyz):
+        raise ValueError("Provide valid tetrahedral indices and coordinates.")
+    if selected.ndim != 1 or selected.dtype.kind not in "iu" or np.any(selected >= len(indices)) or np.any(selected < 0) or vectors.shape != (len(indices), 3) or not 1 <= stretch <= 4:
+        raise ValueError("Check fluxes, marked cells and metric stretch.")
+    # Only retain faces touching a marked cell. This keeps local studies
+    # from allocating a second full adjacency graph.
+    facets = np.sort(indices[selected][:, [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]]], axis=2).reshape(-1, 3)
+    if not len(selected):
+        return np.empty((0, 3, 3))
+    record = np.dtype([(name, indices.dtype) for name in ("a", "b", "c")])
+    keys, inverse = np.unique(np.ascontiguousarray(facets).view(record).ravel(), return_inverse=True)
+    lower = np.full(len(keys), len(indices), dtype=int)
+    upper = np.full(len(keys), -1, dtype=int)
+    for side in range(4):
+        faces = np.sort(np.delete(indices, side, axis=1), axis=1)
+        codes = np.ascontiguousarray(faces).view(record).ravel()
+        ids = np.searchsorted(keys, codes).clip(max=len(keys) - 1)
+        hits = np.flatnonzero(keys[ids] == codes)
+        np.maximum.at(upper, ids[hits], hits)
+        np.minimum.at(lower, ids[hits], hits)
+    a, b, c = xyz[facets].transpose(1, 0, 2)
+    normals = np.cross(b - a, c - a)
+    lengths = np.linalg.norm(normals, axis=1)
+    if np.any(lengths == 0):
+        raise ValueError("Degenerate marked face.")
+    normals /= lengths[:, None]
+    jumps = np.abs(np.einsum("ij,ij->i", vectors[upper[inverse]] - vectors[lower[inverse]], normals))
+    jumps[jumps <= np.linalg.norm(vectors, axis=1).max() * 1e-10] = 0
+    best = 4 * np.arange(len(selected)) + jumps.reshape(-1, 4).argmax(axis=1)
+    directions = normals[best]
+    directions[jumps[best] == 0] = 0
+    return np.eye(3) + (stretch**2 - 1) * directions[:, :, None] * directions[:, None, :]

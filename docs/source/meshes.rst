@@ -287,3 +287,30 @@ tetrahedron. A nonpositive lower bound is inconclusive. Use
 bound before importing quadratic cells. ``repair_curvature``
 can move shared edge nodes toward their chords within a displacement
 budget in metres. Check CAD deviation after repair.
+
+Graded cross-sections
+---------------------
+
+For a waveguide with separated elliptical inclusions, call
+``guide.mesh(resolution=64, unstructured=True, mesh_wavelength=1.55e-6)``.
+The wavelength is in metres. The mesher samples each closed interface,
+protects its segments and adds interior points with graded spacing.
+Optical sizing targets eight intervals per material wavelength and three
+per skin depth. These are sizing targets. Compare effective indices at
+successive resolutions to establish accuracy. Unsupported layouts use
+the fitted grid path.
+
+Directional refinement
+----------------------
+
+For scalar fields, ``OptiFEM.refinement.flux_metric`` builds a metric
+from jumps in normal flux between neighbours. Use the resulting tensors
+with the tetrahedral mesh's ``refine`` method to favour edges aligned
+with the strongest jump. Neighbours sharing a split edge are refined
+together. The indicator measures local disagreement and does not
+provide a bound on solution error.
+
+Run ``python validation/mesh_physics.py`` from the repository root to
+record errors, mesh sizes and timings for three resolutions of ten
+analytical cases. Several scalar cases share the same differential
+operator. The studies do not validate arbitrary coupled models.

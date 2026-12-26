@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Fit elliptical inclusions with constrained triangulation and expose a flux metric for adaptive refinement.
+- Update the Scientific-Mesh snapshot and add physical validation cases for fitted interfaces.
+
 ## [0.31.0] - 2026-12-26
 
 - Add optional quality passes to planar waveguide meshes. Smooth interior nodes and swap triangle diagonals while retaining material edges.
