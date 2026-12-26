@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-26
+
 - Accept per-wavelength port power targets with independent gradients and checkpoint recovery.
 - Add wall layers with explicit first spacing, a coupled interferometer arm, a weak-guidance taper and independent scalar reference solvers in `OptiFEM.engineering`.
 - Extend the focused-flow study with a fourth grid and add a million-element electrothermal benchmark.
@@ -276,7 +278,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.34.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.35.0...HEAD
+[0.35.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.35.0
 [0.34.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.34.0
 [0.33.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.33.0
 [0.32.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.32.0
