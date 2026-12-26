@@ -67,7 +67,7 @@
             <a id="nextFileLink" class="nav" href="z_c148d9c3525abfdf_evolution_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-26 17:00 +0000
+            created at 2026-12-26 18:49 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -90,7 +90,7 @@
     <p class="run"><span class="n"><a id="t6" href="#t6">6</a></span><span class="t"><span class="key">from</span> <span class="op">.</span><span class="nam">space</span> <span class="key">import</span> <span class="nam">SparseMatrix</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t7" href="#t7">7</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t8" href="#t8">8</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t9" href="#t9">9</a></span><span class="t"><span class="key">def</span> <span class="nam">reaction_diffusion</span><span class="op">(</span><span class="op">*</span><span class="op">,</span> <span class="nam">mesh</span><span class="op">,</span> <span class="nam">diffusivity</span><span class="op">,</span> <span class="nam">reaction</span><span class="op">,</span> <span class="nam">rates</span><span class="op">=</span><span class="key">None</span><span class="op">,</span> <span class="nam">fields</span><span class="op">=</span><span class="key">None</span><span class="op">,</span> <span class="nam">dofs</span><span class="op">=</span><span class="op">(</span><span class="op">)</span><span class="op">,</span> <span class="nam">values</span><span class="op">=</span><span class="num">0</span><span class="op">,</span> <span class="op">**</span><span class="nam">options</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t9" href="#t9">9</a></span><span class="t"><span class="key">def</span> <span class="nam">reaction_diffusion</span><span class="op">(</span><span class="op">*</span><span class="op">,</span> <span class="nam">mesh</span><span class="op">,</span> <span class="nam">diffusivity</span><span class="op">,</span> <span class="nam">reaction</span><span class="op">,</span> <span class="nam">rates</span><span class="op">=</span><span class="key">None</span><span class="op">,</span> <span class="nam">fields</span><span class="op">=</span><span class="key">None</span><span class="op">,</span> <span class="nam">dofs</span><span class="op">=</span><span class="op">(</span><span class="op">)</span><span class="op">,</span> <span class="nam">values</span><span class="op">=</span><span class="num">0</span><span class="op">,</span> <span class="op">**</span><span class="nam">options</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">PDEProblem</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t10" href="#t10">10</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Assemble du/dt = div(D grad u) + R using a lumped reaction and exact tangent.</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t11" href="#t11">11</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t12" href="#t12">12</a></span><span class="t"><span class="str">    Parameters</span>&nbsp;</span><span class="r"></span></p>
@@ -184,7 +184,7 @@
     <p class="run"><span class="n"><a id="t100" href="#t100">100</a></span><span class="t">    <span class="key">return</span> <span class="nam">terms</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t101" href="#t101">101</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t102" href="#t102">102</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t103" href="#t103">103</a></span><span class="t"><span class="key">def</span> <span class="nam">reaction_system</span><span class="op">(</span><span class="op">*</span><span class="op">,</span> <span class="nam">mesh</span><span class="op">,</span> <span class="nam">operator</span><span class="op">,</span> <span class="nam">reactions</span><span class="op">,</span> <span class="nam">rates</span><span class="op">=</span><span class="key">None</span><span class="op">,</span> <span class="nam">fields</span><span class="op">=</span><span class="key">None</span><span class="op">,</span> <span class="op">**</span><span class="nam">options</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t103" href="#t103">103</a></span><span class="t"><span class="key">def</span> <span class="nam">reaction_system</span><span class="op">(</span><span class="op">*</span><span class="op">,</span> <span class="nam">mesh</span><span class="op">,</span> <span class="nam">operator</span><span class="op">,</span> <span class="nam">reactions</span><span class="op">,</span> <span class="nam">rates</span><span class="op">=</span><span class="key">None</span><span class="op">,</span> <span class="nam">fields</span><span class="op">=</span><span class="key">None</span><span class="op">,</span> <span class="op">**</span><span class="nam">options</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">PDEProblem</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t104" href="#t104">104</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Add dimensionally checked nodal sources to a scalar block operator.</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t105" href="#t105">105</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t106" href="#t106">106</a></span><span class="t"><span class="str">    Parameters</span>&nbsp;</span><span class="r"></span></p>
@@ -241,7 +241,7 @@
             <a class="nav" href="z_c148d9c3525abfdf_evolution_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-26 17:00 +0000
+            created at 2026-12-26 18:49 +0000
         </p>
     </div>
 </footer>

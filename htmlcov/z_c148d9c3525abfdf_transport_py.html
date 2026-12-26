@@ -67,7 +67,7 @@
             <a id="nextFileLink" class="nav" href="z_c148d9c3525abfdf_vector_modes_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-26 17:00 +0000
+            created at 2026-12-26 18:49 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -91,7 +91,7 @@
     <p class="run"><span class="n"><a id="t7" href="#t7">7</a></span><span class="t"><span class="key">from</span> <span class="op">.</span><span class="nam">core</span><span class="op">.</span><span class="nam">arrays</span> <span class="key">import</span> <span class="nam">_coefficient</span><span class="op">,</span> <span class="nam">_real</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t8" href="#t8">8</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t9" href="#t9">9</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t10" href="#t10">10</a></span><span class="t"><span class="key">def</span> <span class="nam">duct_flow</span><span class="op">(</span><span class="op">*</span><span class="op">,</span> <span class="nam">space</span><span class="op">:</span> <span class="nam">FunctionSpace</span><span class="op">,</span> <span class="nam">viscosity</span><span class="op">,</span> <span class="nam">pressure_drop_per_length</span><span class="op">:</span> <span class="nam">float</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t10" href="#t10">10</a></span><span class="t"><span class="key">def</span> <span class="nam">duct_flow</span><span class="op">(</span><span class="op">*</span><span class="op">,</span> <span class="nam">space</span><span class="op">:</span> <span class="nam">FunctionSpace</span><span class="op">,</span> <span class="nam">viscosity</span><span class="op">,</span> <span class="nam">pressure_drop_per_length</span><span class="op">:</span> <span class="nam">float</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">tuple</span><span class="op">[</span><span class="nam">np</span><span class="op">.</span><span class="nam">ndarray</span><span class="op">,</span> <span class="nam">float</span><span class="op">]</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t11" href="#t11">11</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Solve fully developed laminar flow in a straight no-slip duct.</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t12" href="#t12">12</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t13" href="#t13">13</a></span><span class="t"><span class="str">    Parameters</span>&nbsp;</span><span class="r"></span></p>
@@ -121,7 +121,7 @@
     <p class="run"><span class="n"><a id="t37" href="#t37">37</a></span><span class="t">    <span class="key">return</span> <span class="nam">velocity</span><span class="op">,</span> <span class="nam">float</span><span class="op">(</span><span class="nam">weights</span> <span class="op">@</span> <span class="nam">velocity</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t38" href="#t38">38</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t39" href="#t39">39</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t40" href="#t40">40</a></span><span class="t"><span class="key">def</span> <span class="nam">carrier_transport</span><span class="op">(</span><span class="op">*</span><span class="op">,</span> <span class="nam">space</span><span class="op">:</span> <span class="nam">FunctionSpace</span><span class="op">,</span> <span class="nam">potential</span><span class="op">,</span> <span class="nam">mobility</span><span class="op">,</span> <span class="nam">contacts</span><span class="op">:</span> <span class="nam">dict</span><span class="op">,</span> <span class="nam">thermal_voltage</span><span class="op">:</span> <span class="nam">float</span><span class="op">,</span> <span class="nam">species</span><span class="op">:</span> <span class="nam">str</span> <span class="op">=</span> <span class="str">&quot;electron&quot;</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t40" href="#t40">40</a></span><span class="t"><span class="key">def</span> <span class="nam">carrier_transport</span><span class="op">(</span><span class="op">*</span><span class="op">,</span> <span class="nam">space</span><span class="op">:</span> <span class="nam">FunctionSpace</span><span class="op">,</span> <span class="nam">potential</span><span class="op">,</span> <span class="nam">mobility</span><span class="op">,</span> <span class="nam">contacts</span><span class="op">:</span> <span class="nam">dict</span><span class="op">,</span> <span class="nam">thermal_voltage</span><span class="op">:</span> <span class="nam">float</span><span class="op">,</span> <span class="nam">species</span><span class="op">:</span> <span class="nam">str</span> <span class="op">=</span> <span class="str">&quot;electron&quot;</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">tuple</span><span class="op">[</span><span class="nam">np</span><span class="op">.</span><span class="nam">ndarray</span><span class="op">,</span> <span class="nam">np</span><span class="op">.</span><span class="nam">ndarray</span><span class="op">]</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t41" href="#t41">41</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Solve steady single-carrier drift diffusion at a prescribed bias.</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t42" href="#t42">42</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t43" href="#t43">43</a></span><span class="t"><span class="str">    Parameters</span>&nbsp;</span><span class="r"></span></p>
@@ -175,7 +175,7 @@
             <a class="nav" href="z_c148d9c3525abfdf_vector_modes_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-26 17:00 +0000
+            created at 2026-12-26 18:49 +0000
         </p>
     </div>
 </footer>

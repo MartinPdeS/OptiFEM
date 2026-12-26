@@ -67,7 +67,7 @@
             <a id="nextFileLink" class="nav" href="z_c148d9c3525abfdf_photothermal_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-26 17:00 +0000
+            created at 2026-12-26 18:49 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -368,7 +368,7 @@
     <p class="run"><span class="n"><a id="t284" href="#t284">284</a></span><span class="t">        <span class="key">return</span> <span class="nam">np</span><span class="op">.</span><span class="nam">stack</span><span class="op">(</span><span class="op">[</span><span class="nam">self</span><span class="op">.</span><span class="nam">solve</span><span class="op">(</span><span class="nam">wavevector</span><span class="op">=</span><span class="nam">k</span><span class="op">,</span> <span class="nam">count</span><span class="op">=</span><span class="nam">count</span><span class="op">)</span><span class="op">.</span><span class="nam">frequency</span> <span class="key">for</span> <span class="nam">k</span> <span class="key">in</span> <span class="nam">path</span><span class="op">]</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t285" href="#t285">285</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t286" href="#t286">286</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t287" href="#t287">287</a></span><span class="t"><span class="key">def</span> <span class="nam">drude_lorentz</span><span class="op">(</span><span class="op">*</span><span class="op">,</span> <span class="nam">wavelength</span><span class="op">,</span> <span class="nam">background</span><span class="op">=</span><span class="num">1</span><span class="op">,</span> <span class="nam">plasma</span><span class="op">=</span><span class="num">0</span><span class="op">,</span> <span class="nam">damping</span><span class="op">=</span><span class="num">0</span><span class="op">,</span> <span class="nam">oscillators</span><span class="op">=</span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t287" href="#t287">287</a></span><span class="t"><span class="key">def</span> <span class="nam">drude_lorentz</span><span class="op">(</span><span class="op">*</span><span class="op">,</span> <span class="nam">wavelength</span><span class="op">,</span> <span class="nam">background</span><span class="op">=</span><span class="num">1</span><span class="op">,</span> <span class="nam">plasma</span><span class="op">=</span><span class="num">0</span><span class="op">,</span> <span class="nam">damping</span><span class="op">=</span><span class="num">0</span><span class="op">,</span> <span class="nam">oscillators</span><span class="op">=</span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">np</span><span class="op">.</span><span class="nam">ndarray</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t288" href="#t288">288</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Evaluate passive relative permittivity for exp(-i omega t).</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t289" href="#t289">289</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t290" href="#t290">290</a></span><span class="t"><span class="str">    Parameters</span>&nbsp;</span><span class="r"></span></p>
@@ -399,7 +399,7 @@
     <p class="run"><span class="n"><a id="t315" href="#t315">315</a></span><span class="t">    <span class="key">return</span> <span class="nam">epsilon</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t316" href="#t316">316</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t317" href="#t317">317</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t318" href="#t318">318</a></span><span class="t"><span class="key">def</span> <span class="nam">connect_ports</span><span class="op">(</span><span class="op">*</span><span class="op">,</span> <span class="nam">scattering</span><span class="op">,</span> <span class="nam">links</span><span class="op">,</span> <span class="nam">propagation</span><span class="op">=</span><span class="key">None</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t318" href="#t318">318</a></span><span class="t"><span class="key">def</span> <span class="nam">connect_ports</span><span class="op">(</span><span class="op">*</span><span class="op">,</span> <span class="nam">scattering</span><span class="op">,</span> <span class="nam">links</span><span class="op">,</span> <span class="nam">propagation</span><span class="op">=</span><span class="key">None</span><span class="op">)</span> <span class="op">-&gt;</span> <span class="nam">np</span><span class="op">.</span><span class="nam">ndarray</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t319" href="#t319">319</a></span><span class="t">    <span class="str">&quot;&quot;&quot;Eliminate internal guided channels with all multiple reflections.</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t320" href="#t320">320</a></span><span class="t">&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t321" href="#t321">321</a></span><span class="t"><span class="str">    Parameters</span>&nbsp;</span><span class="r"></span></p>
@@ -457,7 +457,7 @@
             <a class="nav" href="z_c148d9c3525abfdf_photothermal_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-26 17:00 +0000
+            created at 2026-12-26 18:49 +0000
         </p>
     </div>
 </footer>
