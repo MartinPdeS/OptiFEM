@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Coverage for OptiFEM/focusing.py: 90.43%</title>
+    <title>Coverage for OptiFEM/focusing.py: 92.17%</title>
     <link rel="icon" sizes="32x32" href="favicon_32_cb_c827f16f.png">
     <link rel="stylesheet" href="style_cb_4667309f.css" type="text/css">
     <script src="coverage_html_cb_54cfdca1.js" defer></script>
@@ -12,7 +12,7 @@
     <div class="content">
         <h1>
             <span class="text">Coverage for </span><b>OptiFEM<span class="sep">/</span>focusing.py</b>:
-            <span class="pc_cov">90.43%</span>
+            <span class="pc_cov">92.17%</span>
         </h1>
         <aside id="help_panel_wrapper">
             <input id="help_panel_state" type="checkbox">
@@ -56,10 +56,10 @@
         </aside>
         <h2>
             <span class="text">93 statements &nbsp;</span>
-            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">88<span class="text"> run</span></button>
-            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">5<span class="text"> missing</span></button>
+            <button type="button" class="run button_toggle_run" value="run" data-shortcut="r" title="Toggle lines run">89<span class="text"> run</span></button>
+            <button type="button" class="mis show_mis button_toggle_mis" value="mis" data-shortcut="m" title="Toggle lines missing">4<span class="text"> missing</span></button>
             <button type="button" class="exc show_exc button_toggle_exc" value="exc" data-shortcut="x" title="Toggle lines excluded">0<span class="text"> excluded</span></button>
-            <button type="button" class="par run show_par button_toggle_par" value="par" data-shortcut="p" title="Toggle lines partially run">6<span class="text"> partial</span></button>
+            <button type="button" class="par run show_par button_toggle_par" value="par" data-shortcut="p" title="Toggle lines partially run">5<span class="text"> partial</span></button>
         </h2>
         <p class="text">
             <a id="prevFileLink" class="nav" href="z_c148d9c3525abfdf_fluidics_py.html">&#xab; prev</a> &nbsp; &nbsp;
@@ -67,7 +67,7 @@
             <a id="nextFileLink" class="nav" href="z_c148d9c3525abfdf_forms_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-26 19:24 +0000
+            created at 2026-12-26 21:46 +0000
         </p>
         <aside class="hidden">
             <button type="button" class="button_next_chunk" data-shortcut="j"></button>
@@ -128,7 +128,7 @@
     <p class="pln"><span class="n"><a id="t44" href="#t44">44</a></span><span class="t"><span class="str">    sample_rate, sheath_rates : float and pair of floats</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t45" href="#t45">45</a></span><span class="t"><span class="str">        Sample and opposed side flow rates in m&#179;/s.</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t46" href="#t46">46</a></span><span class="t"><span class="str">    level : int</span>&nbsp;</span><span class="r"></span></p>
-    <p class="pln"><span class="n"><a id="t47" href="#t47">47</a></span><span class="t"><span class="str">        Mesh level from 0 to 2 with localized spacing near the ports.</span>&nbsp;</span><span class="r"></span></p>
+    <p class="pln"><span class="n"><a id="t47" href="#t47">47</a></span><span class="t"><span class="str">        Mesh level from 0 to 3 with localized spacing near the ports.</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t48" href="#t48">48</a></span><span class="t"><span class="str">    diameter, temperature, seed : optional</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t49" href="#t49">49</a></span><span class="t"><span class="str">        Particle diameter in m, Brownian temperature in K and random seed.</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t50" href="#t50">50</a></span><span class="t"><span class="str">    steps : int</span>&nbsp;</span><span class="r"></span></p>
@@ -141,11 +141,11 @@
     <p class="pln"><span class="n"><a id="t57" href="#t57">57</a></span><span class="t"><span class="str">        beam response and maximum lateral span at 225 &#181;m. Incomplete</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t58" href="#t58">58</a></span><span class="t"><span class="str">        detections return no span. Geometry and times are SI.</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t59" href="#t59">59</a></span><span class="t"><span class="str">    &quot;&quot;&quot;</span>&nbsp;</span><span class="r"></span></p>
-    <p class="par run show_par"><span class="n"><a id="t60" href="#t60">60</a></span><span class="t">    <span class="key">if</span> <span class="nam">type</span><span class="op">(</span><span class="nam">level</span><span class="op">)</span> <span class="key">is</span> <span class="key">not</span> <span class="nam">int</span> <span class="key">or</span> <span class="nam">level</span> <span class="key">not</span> <span class="key">in</span> <span class="op">(</span><span class="num">0</span><span class="op">,</span> <span class="num">1</span><span class="op">,</span> <span class="num">2</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"><span class="annotate short">60&#x202F;&#x219B;&#x202F;61</span><span class="annotate long">line 60 didn't jump to line 61 because the condition on line 60 was never true</span></span></p>
-    <p class="mis show_mis"><span class="n"><a id="t61" href="#t61">61</a></span><span class="t">        <span class="key">raise</span> <span class="nam">ValueError</span><span class="op">(</span><span class="str">&quot;Choose mesh level 0, 1 or 2&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t60" href="#t60">60</a></span><span class="t">    <span class="key">if</span> <span class="nam">type</span><span class="op">(</span><span class="nam">level</span><span class="op">)</span> <span class="key">is</span> <span class="key">not</span> <span class="nam">int</span> <span class="key">or</span> <span class="nam">level</span> <span class="key">not</span> <span class="key">in</span> <span class="op">(</span><span class="num">0</span><span class="op">,</span> <span class="num">1</span><span class="op">,</span> <span class="num">2</span><span class="op">,</span> <span class="num">3</span><span class="op">)</span><span class="op">:</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t61" href="#t61">61</a></span><span class="t">        <span class="key">raise</span> <span class="nam">ValueError</span><span class="op">(</span><span class="str">&quot;Choose mesh level 0, 1, 2 or 3&quot;</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t62" href="#t62">62</a></span><span class="t">    <span class="com"># Keep both ends of each port on mesh planes and concentrate</span>&nbsp;</span><span class="r"></span></p>
     <p class="pln"><span class="n"><a id="t63" href="#t63">63</a></span><span class="t">    <span class="com"># axial resolution where the two side jets enter.</span>&nbsp;</span><span class="r"></span></p>
-    <p class="run"><span class="n"><a id="t64" href="#t64">64</a></span><span class="t">    <span class="nam">nx</span><span class="op">,</span> <span class="nam">ny</span><span class="op">,</span> <span class="nam">nz</span> <span class="op">=</span> <span class="op">[</span><span class="op">(</span><span class="num">10</span><span class="op">,</span> <span class="num">5</span><span class="op">,</span> <span class="num">3</span><span class="op">)</span><span class="op">,</span> <span class="op">(</span><span class="num">18</span><span class="op">,</span> <span class="num">7</span><span class="op">,</span> <span class="num">5</span><span class="op">)</span><span class="op">,</span> <span class="op">(</span><span class="num">26</span><span class="op">,</span> <span class="num">9</span><span class="op">,</span> <span class="num">5</span><span class="op">)</span><span class="op">]</span><span class="op">[</span><span class="nam">level</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
+    <p class="run"><span class="n"><a id="t64" href="#t64">64</a></span><span class="t">    <span class="nam">nx</span><span class="op">,</span> <span class="nam">ny</span><span class="op">,</span> <span class="nam">nz</span> <span class="op">=</span> <span class="op">[</span><span class="op">(</span><span class="num">10</span><span class="op">,</span> <span class="num">5</span><span class="op">,</span> <span class="num">3</span><span class="op">)</span><span class="op">,</span> <span class="op">(</span><span class="num">18</span><span class="op">,</span> <span class="num">7</span><span class="op">,</span> <span class="num">5</span><span class="op">)</span><span class="op">,</span> <span class="op">(</span><span class="num">26</span><span class="op">,</span> <span class="num">9</span><span class="op">,</span> <span class="num">5</span><span class="op">)</span><span class="op">,</span> <span class="op">(</span><span class="num">34</span><span class="op">,</span> <span class="num">11</span><span class="op">,</span> <span class="num">7</span><span class="op">)</span><span class="op">]</span><span class="op">[</span><span class="nam">level</span><span class="op">]</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t65" href="#t65">65</a></span><span class="t">    <span class="nam">box</span> <span class="op">=</span> <span class="nam">box_mesh</span><span class="op">(</span><span class="nam">size</span><span class="op">=</span><span class="op">(</span><span class="num">300e-6</span><span class="op">,</span> <span class="num">100e-6</span><span class="op">,</span> <span class="num">60e-6</span><span class="op">)</span><span class="op">,</span> <span class="nam">shape</span><span class="op">=</span><span class="op">(</span><span class="nam">nx</span> <span class="op">+</span> <span class="num">1</span><span class="op">,</span> <span class="nam">ny</span><span class="op">,</span> <span class="nam">nz</span><span class="op">)</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t66" href="#t66">66</a></span><span class="t">    <span class="nam">points</span> <span class="op">=</span> <span class="nam">box</span><span class="op">.</span><span class="nam">points</span><span class="op">.</span><span class="nam">copy</span><span class="op">(</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
     <p class="run"><span class="n"><a id="t67" href="#t67">67</a></span><span class="t">    <span class="nam">points</span><span class="op">[</span><span class="op">:</span><span class="op">,</span> <span class="num">0</span><span class="op">]</span> <span class="op">=</span> <span class="nam">np</span><span class="op">.</span><span class="nam">interp</span><span class="op">(</span><span class="nam">points</span><span class="op">[</span><span class="op">:</span><span class="op">,</span> <span class="num">0</span><span class="op">]</span><span class="op">,</span> <span class="nam">np</span><span class="op">.</span><span class="nam">array</span><span class="op">(</span><span class="op">[</span><span class="num">0</span><span class="op">,</span> <span class="nam">level</span> <span class="op">+</span> <span class="num">2</span><span class="op">,</span> <span class="num">3</span> <span class="op">*</span> <span class="nam">level</span> <span class="op">+</span> <span class="num">5</span><span class="op">,</span> <span class="nam">nx</span><span class="op">]</span><span class="op">)</span> <span class="op">*</span> <span class="num">300e-6</span> <span class="op">/</span> <span class="nam">nx</span><span class="op">,</span> <span class="op">[</span><span class="num">0</span><span class="op">,</span> <span class="num">37.5e-6</span><span class="op">,</span> <span class="num">112.5e-6</span><span class="op">,</span> <span class="num">300e-6</span><span class="op">]</span><span class="op">)</span>&nbsp;</span><span class="r"></span></p>
@@ -295,7 +295,7 @@
             <a class="nav" href="z_c148d9c3525abfdf_forms_py.html">&#xbb; next</a>
             &nbsp; &nbsp; &nbsp;
             <a class="nav" href="https://coverage.readthedocs.io/en/7.18.0">coverage.py v7.18.0</a>,
-            created at 2026-12-26 19:24 +0000
+            created at 2026-12-26 21:46 +0000
         </p>
     </div>
 </footer>
