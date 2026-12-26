@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Switch off a microring heater &#8212; OptiFEM 0.31.0 documentation</title>
+    <title>Switch off a microring heater &#8212; OptiFEM 0.32.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=f9318a99"></script>
+    <script src="../../_static/documentation_options.js?v=5461fa55"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.31.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.32.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.31.0" />
+  <meta name="docsearch:version" content="0.32.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -667,8 +667,8 @@ Absorption raises temperature, which feeds back into the refractive index.</p>
 </span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">mesh</span></a> <span class="o">=</span> <a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.rectangle_mesh" title="OptiFEM.rectangle_mesh"><span class="n">fem</span><span class="o">.</span><span class="n">rectangle_mesh</span></a><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">4e-6</span><span class="p">,</span> <span class="mf">4e-6</span><span class="p">)</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">80</span><span class="p">,</span> <span class="mi">80</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span><span class="n">axis</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">report</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">maps</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">[</span><span class="s2">&quot;</span><span class="s2">Temperature rise (K)</span><span class="s2">&quot;</span><span class="p">]</span><span class="p">)</span><span class="p">)</span>  <span class="c1"># µm</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>0 W/m, peak temperature rises (K) [(40, 1.3753101034906314), (60, 1.4838203512123351), (80, 1.5532300812557354)]
-100 W/m, peak temperature rises (K) [(40, 16.59437690905426), (60, 16.61786240326417), (80, 16.639737791411807)]
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>0 W/m, peak temperature rises (K) [(40, 1.3753101034906319), (60, 1.4838203512123351), (80, 1.5532300812557354)]
+100 W/m, peak temperature rises (K) [(40, 16.594376909054265), (60, 16.617862403264166), (80, 16.639737791411807)]
 </pre></div>
 </div>
 <p>The maps have independent scales. Compare their color bars. Optical
@@ -689,7 +689,7 @@ using the single-polarization result to predict a resonant wavelength.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">mesh_view</span> <span class="o">=</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.grid_figure" title="OptiFEM.plotting.grid_figure"><span class="n">grid_figure</span></a><span class="p">(</span><span class="n">space</span><span class="o">=</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">mesh</span></a><span class="p">)</span><span class="w">
 </span><span class="n">mesh_view</span><span class="w">
 </span></pre></div></div>
-<iframe src="../../_static/interactive/gallery/2D/heated_bus-2.html" title="12,800 triangles  ·  6,561 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.541 seconds)</p>
+<iframe src="../../_static/interactive/gallery/2D/heated_bus-2.html" title="12,800 triangles  ·  6,561 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.834 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-gallery-2d-heated-bus-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/443ea3c798c0bd65004c46bdf3645355/heated_bus.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">heated_bus.ipynb</span></code></a></p>

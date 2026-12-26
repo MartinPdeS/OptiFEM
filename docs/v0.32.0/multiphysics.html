@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Steady multiphysics &#8212; OptiFEM 0.32.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="_static/martinpdes_layout.css?v=47ef99a5" />
+    <link rel="stylesheet" type="text/css" href="_static/martinpdes_brand.css?v=050412cf" />
+    <link rel="stylesheet" type="text/css" href="_static/gallery.css?v=b95f6980" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="_static/documentation_options.js?v=5461fa55"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/sg-tags.js?v=d80f6fa4"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'multiphysics';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.32.0';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="_static/martinpdes_ui.js?v=30bbec54"></script>
+    <script src="_static/gallery.js?v=a1a59c94"></script>
+    <link rel="icon" href="_static/mesh.svg"/>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Device design and verification" href="device_design.html" />
+    <link rel="prev" title="Steady diffusion" href="diffusion.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.32.0" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+  
+  </head>
+  
+    
+    <body data-default-mode="auto"
+          data-mpd-layout="docs"
+          >
+  
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+    
+    <div class="mpd-masthead d-print-none">
+      <div class="mpd-masthead-inner bd-page-width">
+        <span class="mpd-byline">
+          <span class="mpd-mark" aria-hidden="true"></span>
+          <span>Martin Poinsinet de Sivry-Houle</span>
+        </span>
+        
+          <details class="mpd-projects"><summary>Projects</summary><nav>
+            <a href="https://martinpdes.github.io/MomentRT/">MomentRT</a><a href="https://martinpdes.github.io/PyFiberModes/">PyFiberModes</a>
+          </nav></details>
+        
+      </div>
+    </div>
+  
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="_static/logo-light.svg" class="logo__image only-light" alt="OptiFEM"/>
+    <img src="_static/logo-dark.svg" class="logo__image only-dark pst-js-only" alt="OptiFEM"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="gallery/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="reference.html">
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="developers.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/MartinPdeS/OptiFEM" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/OptiFEM/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-box fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://anaconda.org/MartinPdeS/OptiFEM" title="Anaconda" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">Anaconda</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+  
+
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="gallery/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="reference.html">
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="developers.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/MartinPdeS/OptiFEM" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/OptiFEM/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-box fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://anaconda.org/MartinPdeS/OptiFEM" title="Anaconda" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">Anaconda</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+
+  
+
+
+
+<nav class="bd-docs-nav bd-links" aria-label="Section Navigation">
+  <p class="bd-links__title">
+    
+    <a href="guide.html">Modeling guide</a>
+    
+  </p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Foundations</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="getting_started.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="meshes.html">Layered samples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="resolution.html">Where to refine a mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptation.html">Adaptive optical solves</a></li>
+<li class="toctree-l1"><a class="reference internal" href="weak_forms.html">Build a coupled weak form</a></li>
+<li class="toctree-l1"><a class="reference internal" href="systems.html">Choosing a linear solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="evolution.html">Stationary and transient PDEs</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Photonics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveguides.html">Build and compare waveguides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sectors.html">Rotational and mirror symmetry</a></li>
+<li class="toctree-l1"><a class="reference internal" href="eme.html">Eigenmode expansion</a></li>
+<li class="toctree-l1"><a class="reference internal" href="maxwell_3d.html">Three-dimensional Maxwell studies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="periodic_cells.html">Periodic cells and validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="optical_design.html">Fitted fibers, bends and numerical checks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="coupled_photonics.html">Photonic bands and thermal feedback</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Transport and coupled devices</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="diffusion.html">Steady diffusion</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Steady multiphysics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="device_design.html">Device design and verification</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design.html">Optical design studies</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Accuracy and performance</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="observables.html">Measure optical modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="verification.html">Numerical verification</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scalability.html">Solver scalability and benchmarks</a></li>
+</ul></div>
+  
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="guide.html" class="nav-link">Modeling guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Steady multiphysics</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  
+  
+  
+  <section id="steady-multiphysics">
+<h1>Steady multiphysics<a class="headerlink" href="#steady-multiphysics" title="Link to this heading">#</a></h1>
+<p>Use one mesh to solve an electrical or thermal boundary problem and
+evaluate the optical modes of the biased cross section. The static solvers
+support linear and quadratic triangles and tetrahedra. The optical step
+uses a two-dimensional cross section. All values use SI units.</p>
+<p>Start with <a class="reference internal" href="gallery/2D/joule_heat.html"><span class="doc">a resistor</span></a> or
+<a class="reference internal" href="gallery/2D/patterned_electrode.html"><span class="doc">a finite electrode</span></a>.</p>
+<section id="one-mesh-for-the-entire-calculation">
+<h2>One mesh for the entire calculation<a class="headerlink" href="#one-mesh-for-the-entire-calculation" title="Link to this heading">#</a></h2>
+<p>The following test uses a conducting rectangle with illustrative constant
+coefficients. The transverse dimensions are 2 µm by 1 µm. Opposite
+electrodes differ by 5 V. The lower surface is held at 300 K.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">material</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">MultiphysicsMaterial</span><span class="p">(</span>
+    <span class="n">optical</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span>
+    <span class="n">thermal</span><span class="o">=</span><span class="n">fem</span><span class="o">.</span><span class="n">ThermalProperties</span><span class="p">(</span>
+        <span class="n">conductivity</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">thermo_optic_coefficient</span><span class="o">=</span><span class="mf">1e-4</span><span class="p">,</span>
+        <span class="n">reference_temperature</span><span class="o">=</span><span class="mi">300</span><span class="p">,</span>
+    <span class="p">),</span>
+    <span class="n">electrical</span><span class="o">=</span><span class="n">fem</span><span class="o">.</span><span class="n">ElectricalProperties</span><span class="p">(</span><span class="n">conductivity</span><span class="o">=</span><span class="mi">4</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="n">guide</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">Waveguide</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">2e-6</span><span class="p">,</span> <span class="mf">1e-6</span><span class="p">),</span> <span class="n">background</span><span class="o">=</span><span class="n">material</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="mi">24</span><span class="p">)</span>
+<span class="n">section</span> <span class="o">=</span> <span class="n">guide</span><span class="o">.</span><span class="n">mesh</span><span class="p">()</span>
+<span class="n">current</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">CurrentSolver</span><span class="p">(</span><span class="n">mesh</span><span class="o">=</span><span class="n">section</span><span class="p">)</span>
+<span class="n">current</span><span class="o">.</span><span class="n">set_voltage</span><span class="p">(</span><span class="n">boundary</span><span class="o">=</span><span class="s2">"x_min"</span><span class="p">,</span> <span class="n">voltage</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+<span class="n">current</span><span class="o">.</span><span class="n">set_voltage</span><span class="p">(</span><span class="n">boundary</span><span class="o">=</span><span class="s2">"x_max"</span><span class="p">,</span> <span class="n">voltage</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">bias</span> <span class="o">=</span> <span class="n">current</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span>
+
+<span class="n">heat</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">ThermalSolver</span><span class="p">(</span><span class="n">mesh</span><span class="o">=</span><span class="n">section</span><span class="p">)</span>
+<span class="n">heat</span><span class="o">.</span><span class="n">set_temperature</span><span class="p">(</span><span class="n">boundary</span><span class="o">=</span><span class="s2">"y_min"</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mi">300</span><span class="p">)</span>
+<span class="n">heat</span><span class="o">.</span><span class="n">add_joule_heating</span><span class="p">(</span><span class="n">current</span><span class="o">=</span><span class="n">bias</span><span class="p">)</span>
+<span class="n">temperature</span> <span class="o">=</span> <span class="n">heat</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">bias</span><span class="o">.</span><span class="n">dissipated_power</span><span class="p">,</span> <span class="o">-</span><span class="n">temperature</span><span class="o">.</span><span class="n">reactions</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>  <span class="c1"># W/m</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">temperature</span><span class="o">.</span><span class="n">temperature</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>  <span class="c1"># K</span>
+
+<span class="n">settings</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">wavelength</span><span class="o">=</span><span class="mf">1550e-9</span><span class="p">,</span> <span class="n">target_index</span><span class="o">=</span><span class="mf">1.45</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">cold</span> <span class="o">=</span> <span class="n">section</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="p">)</span>
+<span class="n">hot</span> <span class="o">=</span> <span class="n">section</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">temperature</span><span class="o">=</span><span class="n">temperature</span><span class="p">,</span> <span class="o">**</span><span class="n">settings</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">((</span><span class="n">hot</span><span class="o">.</span><span class="n">effective_indices</span> <span class="o">-</span> <span class="n">cold</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">)</span><span class="o">.</span><span class="n">real</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>A single isolated branch is assumed here. Use <a class="reference internal" href="reference.html#OptiFEM.track_modes" title="OptiFEM.track_modes"><code class="xref py py-func docutils literal notranslate"><span class="pre">OptiFEM.track_modes()</span></code></a>
+before differencing near a crossing. Setting the optical order to two
+leaves the static mesh unchanged. Reuse the same section for all fields.
+If a mesh changes, solve the static problems again. The solver rejects
+transfers between different coordinates or connectivity.</p>
+</section>
+<section id="boundary-conventions">
+<h2>Boundary conventions<a class="headerlink" href="#boundary-conventions" title="Link to this heading">#</a></h2>
+<p>The scalar equation is minus the divergence of a positive coefficient
+times the gradient of the unknown, equal to a volume source. The flux
+is the negative coefficient times that gradient. Static coefficients are
+isotropic. Supply a constant, an array in cell order, a mapping from
+region names or material properties on a WaveguideMesh.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Solver</p></th>
+<th class="head"><p>Unknown</p></th>
+<th class="head"><p>Input coefficient</p></th>
+<th class="head"><p>Volume source</p></th>
+<th class="head"><p>Flux</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>ThermalSolver</p></td>
+<td><p>K</p></td>
+<td><p>W/(m K)</p></td>
+<td><p>W/m³</p></td>
+<td><p>W/m²</p></td>
+</tr>
+<tr class="row-odd"><td><p>ElectrostaticSolver</p></td>
+<td><p>V</p></td>
+<td><p>Static relative permittivity</p></td>
+<td><p>C/m³</p></td>
+<td><p>C/m²</p></td>
+</tr>
+<tr class="row-even"><td><p>CurrentSolver</p></td>
+<td><p>V</p></td>
+<td><p>S/m</p></td>
+<td><p>A/m³</p></td>
+<td><p>A/m²</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">set_dirichlet(boundary=...,</span> <span class="pre">value=...)</span></code> fixes nodal values. A
+vector follows sorted unique node indices. Prescribing different
+values at a shared corner raises an error.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">set_neumann(boundary=...,</span> <span class="pre">flux=...)</span></code> sets a positive <strong>inward</strong>
+flux. Unspecified facets have zero flux.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">set_robin(boundary=...,</span> <span class="pre">coefficient=h,</span> <span class="pre">ambient=u0)</span></code> sets an
+<strong>outward</strong> flux of h times the difference between the solution and
+u0. For convection h is in W/(m² K). See the
+<a class="reference internal" href="gallery/3D/thermal_slab.html"><span class="doc">three-dimensional slab</span></a>.</p></li>
+<li><p>Select exterior facets with <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code>, an axis face such as <code class="docutils literal notranslate"><span class="pre">&quot;y_min&quot;</span></code>,
+an integer vector of facet indices or a Boolean mask. A flux vector
+follows the facet selection order. The most recent flux or Robin
+setting replaces the previous one on those facets. Dirichlet nodes
+remain fixed. Each disconnected component needs a fixed value or a
+positive Robin term to remove its arbitrary additive constant.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">add_source</span></code> accumulates a density across the whole mesh or a named
+region. An array follows selected cell order. Boundary reactions are
+positive into the domain. Totals in 2D are per axial meter.</p></li>
+</ul>
+</section>
+<section id="electrical-and-thermal-response">
+<h2>Electrical and thermal response<a class="headerlink" href="#electrical-and-thermal-response" title="Link to this heading">#</a></h2>
+<p>Use the <a class="reference internal" href="gallery/2D/capacitor_field.html"><span class="doc">electrostatic capacitor</span></a> model
+for dielectric bias. Static relative permittivity is independent of the
+optical index. For a resistive path, use CurrentSolver with strictly
+positive DC conductivity throughout the modeled conductor. Insulated
+surfaces have zero normal current. The electrical field equals minus the
+gradient of the potential. The integrated DC source is the conductivity
+times the integral of the squared gradient in each element. The thermal
+solver distributes that energy as a cellwise constant density.</p>
+<p>The <a class="reference internal" href="gallery/2D/thermo_optic.html"><span class="doc">heated strip</span></a> uses the element mean
+temperature to shift the index by dn/dT times the change from the
+reference temperature. For a real positive symmetric optical tensor this
+shifts every principal index equally. The optical axes stay fixed.</p>
+<p>For electro-optic media, supply the Pockels tensor in m/V in lab axes.
+The <a class="reference internal" href="gallery/2D/pockels_sweep.html"><span class="doc">voltage sweep</span></a> contracts the last
+index of this tensor with the applied DC field. The product adds to the
+inverse relative optical permittivity after the thermal shift. A 6 by 3
+table has rows xx, yy, zz, yz, xz, xy with no shear factors. A 3 by 3 by 3
+array must be symmetric in its first two indices. Rotate coefficients into
+the mesh frame before solving. Field inputs may be a static electrical
+solution, a uniform xy or xyz vector, or one such vector per triangle.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">response</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">6</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="n">response</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="mf">30e-12</span>  <span class="c1"># m/V</span>
+<span class="n">medium</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">MultiphysicsMaterial</span><span class="p">(</span>
+    <span class="n">optical</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span>
+    <span class="n">electrical</span><span class="o">=</span><span class="n">fem</span><span class="o">.</span><span class="n">ElectricalProperties</span><span class="p">(</span><span class="n">relative_permittivity</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">pockels</span><span class="o">=</span><span class="n">response</span><span class="p">),</span>
+<span class="p">)</span>
+<span class="n">section</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">Waveguide</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">2e-6</span><span class="p">,</span> <span class="mf">1e-6</span><span class="p">),</span> <span class="n">background</span><span class="o">=</span><span class="n">medium</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span><span class="o">.</span><span class="n">mesh</span><span class="p">()</span>
+<span class="n">electrodes</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">ElectrostaticSolver</span><span class="p">(</span><span class="n">mesh</span><span class="o">=</span><span class="n">section</span><span class="p">)</span>
+<span class="n">electrodes</span><span class="o">.</span><span class="n">set_voltage</span><span class="p">(</span><span class="n">boundary</span><span class="o">=</span><span class="s2">"x_min"</span><span class="p">,</span> <span class="n">voltage</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">electrodes</span><span class="o">.</span><span class="n">set_voltage</span><span class="p">(</span><span class="n">boundary</span><span class="o">=</span><span class="s2">"x_max"</span><span class="p">,</span> <span class="n">voltage</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">field</span> <span class="o">=</span> <span class="n">electrodes</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span>
+<span class="n">modes</span> <span class="o">=</span> <span class="n">section</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">wavelength</span><span class="o">=</span><span class="mf">1550e-9</span><span class="p">,</span> <span class="n">target_index</span><span class="o">=</span><span class="mf">1.45</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">electric_field</span><span class="o">=</span><span class="n">field</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">modes</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">section.permittivity(...)</span></code> to inspect the biased tensor before
+solving. Ordinary materials without the relevant coupling stay unchanged.
+Use <code class="docutils literal notranslate"><span class="pre">result.plot()</span></code> for a nodal temperature or potential and
+<code class="docutils literal notranslate"><span class="pre">result.plot(quantity=&quot;field&quot;)</span></code> for electric field magnitude. Other
+quantities include <code class="docutils literal notranslate"><span class="pre">&quot;flux&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;joule_heating&quot;</span></code>. Three-dimensional
+plots display exterior faces. Field gradients are sampled at reference
+element barycenters.</p>
+</section>
+<section id="limits">
+<h2>Limits<a class="headerlink" href="#limits" title="Link to this heading">#</a></h2>
+<p>The calculation is steady and one-way. Electrical conductivity, thermal
+conductivity and geometry remain fixed. The model omits optical absorption
+feedback, thermal expansion and mechanical stress. The same-mesh transfer
+does not project 3D fields onto 2D cross sections. Treat sharp electrode
+corners with care as peak fields can depend strongly on mesh resolution.
+Use measured coefficients for your wavelength, temperature and orientation.</p>
+</section>
+<section id="repeated-loads-on-one-mesh">
+<h2>Repeated loads on one mesh<a class="headerlink" href="#repeated-loads-on-one-mesh" title="Link to this heading">#</a></h2>
+<p>When only source terms or prescribed values change, request
+<code class="docutils literal notranslate"><span class="pre">solver.solve(reuse=True)</span></code> on the same steady solver. Each call
+assembles the load and constrained system. OptiFEM retains a single
+factorization or preconditioner while the mesh, material coefficients,
+fixed nodes, Robin coefficients and solver settings match. Calling
+<code class="docutils literal notranslate"><span class="pre">solve()</span></code> with the default reuse setting clears retained state.</p>
+<p>For conjugate gradients use <code class="docutils literal notranslate"><span class="pre">solver.solve(backend=&quot;cpu&quot;,</span> <span class="pre">reuse=True)</span></code>.
+The previous field supplies a starting guess even when conductivity
+changes. Electrothermal iterations use this automatically and can
+reuse the heat matrix while updating the DC conductivity. CPU float64
+CG selects algebraic multigrid at 10,000 nodes, with Jacobi below that
+threshold. Set <code class="docutils literal notranslate"><span class="pre">preconditioner=&quot;jacobi&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">preconditioner=&quot;amg&quot;</span></code>
+to compare on your own model. Setup cost and convergence depend on
+geometry and coefficient contrast.</p>
+</section>
+<section id="variable-viscosity-and-moving-walls">
+<h2>Variable viscosity and moving walls<a class="headerlink" href="#variable-viscosity-and-moving-walls" title="Link to this heading">#</a></h2>
+<p>Pass a <code class="docutils literal notranslate"><span class="pre">FlowClosure</span></code> to <code class="docutils literal notranslate"><span class="pre">laminar_flow</span></code> or <code class="docutils literal notranslate"><span class="pre">flow_cell</span></code>. The stress
+uses twice the symmetric strain rate times the local viscosity.
+The Carreau scale is a relaxation time in seconds. The algebraic
+<code class="docutils literal notranslate"><span class="pre">mixing_length</span></code> closure takes a length in metres. For transient
+tetrahedra, <code class="docutils literal notranslate"><span class="pre">smagorinsky</span></code> takes a dimensionless constant and uses the
+cube root of the cell volume as its filter width. These are local
+models without transport equations or wall functions. Check wall
+resolution, time steps and sensitivity to the supplied coefficients.
+Manufactured shear verifies stress evaluation only.</p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">examples/sliding_lid.py</span></code> to couple a tangential lid to
+a shear-thinning cavity. The fluid reaction enters a single structural
+mode implicitly. The perimeter stays fixed and the wall cannot move
+normally. <code class="docutils literal notranslate"><span class="pre">suspension_step</span></code> advances polydisperse spheres with pairwise
+elastic repulsion and Stokes drag, returning the opposite drag to the
+mesh nodes. It treats particles as points for fluid coupling. Use small
+particle Reynolds numbers and dilute systems. The model omits wall
+contact, lubrication and excluded fluid volume.</p>
+<p>For normal wall motion, run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">examples/compliant_roof.py</span></code>.
+<code class="docutils literal notranslate"><span class="pre">compliant_channel_step</span></code> solves for a single elastic amplitude with
+fluid reaction projected onto its displacement shape. Pass the original
+mesh each step and carry forward velocity, amplitude and speed. Specify
+the mode throughout the volume and keep the pressure outlet fixed.
+The fluid solver uses the velocity relative to the moving mesh in
+convection and physical velocity for the boundary data. For prescribed
+motion use <code class="docutils literal notranslate"><span class="pre">laminar_flow</span></code> with the new mesh and <code class="docutils literal notranslate"><span class="pre">previous_points</span></code>.
+Neither formulation changes connectivity. Monitor minimum clearance
+and element quality as the wall deforms.</p>
+</section>
+<section id="fluid-and-particle-experiments">
+<h2>Fluid and particle experiments<a class="headerlink" href="#fluid-and-particle-experiments" title="Link to this heading">#</a></h2>
+<p>Run the scripts below from the engine checkout. Inputs use metres,
+seconds, kilograms and kelvin. Refine both space and time before
+interpreting the response of a new device.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">examples/brownian_suspension.py</span></code> injects three different diameters.
+Carry the same random generator, particle state and fluid velocity
+between calls to <code class="docutils literal notranslate"><span class="pre">suspension_step</span></code>. Drag and thermal kicks transfer
+opposite impulses to the fluid. <code class="docutils literal notranslate"><span class="pre">particle_force</span></code> supplies an external
+force in newtons from a standing wave or an imposed gradient of
+squared RMS electric field. These small-particle approximations
+assume prescribed fields.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">examples/flexible_membrane.py</span></code> advances a tensioned triangular roof
+with <code class="docutils literal notranslate"><span class="pre">membrane_step</span></code>. The rim is fixed and aligned columns deform
+with the roof. Check force imbalance and clearance at each step.
+The dense membrane solve suits small surfaces.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">examples/droplet_relaxation.py</span></code> advances a periodic diffuse interface
+with <code class="docutils literal notranslate"><span class="pre">droplet_step</span></code>. The example uses common viscosity and density. Check
+mean phase conservation and resolve the interface across several
+cells. Wall wetting and contact angles are outside this model.</p></li>
+</ul>
+<p>For steady developed flow between smooth parallel walls, pass
+<code class="docutils literal notranslate"><span class="pre">model=&quot;sst&quot;</span></code> to <code class="docutils literal notranslate"><span class="pre">turbulent_channel</span></code>. The
+<a class="reference external" href="https://tmbwg.github.io/turbmodels/sst.html">Menter SST-2003m formulation</a>
+uses a separate wall-normal transport grid. Double <code class="docutils literal notranslate"><span class="pre">intervals</span></code> to
+check the bulk velocity independently of the display grid. The tests
+compare with channel DNS at friction Reynolds numbers near 543 and
+1001. This comparison covers mean flow only.</p>
+</section>
+<section id="coupled-fluid-models">
+<h2>Coupled fluid models<a class="headerlink" href="#coupled-fluid-models" title="Link to this heading">#</a></h2>
+<p>For segregated SST transport, call <code class="docutils literal notranslate"><span class="pre">sst_step</span></code> with the previous mean
+velocity, turbulent kinetic energy, specific dissipation and nodal
+wall distances. Supply resolved wall and inlet values at fixed nodes.
+Pass the returned closure into the next <code class="docutils literal notranslate"><span class="pre">laminar_flow</span></code> step and
+advance both turbulence arrays. The eddy viscosity uses lagged data.
+Check wall resolution, positivity and convergence of the outer iteration.
+The homogeneous decay test does not establish accuracy on separated
+flows. The channel DNS comparison applies to the dedicated channel solver.</p>
+<p>For multiple structural modes, <code class="docutils literal notranslate"><span class="pre">modal_wall_step</span></code> takes full generalized
+mass, damping and stiffness matrices and a mesh extension for every
+mode. Fluid reactions project onto the modes at every coupling iteration.
+This assumes a linear modal basis and preserved connectivity. The test
+checks the force balance of two independent roof shapes.</p>
+<p>For unequal fluid properties pass <code class="docutils literal notranslate"><span class="pre">density=(1000,</span> <span class="pre">1100)</span></code> and
+<code class="docutils literal notranslate"><span class="pre">viscosity=(0.001,</span> <span class="pre">0.002)</span></code> to <code class="docutils literal notranslate"><span class="pre">droplet_step</span></code> in kg/m³ and Pa s.
+Entries correspond to order parameters -1 and +1. The periodic solver
+uses a diffusive mass flux in the momentum equation, explicit viscous
+stress and a variable-density pressure projection. See
+<a class="reference external" href="https://arxiv.org/abs/1104.1336">Abels, Garcke and Grün</a> for the
+continuum model. Resolve the interface and reduce the step for increased
+contrast. Tests check conservation and projected divergence for smooth
+initial conditions. No high density ratio or breakup accuracy is claimed.</p>
+</section>
+<section id="optical-acquisition">
+<h2>Optical acquisition<a class="headerlink" href="#optical-acquisition" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">cytometer</span></code> computes power at path sample times and photoelectrons
+integrated between successive samples. It integrates the unpolarized
+Mie angular intensity over an annulus. The cutoff and downward
+recurrence follow standard
+<a class="reference external" href="https://miepython.readthedocs.io/en/latest/07_algorithm.html">Mie algorithms</a>.
+The input wavelength is the vacuum wavelength. Independent spheres
+in a lossless medium receive a Gaussian beam along Y. Repeat at a
+smaller sampling interval to resolve pulses. Absolute detector response
+requires experimental calibration.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">flow</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">sheath_study</span><span class="p">(</span><span class="n">sample_rate</span><span class="o">=</span><span class="mf">2e-12</span><span class="p">,</span> <span class="n">sheath_rates</span><span class="o">=</span><span class="p">[</span><span class="mf">1.5e-12</span><span class="p">,</span> <span class="mf">1.5e-12</span><span class="p">],</span> <span class="n">steps</span><span class="o">=</span><span class="mi">400</span><span class="p">)</span>
+<span class="n">signal</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">cytometer</span><span class="p">(</span><span class="n">paths</span><span class="o">=</span><span class="n">flow</span><span class="p">[</span><span class="s2">"paths"</span><span class="p">],</span> <span class="n">diameter</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">,</span> <span class="n">wavelength</span><span class="o">=</span><span class="mf">488e-9</span><span class="p">,</span>
+                       <span class="n">particle_index</span><span class="o">=</span><span class="mf">1.59</span><span class="p">,</span> <span class="n">power</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">15</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Peak power (nW)"</span><span class="p">,</span> <span class="mf">1e9</span> <span class="o">*</span> <span class="n">signal</span><span class="p">[</span><span class="s2">"power"</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Recorded photoelectrons"</span><span class="p">,</span> <span class="n">signal</span><span class="p">[</span><span class="s2">"counts"</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+</pre></div>
+</div>
+<p>To drive particle motion, pass solved peak pressure or RMS potential
+to <code class="docutils literal notranslate"><span class="pre">particle_force_density</span></code> and feed the result into <code class="docutils literal notranslate"><span class="pre">trace_particles</span></code>
+as <code class="docutils literal notranslate"><span class="pre">force_density</span></code>. Pressure uses the compressibility term of the
+<a class="reference external" href="https://backend.orbit.dtu.dk/ws/portalfiles/portal/4294818/Bruus.pdf">Gor’kov potential</a>
+for density-matched particles. DEP uses volume-weighted recovery of
+squared field strength before differentiating it. Electrode edges
+need local refinement. Neither force includes particle feedback.</p>
+</section>
+</section>
+
+
+  
+
+                </article>
+              
+              
+              
+              
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#one-mesh-for-the-entire-calculation">One mesh for the entire calculation</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#boundary-conventions">Boundary conventions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#electrical-and-thermal-response">Electrical and thermal response</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limits">Limits</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#repeated-loads-on-one-mesh">Repeated loads on one mesh</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#variable-viscosity-and-moving-walls">Variable viscosity and moving walls</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fluid-and-particle-experiments">Fluid and particle experiments</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#coupled-fluid-models">Coupled fluid models</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#optical-acquisition">Optical acquisition</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+  
+    <div class="footer-items__center">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright Martin Poinsinet de Sivry-Houle.
+      <br/>
+    
+  </p>
+</div>
+      
+    </div>
+  
+  
+</div>
+
+  </footer>
+  </body>
+</html>

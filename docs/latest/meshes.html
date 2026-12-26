@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Layered samples &#8212; OptiFEM 0.31.0 documentation</title>
+    <title>Layered samples &#8212; OptiFEM 0.32.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=f9318a99"></script>
+    <script src="_static/documentation_options.js?v=5461fa55"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.31.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.32.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.31.0" />
+  <meta name="docsearch:version" content="0.32.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -867,6 +867,30 @@ bound before importing quadratic cells. <code class="docutils literal notranslat
 can move shared edge nodes toward their chords within a displacement
 budget in metres. Check CAD deviation after repair.</p>
 </section>
+<section id="graded-cross-sections">
+<h2>Graded cross-sections<a class="headerlink" href="#graded-cross-sections" title="Link to this heading">#</a></h2>
+<p>For a waveguide with separated elliptical inclusions, call
+<code class="docutils literal notranslate"><span class="pre">guide.mesh(resolution=64,</span> <span class="pre">unstructured=True,</span> <span class="pre">mesh_wavelength=1.55e-6)</span></code>.
+The wavelength is in metres. The mesher samples each closed interface,
+protects its segments and adds interior points with graded spacing.
+Optical sizing targets eight intervals per material wavelength and three
+per skin depth. These are sizing targets. Compare effective indices at
+successive resolutions to establish accuracy. Unsupported layouts use
+the fitted grid path.</p>
+</section>
+<section id="directional-refinement">
+<h2>Directional refinement<a class="headerlink" href="#directional-refinement" title="Link to this heading">#</a></h2>
+<p>For scalar fields, <code class="docutils literal notranslate"><span class="pre">OptiFEM.refinement.flux_metric</span></code> builds a metric
+from jumps in normal flux between neighbours. Use the resulting tensors
+with the tetrahedral mesh’s <code class="docutils literal notranslate"><span class="pre">refine</span></code> method to favour edges aligned
+with the strongest jump. Neighbours sharing a split edge are refined
+together. The indicator measures local disagreement and does not
+provide a bound on solution error.</p>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/mesh_physics.py</span></code> from the repository root to
+record errors, mesh sizes and timings for three resolutions of ten
+analytical cases. Several scalar cases share the same differential
+operator. The studies do not validate arbitrary coupled models.</p>
+</section>
 </section>
 
 
@@ -903,6 +927,8 @@ budget in metres. Check CAD deviation after repair.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#automatic-electrode-clearances">Automatic electrode clearances</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#thin-coating-with-a-resolved-thermal-interface">Thin coating with a resolved thermal interface</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#editing-a-step-assembly">Editing a STEP assembly</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#graded-cross-sections">Graded cross-sections</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#directional-refinement">Directional refinement</a></li>
 </ul>
   </nav></div>
 

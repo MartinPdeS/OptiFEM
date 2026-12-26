@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:18.262** total execution time for 80 files **from all galleries**:
+**00:32.455** total execution time for 80 files **from all galleries**:
 
 .. container::
 
@@ -32,239 +32,239 @@ Computation times
    * - Example
      - Time
      - Mem (MB)
-   * - :ref:`sphx_glr_gallery_2D_coupler_modes.py` (``../examples/2D/coupler_modes.py``)
-     - 00:01.178
+   * - :ref:`sphx_glr_gallery_3D_thermal_feedback.py` (``../examples/3D/thermal_feedback.py``)
+     - 00:02.473
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_pml_search.py` (``../examples/2D/pml_search.py``)
-     - 00:01.127
+     - 00:02.042
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_coupler_modes.py` (``../examples/2D/coupler_modes.py``)
+     - 00:02.001
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_film_spectrum.py` (``../examples/3D/film_spectrum.py``)
-     - 00:01.125
-     - 0.0
-   * - :ref:`sphx_glr_gallery_3D_thermal_feedback.py` (``../examples/3D/thermal_feedback.py``)
-     - 00:01.122
+     - 00:01.809
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_ring_heater.py` (``../examples/3D/ring_heater.py``)
-     - 00:00.970
+     - 00:01.544
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_bragg_scan.py` (``../examples/3D/bragg_scan.py``)
-     - 00:00.740
-     - 0.0
-   * - :ref:`sphx_glr_gallery_3D_adaptive_source.py` (``../examples/3D/adaptive_source.py``)
-     - 00:00.567
-     - 0.0
-   * - :ref:`sphx_glr_gallery_extra_sorting_speed.py` (``../examples/extra/sorting_speed.py``)
-     - 00:00.549
-     - 0.0
-   * - :ref:`sphx_glr_gallery_2D_heated_bus.py` (``../examples/2D/heated_bus.py``)
-     - 00:00.541
-     - 0.0
-   * - :ref:`sphx_glr_gallery_3D_absorber_shadow.py` (``../examples/3D/absorber_shadow.py``)
-     - 00:00.530
-     - 0.0
-   * - :ref:`sphx_glr_gallery_2D_width_sensitivity.py` (``../examples/2D/width_sensitivity.py``)
-     - 00:00.506
+     - 00:01.196
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_thermo_optic.py` (``../examples/2D/thermo_optic.py``)
-     - 00:00.458
+     - 00:01.113
      - 0.0
-   * - :ref:`sphx_glr_gallery_3D_polarized_cube.py` (``../examples/3D/polarized_cube.py``)
-     - 00:00.398
+   * - :ref:`sphx_glr_gallery_extra_sorting_speed.py` (``../examples/extra/sorting_speed.py``)
+     - 00:01.006
      - 0.0
-   * - :ref:`sphx_glr_gallery_3D_resonant_film.py` (``../examples/3D/resonant_film.py``)
-     - 00:00.393
+   * - :ref:`sphx_glr_gallery_2D_width_sensitivity.py` (``../examples/2D/width_sensitivity.py``)
+     - 00:00.958
      - 0.0
-   * - :ref:`sphx_glr_gallery_2D_rail_transfer.py` (``../examples/2D/rail_transfer.py``)
-     - 00:00.371
+   * - :ref:`sphx_glr_gallery_3D_absorber_shadow.py` (``../examples/3D/absorber_shadow.py``)
+     - 00:00.903
+     - 0.0
+   * - :ref:`sphx_glr_gallery_3D_adaptive_source.py` (``../examples/3D/adaptive_source.py``)
+     - 00:00.889
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_heated_bus.py` (``../examples/2D/heated_bus.py``)
+     - 00:00.834
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_splitter_design.py` (``../examples/2D/splitter_design.py``)
-     - 00:00.362
+     - 00:00.710
+     - 0.0
+   * - :ref:`sphx_glr_gallery_3D_polarized_cube.py` (``../examples/3D/polarized_cube.py``)
+     - 00:00.674
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_rail_transfer.py` (``../examples/2D/rail_transfer.py``)
+     - 00:00.650
+     - 0.0
+   * - :ref:`sphx_glr_gallery_3D_resonant_film.py` (``../examples/3D/resonant_film.py``)
+     - 00:00.636
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_local_mesh.py` (``../examples/3D/local_mesh.py``)
-     - 00:00.354
+     - 00:00.567
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_parallel_assembly.py` (``../examples/extra/parallel_assembly.py``)
-     - 00:00.344
-     - 0.0
-   * - :ref:`sphx_glr_gallery_1D_harmonic_diffusion.py` (``../examples/1D/harmonic_diffusion.py``)
-     - 00:00.311
+     - 00:00.535
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_thermal_layout.py` (``../examples/2D/thermal_layout.py``)
-     - 00:00.272
+     - 00:00.525
+     - 0.0
+   * - :ref:`sphx_glr_gallery_1D_harmonic_diffusion.py` (``../examples/1D/harmonic_diffusion.py``)
+     - 00:00.512
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_angular_classes.py` (``../examples/2D/angular_classes.py``)
-     - 00:00.264
-     - 0.0
-   * - :ref:`sphx_glr_gallery_2D_fiber_parity.py` (``../examples/2D/fiber_parity.py``)
-     - 00:00.260
-     - 0.0
-   * - :ref:`sphx_glr_gallery_2D_fiber_launch.py` (``../examples/2D/fiber_launch.py``)
-     - 00:00.258
+     - 00:00.506
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_modal_network.py` (``../examples/2D/modal_network.py``)
-     - 00:00.251
+     - 00:00.499
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_field_benchmarks.py` (``../examples/3D/field_benchmarks.py``)
-     - 00:00.239
+     - 00:00.470
      - 0.0
-   * - :ref:`sphx_glr_gallery_2D_sweep_recycling.py` (``../examples/2D/sweep_recycling.py``)
-     - 00:00.229
+   * - :ref:`sphx_glr_gallery_2D_fiber_parity.py` (``../examples/2D/fiber_parity.py``)
+     - 00:00.446
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_quadratic_tetrahedra.py` (``../examples/extra/quadratic_tetrahedra.py``)
-     - 00:00.226
+     - 00:00.419
      - 0.0
-   * - :ref:`sphx_glr_gallery_extra_preconditioned_diffusion.py` (``../examples/extra/preconditioned_diffusion.py``)
-     - 00:00.221
+   * - :ref:`sphx_glr_gallery_2D_sweep_recycling.py` (``../examples/2D/sweep_recycling.py``)
+     - 00:00.405
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_port_topology.py` (``../examples/2D/port_topology.py``)
-     - 00:00.208
+     - 00:00.403
      - 0.0
-   * - :ref:`sphx_glr_gallery_2D_higher_modes.py` (``../examples/2D/higher_modes.py``)
-     - 00:00.201
+   * - :ref:`sphx_glr_gallery_extra_preconditioned_diffusion.py` (``../examples/extra/preconditioned_diffusion.py``)
+     - 00:00.396
      - 0.0
-   * - :ref:`sphx_glr_gallery_2D_mode_convergence.py` (``../examples/2D/mode_convergence.py``)
-     - 00:00.194
-     - 0.0
-   * - :ref:`sphx_glr_gallery_2D_core_confinement.py` (``../examples/2D/core_confinement.py``)
-     - 00:00.193
+   * - :ref:`sphx_glr_gallery_2D_fiber_launch.py` (``../examples/2D/fiber_launch.py``)
+     - 00:00.377
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_crystal_tilt.py` (``../examples/2D/crystal_tilt.py``)
-     - 00:00.192
+     - 00:00.366
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_higher_modes.py` (``../examples/2D/higher_modes.py``)
+     - 00:00.361
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_mode_convergence.py` (``../examples/2D/mode_convergence.py``)
+     - 00:00.360
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_core_confinement.py` (``../examples/2D/core_confinement.py``)
+     - 00:00.343
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_pockels_sweep.py` (``../examples/2D/pockels_sweep.py``)
-     - 00:00.169
-     - 0.0
-   * - :ref:`sphx_glr_gallery_2D_fiber_mode.py` (``../examples/2D/fiber_mode.py``)
-     - 00:00.164
+     - 00:00.314
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_eme_cavity.py` (``../examples/2D/eme_cavity.py``)
-     - 00:00.151
+     - 00:00.286
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_fiber_mode.py` (``../examples/2D/fiber_mode.py``)
+     - 00:00.279
      - 0.0
    * - :ref:`sphx_glr_gallery_1D_slab_balance.py` (``../examples/1D/slab_balance.py``)
-     - 00:00.144
+     - 00:00.259
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_vector_fiber.py` (``../examples/2D/vector_fiber.py``)
-     - 00:00.126
-     - 0.0
-   * - :ref:`sphx_glr_gallery_2D_eme_mirror.py` (``../examples/2D/eme_mirror.py``)
-     - 00:00.120
-     - 0.0
-   * - :ref:`sphx_glr_gallery_3D_moving_film.py` (``../examples/3D/moving_film.py``)
-     - 00:00.119
+     - 00:00.234
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_sparsity.py` (``../examples/extra/sparsity.py``)
-     - 00:00.117
+     - 00:00.228
      - 0.0
-   * - :ref:`sphx_glr_gallery_2D_sensor_archive.py` (``../examples/2D/sensor_archive.py``)
-     - 00:00.113
-     - 0.0
-   * - :ref:`sphx_glr_gallery_3D_source_scan.py` (``../examples/3D/source_scan.py``)
-     - 00:00.110
-     - 0.0
-   * - :ref:`sphx_glr_gallery_3D_guided_volume.py` (``../examples/3D/guided_volume.py``)
-     - 00:00.109
+   * - :ref:`sphx_glr_gallery_2D_eme_mirror.py` (``../examples/2D/eme_mirror.py``)
+     - 00:00.226
      - 0.0
    * - :ref:`sphx_glr_gallery_1D_layered_slab.py` (``../examples/1D/layered_slab.py``)
-     - 00:00.108
+     - 00:00.209
      - 0.0
    * - :ref:`sphx_glr_gallery_1D_internal_source.py` (``../examples/1D/internal_source.py``)
-     - 00:00.106
+     - 00:00.206
      - 0.0
-   * - :ref:`sphx_glr_gallery_2D_eme_interface.py` (``../examples/2D/eme_interface.py``)
-     - 00:00.099
+   * - :ref:`sphx_glr_gallery_3D_source_scan.py` (``../examples/3D/source_scan.py``)
+     - 00:00.203
+     - 0.0
+   * - :ref:`sphx_glr_gallery_3D_moving_film.py` (``../examples/3D/moving_film.py``)
+     - 00:00.200
+     - 0.0
+   * - :ref:`sphx_glr_gallery_3D_guided_volume.py` (``../examples/3D/guided_volume.py``)
+     - 00:00.184
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_sensor_archive.py` (``../examples/2D/sensor_archive.py``)
+     - 00:00.182
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_lossy_cavity.py` (``../examples/2D/lossy_cavity.py``)
-     - 00:00.091
-     - 0.0
-   * - :ref:`sphx_glr_gallery_2D_fiber_vortex.py` (``../examples/2D/fiber_vortex.py``)
-     - 00:00.083
-     - 0.0
-   * - :ref:`sphx_glr_gallery_3D_heated_ring.py` (``../examples/3D/heated_ring.py``)
-     - 00:00.081
+     - 00:00.166
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_pulse_diffusion.py` (``../examples/2D/pulse_diffusion.py``)
-     - 00:00.080
+     - 00:00.143
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_fiber_vortex.py` (``../examples/2D/fiber_vortex.py``)
+     - 00:00.137
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_eme_interface.py` (``../examples/2D/eme_interface.py``)
+     - 00:00.135
+     - 0.0
+   * - :ref:`sphx_glr_gallery_3D_heated_ring.py` (``../examples/3D/heated_ring.py``)
+     - 00:00.134
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_mode_converter.py` (``../examples/2D/mode_converter.py``)
-     - 00:00.075
-     - 0.0
-   * - :ref:`sphx_glr_gallery_3D_thermal_slab.py` (``../examples/3D/thermal_slab.py``)
-     - 00:00.066
+     - 00:00.129
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_cyclic_fiber.py` (``../examples/2D/cyclic_fiber.py``)
-     - 00:00.065
+     - 00:00.118
      - 0.0
-   * - :ref:`sphx_glr_gallery_2D_self_heating.py` (``../examples/2D/self_heating.py``)
-     - 00:00.064
+   * - :ref:`sphx_glr_gallery_3D_thermal_slab.py` (``../examples/3D/thermal_slab.py``)
+     - 00:00.113
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_bragg_bands.py` (``../examples/2D/bragg_bands.py``)
-     - 00:00.058
+     - 00:00.110
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_self_heating.py` (``../examples/2D/self_heating.py``)
+     - 00:00.105
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_vector_waveguide.py` (``../examples/2D/vector_waveguide.py``)
-     - 00:00.058
+     - 00:00.103
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_lossy_window.py` (``../examples/3D/lossy_window.py``)
-     - 00:00.057
+     - 00:00.102
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_maxwell_restarts.py` (``../examples/extra/maxwell_restarts.py``)
-     - 00:00.056
+     - 00:00.100
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_vector_cavity.py` (``../examples/3D/vector_cavity.py``)
-     - 00:00.053
+     - 00:00.097
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_birefringent_cell.py` (``../examples/2D/birefringent_cell.py``)
-     - 00:00.050
+     - 00:00.096
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_cooling_map.py` (``../examples/2D/cooling_map.py``)
-     - 00:00.041
-     - 0.0
-   * - :ref:`sphx_glr_gallery_extra_repeated_systems.py` (``../examples/extra/repeated_systems.py``)
-     - 00:00.040
-     - 0.0
-   * - :ref:`sphx_glr_gallery_extra_array_lobes.py` (``../examples/extra/array_lobes.py``)
-     - 00:00.040
-     - 0.0
-   * - :ref:`sphx_glr_gallery_2D_joule_heat.py` (``../examples/2D/joule_heat.py``)
-     - 00:00.034
-     - 0.0
-   * - :ref:`sphx_glr_gallery_2D_patterned_electrode.py` (``../examples/2D/patterned_electrode.py``)
-     - 00:00.033
+     - 00:00.075
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_adaptive_heater.py` (``../examples/extra/adaptive_heater.py``)
-     - 00:00.033
+     - 00:00.072
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_repeated_systems.py` (``../examples/extra/repeated_systems.py``)
+     - 00:00.070
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_joule_heat.py` (``../examples/2D/joule_heat.py``)
+     - 00:00.058
+     - 0.0
+   * - :ref:`sphx_glr_gallery_2D_patterned_electrode.py` (``../examples/2D/patterned_electrode.py``)
+     - 00:00.058
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_array_lobes.py` (``../examples/extra/array_lobes.py``)
+     - 00:00.056
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_capacitor_field.py` (``../examples/2D/capacitor_field.py``)
-     - 00:00.031
+     - 00:00.054
      - 0.0
    * - :ref:`sphx_glr_gallery_2D_mesh_exchange.py` (``../examples/2D/mesh_exchange.py``)
-     - 00:00.029
+     - 00:00.051
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_octree_corner.py` (``../examples/3D/octree_corner.py``)
-     - 00:00.023
+     - 00:00.040
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_alignment_budget.py` (``../examples/extra/alignment_budget.py``)
-     - 00:00.021
-     - 0.0
-   * - :ref:`sphx_glr_gallery_extra_mirror_sag.py` (``../examples/extra/mirror_sag.py``)
-     - 00:00.020
+     - 00:00.037
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_bead_capture.py` (``../examples/extra/bead_capture.py``)
-     - 00:00.019
+     - 00:00.032
+     - 0.0
+   * - :ref:`sphx_glr_gallery_extra_mirror_sag.py` (``../examples/extra/mirror_sag.py``)
+     - 00:00.032
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_defect_light.py` (``../examples/extra/defect_light.py``)
-     - 00:00.016
+     - 00:00.027
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_coupled_newton.py` (``../examples/extra/coupled_newton.py``)
-     - 00:00.013
+     - 00:00.023
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_metal_dispersion.py` (``../examples/extra/metal_dispersion.py``)
-     - 00:00.012
+     - 00:00.021
      - 0.0
    * - :ref:`sphx_glr_gallery_extra_dipole_array.py` (``../examples/extra/dipole_array.py``)
-     - 00:00.011
+     - 00:00.019
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_cad_sink.py` (``../examples/3D/cad_sink.py``)
-     - 00:00.001
+     - 00:00.002
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_cad_assembly.py` (``../examples/3D/cad_assembly.py``)
      - 00:00.001

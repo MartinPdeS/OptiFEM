@@ -89,7 +89,7 @@ after summing over the nodes.
  .. code-block:: none
 
     Initial energy (J/m) 0.00024848766281213334
-    Left peak (K) 20.190022863754876
+    Left peak (K) 20.19002286375488
     Right peak (K) 32.92712592983179
 
 
@@ -151,7 +151,7 @@ halve the step size and then double the mesh resolution independently.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.080 seconds)
+   **Total running time of the script:** (0 minutes 0.143 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_pulse_diffusion.py:

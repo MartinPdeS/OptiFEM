@@ -64,7 +64,7 @@ Increase the resistance slope and compare the two iteration counts at the same t
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.013 seconds)
+   **Total running time of the script:** (0 minutes 0.023 seconds)
 
 
 .. _sphx_glr_download_gallery_extra_coupled_newton.py:

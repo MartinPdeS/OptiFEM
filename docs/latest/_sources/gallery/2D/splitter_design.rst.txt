@@ -59,8 +59,8 @@ at 1 µm. Both modes leave through the same conducting channel.
 
  .. code-block:: none
 
-    Output fractions and total balance {'Worst RMS error (%)': 0.5235295206858854, 'Mean fill (%)': 44.138087598999, 'Mode 1 (%)': 69.40195512403086, 'Mode 2 (%)': 29.563527040486754, 'All ports (%)': 99.99999999999993}
-    Initial and final power objective 0.04148858672360284 2.7408315902959298e-05
+    Output fractions and total balance {'Worst RMS error (%)': 0.5235295206860199, 'Mean fill (%)': 44.13808759899893, 'Mode 1 (%)': 69.40195512402984, 'Mode 2 (%)': 29.56352704048783, 'All ports (%)': 99.99999999999996}
+    Initial and final power objective 0.041488586723599424 2.7408315902973376e-05
 
 
 
@@ -125,7 +125,7 @@ Finite-element grid
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.362 seconds)
+   **Total running time of the script:** (0 minutes 0.710 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_splitter_design.py:

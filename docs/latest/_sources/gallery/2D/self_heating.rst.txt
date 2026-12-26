@@ -93,7 +93,7 @@ Only the conductor has a temperature coefficient, in inverse kelvin.
  .. code-block:: none
 
     Fixed resistivity (W/m) 548.1088574592006
-    With feedback (W/m) 489.9571000743274
+    With feedback (W/m) 489.95710007432746
     Peak temperature (K) 336.597745318517
     Final temperature defect (K) 7.855843080051272e-05
 
@@ -130,7 +130,7 @@ counts to check the peak temperature before interpreting it.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.064 seconds)
+   **Total running time of the script:** (0 minutes 0.105 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_self_heating.py:
