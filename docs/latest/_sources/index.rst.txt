@@ -1,45 +1,22 @@
 OptiFEM
 ========
 
-OptiFEM is an open-source finite element engine for optics and coupled
-physics. Its long-term goal is to provide an open-source alternative to
-COMSOL Multiphysics for researchers who want to build, inspect and extend
-their own simulations.
-
-Use the Python API to define fields, assemble weak forms and solve sparse
-systems with the C++ core. Applications such as OptiFEM-Studio provide the
-user interface separately. The current engine focuses on optical,
-thermal, electrical and channel-flow problems. Full COMSOL feature parity and direct
-compatibility with COMSOL model files are outside its current scope.
-
-For a browser workflow, install ``OptiFEM-Studio`` and open **Self-heating
-microbridge**. To see the iteration in Python, explore
-:doc:`a resistive neck with temperature feedback <gallery/2D/self_heating>`.
-The Studio model uses a 3D substrate and the Python example uses a
-2D section cooled at both ends.
-
-For fluid dynamics, :doc:`compare channel models <device_design>`. Trace
-particles through a constriction, balance side streams in a 3D flow cell,
-or predict wall shear in a fully developed turbulent channel.
-
-Explore :doc:`photonic bands and thermal feedback <coupled_photonics>` or
-start with :doc:`getting_started` or :doc:`assemble a coupled weak form <weak_forms>`.
-
 .. toctree::
    :hidden:
    :maxdepth: 2
 
-   Start <getting_started>
-   Guide <guide>
+   User guide <guide>
    Examples <gallery/index>
-   Verification <verification>
-   Solver benchmarks <scalability>
-   Periodic cells and validation <periodic_cells>
-   C++ <native>
-   Reference <reference>
+   API <reference>
+   Developers <developers>
 
 Choose a calculation
 --------------------
+
+For a first calculation, :doc:`install OptiFEM <getting_started>` and
+:doc:`solve a fiber mode <modes>`. The example starts with a core radius and
+wavelength and returns a dimensionless effective index and a propagation
+constant in radians per meter.
 
 .. raw:: html
 
@@ -56,5 +33,26 @@ Choose a calculation
      <a href="maxwell_3d.html"><small>10 · 3D Maxwell</small><strong>Explore scattering and transmission</strong>Rotate a radiation pattern and sweep a dielectric film.</a>
    </nav>
 
-The vector solver, octree and extended linear solvers require
-OptiFEM 0.4.0 or later. See :doc:`getting_started` for installation.
+From a field to a defensible result
+-----------------------------------
+
+#. **Choose an observable.** For a waveguide, track the effective index of
+   one mode. For a heater, record the peak temperature and its location.
+#. **Change one numerical choice.** :doc:`Refine the mesh <adaptation>`
+   with all physical inputs fixed. Then vary the outer boundary separately.
+#. **Check independently.** Use :doc:`analytical references <verification>`
+   and :doc:`solver benchmarks <scalability>` to separate accuracy from cost.
+
+Prefer a visual workflow?
+-------------------------
+
+Use `OptiFEM Studio <https://martinpdes.github.io/OptiFEM-Studio/docs/latest/>`__
+to draw a model, inspect the mesh and compare runs in a browser. For example,
+compare **Self-heating microbridge** with the
+:doc:`Python resistive neck <gallery/2D/self_heating>`. The Studio example
+includes a 3D substrate. The Python model cools a 2D section at both ends,
+so the temperatures describe different thermal paths.
+
+OptiFEM aims to offer an open-source alternative to COMSOL Multiphysics
+for optics and coupled physics. It uses its own models and cannot read
+COMSOL project files.

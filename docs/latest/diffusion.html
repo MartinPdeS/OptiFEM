@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Steady diffusion &#8212; OptiFEM 0.30.0 documentation</title>
+    <title>Steady diffusion &#8212; OptiFEM 0.31.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=9dfe5add"></script>
+    <script src="_static/documentation_options.js?v=f9318a99"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.30.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.31.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -65,12 +65,12 @@
     <link rel="icon" href="_static/mesh.svg"/>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Layered samples" href="meshes.html" />
-    <link rel="prev" title="Measure optical modes" href="observables.html" />
+    <link rel="next" title="Steady multiphysics" href="multiphysics.html" />
+    <link rel="prev" title="Photonic bands and thermal feedback" href="coupled_photonics.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.30.0" />
+  <meta name="docsearch:version" content="0.31.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -181,16 +181,9 @@
 <nav>
   <ul class="bd-navbar-elements navbar-nav">
     
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="getting_started.html">
-    Start
-  </a>
-</li>
-
-
 <li class="nav-item current active">
   <a class="nav-link nav-internal" href="guide.html">
-    Guide
+    User guide
   </a>
 </li>
 
@@ -203,49 +196,18 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="verification.html">
-    Verification
+  <a class="nav-link nav-internal" href="reference.html">
+    API
   </a>
 </li>
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="scalability.html">
-    Solver benchmarks
+  <a class="nav-link nav-internal" href="developers.html">
+    Developers
   </a>
 </li>
 
-            <li class="nav-item dropdown">
-                <button class="btn dropdown-toggle nav-item" type="button"
-                data-bs-toggle="dropdown" aria-expanded="false"
-                aria-controls="pst-nav-more-links">
-                    More
-                </button>
-                <ul id="pst-nav-more-links" class="dropdown-menu">
-                    
-<li class=" ">
-  <a class="nav-link dropdown-item nav-internal" href="periodic_cells.html">
-    Periodic cells and validation
-  </a>
-</li>
-
-
-<li class=" ">
-  <a class="nav-link dropdown-item nav-internal" href="native.html">
-    C++
-  </a>
-</li>
-
-
-<li class=" ">
-  <a class="nav-link dropdown-item nav-internal" href="reference.html">
-    Reference
-  </a>
-</li>
-
-                </ul>
-            </li>
-            
   </ul>
 </nav></div>
       
@@ -385,16 +347,9 @@
 <nav>
   <ul class="bd-navbar-elements navbar-nav">
     
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="getting_started.html">
-    Start
-  </a>
-</li>
-
-
 <li class="nav-item current active">
   <a class="nav-link nav-internal" href="guide.html">
-    Guide
+    User guide
   </a>
 </li>
 
@@ -407,36 +362,15 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="verification.html">
-    Verification
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="scalability.html">
-    Solver benchmarks
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="periodic_cells.html">
-    Periodic cells and validation
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="native.html">
-    C++
-  </a>
-</li>
-
-
-<li class="nav-item ">
   <a class="nav-link nav-internal" href="reference.html">
-    Reference
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="developers.html">
+    Developers
   </a>
 </li>
 
@@ -547,26 +481,40 @@
     <a href="guide.html">Modeling guide</a>
     
   </p>
-  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Foundations</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="getting_started.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="meshes.html">Layered samples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="resolution.html">Where to refine a mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptation.html">Adaptive optical solves</a></li>
 <li class="toctree-l1"><a class="reference internal" href="weak_forms.html">Build a coupled weak form</a></li>
+<li class="toctree-l1"><a class="reference internal" href="systems.html">Choosing a linear solver</a></li>
 <li class="toctree-l1"><a class="reference internal" href="evolution.html">Stationary and transient PDEs</a></li>
-<li class="toctree-l1"><a class="reference internal" href="multiphysics.html">Steady multiphysics</a></li>
-<li class="toctree-l1"><a class="reference internal" href="device_design.html">Device design and verification</a></li>
-<li class="toctree-l1"><a class="reference internal" href="coupled_photonics.html">Photonic bands and thermal feedback</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Photonics</span></p>
+<ul class="nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
-<li class="toctree-l1"><a class="reference internal" href="maxwell_3d.html">Three-dimensional Maxwell studies</a></li>
 <li class="toctree-l1"><a class="reference internal" href="waveguides.html">Build and compare waveguides</a></li>
-<li class="toctree-l1"><a class="reference internal" href="optical_design.html">Fitted fibers, bends and numerical checks</a></li>
-<li class="toctree-l1"><a class="reference internal" href="design.html">Optical design studies</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sectors.html">Rotational and mirror symmetry</a></li>
 <li class="toctree-l1"><a class="reference internal" href="eme.html">Eigenmode expansion</a></li>
-<li class="toctree-l1"><a class="reference internal" href="observables.html">Measure optical modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="maxwell_3d.html">Three-dimensional Maxwell studies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="periodic_cells.html">Periodic cells and validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="optical_design.html">Fitted fibers, bends and numerical checks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="coupled_photonics.html">Photonic bands and thermal feedback</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Transport and coupled devices</span></p>
+<ul class="current nav bd-sidenav">
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Steady diffusion</a></li>
-<li class="toctree-l1"><a class="reference internal" href="meshes.html">Layered samples</a></li>
-<li class="toctree-l1"><a class="reference internal" href="adaptation.html">Adaptive optical solves</a></li>
-<li class="toctree-l1"><a class="reference internal" href="resolution.html">Where to refine a mesh</a></li>
-<li class="toctree-l1"><a class="reference internal" href="systems.html">Choosing a linear solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multiphysics.html">Steady multiphysics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="device_design.html">Device design and verification</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design.html">Optical design studies</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Accuracy and performance</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="observables.html">Measure optical modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="verification.html">Numerical verification</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scalability.html">Solver scalability and benchmarks</a></li>
 </ul></div>
   
 </nav></div>

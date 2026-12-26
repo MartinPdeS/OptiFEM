@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:12.383** total execution time for 21 files **from gallery/3D**:
+**00:07.059** total execution time for 21 files **from gallery/3D**:
 
 .. container::
 
@@ -33,61 +33,61 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_gallery_3D_film_spectrum.py` (``film_spectrum.py``)
-     - 00:01.964
+     - 00:01.125
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_thermal_feedback.py` (``thermal_feedback.py``)
-     - 00:01.941
+     - 00:01.122
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_ring_heater.py` (``ring_heater.py``)
-     - 00:01.750
+     - 00:00.970
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_bragg_scan.py` (``bragg_scan.py``)
-     - 00:01.218
+     - 00:00.740
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_adaptive_source.py` (``adaptive_source.py``)
-     - 00:00.944
+     - 00:00.567
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_absorber_shadow.py` (``absorber_shadow.py``)
-     - 00:00.891
+     - 00:00.530
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_polarized_cube.py` (``polarized_cube.py``)
-     - 00:00.744
+     - 00:00.398
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_resonant_film.py` (``resonant_film.py``)
-     - 00:00.720
+     - 00:00.393
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_local_mesh.py` (``local_mesh.py``)
-     - 00:00.671
+     - 00:00.354
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_field_benchmarks.py` (``field_benchmarks.py``)
-     - 00:00.426
+     - 00:00.239
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_moving_film.py` (``moving_film.py``)
-     - 00:00.226
-     - 0.0
-   * - :ref:`sphx_glr_gallery_3D_guided_volume.py` (``guided_volume.py``)
-     - 00:00.196
+     - 00:00.119
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_source_scan.py` (``source_scan.py``)
-     - 00:00.191
-     - 0.0
-   * - :ref:`sphx_glr_gallery_3D_heated_ring.py` (``heated_ring.py``)
-     - 00:00.135
-     - 0.0
-   * - :ref:`sphx_glr_gallery_3D_vector_cavity.py` (``vector_cavity.py``)
-     - 00:00.113
-     - 0.0
-   * - :ref:`sphx_glr_gallery_3D_thermal_slab.py` (``thermal_slab.py``)
      - 00:00.110
      - 0.0
+   * - :ref:`sphx_glr_gallery_3D_guided_volume.py` (``guided_volume.py``)
+     - 00:00.109
+     - 0.0
+   * - :ref:`sphx_glr_gallery_3D_heated_ring.py` (``heated_ring.py``)
+     - 00:00.081
+     - 0.0
+   * - :ref:`sphx_glr_gallery_3D_thermal_slab.py` (``thermal_slab.py``)
+     - 00:00.066
+     - 0.0
    * - :ref:`sphx_glr_gallery_3D_lossy_window.py` (``lossy_window.py``)
-     - 00:00.101
+     - 00:00.057
+     - 0.0
+   * - :ref:`sphx_glr_gallery_3D_vector_cavity.py` (``vector_cavity.py``)
+     - 00:00.053
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_octree_corner.py` (``octree_corner.py``)
-     - 00:00.038
+     - 00:00.023
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_cad_sink.py` (``cad_sink.py``)
-     - 00:00.002
+     - 00:00.001
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_cad_assembly.py` (``cad_assembly.py``)
      - 00:00.001

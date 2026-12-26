@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>OptiFEM &#8212; OptiFEM 0.30.0 documentation</title>
+    <title>OptiFEM &#8212; OptiFEM 0.31.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=9dfe5add"></script>
+    <script src="_static/documentation_options.js?v=f9318a99"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.30.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.31.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -64,11 +64,11 @@
     <link rel="icon" href="_static/mesh.svg"/>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Getting started" href="getting_started.html" />
+    <link rel="next" title="Modeling guide" href="guide.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.30.0" />
+  <meta name="docsearch:version" content="0.31.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -180,15 +180,8 @@
   <ul class="bd-navbar-elements navbar-nav">
     
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="getting_started.html">
-    Start
-  </a>
-</li>
-
-
-<li class="nav-item ">
   <a class="nav-link nav-internal" href="guide.html">
-    Guide
+    User guide
   </a>
 </li>
 
@@ -201,49 +194,18 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="verification.html">
-    Verification
+  <a class="nav-link nav-internal" href="reference.html">
+    API
   </a>
 </li>
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="scalability.html">
-    Solver benchmarks
+  <a class="nav-link nav-internal" href="developers.html">
+    Developers
   </a>
 </li>
 
-            <li class="nav-item dropdown">
-                <button class="btn dropdown-toggle nav-item" type="button"
-                data-bs-toggle="dropdown" aria-expanded="false"
-                aria-controls="pst-nav-more-links">
-                    More
-                </button>
-                <ul id="pst-nav-more-links" class="dropdown-menu">
-                    
-<li class=" ">
-  <a class="nav-link dropdown-item nav-internal" href="periodic_cells.html">
-    Periodic cells and validation
-  </a>
-</li>
-
-
-<li class=" ">
-  <a class="nav-link dropdown-item nav-internal" href="native.html">
-    C++
-  </a>
-</li>
-
-
-<li class=" ">
-  <a class="nav-link dropdown-item nav-internal" href="reference.html">
-    Reference
-  </a>
-</li>
-
-                </ul>
-            </li>
-            
   </ul>
 </nav></div>
       
@@ -382,15 +344,8 @@
   <ul class="bd-navbar-elements navbar-nav">
     
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="getting_started.html">
-    Start
-  </a>
-</li>
-
-
-<li class="nav-item ">
   <a class="nav-link nav-internal" href="guide.html">
-    Guide
+    User guide
   </a>
 </li>
 
@@ -403,36 +358,15 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="verification.html">
-    Verification
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="scalability.html">
-    Solver benchmarks
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="periodic_cells.html">
-    Periodic cells and validation
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="native.html">
-    C++
-  </a>
-</li>
-
-
-<li class="nav-item ">
   <a class="nav-link nav-internal" href="reference.html">
-    Reference
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="developers.html">
+    Developers
   </a>
 </li>
 
@@ -557,7 +491,7 @@
 
 <section class="mpd-hero">
   <div class="mpd-intro">
-    <div class="mpd-kicker">Computational optics<span>0.30.0</span></div>
+    <div class="mpd-kicker">Computational optics<span>0.31.0</span></div>
     <h1>OptiFEM</h1>
     <p>Solve for guided modes, map light transport in tissue and test mesh convergence with Python and a C++ finite element core.</p>
     <div class="mpd-actions">
@@ -615,29 +549,14 @@
   
   <section id="optifem">
 <h1>OptiFEM<a class="headerlink" href="#optifem" title="Link to this heading">#</a></h1>
-<p>OptiFEM is an open-source finite element engine for optics and coupled
-physics. Its long-term goal is to provide an open-source alternative to
-COMSOL Multiphysics for researchers who want to build, inspect and extend
-their own simulations.</p>
-<p>Use the Python API to define fields, assemble weak forms and solve sparse
-systems with the C++ core. Applications such as OptiFEM-Studio provide the
-user interface separately. The current engine focuses on optical,
-thermal, electrical and channel-flow problems. Full COMSOL feature parity and direct
-compatibility with COMSOL model files are outside its current scope.</p>
-<p>For a browser workflow, install <code class="docutils literal notranslate"><span class="pre">OptiFEM-Studio</span></code> and open <strong>Self-heating
-microbridge</strong>. To see the iteration in Python, explore
-<a class="reference internal" href="gallery/2D/self_heating.html"><span class="doc">a resistive neck with temperature feedback</span></a>.
-The Studio model uses a 3D substrate and the Python example uses a
-2D section cooled at both ends.</p>
-<p>For fluid dynamics, <a class="reference internal" href="device_design.html"><span class="doc">compare channel models</span></a>. Trace
-particles through a constriction, balance side streams in a 3D flow cell,
-or predict wall shear in a fully developed turbulent channel.</p>
-<p>Explore <a class="reference internal" href="coupled_photonics.html"><span class="doc">photonic bands and thermal feedback</span></a> or
-start with <a class="reference internal" href="getting_started.html"><span class="doc">Getting started</span></a> or <a class="reference internal" href="weak_forms.html"><span class="doc">assemble a coupled weak form</span></a>.</p>
 <div class="toctree-wrapper compound">
 </div>
 <section id="choose-a-calculation">
 <h2>Choose a calculation<a class="headerlink" href="#choose-a-calculation" title="Link to this heading">#</a></h2>
+<p>For a first calculation, <a class="reference internal" href="getting_started.html"><span class="doc">install OptiFEM</span></a> and
+<a class="reference internal" href="modes.html"><span class="doc">solve a fiber mode</span></a>. The example starts with a core radius and
+wavelength and returns a dimensionless effective index and a propagation
+constant in radians per meter.</p>
 <nav class="calculation-grid" aria-label="Modeling guides">
   <a href="modes.html"><small>01 · Scalar modes</small><strong>Find a fiber mode</strong>Compute the effective index and confinement of a step-index fiber.</a>
   <a href="vector.html"><small>02 · Vector modes</small><strong>Resolve polarization</strong>Inspect all six field components and track a branch across wavelengths.</a>
@@ -649,8 +568,29 @@ start with <a class="reference internal" href="getting_started.html"><span class
   <a href="eme.html"><small>08 · Propagation</small><strong>Build a cavity</strong>Match modes across discontinuities and compute transmission.</a>
   <a href="multiphysics.html"><small>09 · Multiphysics</small><strong>Apply heat and voltage</strong>Compute temperature, bias fields and optical mode shifts.</a>
   <a href="maxwell_3d.html"><small>10 · 3D Maxwell</small><strong>Explore scattering and transmission</strong>Rotate a radiation pattern and sweep a dielectric film.</a>
-</nav><p>The vector solver, octree and extended linear solvers require
-OptiFEM 0.4.0 or later. See <a class="reference internal" href="getting_started.html"><span class="doc">Getting started</span></a> for installation.</p>
+</nav></section>
+<section id="from-a-field-to-a-defensible-result">
+<h2>From a field to a defensible result<a class="headerlink" href="#from-a-field-to-a-defensible-result" title="Link to this heading">#</a></h2>
+<ol class="arabic simple">
+<li><p><strong>Choose an observable.</strong> For a waveguide, track the effective index of
+one mode. For a heater, record the peak temperature and its location.</p></li>
+<li><p><strong>Change one numerical choice.</strong> <a class="reference internal" href="adaptation.html"><span class="doc">Refine the mesh</span></a>
+with all physical inputs fixed. Then vary the outer boundary separately.</p></li>
+<li><p><strong>Check independently.</strong> Use <a class="reference internal" href="verification.html"><span class="doc">analytical references</span></a>
+and <a class="reference internal" href="scalability.html"><span class="doc">solver benchmarks</span></a> to separate accuracy from cost.</p></li>
+</ol>
+</section>
+<section id="prefer-a-visual-workflow">
+<h2>Prefer a visual workflow?<a class="headerlink" href="#prefer-a-visual-workflow" title="Link to this heading">#</a></h2>
+<p>Use <a class="reference external" href="https://martinpdes.github.io/OptiFEM-Studio/docs/latest/">OptiFEM Studio</a>
+to draw a model, inspect the mesh and compare runs in a browser. For example,
+compare <strong>Self-heating microbridge</strong> with the
+<a class="reference internal" href="gallery/2D/self_heating.html"><span class="doc">Python resistive neck</span></a>. The Studio example
+includes a 3D substrate. The Python model cools a 2D section at both ends,
+so the temperatures describe different thermal paths.</p>
+<p>OptiFEM aims to offer an open-source alternative to COMSOL Multiphysics
+for optics and coupled physics. It uses its own models and cannot read
+COMSOL project files.</p>
 </section>
 </section>
 

@@ -1,29 +1,49 @@
 Modeling guide
 ==============
 
-OptiFEM works with SI magnitudes. Use meters for coordinates, radii and
-wavelengths. Convert quantities before passing them to a solver. Array
-positions follow the mesh ordering.
+Start with :doc:`getting_started` for installation and a first solve.
+Supply coordinates, radii and wavelengths in meters. Preserve the mesh
+ordering when attaching values to points or cells.
 
 .. toctree::
-   :maxdepth: 2
+   :caption: Foundations
+   :maxdepth: 1
 
+   getting_started
+   meshes
+   resolution
+   adaptation
    weak_forms
+   systems
    evolution
-   multiphysics
-   device_design
-   coupled_photonics
+
+.. toctree::
+   :caption: Photonics
+   :maxdepth: 1
+
    modes
    vector
-   maxwell_3d
    waveguides
-   optical_design
-   design
    sectors
    eme
-   observables
+   maxwell_3d
+   periodic_cells
+   optical_design
+   coupled_photonics
+
+.. toctree::
+   :caption: Transport and coupled devices
+   :maxdepth: 1
+
    diffusion
-   meshes
-   adaptation
-   resolution
-   systems
+   multiphysics
+   device_design
+   design
+
+.. toctree::
+   :caption: Accuracy and performance
+   :maxdepth: 1
+
+   observables
+   verification
+   scalability

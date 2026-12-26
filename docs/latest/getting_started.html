@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Getting started &#8212; OptiFEM 0.30.0 documentation</title>
+    <title>Getting started &#8212; OptiFEM 0.31.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=9dfe5add"></script>
+    <script src="_static/documentation_options.js?v=f9318a99"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.30.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.31.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -65,12 +65,12 @@
     <link rel="icon" href="_static/mesh.svg"/>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Modeling guide" href="guide.html" />
-    <link rel="prev" title="OptiFEM" href="index.html" />
+    <link rel="next" title="Layered samples" href="meshes.html" />
+    <link rel="prev" title="Modeling guide" href="guide.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.30.0" />
+  <meta name="docsearch:version" content="0.31.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -182,15 +182,8 @@
   <ul class="bd-navbar-elements navbar-nav">
     
 <li class="nav-item current active">
-  <a class="nav-link nav-internal" href="#" aria-current="page">
-    Start
-  </a>
-</li>
-
-
-<li class="nav-item ">
   <a class="nav-link nav-internal" href="guide.html">
-    Guide
+    User guide
   </a>
 </li>
 
@@ -203,49 +196,18 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="verification.html">
-    Verification
+  <a class="nav-link nav-internal" href="reference.html">
+    API
   </a>
 </li>
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="scalability.html">
-    Solver benchmarks
+  <a class="nav-link nav-internal" href="developers.html">
+    Developers
   </a>
 </li>
 
-            <li class="nav-item dropdown">
-                <button class="btn dropdown-toggle nav-item" type="button"
-                data-bs-toggle="dropdown" aria-expanded="false"
-                aria-controls="pst-nav-more-links">
-                    More
-                </button>
-                <ul id="pst-nav-more-links" class="dropdown-menu">
-                    
-<li class=" ">
-  <a class="nav-link dropdown-item nav-internal" href="periodic_cells.html">
-    Periodic cells and validation
-  </a>
-</li>
-
-
-<li class=" ">
-  <a class="nav-link dropdown-item nav-internal" href="native.html">
-    C++
-  </a>
-</li>
-
-
-<li class=" ">
-  <a class="nav-link dropdown-item nav-internal" href="reference.html">
-    Reference
-  </a>
-</li>
-
-                </ul>
-            </li>
-            
   </ul>
 </nav></div>
       
@@ -386,15 +348,8 @@
   <ul class="bd-navbar-elements navbar-nav">
     
 <li class="nav-item current active">
-  <a class="nav-link nav-internal" href="#" aria-current="page">
-    Start
-  </a>
-</li>
-
-
-<li class="nav-item ">
   <a class="nav-link nav-internal" href="guide.html">
-    Guide
+    User guide
   </a>
 </li>
 
@@ -407,36 +362,15 @@
 
 
 <li class="nav-item ">
-  <a class="nav-link nav-internal" href="verification.html">
-    Verification
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="scalability.html">
-    Solver benchmarks
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="periodic_cells.html">
-    Periodic cells and validation
-  </a>
-</li>
-
-
-<li class="nav-item ">
-  <a class="nav-link nav-internal" href="native.html">
-    C++
-  </a>
-</li>
-
-
-<li class="nav-item ">
   <a class="nav-link nav-internal" href="reference.html">
-    Reference
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="developers.html">
+    Developers
   </a>
 </li>
 
@@ -541,140 +475,47 @@
 
 
 
-  
-
 <nav class="bd-docs-nav bd-links" aria-label="Section Navigation">
   <p class="bd-links__title">
     
-    <a href="index.html">Documentation</a>
+    <a href="guide.html">Modeling guide</a>
     
   </p>
-  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
-<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Start</a></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="guide.html">Guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2"><a class="reference internal" href="weak_forms.html">Build a coupled weak form</a></li>
-<li class="toctree-l2"><a class="reference internal" href="evolution.html">Stationary and transient PDEs</a></li>
-<li class="toctree-l2"><a class="reference internal" href="multiphysics.html">Steady multiphysics</a></li>
-<li class="toctree-l2"><a class="reference internal" href="device_design.html">Device design and verification</a></li>
-<li class="toctree-l2"><a class="reference internal" href="coupled_photonics.html">Photonic bands and thermal feedback</a></li>
-<li class="toctree-l2"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="maxwell_3d.html">Three-dimensional Maxwell studies</a></li>
-<li class="toctree-l2"><a class="reference internal" href="waveguides.html">Build and compare waveguides</a></li>
-<li class="toctree-l2"><a class="reference internal" href="optical_design.html">Fitted fibers, bends and numerical checks</a></li>
-<li class="toctree-l2"><a class="reference internal" href="design.html">Optical design studies</a></li>
-<li class="toctree-l2"><a class="reference internal" href="sectors.html">Rotational and mirror symmetry</a></li>
-<li class="toctree-l2"><a class="reference internal" href="eme.html">Eigenmode expansion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="observables.html">Measure optical modes</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diffusion.html">Steady diffusion</a></li>
-<li class="toctree-l2"><a class="reference internal" href="meshes.html">Layered samples</a></li>
-<li class="toctree-l2"><a class="reference internal" href="adaptation.html">Adaptive optical solves</a></li>
-<li class="toctree-l2"><a class="reference internal" href="resolution.html">Where to refine a mesh</a></li>
-<li class="toctree-l2"><a class="reference internal" href="systems.html">Choosing a linear solver</a></li>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Foundations</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="meshes.html">Layered samples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="resolution.html">Where to refine a mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptation.html">Adaptive optical solves</a></li>
+<li class="toctree-l1"><a class="reference internal" href="weak_forms.html">Build a coupled weak form</a></li>
+<li class="toctree-l1"><a class="reference internal" href="systems.html">Choosing a linear solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="evolution.html">Stationary and transient PDEs</a></li>
 </ul>
-</details></li>
-<li class="toctree-l1 has-children"><a class="reference internal" href="gallery/index.html">Examples</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l2 has-children"><a class="reference internal" href="gallery/1D/index.html">1D — Slab profiles</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="gallery/1D/harmonic_diffusion.html">Measure phase lag in a modulated slab</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/1D/internal_source.html">Find the peak of an internally illuminated slab</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/1D/layered_slab.html">Locate a change in scattering</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/1D/slab_balance.html">Verify diffusion against a slab solution</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="gallery/2D/index.html">2D — Waveguides and fibers</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/angular_classes.html">Compare angular phase classes</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/birefringent_cell.html">Rotate a birefringent crystal</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/bragg_bands.html">Open a photonic stop band</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/capacitor_field.html">Resolve a dielectric interface</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/cooling_map.html">Cool a pair of chip hot spots</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/core_confinement.html">Track how light leaves the core</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/coupler_modes.html">Inspect coupled silicon rails</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/crystal_tilt.html">Tilt a uniaxial crystal</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/cyclic_fiber.html">Solve one sixth of a circular fiber</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/eme_cavity.html">Sweep a Fabry–Pérot cavity</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/eme_interface.html">Resolve a multimode index step</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/eme_mirror.html">Build a finite Bragg mirror</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/fiber_launch.html">Match a Gaussian launch to a fiber</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/fiber_mode.html">Map a guided fiber mode</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/fiber_parity.html">Check a mirror-reduced polarization</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/fiber_vortex.html">Reverse an optical vortex in a fiber</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/heated_bus.html">Switch off a microring heater</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/higher_modes.html">Resolve the two orientations of LP11</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/joule_heat.html">Heat a resistor with a DC voltage</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/lossy_cavity.html">Measure loss in a sealed cavity</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/mesh_exchange.html">Transfer a hot spot across two grids</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/modal_network.html">Join two guided-mode cavities</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/mode_convergence.html">Measure mode convergence</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/mode_converter.html">Convert guided modes with an offset insert</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/patterned_electrode.html">Select a finite top electrode</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/pml_search.html">Choose an absorber for a leaky slab</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/pockels_sweep.html">Reverse the electro-optic bias</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/port_topology.html">Split power between two guided modes</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/pulse_diffusion.html">Watch two hot spots diffuse</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/rail_transfer.html">Watch light cross between silicon waveguides</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/self_heating.html">Find the hot spot in a resistive neck</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/sensor_archive.html">Locate a hidden heater with two sensors</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/splitter_design.html">Shape a 70/30 photonic mode splitter</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/sweep_recycling.html">Measure the effect of warm starts</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/thermal_layout.html">Design a conductive path to a cold wall</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/thermo_optic.html">Tune a strip with a heat source</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/vector_fiber.html">Resolve the HE11 polarization pair</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/vector_waveguide.html">Find the fundamental vector mode</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/2D/width_sensitivity.html">Check a fabrication derivative</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="gallery/3D/index.html">3D — Scattering, transmission and transport</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/absorber_shadow.html">Image the shadow of a buried absorber</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/adaptive_source.html">Refine a surface source</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/bragg_scan.html">Build a three-pair Bragg reflector</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/cad_assembly.html">Mesh a STEP assembly</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/cad_component.html">Inspect a machined STEP component</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/cad_sink.html">Sew an IGES heat sink</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/field_benchmarks.html">Check three analytical solutions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/film_spectrum.html">Find a dielectric film’s transmission peak</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/guided_volume.html">Measure reflections in a straight guide</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/heated_ring.html">Tune a silicon microring with heat</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/local_mesh.html">Refine one absorbing inclusion</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/lossy_window.html">Track energy through a lossy window</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/moving_film.html">Read displacement from reflected phase</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/octree_corner.html">Refine a corner in three dimensions</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/polarized_cube.html">Rotate the radiation pattern of a dielectric cube</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/resonant_film.html">Track absorption through a dispersive film</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/ring_heater.html">Look beneath a microscopic ring heater</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/source_scan.html">Scan a source across a slab</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/thermal_feedback.html">Close an optical heating loop</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/thermal_slab.html">Cool a three-dimensional slab</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/3D/vector_cavity.html">Resolve the loss of a dielectric cavity</a></li>
-</ul>
-</details></li>
-<li class="toctree-l2 has-children"><a class="reference internal" href="gallery/extra/index.html">Extra — Laboratory and numerical methods</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/adaptive_heater.html">Control time steps during warm-up</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/alignment_budget.html">Find a fiber alignment tolerance</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/array_lobes.html">Steer scattering with a nanoparticle array</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/bead_capture.html">Watch a bead relax into an optical trap</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/coupled_newton.html">Compare nonlinear heater iterations</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/defect_light.html">Localize light inside a Bragg nanocavity</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/dipole_array.html">Steer a three-element optical antenna</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/maxwell_restarts.html">Compare two paths to the same transmitted field</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/metal_dispersion.html">Resolve a damped optical resonance</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/mirror_sag.html">Bend a micromirror with voltage</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/parallel_assembly.html">Time parallel stiffness assembly</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/preconditioned_diffusion.html">Compare preconditioners for diffusion</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/quadratic_tetrahedra.html">Compare linear and quadratic tetrahedra</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/repeated_systems.html">Reuse a mesh while changing absorption</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/sorting_speed.html">Choose a flow speed for acoustic sorting</a></li>
-<li class="toctree-l3"><a class="reference internal" href="gallery/extra/sparsity.html">See which nodes share a matrix entry</a></li>
-</ul>
-</details></li>
-</ul>
-</details></li>
-<li class="toctree-l1"><a class="reference internal" href="verification.html">Verification</a></li>
-<li class="toctree-l1"><a class="reference internal" href="scalability.html">Solver benchmarks</a></li>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Photonics</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="vector.html">Vector waveguide modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveguides.html">Build and compare waveguides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sectors.html">Rotational and mirror symmetry</a></li>
+<li class="toctree-l1"><a class="reference internal" href="eme.html">Eigenmode expansion</a></li>
+<li class="toctree-l1"><a class="reference internal" href="maxwell_3d.html">Three-dimensional Maxwell studies</a></li>
 <li class="toctree-l1"><a class="reference internal" href="periodic_cells.html">Periodic cells and validation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="native.html">C++</a></li>
-<li class="toctree-l1"><a class="reference internal" href="reference.html">Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="optical_design.html">Fitted fibers, bends and numerical checks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="coupled_photonics.html">Photonic bands and thermal feedback</a></li>
 </ul>
-</div>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Transport and coupled devices</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="diffusion.html">Steady diffusion</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multiphysics.html">Steady multiphysics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="device_design.html">Device design and verification</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design.html">Optical design studies</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Accuracy and performance</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="observables.html">Measure optical modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="verification.html">Numerical verification</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scalability.html">Solver scalability and benchmarks</a></li>
+</ul></div>
   
 </nav></div>
     </div>
@@ -714,6 +555,9 @@
         <i class="fa-solid fa-house"></i>
       </a>
     </li>
+    
+    <li class="breadcrumb-item"><a href="guide.html" class="nav-link">Modeling guide</a></li>
+    
     <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Getting started</span></li>
   </ul>
 </nav>

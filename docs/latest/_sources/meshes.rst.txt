@@ -49,10 +49,26 @@ Quality and limits
 ------------------
 
 Mean-ratio quality is one for a regular simplex and approaches zero for
-a degenerate one. Optimization tries constrained smoothing and tetrahedral
+a degenerate one. Use ``guide.mesh(fit_interfaces=True, quality_passes=2)``
+to repair a planar waveguide mesh. Each diagonal exchange uses two
+triangles of the same material forming a convex quadrilateral. This
+preserves the segmented boundary and material area. The default of zero
+passes retains the original grid.
+
+In 3D, optimization preserves prescribed wall planes and tries tetrahedral
 two-to-three and three-to-two flips. It fixes exterior and labeled
 interface nodes and checks the worst quality in each affected neighborhood.
 Thin cuts and slivers can remain. Check the report before solving.
+
+Run ``python validation/interface_quality.py`` to compare zero and two
+passes at three resolutions on an offset disk and a capped cylinder.
+The script reports the number of cells below 0.1, the minimum ratio,
+area or volume error against the analytical shape, and elapsed seconds.
+The cylinder uses Studio's native footprint path. It checks every cell
+against both cap planes. In that path the mesher projects nearby vertices
+radially before fitting and can split long chords on isolated walls.
+Extra work and extra cells on coarse grids are possible. Check solution
+convergence separately from the shape error.
 
 Resolve thin features explicitly. A sign-change test can miss a solid
 contained within one cell or multiple crossings of the same edge.
