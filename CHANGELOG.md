@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-26
+
 - Solve thermal and electrical contact resistance and bonded or frictionless mechanical interfaces on conforming tetrahedral assemblies.
 - Return tracked propagation constants from port sweeps and improve exposed-face detection on bored terminals.
 - Support finer cylinder wake grids with up to 20 lattice intervals across the obstacle.
@@ -244,7 +246,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.29.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.30.0
 [0.29.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.29.0
 [0.28.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.28.0
 [0.27.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.27.0
