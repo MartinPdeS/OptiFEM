@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-26
+
 - Add optional quality passes to planar waveguide meshes. Smooth interior nodes and swap triangle diagonals while retaining material edges.
 - Protect end planes and wall layers during tetrahedral optimization. Improve circular footprint fitting and recover curvature on isolated cylinder walls.
 - Add a reproducible comparison of interface accuracy, poor elements and meshing time in validation/interface_quality.py.
@@ -250,7 +252,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.30.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.31.0...HEAD
+[0.31.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.31.0
 [0.30.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.30.0
 [0.29.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.29.0
 [0.28.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.28.0
