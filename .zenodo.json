@@ -9,12 +9,12 @@
   "license": "mit",
   "upload_type": "software",
   "access_right": "open",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "keywords": [
     "finite element method",
     "optical diffusion",
     "fiber modes",
     "adaptive meshing"
   ],
-  "publication_date": "2026-12-25"
+  "publication_date": "2026-12-26"
 }
