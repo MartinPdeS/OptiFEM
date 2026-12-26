@@ -126,3 +126,79 @@ def design_focus(*, sample_rate, candidates, target, max_drop, offsets=(0.0,), l
         scores.append(dict(rates=pair.tolist(), radius=worst if complete else None, drop=drop, feasible=complete and drop <= max_drop))
     best = min((i for i, row in enumerate(scores) if row["feasible"]), key=lambda i: scores[i]["radius"], default=None)
     return dict(scores=scores, best=best, evaluations=len(cache))
+
+
+def cytometer(*, paths, diameter, wavelength, particle_index, power, medium_index=1.333, angle=(2, 15), center=(225e-6, 50e-6, 30e-6), waist=(12e-6, 25e-6), efficiency=0.7, seed=0):
+    """Sample incoherent scattering by homogeneous lossless spheres.
+
+    Parameters
+    ----------
+    paths : dict
+        Three-dimensional trace_particles output with times in seconds.
+    diameter, wavelength : float
+        Sphere diameter and vacuum wavelength in m. Size parameter 0.01 to 100.
+    particle_index, medium_index : float
+        Positive real indices with relative index between 0.5 and 2.
+    power : float
+        Unpolarized laser power in W, propagating along Y.
+    angle : pair
+        Inner and outer polar angles in degrees for full azimuth collection.
+    center, waist : array_like
+        Beam center (XYZ) and transverse 1/e² radii (XZ) in m.
+    efficiency : float
+        Quantum efficiency, between zero and one.
+    seed : int
+        Poisson counting seed.
+
+    Returns
+    -------
+    dict
+        Collection and total scattering cross sections in m², sampled power
+        in W, expected photoelectrons and Poisson counts per time interval.
+        Assumes negligible divergence, uniform spheres and no multiple scattering.
+    """
+    if (
+        not np.all(np.isfinite([diameter, wavelength, particle_index, power, medium_index, efficiency, *angle, *waist]))
+        or min(diameter, wavelength, particle_index, medium_index, *waist) <= 0
+        or power < 0
+        or not 0 <= efficiency <= 1
+        or len(waist) != 2
+        or len(angle) != 2
+        or not 0 <= angle[0] < angle[1] <= 180
+    ):
+        raise ValueError("Check optical inputs and collection angles.")
+    k = 2 * np.pi * medium_index / wavelength
+    x = k * diameter / 2
+    m = particle_index / medium_index
+    if not 0.01 <= x <= 100 or not 0.5 <= m <= 2:
+        raise ValueError("Unsupported size parameter or index ratio.")
+    order = int(np.ceil(x + 4.1 * x ** (1 / 3) + 3))
+    # Downward logarithmic derivative, upward Riccati-Bessel recurrence.
+    d = np.zeros(max(order, int(m * x)) + 51)
+    for n in range(len(d) - 1, 0, -1):
+        t = n / (m * x)
+        d[n - 1] = t - 1 / (t + d[n])
+    lo, hi = np.cos(np.deg2rad(angle[::-1]))
+    nodes, weights = np.polynomial.legendre.leggauss(order + 1)
+    mu = (hi + lo + (hi - lo) * nodes) / 2
+    prev = np.sin(x) + 1j * np.cos(x)
+    current = prev / x - np.cos(x) + 1j * np.sin(x)
+    first, second = 0j, 0j
+    total = 0.0
+    old, angular = 0.0, 1.0
+    for n in range(1, order + 1):
+        u, v = d[n] / m + n / x, m * d[n] + n / x
+        a = (u * current.real - prev.real) / (u * current - prev)
+        b = (v * current.real - prev.real) / (v * current - prev)
+        total += (2 * n + 1) * (abs(a) ** 2 + abs(b) ** 2)
+        tau = n * mu * angular - (n + 1) * old
+        factor = (2 * n + 1) / (n * (n + 1))
+        first += factor * (a * angular + b * tau)
+        second += factor * (b * angular + a * tau)
+        old, angular = angular, ((2 * n + 1) * mu * angular - (n + 1) * old) / n
+        prev, current = current, (2 * n + 1) * current / x - prev
+    section = np.pi * (hi - lo) / (2 * k * k) * (weights @ (abs(first) ** 2 + abs(second) ** 2))
+    peak = 2 * power * section / (np.pi * waist[0] * waist[1])
+    signal = beam_signal(paths=paths, center=center, waist=[waist[0], 1e30, waist[1]], weights=peak)
+    expected = (signal[:-1] + signal[1:]) * 0.5 * np.diff(paths["time"]) * efficiency * wavelength / (6.62607015e-34 * 299792458)
+    return dict(collected=section, total=2 * np.pi * total / (k * k), power=signal, expected=expected, counts=np.random.default_rng(seed).poisson(expected))

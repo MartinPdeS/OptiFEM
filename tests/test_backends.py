@@ -111,3 +111,25 @@ def test_auto_selection(monkeypatch):
     assert backends.select_backend(backend="auto", precision="float64", size=120000, compatible=True) == "cpu"
     assert calls == ["cuda"]
     assert backends.select_backend(backend="auto", precision="mixed", size=120000, compatible=True) == "metal"
+
+
+def test_automatic_precision():
+    mesh = fem.rectangle_mesh(size=(1, 1), shape=(12, 8))
+    capacitor = fem.ElectrostaticSolver(mesh=mesh, permittivity=3)
+    capacitor.set_voltage(boundary="x_min", voltage=3)
+    capacitor.set_voltage(boundary="x_max", voltage=0)
+    field = capacitor.solve(backend="auto", precision="auto")
+    assert field.precision == "float64" and field.backend == "cpu"
+    np.testing.assert_allclose(field.values, 3 * (1 - mesh.points[:, 0]), atol=1e-10)
+
+
+def test_remesh_warm_start():
+    mesh = fem.rectangle_mesh(size=(1, 0.7), shape=(12, 8))
+    previous = None
+    for level in range(3):
+        model = fem.ElectrostaticSolver(mesh=mesh, permittivity=3)
+        model.set_voltage(boundary="x_min", voltage=level + 1.0)
+        model.set_voltage(boundary="x_max", voltage=0)
+        previous = model.solve(backend="cpu", previous=previous, matrix_free=level == 2)
+        np.testing.assert_allclose(previous.values, (level + 1) * (1 - mesh.points[:, 0]), atol=1e-8)
+        mesh = mesh.refine(marked=mesh.points[mesh.cells, 0].mean(1) < 0.25)

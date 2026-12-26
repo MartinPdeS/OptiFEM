@@ -91,3 +91,12 @@ def test_dataset(tmp_path):
         np.testing.assert_array_equal(dataset[i], field(value=i))
     with pytest.raises(FileExistsError):
         fem.SweepDataset.create(directory=directory, cases=[{}])
+
+
+def test_sweep_memory(tmp_path):
+    dataset = fem.SweepDataset.create(directory=tmp_path / "limited", cases=[dict(n=n) for n in range(1, 4)])
+    records = []
+    with pytest.raises(MemoryError):
+        dataset.run(solve=lambda n: np.zeros(n), memory_bytes=1, case_bytes=5)
+    dataset.run(solve=lambda n: np.zeros(n), jobs=3, memory_bytes=10, case_bytes=6, monitor=lambda **data: records.append(data))
+    assert [r["output_bytes"] for r in records] == [8, 16, 24]

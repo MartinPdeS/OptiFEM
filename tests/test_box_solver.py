@@ -76,3 +76,16 @@ def test_coating_resistance():
         z = space.points[:, 2]
         np.testing.assert_allclose(state.values, 320 - 1e6 * (np.minimum(z, 1e-5) + np.maximum(z - 1e-5, 0) / 9), atol=1e-8, rtol=0)
         np.testing.assert_allclose(state.flux[:, 2], 1e6, rtol=1e-8)
+
+
+def test_checked_curvature_import():
+    """Reject a folded corner and accept an explicitly budgeted edge repair."""
+    corners = np.vstack((np.zeros(3), np.eye(3)))
+    edges = np.array([[0, 1], [1, 2], [2, 0], [0, 3], [1, 3], [2, 3]])
+    points = np.vstack((corners, corners[edges].mean(1)))
+    points[4, 0] = 0.1
+    mesh = fem.TetrahedralMesh(points=points, cells=[np.arange(10)])
+    with pytest.raises(ValueError, match="positive Jacobian"):
+        fem.from_tetrahedra(mesh=mesh, check_topology=True)
+    repaired = mesh.repair_curvature(max_shift=0.21)
+    assert fem.from_tetrahedra(mesh=repaired, check_topology=True).order == 2

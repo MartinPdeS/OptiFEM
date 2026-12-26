@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from time import perf_counter
 import json
 import os
 from uuid import uuid4
@@ -47,7 +48,7 @@ class SweepDataset:
         """Map one completed case read-only without retaining other fields."""
         return np.load(self._path(index), mmap_mode="r", allow_pickle=False)
 
-    def run(self, *, solve, jobs=1, rank=0, ranks=1):
+    def run(self, *, solve, jobs=1, rank=0, ranks=1, memory_bytes=None, case_bytes=None, monitor=None):
         """Compute only missing cases of one partition.
 
         Parameters
@@ -59,6 +60,12 @@ class SweepDataset:
             Maximum concurrent cases on this rank.
         rank, ranks : int
             Zero-based rank and world size. Launch each rank once.
+        memory_bytes, case_bytes : int, optional
+            Available worker memory per rank and conservative peak per case.
+            Bounds concurrency using caller estimates, without enforcing OS quotas.
+        monitor : callable, optional
+            Thread-safe callback receiving index, seconds and output_bytes
+            for each newly completed case.
 
         Returns
         -------
@@ -66,6 +73,12 @@ class SweepDataset:
             Number of newly published cases on this rank.
         """
         jobs = _workers(workers=jobs)
+        if memory_bytes is not None or case_bytes is not None:
+            if any(type(v) is not int or v <= 0 for v in (case_bytes, memory_bytes)):
+                raise ValueError("Provide positive memory and per-case byte estimates.")
+            jobs = min(jobs, memory_bytes // case_bytes)
+            if jobs < 1:
+                raise MemoryError("A single case exceeds the rank memory budget.")
         if type(rank) is not int or type(ranks) is not int or not 0 <= rank < ranks:
             raise ValueError("Invalid rank or world size.")
 
@@ -77,6 +90,7 @@ class SweepDataset:
                 if path.exists():
                     self[index]
                     continue
+                start = perf_counter()
                 field = np.asarray(solve(**self.cases[index]))
                 if field.dtype.kind not in "iufc" or not field.size:
                     raise ValueError("Provide nonempty numeric fields.")
@@ -90,6 +104,8 @@ class SweepDataset:
                     os.link(temporary, path)
                 finally:
                     temporary.unlink(missing_ok=True)
+                if monitor is not None:
+                    monitor(index=index, seconds=perf_counter() - start, output_bytes=field.nbytes)
                 del field
                 written += 1
             return written
@@ -100,7 +116,7 @@ class SweepDataset:
             return sum(pool.map(compute, range(jobs)))
 
 
-def distributed_cg(*, comm, operator, global_nodes, rhs, rtol=1e-9, max_iterations=500):
+def distributed_cg(*, comm, operator, global_nodes, rhs, rtol=1e-9, max_iterations=500, initial=None, checkpoint=None, interval=50, monitor=None):
     """Solve a partitioned real SPD scalar system using MPI Jacobi CG.
 
     Parameters
@@ -117,6 +133,16 @@ def distributed_cg(*, comm, operator, global_nodes, rhs, rtol=1e-9, max_iteratio
         Local integrated load contributions before interface summation.
     rtol, max_iterations : float, int
         Identical global relative residual tolerance and step budget.
+    initial : array_like or path, optional
+        Local initial values or checkpoint directory. Restart recomputes
+        the true residual. Preserve rank layout and global node numbering.
+    checkpoint : path, optional
+        Directory for atomic rank snapshots. Use one directory per job.
+    interval : int
+        Iterations between snapshots, also written on convergence.
+    monitor : callable, optional
+        Receives iteration and relative_residual on every rank. Residuals
+        are recursive estimates until checked at convergence.
 
     Returns
     -------
@@ -134,13 +160,27 @@ def distributed_cg(*, comm, operator, global_nodes, rhs, rtol=1e-9, max_iteratio
         if type(max_iterations) is not int or max_iterations < 1 or not 0 < rtol < 1:
             raise ValueError("Check iteration controls.")
         diagonal = operator.diagonal()
-    except (TypeError, ValueError, AttributeError, OverflowError, RuntimeError) as exc:
+        if type(interval) is not int or interval < 1:
+            raise ValueError("Check snapshot interval.")
+        filename = f"rank-{comm.Get_rank()}.npz"
+        if isinstance(initial, (str, os.PathLike)):
+            with np.load(Path(initial) / filename, allow_pickle=False) as saved:
+                if not np.array_equal(saved["ids"], ids) or int(saved["size"]) != comm.Get_size():
+                    raise ValueError("Checkpoint partition mismatch.")
+                initial = saved["solution"]
+        guess = np.zeros_like(load) if initial is None else _real(values=initial, name="initial").copy()
+        if guess.shape != load.shape:
+            raise ValueError("Check initial vector.")
+        if checkpoint is not None:
+            Path(checkpoint).mkdir(parents=True, exist_ok=True)
+    except Exception as exc:
         error = str(exc)
-    checks = comm.allgather((error, rtol, max_iterations))
+    controls = (max_iterations, interval, initial is None, checkpoint is None, monitor is None)
+    checks = comm.allgather((error, rtol, controls))
     for message, tolerance, limit in checks:
         if message is not None:
             raise ValueError(message)
-        if tolerance != rtol or limit != max_iterations:
+        if tolerance != rtol or limit != controls:
             raise ValueError("All ranks must use identical tolerances and limits.")
     # Hash ownership for discovery only. No rank needs a global node vector.
     size = comm.Get_size()
@@ -199,16 +239,51 @@ def distributed_cg(*, comm, operator, global_nodes, rhs, rtol=1e-9, max_iteratio
         if comm.allreduce(int(np.any(diagonal <= 0) or not np.isfinite(diagonal).all())):
             raise ValueError("CG requires a positive finite diagonal.")
         load = accumulate(load)
-        residual = load.copy()
-        solution = np.zeros_like(load)
+        solution = guess
+        if initial is not None:
+            # Resolve stale duplicate interface entries using the owning rank.
+            solution = accumulate(np.where(owned, guess, 0.0))
+
+        def publish(iteration, relative, done):
+            """Propagate output failures collectively before the next exchange."""
+            write = checkpoint is not None and (done or iteration % interval == 0)
+            if monitor is None and not write:
+                return
+            failure = None
+            try:
+                if write:
+                    target = Path(checkpoint) / filename
+                    temporary = target.with_suffix("." + uuid4().hex + ".tmp")
+                    try:
+                        with temporary.open("xb") as stream:
+                            np.savez(stream, ids=ids, solution=solution, size=size, iteration=iteration)
+                        os.replace(temporary, target)
+                    finally:
+                        temporary.unlink(missing_ok=True)
+                if monitor is not None:
+                    monitor(iteration=iteration, relative_residual=relative)
+            except Exception as exc:
+                failure = str(exc)
+            for problem in comm.allgather(failure):
+                if problem is not None:
+                    raise RuntimeError(problem)
+
+        residual = load.copy() if initial is None else load - accumulate(operator @ solution)
         norm = dot(load, load)
         if not np.isfinite(norm):
             raise ValueError("Nonfinite global load norm.")
         if norm == 0:
+            solution.fill(0)
+            publish(0, 0.0, True)
             return solution
+        if initial is not None:
+            relative = np.sqrt(dot(residual, residual) / norm)
+            if relative <= rtol:
+                publish(0, relative, True)
+                return solution
         direction = None
         previous = 0.0
-        for _ in range(max_iterations):
+        for iteration in range(1, max_iterations + 1):
             correction = residual / diagonal
             energy = dot(correction, residual)
             direction = correction if direction is None else correction + (energy / previous) * direction
@@ -219,11 +294,14 @@ def distributed_cg(*, comm, operator, global_nodes, rhs, rtol=1e-9, max_iteratio
             solution += (energy / curvature) * direction
             residual -= (energy / curvature) * product
             previous = energy
-            if dot(residual, residual) <= rtol**2 * norm:
+            relative = np.sqrt(dot(residual, residual) / norm)
+            if relative <= rtol:
                 residual = load - accumulate(operator @ solution)
-                if dot(residual, residual) <= rtol**2 * norm:
-                    return solution
+                relative = np.sqrt(dot(residual, residual) / norm)
                 direction = None
+            publish(iteration, relative, relative <= rtol or iteration == max_iterations)
+            if relative <= rtol:
+                return solution
         raise RuntimeError("Distributed CG failed the global residual check.")
     finally:
         channel.Free()

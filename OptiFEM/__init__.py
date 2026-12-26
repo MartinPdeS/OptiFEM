@@ -35,18 +35,26 @@ from .coupling import CoupledSystem, CoupledState, FieldTransfer
 from .photonics import PlanarMaxwell, GuidedPorts, Resonances, connect_ports, drude_lorentz
 from .photothermal import PhotothermalResult, solve_photothermal
 from .cad import CAD
+from .devices import CompactCircuit, fit_circuit, port_sweep, polarization_block, optimize_volume_port
 from .resonator import MaxwellVolume, VectorResonances, radial_stretch, gaussian_sheet
-from .focusing import sheath_study, beam_signal, design_focus
+from .focusing import cytometer, sheath_study, beam_signal, design_focus
 from .wake import channel_wake
 from .flowcell import turbulent_channel, extrude_channel, focused_flow, crossing_events, trace_particles, flow_cell
-from .continuum import EnthalpyHeat, FlowResult, laminar_flow
+from .interfaces import droplet_step, membrane_step
+from .continuum import EnthalpyHeat, FlowClosure, FlowResult, laminar_flow
+from .fluidics import sst_step, modal_wall_step, particle_force_density, particle_force, compliant_channel_step, suspension_step, sliding_wall_step
 from .inverse_design import PortOptimizer, PortDesign
 from .schwarz import SchwarzSolver
 from .envelope import propagate_envelope
 from .ring import Microring
 from . import geometries
 
+from .equations import reaction_diffusion, reaction_system
+
 __all__ = [
+    "reaction_diffusion",
+    "reaction_system",
+    "cytometer",
     "yee_pulse",
     "goal_refine",
     "solve_goal",
@@ -65,9 +73,24 @@ __all__ = [
     "solve_bloch_3d",
     "CAD",
     "MaxwellVolume",
+    "CompactCircuit",
+    "fit_circuit",
+    "port_sweep",
+    "polarization_block",
+    "optimize_volume_port",
     "VectorResonances",
     "EnthalpyHeat",
     "FlowResult",
+    "FlowClosure",
+    "droplet_step",
+    "membrane_step",
+    "suspension_step",
+    "particle_force",
+    "particle_force_density",
+    "sst_step",
+    "modal_wall_step",
+    "sliding_wall_step",
+    "compliant_channel_step",
     "focused_flow",
     "crossing_events",
     "extrude_channel",

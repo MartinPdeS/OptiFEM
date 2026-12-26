@@ -103,7 +103,9 @@ fields in V/m. A phase difference of 90° gives a coherent superposition.
    print(fem.verify_network(scattering=network.scattering, lossless=True))
 
 Use the TE/TM port formulation for a guide with conducting sidewalls
-and uniform, lossless, simply connected ends. Channels are ordered by
+and straight, lossless, simply connected ends. The cross-section can
+contain multiple positive isotropic dielectrics. Keep it constant along
+each lead. Loaded ports use hybrid edge and nodal modes. Channels are ordered by
 decreasing propagation constant within each lead, lower plane first.
 The incoming amplitudes are square roots of watts. The following
 launches the first two modes with 0.5 W each.
@@ -126,3 +128,30 @@ launches the first two modes with 0.5 W each.
 Check that the intended modes propagate before exciting them. Eigenvectors
 can change sign or rotate in degenerate subspaces. Compare powers across
 mesh changes and match modal bases before interpreting phase changes.
+
+
+From a device to a circuit
+--------------------------
+
+Run ``python examples/vector_cascade.py`` for a 960–1040 nm insert
+study. ``optimize_volume_port`` optimizes regional relative permittivity
+using the reciprocal full-vector derivative of complex transmission.
+The leads and mesh remain fixed. Fabrication errors here are sampled
+material offsets. The subsequent dispersive sweep evaluates low,
+nominal and high permittivity and connects two identical networks.
+The coarse grid demonstrates the workflow. Refine both the mesh and
+the lead lengths before interpreting device performance.
+
+``port_sweep`` tracks field overlap and sign independently at each end.
+A channel cutoff requires separate bands. Degenerate modes need a
+consistent external basis. For a calibrated pair of polarizations,
+``polarization_block`` transforms the selected complex scattering
+submatrix into the chosen orthonormal bases.
+
+Given complex scattering samples at fixed reference planes, use
+``fit_circuit`` with frequencies in Hz and a chosen number of simple
+poles. For the negative imaginary time convention the loaded Q equals
+the real pole frequency divided by twice the magnitude of its imaginary
+part. Check the fit on withheld samples, verify passivity and vary the
+order. A flat direct term limits its bandwidth. A stable fit alone does
+not certify passivity or resolve an undersampled linewidth.

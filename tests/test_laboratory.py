@@ -89,3 +89,13 @@ def test_invalid_controls(parameters):
     """Reject unsupported controls before allocating a dipole system."""
     with pytest.raises(ValueError):
         run_experiment(study="ensemble", parameters=parameters)
+
+
+def test_detector_scaling():
+    """Power is linear and returned reports cannot modify cached flow data."""
+    first = run_experiment(study="sheath")
+    first["channel"]["widths"][0] = None
+    second = run_experiment(study="sheath", parameters={"power": 2})
+    np.testing.assert_allclose(second["channel"]["signal"], 2 * np.asarray(first["channel"]["signal"]))
+    assert second["channel"]["widths"][0] is not None
+    assert second["channel"]["points"] == first["channel"]["points"]

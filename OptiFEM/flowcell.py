@@ -9,7 +9,7 @@ from .space import FunctionSpace
 from .mixed import ConstrainedSystem
 
 
-def trace_particles(*, mesh, velocity, seeds, duration, steps, diameter=None, viscosity=1e-3, particle_density=1000.0, fluid_density=1000.0, gravity=None, temperature=None, seed=0, force=None, initial_velocity=None, release=0):
+def trace_particles(*, mesh, velocity, seeds, duration, steps, diameter=None, viscosity=1e-3, particle_density=1000.0, fluid_density=1000.0, gravity=None, temperature=None, seed=0, force=None, initial_velocity=None, release=0, force_density=None):
     """Integrate dilute point tracers on a linear simplex mesh by midpoint steps.
 
     Parameters
@@ -39,6 +39,8 @@ def trace_particles(*, mesh, velocity, seeds, duration, steps, diameter=None, vi
         Called with time in seconds, positions in m and particle indices
         as keyword arguments time, positions and indices. Return external
         force in N, broadcastable to (active particles, dimension).
+    force_density : array_like, optional
+        Force per particle volume (cells, dimension), in N/m³.
     initial_velocity : array_like, optional
         Velocity at release in m/s, defaulting to the local fluid velocity.
     release : int or array_like
@@ -81,13 +83,17 @@ def trace_particles(*, mesh, velocity, seeds, duration, steps, diameter=None, vi
     if releases.dtype.kind not in "iu" or np.any(releases < 0) or np.any(releases >= steps):
         raise ValueError("Choose integer release steps inside the observation window")
     dt = duration / steps
-    if diameter is None and any(v is not None for v in (gravity, temperature, force, initial_velocity)):
+    if diameter is None and any(v is not None for v in (gravity, temperature, force, initial_velocity, force_density)):
         raise ValueError("Set particle diameter to use drag, external forces or diffusion")
     if diameter is not None:
         sizes = np.broadcast_to(_real(values=diameter, name="diameter"), (len(starts),))
         densities = np.broadcast_to(_real(values=particle_density, name="particle density"), sizes.shape)
         if np.any(sizes <= 0) or np.any(densities <= 0) or not 0 < viscosity < np.inf or not 0 < fluid_density < np.inf:
             raise ValueError("Use positive diameters, densities and viscosity")
+        if force_density is not None:
+            force_density = _real(values=force_density, name="force density")
+            if force_density.shape != (len(mesh.cells), starts.shape[1]):
+                raise ValueError("Match force vectors to mesh cells.")
         drag = 3 * np.pi * viscosity * sizes
         volume = np.pi * sizes**3 / 6
         tau = densities * volume / drag
@@ -164,6 +170,8 @@ def trace_particles(*, mesh, velocity, seeds, duration, steps, diameter=None, vi
                 new = releases[active] == n
                 velocities[active[new]] = flow[new]
             equilibrium = travel / dt + settling[active]
+            if force_density is not None:
+                equilibrium += force_density[ids] * (volume[active] / drag[active])[:, None]
             if force is not None:
                 applied = force(time=n * dt, positions=start, indices=active)
                 equilibrium += _real(values=applied, name="particle force") / drag[active, None]
@@ -216,11 +224,16 @@ def extrude_channel(*, section, depth, layers=4, grading=1.0):
     return FunctionSpace(points=points, cells=cells)
 
 
-def turbulent_channel(*, mesh, friction_reynolds, viscosity, density):
+def turbulent_channel(*, mesh, friction_reynolds, viscosity, density, model="cess", intervals=160):
     """Solve the fully developed plane-channel mean momentum balance.
 
     Parameters
     ----------
+    model : str
+        "cess" or "sst". SST solves the steady Menter SST-2003m transport
+        equations across the half-gap in wall units, without inlet development.
+    intervals : int
+        Number of wall-normal SST intervals, independent of display resolution.
     mesh : FunctionSpace
         Linear triangular mesh of an unobstructed xy rectangle in metres.
     friction_reynolds : float
@@ -235,13 +248,14 @@ def turbulent_channel(*, mesh, friction_reynolds, viscosity, density):
         One steady velocity frame (1, nodes, 2) in m/s, pressure (1, nodes)
         in Pa relative to the outlet, nodal eddy viscosity ratio, pressure
         drop (Pa), bulk speed (m/s), wall shear magnitude (Pa) and relative
-        boundary flux imbalance. The Cess closure models a smooth wall
-        and supplies no instantaneous fluctuations or particle dispersion.
+        boundary flux imbalance. SST also reports nodal kinetic energy
+        (m²/s²) and specific dissipation rate (1/s). Both smooth-wall models
+        omit instantaneous fluctuations and particle dispersion.
 
     Notes
     -----
     Integrate the linear total shear from the nearest wall to the center.
-    The closure uses equation 3.1 of "Optimisation and modelling of eddy
+    The Cess closure uses equation 3.1 of "Optimisation and modelling of eddy
     viscosity in the resolvent analysis of turbulent channel flows", JFM.
     """
     if not 180 <= friction_reynolds <= 5200 or not 0 < viscosity < np.inf or not 0 < density < np.inf:
@@ -259,14 +273,26 @@ def turbulent_channel(*, mesh, friction_reynolds, viscosity, density):
     friction_speed = friction_reynolds * viscosity / (density * half)
     shear = density * friction_speed**2
     # Integrate in wall units, resolving the viscous sublayer independently of the display grid.
-    eta = np.linspace(0, 1, int(np.ceil(16 * friction_reynolds)) + 1)
-    radius = 1 - eta
-    damping = -np.expm1(-friction_reynolds * eta / 25.4)
-    mixing = (0.426 * friction_reynolds / 3) * (1 - radius**2) * (1 + 2 * radius**2) * damping
-    ratio = (np.hypot(1, mixing) - 1) / 2
-    slope = friction_speed * friction_reynolds * radius / (1 + ratio)
-    profile = np.r_[0, np.cumsum((slope[:-1] + slope[1:]) * 0.5 / (len(eta) - 1))]
-    bulk = np.mean((profile[:-1] + profile[1:]) * 0.5)
+    diagnostics = {}
+    if model == "cess":
+        eta = np.linspace(0, 1, int(np.ceil(16 * friction_reynolds)) + 1)
+        radius = 1 - eta
+        damping = -np.expm1(-friction_reynolds * eta / 25.4)
+        mixing = (0.426 * friction_reynolds / 3) * (1 - radius**2) * (1 + 2 * radius**2) * damping
+        ratio = (np.hypot(1, mixing) - 1) / 2
+        slope = friction_speed * friction_reynolds * radius / (1 + ratio)
+        profile = np.r_[0, np.cumsum((slope[:-1] + slope[1:]) * 0.5 / (len(eta) - 1))]
+        bulk = np.mean((profile[:-1] + profile[1:]) * 0.5)
+    elif model == "sst":
+        wall, ratio, energy, omega = _sst_profile(reynolds=friction_reynolds, intervals=intervals)
+        eta = wall / friction_reynolds
+        slope = (1 - eta) / (1 + ratio)
+        profile = friction_speed * np.r_[0, np.cumsum((slope[:-1] + slope[1:]) * 0.5 * np.diff(wall))]
+        bulk = np.sum((profile[:-1] + profile[1:]) * 0.5 * np.diff(eta))
+        ordinate = np.minimum(y - y.min(), y.max() - y) / half
+        diagnostics = dict(turbulent_energy=np.interp(ordinate, eta, energy) * friction_speed**2, specific_dissipation=np.interp(ordinate, eta, omega) * friction_speed**2 * density / viscosity)
+    else:
+        raise ValueError("Choose cess or sst.")
     distance = np.minimum(y - y.min(), y.max() - y) / half
     speed = np.interp(distance, eta, profile)
     pressure = shear * (x.max() - x) / half
@@ -276,10 +302,10 @@ def turbulent_channel(*, mesh, friction_reynolds, viscosity, density):
         fluxes.append(mesh.boundary_measures[ids] @ speed[mesh.boundary_facets[ids]].mean(1))
     if min(fluxes) <= 0:
         raise ValueError("Resolve the channel interior on both ends")
-    return dict(velocity=np.column_stack((speed, np.zeros_like(speed)))[None], pressure=pressure[None], eddy_ratio=np.interp(distance, eta, ratio), drop=shear * length / half, bulk=bulk, shear=shear, imbalance=abs(1 - fluxes[1] / fluxes[0]))
+    return dict(**diagnostics, velocity=np.column_stack((speed, np.zeros_like(speed)))[None], pressure=pressure[None], eddy_ratio=np.interp(distance, eta, ratio), drop=shear * length / half, bulk=bulk, shear=shear, imbalance=abs(1 - fluxes[1] / fluxes[0]))
 
 
-def flow_cell(*, mesh, speed, viscosity, density, steps=0, duration=None, wall_temperature=None, inlet_temperature=293.15, diffusivity=1.43e-7, mixing=False, progress=None):
+def flow_cell(*, mesh, speed, viscosity, density, steps=0, duration=None, wall_temperature=None, inlet_temperature=293.15, diffusivity=1.43e-7, mixing=False, progress=None, closure=None):
     """Solve a planar or rectangular 3D channel with a parabolic left inlet and free right outlet.
 
     Parameters
@@ -297,6 +323,8 @@ def flow_cell(*, mesh, speed, viscosity, density, steps=0, duration=None, wall_t
         Thermal or solute diffusivity in m²/s.
     mixing : bool
         Transport a unit concentration entering in the upper half.
+    closure : FlowClosure, optional
+        Shear or eddy viscosity model. Smagorinsky requires transient 3D flow.
     progress : callable, optional
         Receives completed step number.
 
@@ -344,7 +372,7 @@ def flow_cell(*, mesh, speed, viscosity, density, steps=0, duration=None, wall_t
         if steps:
             scalar.append(np.full(len(x), 0.0 if mixing else inlet_temperature))
     for n in range(1, max(steps, 1) + 1):
-        flow = laminar_flow(mesh=mesh, viscosity=viscosity, density=density, boundary_velocity=profile[boundary] * min(1, 2 * n / max(steps, 1)), outlet="x_max", previous=previous, dt=dt)
+        flow = laminar_flow(mesh=mesh, viscosity=viscosity, density=density, boundary_velocity=profile[boundary] * min(1, 2 * n / max(steps, 1)), outlet="x_max", previous=previous, dt=dt, closure=closure)
         frames.append(flow.velocity)
         pressure_frames.append(flow.pressure)
         if steps:
@@ -469,3 +497,59 @@ def crossing_events(*, paths, plane, axis=0):
     time = times[i] + fraction * dt
     order = np.argsort(time, kind="stable")
     return dict(particle=particles[order], time=time[order], position=(start + fraction[:, None] * jump)[order], velocity=(jump / dt[:, None])[order])
+
+
+def _sst_profile(*, reynolds, intervals):
+    """Solve fully developed SST-2003m with symmetry at the centerline.
+
+    Wall units remove density and viscosity. Use the exact shear balance
+    to update the mean shear at each Picard iteration. See the Turbulence
+    Modeling Resource, https://tmbwg.github.io/turbmodels/sst.html.
+    """
+    if type(intervals) is not int or not 48 <= intervals <= 1024:
+        raise ValueError("Choose 48–1024 wall-normal intervals.")
+    y = np.expm1(np.linspace(0, np.log1p(reynolds), intervals + 1))
+    spacing = np.diff(y)
+    width = 0.5 * (spacing + np.r_[spacing[1:], 0])
+    distance = y[1:]
+    energy = 3 * (1 - np.exp(-y / 12)) ** 2
+    omega = 1 / (0.123 * (y + 0.01)) + 80 / (y + 0.01) ** 2
+    omega[0] = 60 / (0.075 * spacing[0] ** 2)
+    shear = (1 - y / reynolds) / (1 + energy / omega)
+
+    def transport(*, diffusion, source, sink, wall_value):
+        conductance = (diffusion[:-1] + diffusion[1:]) / (2 * spacing)
+        diagonal = conductance + np.r_[conductance[1:], 0] + sink * width
+        rhs = source * width
+        rhs[0] += conductance[0] * wall_value
+        for i in range(1, intervals):
+            factor = conductance[i] / diagonal[i - 1]
+            diagonal[i] -= factor * conductance[i]
+            rhs[i] += factor * rhs[i - 1]
+        answer = np.empty_like(y)
+        answer[0] = wall_value
+        answer[-1] = rhs[-1] / diagonal[-1]
+        for i in range(intervals - 1, 0, -1):
+            answer[i] = (rhs[i - 1] + conductance[i] * answer[i + 1]) / diagonal[i - 1]
+        return answer
+
+    for _ in range(2500):
+        k, w = energy[1:], omega[1:]
+        cross = 2 * 0.856 * np.gradient(energy, y)[1:] * np.gradient(omega, y)[1:] / w
+        cross[-1] = 0
+        viscous = 500 / (distance**2 * w)
+        turbulent = np.sqrt(k) / (0.09 * w * distance)
+        blend = np.tanh(np.minimum(np.maximum(turbulent, viscous), 4 * 0.856 * k / (np.maximum(cross, 1e-10) * distance**2)) ** 4)
+        limiter = np.tanh(np.maximum(2 * turbulent, viscous) ** 2)
+        ratio = np.r_[0, 0.31 * k / np.maximum(0.31 * w, abs(shear[1:]) * limiter)]
+        shear = (1 - y / reynolds) / (1 + ratio)
+        production = np.minimum(ratio[1:] * shear[1:] ** 2, 0.9 * k * w)
+        cross *= 1 - blend
+        next_k = transport(diffusion=1 + ratio * np.r_[0.85, 1 - 0.15 * blend], source=production, sink=0.09 * w, wall_value=0)
+        next_w = transport(diffusion=1 + ratio * np.r_[0.5, 0.856 - 0.356 * blend], source=(0.44 + (5 / 9 - 0.44) * blend) * production / ratio[1:] + np.maximum(cross, 0), sink=(0.0828 - 0.0078 * blend) * w - np.minimum(cross, 0) / w, wall_value=omega[0])
+        residual = max(np.max(abs(next_k[1:] / k - 1)), np.max(abs(next_w[1:] / w - 1)))
+        if residual < 1e-7:
+            return y, ratio, energy, omega
+        energy += 0.35 * (next_k - energy)
+        omega += 0.35 * (next_w - omega)
+    raise RuntimeError("The SST channel transport equations did not converge.")

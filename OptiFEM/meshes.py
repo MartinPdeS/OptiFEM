@@ -486,7 +486,9 @@ def from_tetrahedra(*, mesh, check_topology=False):
         Linear or quadratic geometry, including compact volume labels.
     check_topology : bool
         Check shared faces, repeated cells and quadratic edge ownership
-        before assembly. Requires additional memory for the face table.
+        before assembly. For quadratic cells also require positive
+        Bernstein bounds on the Jacobian throughout each element.
+        Requires additional memory for the face table.
 
     Returns
     -------
@@ -497,6 +499,10 @@ def from_tetrahedra(*, mesh, check_topology=False):
         report = mesh.topology()
         if not report["valid"]:
             raise ValueError(f"Inconsistent tetrahedral connectivity: {report}")
+        if mesh.cells.shape[1] == 10:
+            suspect = np.flatnonzero(mesh.jacobian_bounds()[:, 0] <= 0)
+            if suspect.size:
+                raise ValueError(f"Cannot certify a positive Jacobian for {suspect.size} tetrahedra, starting at cell {suspect[0]}. Check curvature or refine before assembly.")
     points, cells, labels, names = mesh.points, mesh.cells, mesh.labels, list(mesh.names)
     if cells.shape[1] == 4:
         return FunctionSpace._from_native(space=_native.Space(points, cells, labels, names))

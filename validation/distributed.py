@@ -1,5 +1,6 @@
 """Launch with mpiexec -n 4 python validation/distributed.py."""
 
+from tempfile import TemporaryDirectory
 from time import perf_counter
 from mpi4py import MPI
 import numpy as np
@@ -29,6 +30,19 @@ for repeat in range(6):
     assert error < 1e-7
 if rank == 0:
     print(f"{size} ranks, {size * len(mesh.cells)} tetrahedra, warm quartiles (s) {np.percentile(durations[1:], [25, 50, 75])}, max error {error:.3g}", flush=True)
+with TemporaryDirectory() as folder:
+    options = dict(comm=comm, operator=operator, global_nodes=ids, rhs=load, rtol=1e-10, checkpoint=folder)
+    try:
+        fem.distributed_cg(**options, max_iterations=3)
+    except RuntimeError as exc:
+        assert "global residual" in str(exc)
+    else:
+        raise AssertionError("Expected incomplete solve")
+    resumed = fem.distributed_cg(**options, initial=folder)
+    np.testing.assert_allclose(resumed, exact, atol=1e-7, rtol=0)
+    history = []
+    fem.distributed_cg(**options, initial=folder, monitor=lambda **record: history.append(record))
+    assert len(history) == 1 and history[0]["iteration"] == 0
 # An invalid ID on a single rank must fail collectively.
 if rank == 0:
     ids[0] = -1

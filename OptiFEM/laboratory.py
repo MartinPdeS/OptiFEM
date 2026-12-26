@@ -1,9 +1,11 @@
 """Bounded engineering experiments for the Studio digital laboratory."""
 
+from functools import lru_cache
 from math import erf
 import numpy as np
+from .equations import reaction_diffusion
 from .wake import cylinder_wake
-from .focusing import sheath_study
+from .focusing import sheath_study, cytometer
 from .time_domain import yee_pulse
 from .continuum import laminar_flow
 from .potential import acoustic_pressure, acoustic_resonance, magnetostatic_2d
@@ -12,7 +14,8 @@ from .ring import Microring
 from .polarimetry import retarder, mueller_matrix
 from .box_solver import BoxPoisson
 from .inverse_design import PortOptimizer
-from .meshes import rectangle_mesh
+from .meshes import rectangle_mesh, box_mesh
+from .fluidics import suspension_step
 from .photonics import PlanarMaxwell, connect_ports
 from .optimization import robust_front
 
@@ -22,8 +25,9 @@ def _report(*, axes, maps, metrics, refinement, levels, values, reference, inter
     return dict(axes=axes, maps={name: np.asarray(field).tolist() for name, field in maps.items()}, metrics={name: float(value) for name, value in metrics.items()}, refinement=refinement, levels=list(levels), values=list(map(float, values)), reference=reference, interpretation=interpretation)
 
 
-def _sheath(*, sample, lower, upper):
-    """Measure passage through a virtual detector downstream of two side ports."""
+@lru_cache(maxsize=3)
+def _focused_paths(*, sample, lower, upper):
+    """Reuse the velocity and particle paths across optical parameter changes."""
     levels = []
     drops = []
     widths = []
@@ -45,9 +49,16 @@ def _sheath(*, sample, lower, upper):
             ids = ids[np.argsort(x[ids])]
             rows.append(np.interp(np.linspace(0, 300e-6, 201), x[ids], values[ids]))
         maps[title] = rows
+    return run, maps, levels, tuple(drops), tuple(widths)
+
+
+def _sheath(*, sample, lower, upper, diameter, wavelength, index, power, aperture):
+    """Measure passage through a virtual detector downstream of two side ports."""
+    run, maps, levels, drops, widths = _focused_paths(sample=sample, lower=lower, upper=upper)
     events = run["events"]
+    detector = cytometer(paths=run["paths"], diameter=diameter * 1e-6, wavelength=wavelength * 1e-9, particle_index=index, power=power * 0.001, angle=(2, aperture))
     count = len(events["time"])
-    metrics = {"Final count / 27": count, "Pressure drop (Pa)": drops[-1], "Outlet (nL/s)": run["outlet"] * 1e12}
+    metrics = {"Peak optical power (nW)": max(detector["power"]) * 1e9, "Photoelectrons": sum(detector["counts"]), "Collected area (µm²)": detector["collected"] * 1e12, "Final count / 27": count, "Pressure drop (Pa)": drops[-1], "Outlet (nL/s)": run["outlet"] * 1e12}
     if run["width"] is not None:
         metrics["Core span (µm)"] = widths[-1]
     report = _report(
@@ -58,7 +69,7 @@ def _sheath(*, sample, lower, upper):
         levels=levels,
         values=drops,
         reference=f"Sample and sheath flows sum to {sample + lower + upper:g} nL/s. The outlet should carry this total. Relative flux defect {run['imbalance']:.2g}.",
-        interpretation="Opposed jets squeeze the central sample. The detector at 225 µm measures first crossings. Span covers the 27 seeded trajectories. The signal sums Gaussian overlap in arbitrary units.",
+        interpretation="Opposed jets squeeze the central sample. The detector at 225 µm measures first crossings. Span covers the 27 seeded trajectories. The laser illuminates independent tracer spheres in water. Diameter affects scattering only. A 2° central stop excludes the direct beam. Counts include shot noise at 70% quantum efficiency.",
     )
     if count < 27:
         report["warning"] = "Incomplete detection. A width requires all 27 particles."
@@ -67,13 +78,68 @@ def _sheath(*, sample, lower, upper):
         points=(paths["positions"] * 1e6).round(5).tolist(),
         time=(paths["time"] * 1000).tolist(),
         stops=[float(t * 1000) if np.isfinite(t) else None for t in paths["stop"]],
-        signal=run["signal"].tolist(),
+        signal=(detector["power"] * 1e9).tolist(),
+        electrons=detector["counts"].tolist(),
+        expected=detector["expected"].tolist(),
         crossings=(events["time"] * 1000).tolist(),
         ids=events["particle"].tolist(),
         positions=(events["position"] * 1e6).tolist(),
-        widths=widths,
+        widths=list(widths),
     )
     return report
+
+
+def _suspension(*, diameter, drive, viscosity):
+    """Apply a constant lateral force to three spheres and resolve fluid feedback."""
+    peaks = []
+    for n in (5, 7, 9):
+        mesh = box_mesh(size=(100e-6,) * 3, shape=(n,) * 3)
+        fluid = np.zeros_like(mesh.points)
+        centers = np.array([[30, 40, 50], [50, 50, 50], [70, 55, 50]]) * 1e-6
+        velocity = np.zeros_like(centers)
+        for _ in range(4):
+            step = suspension_step(mesh=mesh, previous=fluid, positions=centers, velocities=velocity, diameter=diameter * 1e-6, particle_density=1050, stiffness=0.00001, dt=2e-7, viscosity=viscosity * 0.001, density=1000, boundary_velocity=0, external_force=[drive * 1e-12, 0, 0])
+            fluid = step["flow"].velocity
+            centers, velocity = step["positions"], step["velocities"]
+        peaks.append(np.linalg.norm(fluid, axis=1).max() * 1e6)
+    x, y, z = mesh.points.T
+    mid = np.where(np.isclose(z, 50e-6))[0]
+    ids = mid[np.lexsort((x[mid], y[mid]))]
+    return _report(
+        axes=[["X (µm)", 0, 100], ["Y (µm)", 0, 100]],
+        maps={"Fluid speed (µm/s)": np.linalg.norm(fluid[ids], axis=1).reshape(n, n) * 1e6, "Pressure (Pa)": step["flow"].pressure[ids].reshape(n, n)},
+        metrics={"Peak fluid speed (µm/s)": peaks[-1], "Mean particle speed (µm/s)": np.mean(velocity[:, 0]) * 1e6, "Fluid reaction (pN)": step["reaction"][:, 0].sum() * 1e12},
+        refinement="Nodes per side · peak fluid speed (µm/s)",
+        levels=[5, 7, 9],
+        values=peaks,
+        reference="At zero drive both phases remain stationary.",
+        interpretation="Three particles in a closed cube transfer drag to the fluid over 0.8 µs. Point forces give mesh-sensitive local peaks. Compare integrated reaction for quantitative work.",
+    )
+
+
+def _reaction(*, rate, diffusion, duration, expression="k*u*(1-u)"):
+    """Evolve a Gaussian concentration on an insulated unit square."""
+    levels = [9, 17, 33]
+    means = []
+    for n in levels:
+        mesh = rectangle_mesh(size=(1, 1), shape=(n - 1, n - 1))
+        x, y = mesh.points.T
+        initial = 0.7 * np.exp(-30 * ((x - 0.35) ** 2 + (y - 0.5) ** 2))
+        problem = reaction_diffusion(mesh=mesh, diffusivity=diffusion, reaction=expression, rates={"k": rate}, max_iterations=12)
+        for state in problem.integrate(initial=initial, times=np.linspace(0, duration, 33), theta=0.5):
+            final = state.values
+        means.append(np.sum(mesh.mass() @ final))
+    order = np.lexsort((x, y))
+    return _report(
+        axes=[["X (m)", 0, 1], ["Y (m)", 0, 1]],
+        maps={"Final concentration": final[order].reshape(n, n), "Initial concentration": initial[order].reshape(n, n)},
+        metrics={"Mean": means[-1], "Peak": max(final)},
+        refinement="Nodes per side · mean",
+        levels=levels,
+        values=means,
+        reference="Set k to zero with the default law to conserve total concentration.",
+        interpretation="Insulated square with dimensionless concentration u. Reaction (1/s): " + expression + ". Compare spatial resolution at 32 fixed time steps.",
+    )
 
 
 def _waveplate(*, angle, thickness, tolerance, bandwidth):
@@ -882,7 +948,24 @@ _STUDIES = {
     "gpu": (_gpu, "Liquid-cooled GPU heatsink", "Halve coolant flow", dict(rate=0.5), dict(rate=["Water flow", "L/min", 0.5, 3, 0.1, 1], power=["Chip power", "W", 50, 450, 10, 300])),
     "biosensor": (_biosensor, "Photonic crystal biosensor", "Increase analyte index", dict(index=1.37), dict(index=["Analyte index", "", 1.33, 1.38, 0.001, 1.34], overlap=["Modal overlap", "%", 1, 20, 0.5, 12])),
     "bimorph": (_bimorph, "Thermal MEMS mirror", "Increase heating", dict(rise=80), dict(rise=["Temperature rise", "K", 5, 100, 5, 35], length=["Mirror length", "µm", 100, 600, 10, 400])),
-    "sheath": (_sheath, "3D sheath focusing", "Double both sheath flows", dict(lower=3, upper=3), dict(sample=["Sample", "nL/s", 2, 4, 0.25, 2], lower=["Lower sheath", "nL/s", 0, 4, 0.25, 1.5], upper=["Upper sheath", "nL/s", 0, 4, 0.25, 1.5])),
+    "suspension": (_suspension, "Two-way suspension", "Double the force", dict(drive=20), dict(diameter=["Diameter", "µm", 2, 6, 0.25, 3], drive=["Force per particle", "pN", 0, 100, 1, 10], viscosity=["Viscosity", "mPa s", 0.5, 5, 0.1, 1])),
+    "equation": (_reaction, "Custom physics · reaction–diffusion", "Double the rate", dict(rate=2), dict(rate=["Rate k", "1/s", 0, 3, 0.1, 1], diffusion=["Diffusivity", "m²/s", 0.001, 0.1, 0.001, 0.02], duration=["Duration", "s", 0.1, 2, 0.1, 1])),
+    "sheath": (
+        _sheath,
+        "3D sheath focusing",
+        "Double both sheath flows",
+        dict(lower=3, upper=3),
+        dict(
+            sample=["Sample", "nL/s", 2, 4, 0.25, 2],
+            lower=["Lower sheath", "nL/s", 0, 4, 0.25, 1.5],
+            upper=["Upper sheath", "nL/s", 0, 4, 0.25, 1.5],
+            diameter=["Diameter", "µm", 0.05, 8, 0.05, 1],
+            wavelength=["Wavelength", "nm", 405, 850, 1, 488],
+            index=["Particle index", "", 1.33, 1.8, 0.005, 1.59],
+            power=["Laser power", "mW", 0.01, 10, 0.01, 1],
+            aperture=["Outer angle", "°", 3, 90, 1, 15],
+        ),
+    ),
     "resonance": (_acoustic_cavity, "Acoustic cavity resonance", "Shorten the cavity", dict(length=500), dict(length=["Length", "mm", 460, 750, 5, 610], speed=["Sound speed", "m/s", 320, 365, 1, 342])),
     "magnet": (_magnet, "Opposed magnetic windings", "Insert a linear core", dict(permeability=8), dict(current=["Peak current density", "MA/m²", 1, 10, 0.5, 2], permeability=["Relative permeability", "", 1, 10, 1, 1])),
     "pulse": (_pulse, "Broadband pulse propagation", "Narrow the pulse", dict(width=0.45), dict(index=["Refractive index", "", 1, 3, 0.05, 1.5], width=["Pulse width", "µm", 0.35, 1.2, 0.05, 0.8])),
@@ -943,6 +1026,9 @@ def run_experiment(*, study, parameters=None):
     solve, _, _, _, controls = _STUDIES[study]
     if parameters is None:
         parameters = {}
+    if study == "equation" and isinstance(parameters, dict):
+        parameters = parameters.copy()
+        expression = parameters.pop("expression", "k*u*(1-u)")
     if not isinstance(parameters, dict) or parameters.keys() - controls.keys():
         raise ValueError("Unknown experiment controls.")
     inputs = {}
@@ -951,4 +1037,6 @@ def run_experiment(*, study, parameters=None):
         if type(value) not in (int, float) or not low <= value <= high or (step == 1 and not unit and int(value) != value):
             raise ValueError(f"{label} must be between {low} and {high} {unit}.")
         inputs[key] = value
+    if study == "equation":
+        inputs["expression"] = expression
     return dict(study=study, parameters=inputs, units={k: v[1] for k, v in controls.items()}, **solve(**inputs))

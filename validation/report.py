@@ -72,6 +72,22 @@ for n in (8, 16, 32):
     value = float(guide.beta[1])
     error = float(abs(value / exact - 1))
     runs.append(dict(case="PEC guide mode 2 (rad/m)", level=n, unknowns=len(mesh.points), reference=float(exact), value=value, error=error, tolerance=5 / n**2, seconds=perf_counter() - start, solver="PlanarMaxwell", passed=error < 5 / n**2))
+for level in (80, 160, 320):
+    for reynolds, friction in [(543.496, 0.0543496), (1000.512, 0.0500256)]:
+        start = perf_counter()
+        mesh = fem.rectangle_mesh(size=(4, 2), shape=(5, 33))
+        channel = fem.turbulent_channel(mesh=mesh, friction_reynolds=reynolds, viscosity=friction / reynolds, density=1, model="sst", intervals=level)
+        value = float(channel["bulk"])
+        runs.append(dict(case=f"SST channel bulk speed · Reτ {reynolds:g} (m/s)", level=level, unknowns=2 * level, reference=1.0, value=value, error=abs(1 - value), tolerance=0.025, seconds=perf_counter() - start, passed=abs(1 - value) < 0.025))
+for level in (8, 16, 32):
+    start = perf_counter()
+    mesh = fem.rectangle_mesh(size=(1, 1), shape=(8, 8))
+    model = fem.reaction_diffusion(mesh=mesh, diffusivity=0.02, reaction="k*u*(1-u)", rates={"k": 1.0})
+    final = list(model.integrate(initial=0.2, times=np.linspace(0, 1, level + 1), theta=0.5))[-1]
+    exact = 1 / (1 + 4 * np.exp(-1))
+    value = float(final.values.mean())
+    error = float(abs(value / exact - 1))
+    runs.append(dict(case="Logistic concentration at 1 s", level=level, unknowns=len(mesh.points), reference=float(exact), value=value, error=error, tolerance=0.1 / level**2, seconds=perf_counter() - start, passed=error < 0.1 / level**2))
 # Wang et al., Table 1. Fit only the 20 µm device at a common reference wavelength.
 source_url = "https://pure.strath.ac.uk/ws/portalfiles/portal/51467231/Wang_etal_SB_2016_Subwavelength_grating_devices_in_silicon_photonics.pdf#page=9"
 group = 1550e-9**2 / (2 * np.pi * 20e-6 * 7.3e-9)
@@ -106,9 +122,14 @@ scaling = subprocess.run([sys.executable, root / "accuracy_scaling.py"], capture
 if not scaling.stdout.strip():
     raise RuntimeError(scaling.stderr)
 accuracy = json.loads(scaling.stdout)
-passed = scaling.returncode == 0 and focus_ok and tube_reference["passed"] and suite.returncode == 0 and all(r["passed"] for r in rows + runs + measurements + list(external.values()))
+manufactured = subprocess.run([sys.executable, root / "manufactured.py"], capture_output=True, text=True)
+if not manufactured.stdout.strip():
+    raise RuntimeError(manufactured.stderr)
+loads = json.loads(manufactured.stdout)
+passed = manufactured.returncode == 0 and scaling.returncode == 0 and focus_ok and tube_reference["passed"] and suite.returncode == 0 and all(r["passed"] for r in rows + runs + measurements + list(external.values()))
 report = dict(
     accuracy_scaling=accuracy,
+    manufactured=loads,
     focusing=focusing,
     focusing_passed=focus_ok,
     acoustic_experiment=tube_reference,
@@ -161,6 +182,17 @@ for row in focusing:
     span = "Incomplete" if row["span_um"] is None else format(row["span_um"], ".3f")
     html.append(f"<tr><td>{row['tetrahedra']}<td>{row['detected']}<td>{span}<td>{row['pressure_pa']:.4f}<td>{row['imbalance']:.2g}<td>{row['seconds']:.3f}")
 html.append("</table></section>")
+html.append("<h2>Screened Poisson · 100 manufactured problems</h2><p>Four boundary combinations and 25 independent spatial loads per combination. D fixes both faces along an axis. N insulates them. Times cover all 100 solves at that resolution. Peak memory is the process high-water mark.</p>")
+for boundary in ("DD", "DN", "ND", "NN"):
+    html.append(f"<section><strong>{boundary}</strong><table><tr><th>Intervals<th>Worst relative error<th>Worst residual<th>Batch seconds<th>Peak MiB")
+    series = []
+    for level in (32, 64, 128):
+        group = [r for r in loads if r["boundary"] == boundary and r["subdivisions"] == level]
+        series.append(max(r["error"] for r in group))
+        peak = round(group[0]["peak_bytes"] / 2**20, 1) if group[0]["peak_bytes"] else "—"
+        html.append(f"<tr><td>{level}<td>{series[-1]:.3%}<td>{max(r['residual'] for r in group):.2e}<td>{group[0]['batch_seconds']:.3f}<td>{peak}")
+    points = " ".join(f"{20 + 120 * i},{95 - 85 * value / max(series)}" for i, value in enumerate(series))
+    html.append(f'</table><svg viewBox="0 0 280 100" width="280" role="img" aria-label="Worst error by refinement"><polyline fill="none" stroke="#7ed9f6" stroke-width="3" points="{points}"/></svg></section>')
 html.append(f"<h2>{len(rows)} reference checks</h2>")
 for family in dict.fromkeys(r["problem"] for r in rows):
     group = [r for r in rows if r["problem"] == family]

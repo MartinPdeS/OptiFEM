@@ -20,6 +20,8 @@ class CAD(SolidModel):
             (points, optional holes and operation arguments), and loft.
             Boolean union, difference and intersection consume two earlier
             names in inputs. Pattern consumes one input, mirror copies one.
+            Fillet and chamfer consume one solid and use two signed support
+            directions in directions and a scalar size in model units.
             All coordinates are model units and rotations are radians.
         parameters : mapping, optional
             Finite scalar dimensions. Use "$name" in any numeric argument
@@ -60,9 +62,13 @@ class CAD(SolidModel):
             if not isinstance(name, str) or not name.strip() or name in used:
                 raise ValueError("Provide unique feature names")
             used.add(name)
-            arity = 2 if op in ("union", "intersection", "difference") else 1 if op in ("mirror", "pattern") else 0
+            arity = 2 if op in ("union", "intersection", "difference") else 1 if op in ("mirror", "pattern", "fillet", "chamfer") else 0
             if not isinstance(inputs, (list, tuple)) or len(inputs) != arity or any(not isinstance(key, str) or key not in live for key in inputs) or len(set(inputs)) != arity:
                 raise ValueError(f"Invalid or consumed inputs for {name}")
+            if op in ("fillet", "chamfer"):
+                directions = args.pop("directions", ())
+                if len(directions) != 2 or len(live[inputs[0]]) != 1 or set(args) != {"size"}:
+                    raise ValueError("Select two support faces on a single part and specify size.")
             args = {key: resolve(value) for key, value in args.items()}
             if op in ("box", "sphere", "cylinder"):
                 required = {"box": {"origin", "size"}, "sphere": {"center", "radius"}, "cylinder": {"origin", "vector", "radius"}}[op]
@@ -80,6 +86,14 @@ class CAD(SolidModel):
             elif op in ("extrude", "revolve", "sweep"):
                 surface = self.profile(points=args.pop("points"), holes=args.pop("holes", ()))
                 solids = {"extrude": self.extrude, "revolve": self.revolve, "sweep": self.sweep}[op](surface=surface, **args)
+            elif op in ("fillet", "chamfer"):
+                part = live[inputs[0]]
+                supports = [self.face(solid=part[0], direction=d) for d in directions]
+                sides = [{tag for _, tag in self.model.getBoundary([(2, face)], oriented=False)} for face in supports]
+                edges = sides[0] & sides[1]
+                if len(edges) != 1:
+                    raise ValueError("Select faces meeting along one edge.")
+                solids = self.bevel(solids=part, edges=list(edges), size=args["size"], faces=supports[:1] if op == "chamfer" else None)
             elif op == "loft":
                 solids = self.loft(**args)
             elif op in ("pattern", "mirror"):
@@ -102,6 +116,50 @@ class CAD(SolidModel):
         if not live:
             raise ValueError("Provide at least one feature")
         return live, selected
+
+    def assembly_mesh(self, *, parts, boundaries, spacing):
+        """Mesh touching components and recover named exterior supports after edits.
+
+        Parameters
+        ----------
+        parts : dict
+            Stable part names mapped to current solid tags, one solid per part.
+        boundaries : dict
+            Boundary names mapped to (part name, signed direction, face signature).
+            Supports must remain fully exposed after axis-aligned scaling.
+        spacing : float
+            Target spacing in model units.
+
+        Returns
+        -------
+        tuple
+            Conforming linear SI space and exterior facet indices per boundary.
+            Positive-volume overlap and partially buried supports are rejected.
+        """
+        regions = {name: [tag] for name, tag in parts.items()}
+        if len(set(parts.values())) != len(parts) or self.interferences(groups=list(regions.values())):
+            raise ValueError("Distinct parts must have disjoint interiors.")
+        planes = {}
+        for name, (part, direction, signature) in boundaries.items():
+            solid = parts[part]
+            face = self.match_face(solid=solid, signature=signature, resized=True)
+            if face != self.face(solid=solid, direction=direction):
+                raise ValueError("The boundary no longer matches its support.")
+            axis = "xyz".index(direction[1])
+            planes[name] = (part, axis, self.occ.getCenterOfMass(2, face)[axis] * self.unit, self.occ.getMass(2, face) * self.unit**2)
+        space = self.mesh(regions=regions, spacing=spacing)
+        facets = space.boundary_facets
+        selected = {}
+        for name, (part, axis, level, area) in planes.items():
+            on_plane = np.max(abs(space.points[facets, axis] - level), axis=1) < 1e-6 * self.unit
+            elements = space.cells[space.cell_labels == space.region_names.index(part)]
+            member = np.zeros(len(space.points), bool)
+            member[elements] = True
+            ids = np.flatnonzero(on_plane & member[facets].all(1))
+            if not len(ids) or not np.isclose(space.boundary_measures[ids].sum(), area, rtol=1e-6, atol=0):
+                raise ValueError(f"Check exposure of boundary {name}.")
+            selected[name] = ids
+        return space, selected
 
     def mesh(self, *, regions, spacing, sizes=None, curvature=24, optimize=True, order=1, workers=1, gaps=(), gap_intervals=None, minimum_quality=None):
         """Fragment overlapping regions and generate conforming Delaunay tetrahedra.

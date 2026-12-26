@@ -80,3 +80,19 @@ def test_swept_section():
     assert len(mesh.cells) == 12 * len(section.cells)
     run = fem.flow_cell(mesh=mesh, speed=0.002, viscosity=0.001, density=1000)
     assert run["drop"] > 0.64 and run["imbalance"] < 1e-8
+
+
+def test_detector():
+    """Compare integrated Mie power to the optical total and Rayleigh limit."""
+    paths = dict(positions=np.zeros((3, 1, 3)), release=np.array([0]), stop=np.array([1.0]), time=np.array([0.0, 0.001, 0.003]))
+    base = dict(paths=paths, wavelength=500e-9, medium_index=1, particle_index=1.5, center=[0] * 3, power=0.001)
+    for x in [0.02, 2, 25]:
+        radius = x * base["wavelength"] / (2 * np.pi)
+        r = fem.cytometer(**base, diameter=2 * radius, angle=(0, 180))
+        assert r["collected"] == pytest.approx(r["total"], rel=1e-9, abs=0)
+        assert r["expected"][1] == pytest.approx(2 * r["expected"][0])
+        q = r["total"] / (np.pi * radius**2)
+        if x == 0.02:
+            assert q == pytest.approx(8 / 3 * x**4 * (1.25 / 4.25) ** 2, rel=0.001, abs=0)
+        if x == 2:
+            assert q == pytest.approx(1.79841816, rel=1e-7)

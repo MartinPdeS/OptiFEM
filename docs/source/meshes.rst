@@ -237,3 +237,37 @@ in the scaled coordinate system. The lengths bias the direction of
 one pass. They do not enforce a final spacing. Splits propagate
 around incident edges to preserve shared faces. Inspect quality
 when layer thickness is small compared with the planar spacing.
+
+
+Editing a STEP assembly
+-----------------------
+
+With the optional CAD extra, run ``python examples/edit_assembly.py``.
+The same saved electrode selections and two conductivities give 0.667 mA
+and 0.500 mA as the first lead grows from 1 to 1.5 mm. The independent
+reference is the sum of the two series resistances.
+
+``CAD.contact_areas`` measures shared faces on temporary fragments in
+squared model units. Check for volumetric interference separately.
+``CAD.assembly_mesh`` requires a stable part name per solid and unique
+exposed planar terminals on signed Cartesian supports. Record signatures
+before editing. Supply the same names after reimport. A missing, split or
+partly buried terminal should trigger a review. Mesh fragmentation bonds
+interfaces perfectly. It does not impose a contact resistance.
+
+``examples/bracket_assembly.py`` uses the optional Gmsh sample
+``as1-tu-203.stp``. It uses ``CAD.import_assembly`` to match STEP product paths, extends the
+base plate and reuses the saved terminals. Its illustrative conductivities
+are chosen to test the workflow.
+
+Use ``CAD.simplify`` with a diameter threshold, protected face tags and
+a volume budget before meshing. Inspect the result, since a small feature
+can control flow or current. For local edits to existing linear meshes,
+``TetrahedralMesh.remesh_edit`` moves selected vertices and refines incident
+tetrahedra. Check for remote collisions separately. On quadratic meshes,
+``jacobian_bounds`` bounds the determinant over the entire reference
+tetrahedron. A nonpositive lower bound is inconclusive. Use
+``from_tetrahedra(mesh=grid, check_topology=True)`` to require a positive
+bound before importing quadratic cells. ``repair_curvature``
+can move shared edge nodes toward their chords within a displacement
+budget in metres. Check CAD deviation after repair.

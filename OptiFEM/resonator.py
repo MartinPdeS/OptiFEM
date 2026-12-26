@@ -336,8 +336,44 @@ class MaxwellVolume:
         polarization = 0.5 / (_MU * _C**2) * np.einsum("...ijk,...j,...k->...i", chi, field, field)
         return self.drive(wavelength=wavelength / 2, current=(-4j * np.pi * _C / wavelength) * polarization)
 
+    def port_derivative(self, *, wavelength, incident, outgoing, cells):
+        """Differentiate a complex transmission or reflection amplitude.
+
+        Parameters
+        ----------
+        wavelength : float
+            Vacuum wavelength in metres.
+        incident, outgoing : int
+            Global power-normalized channel indices, lower port first.
+        cells : integer array_like
+            Interior tetrahedra with independent relative permittivities.
+            Lead elements cannot vary because that would change the port basis.
+
+        Returns
+        -------
+        tuple
+            Complex S entry and complex partial derivatives in cell order.
+            Uses unconjugated Lorentz reciprocity with exp(-i omega t).
+        """
+        indices = np.asarray(cells)
+        if self.port_axis is None or indices.ndim != 1 or not indices.size or indices.dtype.kind not in "iu" or indices.min() < 0 or indices.max() >= len(self.cells):
+            raise ValueError("Provide interior tetrahedra of a two-port device.")
+        z = self.mesh.points[:, self.port_axis]
+        edge = z[self.cells[indices]]
+        if np.any((edge <= z.min() + np.ptp(z) * 1e-10) | (edge >= z.max() - np.ptp(z) * 1e-10)):
+            raise ValueError("Leave a fixed layer at both leads.")
+        network = self.ports(wavelength=wavelength)
+        if any(type(n) is not int or not 0 <= n < len(network.beta) for n in (incident, outgoing)):
+            raise ValueError("Choose propagating port channels.")
+        dofs = self.dofs[indices]
+        k = 2 * np.pi / wavelength
+        # A is complex symmetric. The outgoing unit-watt excitation
+        # supplies the transpose solve needed by the adjoint.
+        product = np.einsum("ni,nij,nj->n", network.fields[dofs, outgoing], self.mass[indices], network.fields[dofs, incident])
+        return network.scattering[outgoing, incident], 1j * k * product / (4 * _MU * _C * self.port_eps[indices])
+
     def ports(self, *, wavelength):
-        """Solve every propagating TE and TM excitation on two uniform leads.
+        """Solve propagating channels on two axially uniform dielectric leads.
 
         Parameters
         ----------
@@ -352,7 +388,9 @@ class MaxwellVolume:
             Fields are global free-edge integrals per unit incident watt.
             Evanescent channels enter the admittance only. Degenerate
             eigenvectors may rotate within a modal pair. Leave straight
-            uniform leads before any discontinuity.
+            uniform leads before any discontinuity. Positive, piecewise
+            constant lossless dielectric loading uses a hybrid edge/nodal
+            pencil. Evanescent pairs decay outward. Cutoff is rejected.
         """
         if self.port_axis is None or not 0 < wavelength < np.inf:
             raise ValueError("Specify port_axis and a positive vacuum wavelength")
@@ -365,14 +403,20 @@ class MaxwellVolume:
         cols = [np.broadcast_to(self.dofs[:, None, :], local.shape).ravel()]
         entries = [local.ravel()]
         channels = []
+        self.port_profiles = []
         i, j = np.triu_indices(3, 1)
         for faces in self.ends:
             plane = points[faces[0, 0], axis]
             at_end = abs(points[:, axis] - plane) < np.ptp(points[:, axis]) * 1e-10
-            material = self.port_eps[at_end[self.cells].sum(1) == 3]
-            if not len(material) or material[0].real <= 0 or np.any(material != material[0]) or material[0].imag:
-                raise ValueError("Each port requires a homogeneous lossless dielectric")
-            medium = k * k * material[0].real
+            end_cells = np.flatnonzero(at_end[self.cells].sum(1) == 3)
+            facets = self.cells[end_cells][at_end[self.cells[end_cells]]].reshape(-1, 3)
+            # Cell order and exterior triangle order need not coincide.
+            by_face = {tuple(f): cell for f, cell in zip(facets, end_cells)}
+            material = self.port_eps[[by_face[tuple(f)] for f in faces]]
+            if np.any(material.real <= 0) or np.any(material.imag):
+                raise ValueError("Each port requires a positive lossless dielectric")
+            material = material.real
+            medium = k * k * material[0]
             pairs = faces[:, np.stack((i, j), axis=1)]
             edges = np.array([edge_id[tuple(pair)] for pair in pairs.reshape(-1, 2)]).reshape(-1, 3)
             active = np.unique(edges[self.phase[edges] != 0])
@@ -397,48 +441,97 @@ class MaxwellVolume:
             stiffness = np.zeros_like(metric)
             np.add.at(metric, (ids[:, :, None], ids[:, None, :]), weight * trace_mass)
             np.add.at(stiffness, (ids[:, :, None], ids[:, None, :]), weight * curl[:, :, None] * curl[:, None, :])
-            inv = np.linalg.inv(np.linalg.cholesky(metric))
-            spectrum, basis = np.linalg.eigh(inv @ stiffness @ inv.T)
-            # Gradient fields are the curl kernel. Resolve their TM cutoff
-            # with the scalar Dirichlet pencil on interior port vertices.
             boundary = np.unique(pairs[incidence == 0])
             interior = np.setdiff1d(faces, boundary)
             size = len(interior)
-            if size >= len(spectrum) or spectrum[size] <= 1e-11 * spectrum[-1]:
-                raise ValueError("Multiply connected ports require a TEM basis")
-            transverse = inv.T @ basis[:, size:]
-            cutoff = spectrum[size:]
-            if size:
-                nodes, idx = np.unique(faces, return_inverse=True)
-                idx = idx.reshape(-1, 3)
-                scalar = np.zeros((len(nodes), len(nodes)))
-                np.add.at(scalar, (idx[:, :, None], idx[:, None, :]), area[:, None, None] * (np.ones((3, 3)) + np.eye(3)) / 12)
-                ids = np.searchsorted(nodes, interior)
-                D = np.zeros((len(active), len(nodes)))
-                D[np.arange(len(active)), np.searchsorted(nodes, self.edges[active, 0])] = -1
-                D[np.arange(len(active)), np.searchsorted(nodes, self.edges[active, 1])] = 1
-                D = D[:, ids]
-                inv = np.linalg.inv(np.linalg.cholesky(scalar[np.ix_(ids, ids)]))
-                roots, scalar_modes = np.linalg.eigh(inv @ D.T @ metric @ D @ inv.T)
-                longitudinal = D @ inv.T @ scalar_modes / np.sqrt(roots)
-                transverse = np.column_stack((transverse, longitudinal))
-                cutoff = np.r_[cutoff, roots]
-            if np.min(abs(medium - cutoff)) < medium * 1e-10:
-                raise ValueError("Move away from cutoff")
-            beta = np.sqrt((medium - cutoff).astype(complex))
-            admittance = beta.copy()
-            if size:
-                admittance[-size:] = medium / beta[-size:]
-            transverse *= np.sign(transverse[np.argmax(abs(transverse), axis=0), np.arange(len(active))])
-            traces = metric @ transverse
+            if np.all(material == material[0]):
+                inv = np.linalg.inv(np.linalg.cholesky(metric))
+                spectrum, basis = np.linalg.eigh(inv @ stiffness @ inv.T)
+                # Gradient fields are the curl kernel. Resolve their TM cutoff
+                # with the scalar Dirichlet pencil on interior port vertices.
+                if size >= len(spectrum) or spectrum[size] <= 1e-11 * spectrum[-1]:
+                    raise ValueError("Multiply connected ports require a TEM basis")
+                transverse = inv.T @ basis[:, size:]
+                cutoff = spectrum[size:]
+                if size:
+                    nodes, idx = np.unique(faces, return_inverse=True)
+                    idx = idx.reshape(-1, 3)
+                    scalar = np.zeros((len(nodes), len(nodes)))
+                    np.add.at(scalar, (idx[:, :, None], idx[:, None, :]), area[:, None, None] * (np.ones((3, 3)) + np.eye(3)) / 12)
+                    ids = np.searchsorted(nodes, interior)
+                    D = np.zeros((len(active), len(nodes)))
+                    D[np.arange(len(active)), np.searchsorted(nodes, self.edges[active, 0])] = -1
+                    D[np.arange(len(active)), np.searchsorted(nodes, self.edges[active, 1])] = 1
+                    D = D[:, ids]
+                    inv = np.linalg.inv(np.linalg.cholesky(scalar[np.ix_(ids, ids)]))
+                    roots, scalar_modes = np.linalg.eigh(inv @ D.T @ metric @ D @ inv.T)
+                    longitudinal = D @ inv.T @ scalar_modes / np.sqrt(roots)
+                    transverse = np.column_stack((transverse, longitudinal))
+                    cutoff = np.r_[cutoff, roots]
+                if np.min(abs(medium - cutoff)) < medium * 1e-10:
+                    raise ValueError("Move away from cutoff")
+                beta = np.sqrt((medium - cutoff).astype(complex))
+                admittance = beta.copy()
+                if size:
+                    admittance[-size:] = medium / beta[-size:]
+                transverse *= np.sign(transverse[np.argmax(abs(transverse), axis=0), np.arange(len(active))])
+                traces = metric @ transverse
+                radiation = (traces * admittance) @ traces.T
+            else:
+                # Eliminate Ez = i beta u from the mixed edge/nodal port
+                # pencil. The resulting flux metric need not be positive
+                # for evanescent modes, so a Cholesky reduction is invalid.
+                dielectric = np.zeros_like(metric)
+                np.add.at(dielectric, (ids[:, :, None], ids[:, None, :]), weight * trace_mass * material[:, None, None])
+                flux = metric.copy()
+                if size:
+                    nodes, idx = np.unique(faces, return_inverse=True)
+                    idx = idx.reshape(-1, 3)
+                    scalar = np.zeros((len(nodes), len(nodes)))
+                    np.add.at(scalar, (idx[:, :, None], idx[:, None, :]), (area * material)[:, None, None] * (np.ones((3, 3)) + np.eye(3)) / 12)
+                    keep = np.searchsorted(nodes, interior)
+                    D = np.zeros((len(active), len(nodes)))
+                    D[np.arange(len(active)), np.searchsorted(nodes, self.edges[active, 0])] = -1
+                    D[np.arange(len(active)), np.searchsorted(nodes, self.edges[active, 1])] = 1
+                    D = D[:, keep]
+                    coupling = metric @ D
+                    longitudinal = D.T @ coupling - k * k * scalar[np.ix_(keep, keep)]
+                    flux -= coupling @ np.linalg.solve(longitudinal, coupling.T)
+                operator = k * k * dielectric - stiffness
+                roots, vectors = np.linalg.eig(np.linalg.solve(flux, operator))
+                if np.min(abs(roots)) < k * k * 1e-10:
+                    raise ValueError("Move away from cutoff")
+                # Complex evanescent roots occur in conjugate pairs. Select
+                # outward decay on both and retain them in the full DtN map.
+                beta = np.sqrt(roots.astype(complex))
+                beta[beta.imag < 0] *= -1
+                radiation = np.linalg.solve(vectors.T, ((flux @ vectors) * beta).T).T
+                if np.linalg.norm(radiation - radiation.T) > 1e-7 * np.linalg.norm(radiation):
+                    raise ValueError("Ill-conditioned port eigensystem.")
+                cutoff = np.where(roots.imag == 0, medium - roots.real, np.inf)
+                transverse = vectors.real.copy()
+                for column in np.flatnonzero(cutoff < medium):
+                    same = np.flatnonzero(abs(cutoff[:column] - cutoff[column]) < 1e-9 * k * k)
+                    field = transverse[:, column]
+                    if len(same):
+                        block = transverse[:, same]
+                        field -= block @ (block.T @ flux @ field)
+                    norm2 = field @ flux @ field
+                    if norm2 <= 1e-12 * np.linalg.norm(flux, ord=np.inf):
+                        raise ValueError("Ill-conditioned modal power basis.")
+                    field *= np.sign(field[np.argmax(abs(field))]) / np.sqrt(norm2)
+                traces = flux @ transverse
+                admittance = beta
             dofs = self.map[active]
             rows.append(np.repeat(dofs, len(dofs)))
             cols.append(np.tile(dofs, len(dofs)))
-            entries.append((-1j * (traces * admittance) @ traces.T).ravel())
+            entries.append((-1j * radiation).ravel())
             modes = np.argsort(cutoff)
             modes = modes[cutoff[modes] < medium]
             if not len(modes):
                 raise ValueError("Guide is below cutoff")
+            profiles = transverse[:, modes]
+            self.port_profiles.append((profiles, metric @ profiles))
             channels.append((dofs, traces[:, modes], beta[modes].real, admittance[modes].real))
         beta = np.concatenate([p[2] for p in channels])
         admittance = np.concatenate([p[3] for p in channels])

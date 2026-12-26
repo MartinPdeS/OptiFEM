@@ -117,3 +117,28 @@ def test_stationary_roundoff(mesh):
         assert state.norms[-1] < 1e-14
     tiny = fem.PDEProblem(operator=mesh.mass(), load=mesh.mass() @ np.full(len(mesh.points), 1e-20))
     np.testing.assert_allclose(tiny.solve().values, 1e-20, rtol=1e-10, atol=0)
+
+
+def test_expression(mesh):
+    """Logistic growth has an independent exact constant-mode trajectory."""
+    errors = []
+    for n in (8, 16, 32):
+        problem = fem.reaction_diffusion(mesh=mesh, diffusivity=0.2, reaction="k*u*(field-u)", rates={"k": 1}, fields={"field": np.ones(len(mesh.points))})
+        final = list(problem.integrate(initial=0.2, times=np.linspace(0, 1, n + 1), theta=0.5))[-1]
+        errors.append(np.max(abs(final.values - 1 / (1 + 4 * np.exp(-1)))))
+    assert np.all(np.array(errors[:-1]) / errors[1:] > 3.8)
+    for law in ["u+t", "u", "u.__class__", "open(1)", "k*u**999", "z*k"]:
+        with pytest.raises(ValueError):
+            fem.reaction_diffusion(mesh=mesh, diffusivity=0.2, reaction=law, rates={"k": 1})
+
+
+def test_block_reaction(mesh):
+    """A cross reaction conserves the sum and has exponential difference decay."""
+    mixed = fem.MixedSpace(space=mesh, fields={"u": 1, "v": 1})
+    mass = mixed.assemble(blocks={(name, name): mesh.mass() for name in ("u", "v")})
+    operator = mixed.assemble(blocks={(name, name): mesh.stiffness() for name in ("u", "v")})
+    problem = fem.reaction_system(mesh=mesh, operator=operator, mass=mass, reactions={"u": "k*(v-u)", "v": "k*(u-v)"}, rates={"k": 0.5})
+    initial = np.repeat([1.0, 0.0], len(mesh.points))
+    final = list(problem.integrate(initial=initial, times=np.linspace(0, 1, 65), theta=0.5))[-1].values.reshape(2, -1)
+    np.testing.assert_allclose(final.sum(0), 1, atol=1e-10)
+    np.testing.assert_allclose(final[0] - final[1], np.exp(-1.0), atol=1e-5)

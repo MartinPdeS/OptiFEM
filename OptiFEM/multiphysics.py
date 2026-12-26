@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from collections.abc import Mapping
 import numpy as np
+from .backends import select_backend
+from .coupling import FieldTransfer
 from numpy.typing import ArrayLike
 from .evolution import PDEProblem
 from .materials import AnisotropicMaterial, Material, material_library
@@ -330,7 +332,7 @@ class SteadySolver:
             raise ValueError("Empty source region")
         self.source[mask] += _coefficient(values=density, count=int(mask.sum()), name="source")
 
-    def solve(self, *, backend: str | None = None, precision: str = "float64", reuse: bool = False, preconditioner: str = "auto", matrix_free: bool = False) -> StaticField:
+    def solve(self, *, backend: str | None = None, precision: str = "float64", reuse: bool = False, preconditioner: str = "auto", matrix_free: bool = False, previous: StaticField | None = None) -> StaticField:
         """Return steady-state values, gradients and constrained reactions.
 
         Parameters
@@ -338,7 +340,9 @@ class SteadySolver:
         backend : str, optional
             Use CG on cpu, auto, metal or cuda. Omit for direct CPU LU.
         precision : str
-            float64, mixed or float32. Metal requires mixed or float32.
+            float64, mixed, float32 or auto. Auto uses mixed on GPUs and
+            retries a failed mixed solve with CPU float64 CG. The returned
+            field records the actual backend and precision.
         reuse : bool
             Retain one factorization for repeated loads and warm-start CG
             from the previous field. Reassemble loads and check all matrix
@@ -350,6 +354,10 @@ class SteadySolver:
         matrix_free : bool
             Apply native element products with CPU float64 CG and Jacobi
             scaling instead of forming a global sparse matrix.
+        previous : StaticField, optional
+            Warm-start CG from the same physics after a local refinement.
+            Interpolates linear nodal values and reapplies new constraints.
+            All target vertices must be inside the previous domain.
 
         Returns
         -------
@@ -357,6 +365,21 @@ class SteadySolver:
             Nodal solution and reaction diagnostics in SI units.
         """
         selected = "cpu"
+        if previous is not None:
+            if not isinstance(previous, StaticField) or previous.kind != self.kind or (backend is None and not matrix_free):
+                raise ValueError("Provide a matching previous field and select a CG backend.")
+        if precision == "auto":
+            if backend is None or matrix_free:
+                precision = "float64"
+            else:
+                backend = select_backend(backend=backend, precision="mixed" if preconditioner in ("auto", "none", "jacobi") else "float64", size=len(self.space.points), compatible=preconditioner in ("auto", "none", "jacobi"))
+                if backend != "cpu":
+                    try:
+                        return self.solve(backend=backend, precision="mixed", reuse=reuse, preconditioner=preconditioner, previous=previous)
+                    except (RuntimeError, FloatingPointError):
+                        self._prepared = self._previous = None
+                        backend = "cpu"
+                precision = "float64"
         if matrix_free:
             if backend not in (None, "cpu") or precision != "float64" or preconditioner not in ("auto", "none", "jacobi"):
                 raise ValueError("Matrix-free steady solves require CPU float64 CG with Jacobi or none")
@@ -397,7 +420,10 @@ class SteadySolver:
                 return solver.solve(rhs=rhs)
             selected = solver.backend
             initial = None
-            if reuse and self._previous is not None and self._previous[0] is self.space:
+            if previous is not None:
+                guess = previous.values if previous.space is self.space else FieldTransfer(source=previous.space, target=self.space).apply(values=previous.values)
+                initial = np.where(self._fixed, 0, guess)
+            elif reuse and self._previous is not None and self._previous[0] is self.space:
                 initial = np.where(self._fixed, 0, self._previous[1])
             return solver.solve(rhs=rhs, initial=initial)
 

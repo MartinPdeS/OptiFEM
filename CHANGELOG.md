@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add nonlinear reaction systems, coupled device analysis, assembly editing and optical particle detection.
+- Extend turbulence transport, multiphase flow, particle forcing and flexible-wall coupling.
+- Add MPI checkpoints, mesh warm starts, memory-aware sweeps and 100 manufactured verification cases.
+
 ## [0.28.0] - 2026-12-26
 
 - Expose existing solvers through thermal, electrostatics, fluidics, electromagnetics and photonics modules.
