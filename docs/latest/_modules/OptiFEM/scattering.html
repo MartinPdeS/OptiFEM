@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.scattering &#8212; OptiFEM 0.34.0 documentation</title>
+    <title>OptiFEM.scattering &#8212; OptiFEM 0.35.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=d5b01d8c"></script>
+    <script src="../../_static/documentation_options.js?v=b17fcdc8"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.34.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.35.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.34.0" />
+  <meta name="docsearch:version" content="0.35.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -789,7 +789,8 @@
 <span class="sd">        "direct" for sparse LU, "iterative" for vertex-patch GMRES,</span>
 <span class="sd">        "matrix_free" for element-by-element GMRES,</span>
 <span class="sd">        "fgmres" for flexible two-sweep preconditioning or</span>
-<span class="sd">        "auto" selects LU below 10,000 free unknowns and GMRES above.</span>
+<span class="sd">        "auto" uses flexible GMRES for 4096–15999 first-order unknowns.</span>
+<span class="sd">        Otherwise it uses LU below 10000 and GMRES for larger systems.</span>
 <span class="sd">    rtol : float</span>
 <span class="sd">        Required relative linear residual, independent of mesh error.</span>
 <span class="sd">    max_iterations : int</span>
@@ -916,7 +917,7 @@
         <span class="n">local</span><span class="p">,</span> <span class="n">force</span> <span class="o">=</span> <span class="n">assemble_elements</span><span class="p">(</span><span class="n">gradients</span><span class="o">=</span><span class="n">gradients</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="n">metric</span><span class="p">,</span> <span class="n">measures</span><span class="o">=</span><span class="n">measures</span><span class="p">,</span> <span class="n">reaction</span><span class="o">=</span><span class="n">vacuum</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">epsilon</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="p">(</span><span class="n">vacuum</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">contrast</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">])</span> <span class="o">*</span> <span class="n">phase</span><span class="p">,</span> <span class="n">polarization</span><span class="o">=</span><span class="n">electric</span><span class="p">,</span> <span class="n">coordinates</span><span class="o">=</span><span class="n">barycentric</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="n">weights</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="n">order</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">)</span>
         <span class="n">np</span><span class="o">.</span><span class="n">add</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">rhs</span><span class="p">,</span> <span class="n">dofs</span><span class="p">,</span> <span class="n">force</span><span class="p">)</span>
         <span class="k">del</span> <span class="n">force</span><span class="p">,</span> <span class="n">phase</span>
-    <span class="n">solution</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">history</span><span class="p">,</span> <span class="n">iterations</span><span class="p">,</span> <span class="n">method</span> <span class="o">=</span> <span class="n">solve_edges</span><span class="p">(</span><span class="n">points</span><span class="o">=</span><span class="n">points</span><span class="p">,</span> <span class="n">local</span><span class="o">=</span><span class="n">local</span><span class="p">,</span> <span class="n">rhs</span><span class="o">=</span><span class="n">rhs</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">cells</span><span class="o">=</span><span class="n">cells</span><span class="p">,</span> <span class="n">dofs</span><span class="o">=</span><span class="n">dofs</span><span class="p">,</span> <span class="n">solver</span><span class="o">=</span><span class="n">solver</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="n">max_iterations</span><span class="p">,</span> <span class="n">restart</span><span class="o">=</span><span class="n">restart</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">)</span>
+    <span class="n">solution</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">history</span><span class="p">,</span> <span class="n">iterations</span><span class="p">,</span> <span class="n">method</span> <span class="o">=</span> <span class="n">solve_edges</span><span class="p">(</span><span class="n">scattering</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">points</span><span class="o">=</span><span class="n">points</span><span class="p">,</span> <span class="n">local</span><span class="o">=</span><span class="n">local</span><span class="p">,</span> <span class="n">rhs</span><span class="o">=</span><span class="n">rhs</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">cells</span><span class="o">=</span><span class="n">cells</span><span class="p">,</span> <span class="n">dofs</span><span class="o">=</span><span class="n">dofs</span><span class="p">,</span> <span class="n">solver</span><span class="o">=</span><span class="n">solver</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="n">rtol</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="n">max_iterations</span><span class="p">,</span> <span class="n">restart</span><span class="o">=</span><span class="n">restart</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">)</span>
     <span class="k">del</span> <span class="n">local</span>
     <span class="n">samples</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">if</span> <span class="n">reconstruct</span><span class="p">:</span>
