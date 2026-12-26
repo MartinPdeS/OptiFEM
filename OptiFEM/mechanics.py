@@ -6,6 +6,7 @@ from .forms import AffineElements
 from .mixed import MixedSpace, ConstrainedSystem
 from .space import FunctionSpace, SparseMatrix
 from .core.arrays import _real, _numeric, _workers
+from ._native import ConvergenceError
 
 
 @dataclass(frozen=True)
@@ -131,7 +132,7 @@ class ElasticSolid:
             direction = None
             while np.sqrt(np.sum(residual**2)) > target:
                 if self.iterations >= min(10000, load.size):
-                    raise RuntimeError("Elastic CG did not converge")
+                    raise ConvergenceError("Elastic CG did not converge")
                 scaled = np.einsum("nij,nj->ni", self.inverse, residual)
                 energy = np.sum(residual * scaled)
                 direction = scaled if direction is None else scaled + (energy / previous) * direction
@@ -233,7 +234,7 @@ class ElasticSolid:
             error[self.fixed] = 0
             if np.all(np.linalg.norm(error, axis=0) <= tolerance * np.linalg.norm(force, axis=0)):
                 return np.sqrt(eigenvalues[:count]) / (2 * np.pi), vectors[self.indices, :count]
-        raise RuntimeError("Mechanical modes did not converge")
+        raise ConvergenceError("Mechanical modes did not converge")
 
     def harmonic(self, *, forces, frequency, density, loss=0.0):
         """Return complex displacement (N,3) in metres under exp(-i omega t).
@@ -370,6 +371,6 @@ class ElasticSolid:
                 else:
                     raise RuntimeError("Finite strain line search failed. Increase load steps")
             else:
-                raise RuntimeError("Finite strain Newton iteration did not converge")
+                raise ConvergenceError("Finite strain Newton iteration did not converge")
         deviator = stress - np.trace(stress, axis1=1, axis2=2)[:, None, None] * np.eye(3) / 3
         return ElasticResult(displacement, stress, np.sqrt(1.5 * np.sum(deviator**2, axis=(1, 2))), residual[self.indices])

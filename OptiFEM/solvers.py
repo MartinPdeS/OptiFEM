@@ -7,6 +7,7 @@ from . import _native
 from .backends import select_backend, BatchedCG
 from .space import FunctionSpace, SparseMatrix
 from .core.arrays import _coefficient, _real, _workers
+from ._native import ConvergenceError
 
 
 class DiffusionSolver:
@@ -435,7 +436,7 @@ def solve_modes(
     return space._space.modes(float(wavelength), index, count, _workers(workers=workers))
 
 
-def solve_kerr_mode(*, space: FunctionSpace, wavelength: float, refractive_index: ArrayLike, nonlinear_index: ArrayLike, power: float, tolerance: float = 1e-9, iterations: int = 60, relaxation: float = 0.5):
+def solve_kerr_mode(*, space: FunctionSpace, wavelength: float, refractive_index: ArrayLike, nonlinear_index: ArrayLike, power: float, tolerance: float = 1e-9, iterations: int = 60, relaxation: float = 0.5) -> tuple[float, np.ndarray, np.ndarray, np.ndarray]:
     """Iterate the fundamental scalar mode with a local Kerr index shift.
 
     Parameters
@@ -482,4 +483,4 @@ def solve_kerr_mode(*, space: FunctionSpace, wavelength: float, refractive_index
         if history[-1] <= tolerance:
             return float(effective[0]), mode, index, np.asarray(history)
         index += relaxation * shift
-    raise RuntimeError("Kerr mode did not reach the requested index tolerance")
+    raise ConvergenceError("Kerr mode did not reach the requested index tolerance")

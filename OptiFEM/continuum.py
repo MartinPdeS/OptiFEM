@@ -7,6 +7,7 @@ from .core.arrays import _real
 from .forms import AffineElements
 from .mixed import MixedSpace, ConstrainedSystem
 from .evolution import PDEProblem
+from ._native import ConvergenceError
 
 
 class EnthalpyHeat:
@@ -179,7 +180,9 @@ class FlowClosure:
         return molecular + density * length**2 * strain
 
 
-def laminar_flow(*, mesh, viscosity, density, boundary_velocity, outlet=None, previous=None, dt=None, force=0, temperature=None, expansion=0, gravity=None, reference=293.15, relaxation=0.8, tolerance=1e-8, iterations=100, streamline=False, closure=None, nodal_force=None, previous_points=None):
+def laminar_flow(
+    *, mesh, viscosity, density, boundary_velocity, outlet=None, previous=None, dt=None, force=0, temperature=None, expansion=0, gravity=None, reference=293.15, relaxation=0.8, tolerance=1e-8, iterations=100, streamline=False, closure=None, nodal_force=None, previous_points=None
+) -> FlowResult:
     """Solve steady or backward Euler incompressible flow with linear pressure stabilization.
 
     Parameters
@@ -367,4 +370,4 @@ def laminar_flow(*, mesh, viscosity, density, boundary_velocity, outlet=None, pr
             reactions = (matrix @ solved - load)[v] if closure is not None else None
             return FlowResult(solved[v], solved[p], forms.divergence(values=solved[v]), tuple(history), effective, reactions)
         velocity += relaxation * update
-    raise RuntimeError("Laminar flow iteration failed to converge")
+    raise ConvergenceError("Laminar flow iteration failed to converge")

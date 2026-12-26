@@ -165,7 +165,15 @@ def optimize_pml(*, guide, wavelength: float, target_index: complex, thicknesses
             if confidence < minimum_overlap:
                 scores.append((thickness, float(strength), np.inf))
                 continue
-            score = max(max(check.index_change / index_tolerance, check.loss_change / loss_tolerance) for check in result.checks)
+            # Match the verification decision. Earlier exploratory grids
+            # must not penalize a stable candidate more than a failed one.
+            required = [check for check in result.checks if check.name.startswith("mesh ")][-2:]
+            required.extend(check for check in result.checks if not check.name.startswith("mesh "))
+            score = max(max(check.index_change / index_tolerance, check.loss_change / loss_tolerance) for check in required)
+            if options.get("relative_loss_tolerance") is not None:
+                score = max(score, max(check.relative_loss_change / options["relative_loss_tolerance"] for check in required))
+            if options.get("splitting_tolerance") is not None:
+                score = max(score, max(check.splitting_change / options["splitting_tolerance"] for check in required))
             if not result.converged:
                 score = max(score, np.nextafter(1.0, 2.0))
             scores.append((thickness, float(strength), score))

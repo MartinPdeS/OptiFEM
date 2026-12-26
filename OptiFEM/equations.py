@@ -6,7 +6,7 @@ from .evolution import PDEProblem
 from .space import SparseMatrix
 
 
-def reaction_diffusion(*, mesh, diffusivity, reaction, rates=None, fields=None, dofs=(), values=0, **options):
+def reaction_diffusion(*, mesh, diffusivity, reaction, rates=None, fields=None, dofs=(), values=0, **options) -> PDEProblem:
     """Assemble du/dt = div(D grad u) + R using a lumped reaction and exact tangent.
 
     Parameters
@@ -100,7 +100,7 @@ def _compile(*, mesh, reaction, unknowns, rates, fields):
     return terms
 
 
-def reaction_system(*, mesh, operator, reactions, rates=None, fields=None, **options):
+def reaction_system(*, mesh, operator, reactions, rates=None, fields=None, **options) -> PDEProblem:
     """Add dimensionally checked nodal sources to a scalar block operator.
 
     Parameters

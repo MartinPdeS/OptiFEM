@@ -131,7 +131,9 @@ def test_auto_pml():
     for side in (-1, 1):
         guide.add_rectangle(name=str(side), width=200e-9, height=100e-9, position=(side * 300e-9, 0), material=1.44)
     settings = dict(wavelength=1.55e-6, target_index=3.2, order=2, thicknesses=[(0.6e-6, 0), (0.8e-6, 0)], strengths=[3, 4], resolutions=[20, 32, 48], index_tolerance=1e-4, loss_tolerance=400)
+    settings["relative_loss_tolerance"] = 0.01
     result = guide.optimize_pml(**settings)
+    assert all(check.relative_loss_change <= 0.01 for check in result.verification.checks)
     assert result.verification.converged
     assert min(result.scores, key=lambda item: item[-1])[:2] == (result.thickness, result.strength)
     np.testing.assert_allclose(result.verification.modes.loss_db_per_m, 78833.640895, rtol=0.003)

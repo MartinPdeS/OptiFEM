@@ -72,14 +72,14 @@ std::pair<Points3C, Points3C> maxwell_elements(Points gradients, Points3C curl_w
 
 MaxwellPlan::MaxwellPlan(const Space &space, int order, bool magnetic_x, bool magnetic_y,
                          const std::vector<std::array<int, 2>> &seam)
-    : transverse(order == 1 ? 3 : 8), width(order == 1 ? 6 : 14) {
+    : transverse(order == 1 ? 3 : (order == 2 ? 8 : 15)), width(order == 1 ? 6 : (order == 2 ? 14 : 25)) {
     const auto &cells = space.cells();
     const auto &nodes = space.points();
     curved = cells.cols() == 6;
     constexpr auto limit = std::numeric_limits<int>::max();
-    if ((order != 1 && order != 2) || nodes.cols() != 2 || (!curved && cells.cols() != 3) || !cells.rows() ||
+    if ((order < 1 || order > 3) || nodes.cols() != 2 || (!curved && cells.cols() != 3) || !cells.rows() ||
         cells.rows() >= limit / (width * width) || nodes.rows() >= limit)
-        throw std::invalid_argument("Expected degree 1 or 2 on a supported triangular mesh");
+        throw std::invalid_argument("Expected degree 1, 2 or 3 on a supported triangular mesh");
     struct Edge {
         int count = 0, trace = -1, midpoint = -1;
     };
@@ -130,8 +130,10 @@ MaxwellPlan::MaxwellPlan(const Space &space, int order, bool magnetic_x, bool ma
             edge.trace = size_;
             for (int i = 0; i < order; ++i)
                 companion.push_back(size_++);
-            if (order == 2)
-                edge.midpoint = size_++;
+            if (order >= 2) {
+                edge.midpoint = size_;
+                size_ += order - 1;
+            }
         }
     }
     for (int &number : vertex)
@@ -151,8 +153,8 @@ MaxwellPlan::MaxwellPlan(const Space &space, int order, bool magnetic_x, bool ma
         bool flip = (u < a) != (v < b);
         for (int i = 0; i < order; ++i)
             seam_pairs.push_back({first.trace + i, last.trace + (flip ? order - 1 - i : i), flip ? -1 : 1});
-        if (order == 2)
-            seam_pairs.push_back({first.midpoint, last.midpoint, 1});
+        for (int i = 0; i < order - 1; ++i)
+            seam_pairs.push_back({first.midpoint + i, last.midpoint + (flip ? order - 2 - i : i), 1});
     }
     for (int t = 0; t < cells.rows(); ++t) {
         auto &local = triangles[t].dof;
@@ -164,6 +166,11 @@ MaxwellPlan::MaxwellPlan(const Space &space, int order, bool magnetic_x, bool ma
             if (order == 2) {
                 local[3 + i] = edge.trace < 0 ? -1 : edge.trace + 1;
                 local[11 + i] = edge.midpoint;
+            } else if (order == 3) {
+                local[3 + i] = edge.trace < 0 ? -1 : edge.trace + 1;
+                local[6 + i] = edge.trace < 0 ? -1 : edge.trace + 2;
+                local[18 + i] = edge.midpoint;
+                local[21 + i] = edge.midpoint < 0 ? -1 : edge.midpoint + 1;
             }
         }
         if (order == 2) {
@@ -171,13 +178,19 @@ MaxwellPlan::MaxwellPlan(const Space &space, int order, bool magnetic_x, bool ma
             local[6] = size_++;
             companion.push_back(size_);
             local[7] = size_++;
+        } else if (order == 3) {
+            for (int i = 9; i < 15; ++i) {
+                companion.push_back(size_);
+                local[i] = size_++;
+            }
+            local[24] = size_++;
         }
     }
     if (!size_)
         throw std::invalid_argument("No interior Maxwell degrees of freedom");
     left_pattern = pattern(transverse);
     right_pattern = pattern(width);
-    if (curved) {
+    if (curved || order == 3) {
         // Symmetric degree-six rule. The mapped curl integrand is rational.
         weights_.resize(12);
         for (int i = 0; i < 3; ++i) {
@@ -192,6 +205,8 @@ MaxwellPlan::MaxwellPlan(const Space &space, int order, bool magnetic_x, bool ma
                 points.push_back(p);
             }
         }
+        if (!curved)
+            return;
         cell_weights_.resize(weights_.size(), cells.rows());
         for (int t = 0; t < cells.rows(); ++t) {
             const auto &cell = triangles[t];
@@ -267,6 +282,35 @@ MaxwellPlan::Basis MaxwellPlan::evaluate(const Triangle &cell, const Eigen::Vect
             basis.curl[i] = curl;
             basis.scalar[i] = p[i];
             basis.mixed[3 + i] = -g[i];
+        } else if (transverse == 15) {
+            // Bernstein polynomials use the global edge orientation. The
+            // P3 scalar gradients lie in the same Nedelec space.
+            const int a = cell.sign[i] > 0 ? i : j;
+            const int b = cell.sign[i] > 0 ? j : i;
+            auto weighted = [&](int slot, int u, int v, double factor) {
+                const double value = factor * p[u] * p[v];
+                basis.mixed[slot] = value * w;
+                basis.curl[slot] = value * curl + factor * cross(p[u] * g[v] + p[v] * g[u], w);
+            };
+            weighted(i, a, a, 1);
+            weighted(3 + i, a, b, 2);
+            weighted(6 + i, b, b, 1);
+            // Multiply two independent zero-trace Whitney bubbles by P1.
+            if (i < 2)
+                for (int n = 0; n < 3; ++n)
+                    weighted(9 + 3 * i + n, (i + 2) % 3, n, 3);
+
+            basis.scalar[i] = p[i] * p[i] * p[i];
+            basis.mixed[15 + i] = -3 * p[i] * p[i] * g[i];
+            for (int n = 0; n < 2; ++n) {
+                const int u = n ? b : a, v = n ? a : b, slot = 3 + i + 3 * n;
+                basis.scalar[slot] = 3 * p[u] * p[u] * p[v];
+                basis.mixed[15 + slot] = -3 * p[u] * (2 * p[v] * g[u] + p[u] * g[v]);
+            }
+            if (i == 0) {
+                basis.scalar[9] = 6 * p[0] * p[1] * p[2];
+                basis.mixed[24] = -6 * (p[1] * p[2] * g[0] + p[0] * p[2] * g[1] + p[0] * p[1] * g[2]);
+            }
         } else {
             // Endpoint-weighted Whitney traces and two independent cell bubbles.
             for (int n = 0; n < (i == 2 ? 2 : 3); ++n) {

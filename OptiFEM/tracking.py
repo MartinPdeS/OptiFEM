@@ -1,12 +1,9 @@
 """One-to-one optical mode tracking across fixed and changing meshes."""
 
 from dataclasses import replace
-from typing import TYPE_CHECKING
 import numpy as np
 from .core.arrays import _real
-
-if TYPE_CHECKING:
-    from .maxwell import VectorModes
+from .vector_modes import VectorModes
 
 
 def _assignment(*, scores: np.ndarray) -> np.ndarray:
@@ -40,7 +37,7 @@ def _assignment(*, scores: np.ndarray) -> np.ndarray:
     return np.argsort(rows[1:])
 
 
-def _sample_fields(*, left: "VectorModes", right: "VectorModes") -> tuple[np.ndarray, np.ndarray]:
+def _sample_fields(*, left: VectorModes, right: VectorModes) -> tuple[np.ndarray, np.ndarray]:
     """Sample electric fields on common physical cells with area weights.
 
     Across meshes use symmetric nearest-centroid interpolation. Each mesh
@@ -87,7 +84,7 @@ def _sample_fields(*, left: "VectorModes", right: "VectorModes") -> tuple[np.nda
     return tuple(result)
 
 
-def track_modes(*, results, degeneracy_tolerance: float = 1e-8, minimum_overlap: float = 0.0) -> list["VectorModes"]:
+def track_modes(*, results, degeneracy_tolerance: float = 1e-8, minimum_overlap: float = 0.0) -> list[VectorModes]:
     """Assign branches and align phases across an ordered parameter sweep.
 
     Parameters
@@ -152,3 +149,54 @@ def track_modes(*, results, degeneracy_tolerance: float = 1e-8, minimum_overlap:
     if not tracked:
         raise ValueError("Expected at least one mode result")
     return tracked
+
+
+def adaptive_mode_sweep(*, solve, wavelengths, minimum_overlap=0.95, degeneracy_tolerance=1e-8, max_depth=6) -> list[VectorModes]:
+    """Refine spectral intervals with ambiguous field matches or fast relative motion.
+
+    Parameters
+    ----------
+    solve : callable
+        Accepts wavelength in metres as a keyword and returns VectorModes.
+        Supply a common mode count and spectral window throughout the scan.
+    wavelengths : array_like
+        Increasing vacuum wavelengths (m), at least two.
+    minimum_overlap : float
+        Required normalized mode or degenerate subspace overlap, in (0, 1].
+    degeneracy_tolerance : float
+        Dimensionless index gap treated as an unresolved eigenspace.
+    max_depth : int
+        Maximum bisections per interval. A missed threshold raises RuntimeError.
+
+    Returns
+    -------
+    list of VectorModes
+        Includes inserted samples in wavelength order. At exact degeneracy
+        only the subspace is identifiable. Unsampled narrow crossings can
+        still escape detection. Check against a finer initial sweep.
+    """
+    grid = _real(values=wavelengths, name="wavelengths")
+    if grid.ndim != 1 or len(grid) < 2 or grid.min() <= 0 or np.any(np.diff(grid) <= 0) or not 0 < minimum_overlap <= 1 or not 0 <= degeneracy_tolerance < np.inf or type(max_depth) is not int or not 0 <= max_depth <= 12:
+        raise ValueError("Check the wavelength grid, tracking tolerances and bisection depth.")
+    accepted = track_modes(results=[solve(wavelength=grid[0])])
+    for wave in grid[1:]:
+        pending = [(solve(wavelength=wave), 0)]
+        while pending:
+            candidate, depth = pending.pop()
+            previous = accepted[-1]
+            current = track_modes(results=[previous, candidate], degeneracy_tolerance=degeneracy_tolerance)[-1]
+            # An apparent reversal can have nearly unit overlap when a coarse
+            # step skips both sides of an avoided crossing.
+            a, b = previous.effective_indices.real, current.effective_indices.real
+            i, j = np.triu_indices(len(a), 1)
+            before, after = a[i] - a[j], b[i] - b[j]
+            resolved = np.minimum(abs(before), abs(after)) > degeneracy_tolerance
+            reversal = np.any(resolved & (before * after < 0))
+            if current.tracking_confidence.min() >= minimum_overlap and not reversal:
+                accepted.append(current)
+                continue
+            middle = (previous.wavelength + candidate.wavelength) / 2
+            if depth >= max_depth or not previous.wavelength < middle < candidate.wavelength:
+                raise RuntimeError(f"Unresolved mode crossing between {previous.wavelength:g} and {candidate.wavelength:g} m")
+            pending.extend([(candidate, depth + 1), (solve(wavelength=middle), depth + 1)])
+    return accepted

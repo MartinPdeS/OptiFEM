@@ -18,6 +18,7 @@ from .meshes import rectangle_mesh, box_mesh
 from .fluidics import suspension_step
 from .photonics import PlanarMaxwell, connect_ports
 from .optimization import robust_front
+from ._native import ConvergenceError
 
 
 def _report(*, axes, maps, metrics, refinement, levels, values, reference, interpretation):
@@ -354,7 +355,7 @@ def _mirror(*, voltage, gap, thickness):
                 break
             sag = updated
         else:
-            raise ValueError("Plate equilibrium did not converge.")
+            raise ConvergenceError("Plate equilibrium did not converge.")
         values.append(updated * 1e9)
     x, y = np.meshgrid(*[np.linspace(-100, 100, 161)] * 2)
     surface = values[-1] * np.maximum(0, 1 - (x * x + y * y) / 10000) ** 2

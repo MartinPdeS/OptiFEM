@@ -56,8 +56,16 @@ same free degrees of freedom after boundary constraints.
      - Flexible GMRES with two patch corrections and direction-dependent damping
      - Stores another basis and applies the operator twice per inner step.
    * - ``auto``
-     - LU below 10,000 unknowns, otherwise GMRES
+     - Small systems use LU below 10,000 free edges and GMRES above
      - Can retry LU after missed tolerance below 16,000 unknowns.
+
+For TEM guides, ``OptiFEM.fullwave.plan_tem_solver`` checks the fitted mesh
+before applying the small-system rule. For 8,000 to 40,000 tetrahedra on
+at least 32 equal-population z planes with at most 100 vertices per plane
+and no skipped layers, it selects auxiliary GMRES when SciPy is installed
+and direct LU otherwise. Other guides above 16,000 tetrahedra use
+matrix-free GMRES. Inspect the returned solver name and residual history.
+Explicit solver choices take precedence.
 
 Each patch contains the free edge and face moments incident on a vertex.
 An imaginary shift of 2.5% of each diagonal magnitude regularizes the

@@ -7,9 +7,10 @@ from .forms import AffineElements
 from .coupling import _locate
 from .space import FunctionSpace
 from .mixed import ConstrainedSystem
+from ._native import ConvergenceError
 
 
-def trace_particles(*, mesh, velocity, seeds, duration, steps, diameter=None, viscosity=1e-3, particle_density=1000.0, fluid_density=1000.0, gravity=None, temperature=None, seed=0, force=None, initial_velocity=None, release=0, force_density=None):
+def trace_particles(*, mesh, velocity, seeds, duration, steps, diameter=None, viscosity=1e-3, particle_density=1000.0, fluid_density=1000.0, gravity=None, temperature=None, seed=0, force=None, initial_velocity=None, release=0, force_density=None) -> dict[str, object]:
     """Integrate dilute point tracers on a linear simplex mesh by midpoint steps.
 
     Parameters
@@ -187,7 +188,7 @@ def trace_particles(*, mesh, velocity, seeds, duration, steps, diameter=None, vi
     return dict(positions=positions, time=np.linspace(0, duration, steps + 1), stop=stop, release=releases.copy())
 
 
-def extrude_channel(*, section, depth, layers=4, grading=1.0):
+def extrude_channel(*, section, depth, layers=4, grading=1.0) -> FunctionSpace:
     """Sweep a linear fluid section into a conforming tetrahedral channel.
 
     Parameters
@@ -224,7 +225,7 @@ def extrude_channel(*, section, depth, layers=4, grading=1.0):
     return FunctionSpace(points=points, cells=cells)
 
 
-def turbulent_channel(*, mesh, friction_reynolds, viscosity, density, model="cess", intervals=160):
+def turbulent_channel(*, mesh, friction_reynolds, viscosity, density, model="cess", intervals=160) -> dict[str, object]:
     """Solve the fully developed plane-channel mean momentum balance.
 
     Parameters
@@ -305,7 +306,7 @@ def turbulent_channel(*, mesh, friction_reynolds, viscosity, density, model="ces
     return dict(**diagnostics, velocity=np.column_stack((speed, np.zeros_like(speed)))[None], pressure=pressure[None], eddy_ratio=np.interp(distance, eta, ratio), drop=shear * length / half, bulk=bulk, shear=shear, imbalance=abs(1 - fluxes[1] / fluxes[0]))
 
 
-def flow_cell(*, mesh, speed, viscosity, density, steps=0, duration=None, wall_temperature=None, inlet_temperature=293.15, diffusivity=1.43e-7, mixing=False, progress=None, closure=None):
+def flow_cell(*, mesh, speed, viscosity, density, steps=0, duration=None, wall_temperature=None, inlet_temperature=293.15, diffusivity=1.43e-7, mixing=False, progress=None, closure=None) -> dict[str, object]:
     """Solve a planar or rectangular 3D channel with a parabolic left inlet and free right outlet.
 
     Parameters
@@ -401,7 +402,7 @@ def flow_cell(*, mesh, speed, viscosity, density, steps=0, duration=None, wall_t
     return dict(flow=flow, pressure=np.array(pressure_frames), velocity=np.array(frames), scalar=np.array(scalar), drop=(pressure[0] - pressure[1]) / area, imbalance=abs(1 - flux[1] / flux[0]))
 
 
-def focused_flow(*, mesh, sample_rate, sheath_rates, viscosity=1e-3, density=1000, ports=(0.125, 0.375), **options):
+def focused_flow(*, mesh, sample_rate, sheath_rates, viscosity=1e-3, density=1000, ports=(0.125, 0.375), **options) -> dict[str, object]:
     """Solve steady incompressible flow with opposed sheath inlets.
 
     Parameters
@@ -464,7 +465,7 @@ def focused_flow(*, mesh, sample_rate, sheath_rates, viscosity=1e-3, density=100
     return dict(flow=solution, rates=rates, outlet=outlet, imbalance=abs(1 - outlet / rates.sum()), pressures=pressures, prescribed=prescribed)
 
 
-def crossing_events(*, paths, plane, axis=0):
+def crossing_events(*, paths, plane, axis=0) -> dict[str, object]:
     """Measure first positive crossings of a virtual plane.
 
     Parameters
@@ -552,4 +553,4 @@ def _sst_profile(*, reynolds, intervals):
             return y, ratio, energy, omega
         energy += 0.35 * (next_k - energy)
         omega += 0.35 * (next_w - omega)
-    raise RuntimeError("The SST channel transport equations did not converge.")
+    raise ConvergenceError("The SST channel transport equations did not converge.")

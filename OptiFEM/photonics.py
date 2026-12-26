@@ -284,7 +284,7 @@ class PlanarMaxwell:
         return np.stack([self.solve(wavevector=k, count=count).frequency for k in path])
 
 
-def drude_lorentz(*, wavelength, background=1, plasma=0, damping=0, oscillators=()):
+def drude_lorentz(*, wavelength, background=1, plasma=0, damping=0, oscillators=()) -> np.ndarray:
     """Evaluate passive relative permittivity for exp(-i omega t).
 
     Parameters
@@ -315,7 +315,7 @@ def drude_lorentz(*, wavelength, background=1, plasma=0, damping=0, oscillators=
     return epsilon
 
 
-def connect_ports(*, scattering, links, propagation=None):
+def connect_ports(*, scattering, links, propagation=None) -> np.ndarray:
     """Eliminate internal guided channels with all multiple reflections.
 
     Parameters

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <map>
 #include <memory>
+#include <sstream>
 
 namespace optifem {
 namespace {
@@ -376,10 +377,15 @@ solve_edges(const Points3C &local, const Cells &cells, const Cells &dofs, const 
         solution = solve_sparse(ComplexSparse(matrix), ComplexMatrix(rhs));
         history.push_back((rhs - multiply(solution)).stableNorm() / norm);
     }
-    if (!(history.back() <= tolerance) || !solution.allFinite())
-        throw std::invalid_argument("Maxwell " + method + " solve missed tolerance after " +
-                                    std::to_string(iterations) +
-                                    " iterations. Check mesh quality or use direct LU.");
+    if (!(history.back() <= tolerance) || !solution.allFinite()) {
+        std::ostringstream message;
+        message << "Maxwell " << method << " solve missed tolerance " << tolerance
+                << " (relative residual " << history.back() << ", " << iterations << " iterations). "
+                << (method == "direct" ? "Check boundary constraints and mesh quality."
+                                       : "Check mesh quality or use direct LU if memory permits.");
+        throw ConvergenceError(message.str());
+    }
+
     return {std::move(solution), std::move(history), iterations, method};
 }
 } // namespace optifem

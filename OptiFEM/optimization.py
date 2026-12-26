@@ -5,7 +5,7 @@ import numpy as np
 from .core.arrays import _real
 
 
-def adjoint_gradient(*, state_gradient, solve_adjoint, residual_pullback, direct):
+def adjoint_gradient(*, state_gradient, solve_adjoint, residual_pullback, direct) -> np.ndarray:
     """Differentiate a real objective for F(u, p) = 0 with real parameters.
 
     Parameters
@@ -66,7 +66,7 @@ class DesignResult:
     status: str
 
 
-def optimize_design(*, evaluate, initial, bounds, offsets=None, iterations=30, tolerance=1e-7, memory=8):
+def optimize_design(*, evaluate, initial, bounds, offsets=None, iterations=30, tolerance=1e-7, memory=8) -> DesignResult:
     """Minimize the worst sampled loss by projected limited-memory BFGS.
 
     Parameters
@@ -167,7 +167,7 @@ def optimize_design(*, evaluate, initial, bounds, offsets=None, iterations=30, t
     return DesignResult(low + width * position, gradient / width, np.array(history), cases, evaluations, status)
 
 
-def shape_gradient(*, space, state, adjoint, diffusion=1.0, reaction=0.0, source=0.0):
+def shape_gradient(*, space, state, adjoint, diffusion=1.0, reaction=0.0, source=0.0) -> np.ndarray:
     """Differentiate the scalar P1 volume residual with respect to mesh nodes.
 
     Parameters
@@ -217,7 +217,7 @@ def shape_gradient(*, space, state, adjoint, diffusion=1.0, reaction=0.0, source
     return result
 
 
-def robust_front(*, losses, constraints=None):
+def robust_front(*, losses, constraints=None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Rank sampled designs by componentwise worst-case loss and feasibility.
 
     Parameters

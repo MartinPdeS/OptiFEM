@@ -116,7 +116,7 @@ class SweepDataset:
             return sum(pool.map(compute, range(jobs)))
 
 
-def distributed_cg(*, comm, operator, global_nodes, rhs, rtol=1e-9, max_iterations=500, initial=None, checkpoint=None, interval=50, monitor=None):
+def distributed_cg(*, comm, operator, global_nodes, rhs, rtol=1e-9, max_iterations=500, initial=None, checkpoint=None, interval=50, monitor=None) -> np.ndarray:
     """Solve a partitioned real SPD scalar system using MPI Jacobi CG.
 
     Parameters

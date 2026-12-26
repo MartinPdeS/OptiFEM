@@ -1,6 +1,6 @@
 {
   "title": "OptiFEM",
-  "description": "C++ and Python finite elements for optical diffusion and scalar waveguide modes.",
+  "description": "C++ and Python finite elements for vector photonics, heat transfer, electrical conduction, mechanics and coupled simulations.",
   "creators": [
     {
       "name": "Poinsinet de Sivry-Houle, Martin"
@@ -9,11 +9,13 @@
   "license": "mit",
   "upload_type": "software",
   "access_right": "open",
-  "version": "0.32.0",
+  "version": "0.33.0.dev0",
   "keywords": [
     "finite element method",
     "optical diffusion",
     "fiber modes",
+    "vector photonics",
+    "multiphysics",
     "adaptive meshing"
   ],
   "publication_date": "2026-12-26"

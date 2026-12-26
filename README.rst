@@ -31,7 +31,7 @@ libraries and requires no system Eigen or Spectra installation.
 
 Use SI magnitudes throughout. The scalar mode solver assumes weak guidance
 and a zero field at the computational boundary. For polarization and loss,
-the experimental vector solver pairs first- or second-order Nédélec elements
+the experimental vector waveguide solver pairs first-, second- or third-order Nédélec elements
 with nodal elements. It supports curved triangles, constant-radius bends,
 full permittivity tensors, mirror symmetry and rectangular absorbing layers. Check mesh, domain and absorber convergence before
 interpreting attenuation.

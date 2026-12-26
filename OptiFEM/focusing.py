@@ -7,7 +7,7 @@ from .space import FunctionSpace
 from .flowcell import focused_flow, trace_particles, crossing_events
 
 
-def beam_signal(*, paths, center, waist, weights=1.0):
+def beam_signal(*, paths, center, waist, weights=1.0) -> np.ndarray:
     """Sample an ideal Gaussian observation volume along tracked paths.
 
     Parameters
@@ -36,7 +36,7 @@ def beam_signal(*, paths, center, waist, weights=1.0):
     return (overlap * valid) @ amplitudes
 
 
-def sheath_study(*, sample_rate, sheath_rates, level=1, diameter=None, temperature=None, seed=0, steps=200):
+def sheath_study(*, sample_rate, sheath_rates, level=1, diameter=None, temperature=None, seed=0, steps=200) -> dict[str, object]:
     """Run a 300 × 100 × 60 µm rectangular three-inlet water cell.
 
     Parameters
@@ -76,7 +76,7 @@ def sheath_study(*, sample_rate, sheath_rates, level=1, diameter=None, temperatu
     return dict(mesh=mesh, **flow, paths=paths, events=events, signal=signal, width=width)
 
 
-def design_focus(*, sample_rate, candidates, target, max_drop, offsets=(0.0,), level=0):
+def design_focus(*, sample_rate, candidates, target, max_drop, offsets=(0.0,), level=0) -> dict[str, object]:
     """Rank paired sheath settings under independent rate uncertainties.
 
     Parameters
@@ -128,7 +128,7 @@ def design_focus(*, sample_rate, candidates, target, max_drop, offsets=(0.0,), l
     return dict(scores=scores, best=best, evaluations=len(cache))
 
 
-def cytometer(*, paths, diameter, wavelength, particle_index, power, medium_index=1.333, angle=(2, 15), center=(225e-6, 50e-6, 30e-6), waist=(12e-6, 25e-6), efficiency=0.7, seed=0):
+def cytometer(*, paths, diameter, wavelength, particle_index, power, medium_index=1.333, angle=(2, 15), center=(225e-6, 50e-6, 30e-6), waist=(12e-6, 25e-6), efficiency=0.7, seed=0) -> dict[str, object]:
     """Sample incoherent scattering by homogeneous lossless spheres.
 
     Parameters

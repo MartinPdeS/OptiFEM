@@ -12,6 +12,7 @@ from .continuum import FlowClosure, FlowResult, laminar_flow
 from .flowcell import turbulent_channel, extrude_channel, focused_flow, crossing_events, trace_particles, flow_cell
 from .wake import channel_wake
 from .transport import duct_flow
+from ._native import ConvergenceError
 
 __all__ = [
     "FlowClosure",
@@ -37,7 +38,7 @@ __all__ = [
 ]
 
 
-def suspension_step(*, mesh, previous, positions, velocities, diameter, particle_density, stiffness, dt, viscosity, density, boundary_velocity, temperature=None, rng=None, external_force=0, **options):
+def suspension_step(*, mesh, previous, positions, velocities, diameter, particle_density, stiffness, dt, viscosity, density, boundary_velocity, temperature=None, rng=None, external_force=0, **options) -> dict[str, object]:
     """Advance polydisperse spheres with Stokes drag, pair repulsion and momentum feedback.
 
     Parameters
@@ -119,7 +120,7 @@ def suspension_step(*, mesh, previous, positions, velocities, diameter, particle
     return dict(flow=flow, positions=moved, velocities=updated, reaction=reaction)
 
 
-def sliding_wall_step(*, mesh, previous, dt, viscosity, density, wall, direction, mass, stiffness, damping, displacement, speed, drive, closure=None):
+def sliding_wall_step(*, mesh, previous, dt, viscosity, density, wall, direction, mass, stiffness, damping, displacement, speed, drive, closure=None) -> dict[str, object]:
     """Couple a tangential mass–spring–damper wall to a closed 3D cavity.
 
     Parameters
@@ -161,7 +162,7 @@ def sliding_wall_step(*, mesh, previous, dt, viscosity, density, wall, direction
     return _wall_balance(reaction=reaction, mass=mass, stiffness=stiffness, damping=damping, displacement=displacement, speed=speed, drive=drive, dt=dt)
 
 
-def compliant_channel_step(*, mesh, previous, dt, viscosity, density, mode, mass, stiffness, damping, displacement, speed, drive=0, boundary_velocity=0, outlet="x_max", closure=None):
+def compliant_channel_step(*, mesh, previous, dt, viscosity, density, mode, mass, stiffness, damping, displacement, speed, drive=0, boundary_velocity=0, outlet="x_max", closure=None) -> dict[str, object]:
     """Advance a flexible 3D channel by one implicit fluid–structure step.
 
     Parameters
@@ -226,10 +227,10 @@ def _wall_balance(*, reaction, mass, stiffness, damping, displacement, speed, dr
             break
         prior = trial, residual
         trial -= residual / slope
-    raise RuntimeError("Wall coupling did not converge. Reduce the time step.")
+    raise ConvergenceError("Wall coupling did not converge. Reduce the time step.")
 
 
-def particle_force(*, diameter, positions, acoustic_energy=0.0, contrast=0.0, wavelength=None, origin=0.0, field_gradient=None, permittivity=0.0, factor=0.0):
+def particle_force(*, diameter, positions, acoustic_energy=0.0, contrast=0.0, wavelength=None, origin=0.0, field_gradient=None, permittivity=0.0, factor=0.0) -> np.ndarray:
     """Compute transverse standing-wave and dipole dielectrophoretic forces.
 
     Parameters
@@ -269,7 +270,7 @@ def particle_force(*, diameter, positions, acoustic_energy=0.0, contrast=0.0, wa
     return force
 
 
-def particle_force_density(*, mesh, pressure=None, density=1000, sound_speed=1500, compressibility_contrast=0, voltage=None, permittivity=0, factor=0):
+def particle_force_density(*, mesh, pressure=None, density=1000, sound_speed=1500, compressibility_contrast=0, voltage=None, permittivity=0, factor=0) -> np.ndarray:
     """Recover a piecewise constant force per particle volume from solved fields.
 
     Parameters
@@ -316,7 +317,7 @@ def particle_force_density(*, mesh, pressure=None, density=1000, sound_speed=150
     return elements.gradient(values=energy)
 
 
-def sst_step(*, mesh, velocity, kinetic, omega, distance, density, viscosity, dt, fixed=()):
+def sst_step(*, mesh, velocity, kinetic, omega, distance, density, viscosity, dt, fixed=()) -> dict[str, object]:
     """Advance lagged SST-2003m transport on triangles or tetrahedra.
 
     Parameters
@@ -383,7 +384,7 @@ def sst_step(*, mesh, velocity, kinetic, omega, distance, density, viscosity, dt
     return dict(kinetic=next_k, omega=next_w, closure=FlowClosure(model="sst", eddy=eddy))
 
 
-def modal_wall_step(*, mesh, modes, previous, mass, stiffness, damping, displacement, speed, drive, dt, viscosity, density, outlet="x_max", boundary_velocity=0):
+def modal_wall_step(*, mesh, modes, previous, mass, stiffness, damping, displacement, speed, drive, dt, viscosity, density, outlet="x_max", boundary_velocity=0) -> dict[str, object]:
     """Advance a coupled modal structure and a deforming fluid mesh.
 
     Parameters
@@ -440,4 +441,4 @@ def modal_wall_step(*, mesh, modes, previous, mass, stiffness, damping, displace
                 inverse += np.outer(trial - prior[0] - inverse @ delta, delta) / (delta @ delta)
         prior = trial, defect
         trial = trial - inverse @ defect
-    raise RuntimeError("Modal wall solve failed to converge.")
+    raise ConvergenceError("Modal wall solve failed to converge.")

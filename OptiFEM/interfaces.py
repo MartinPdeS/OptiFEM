@@ -4,9 +4,10 @@ import numpy as np
 from .space import FunctionSpace
 from .continuum import laminar_flow, FlowClosure
 from .core.arrays import _real
+from ._native import ConvergenceError
 
 
-def droplet_step(*, phase, velocity, size, dt, density, viscosity, tension, thickness, mobility):
+def droplet_step(*, phase, velocity, size, dt, density, viscosity, tension, thickness, mobility) -> dict[str, object]:
     """Advance periodic two-phase Cahn–Hilliard/Navier–Stokes flow.
 
     Parameters
@@ -124,7 +125,7 @@ def droplet_step(*, phase, velocity, size, dt, density, viscosity, tension, thic
             direction = change + (current / previous) * direction
             previous = current
         else:
-            raise RuntimeError("Two-phase pressure projection did not converge.")
+            raise ConvergenceError("Two-phase pressure projection did not converge.")
         density = new_density
     else:
         body = chemical[..., None] * gradient / density
@@ -141,7 +142,7 @@ def droplet_step(*, phase, velocity, size, dt, density, viscosity, tension, thic
     return dict(phase=order, velocity=result, energy=float(energy * np.prod(lengths)))
 
 
-def membrane_step(*, mesh, previous, displacement, speed, dt, density, viscosity, areal_mass, tension, pressure, damping=0, boundary_velocity=0, closure=None):
+def membrane_step(*, mesh, previous, displacement, speed, dt, density, viscosity, areal_mass, tension, pressure, damping=0, boundary_velocity=0, closure=None) -> dict[str, object]:
     """Couple a tensioned triangular roof to an ALE duct with a fixed +X outlet.
 
     Parameters

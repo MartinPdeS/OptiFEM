@@ -548,7 +548,7 @@ class MaxwellVolume:
         return GuidedPorts(S, split, beta, fields, residuals)
 
 
-def radial_stretch(*, points, centre, radius, depth, strength=1.0):
+def radial_stretch(*, points, centre, radius, depth, strength=1.0) -> np.ndarray:
     """Return spherical absorbing-layer Jacobians for supplied cell centres.
 
     Parameters
@@ -579,7 +579,7 @@ def radial_stretch(*, points, centre, radius, depth, strength=1.0):
     return tangential[:, None, None] * np.eye(3) + (radial - tangential)[:, None, None] * unit[:, :, None] * unit[:, None, :]
 
 
-def gaussian_sheet(*, mesh, centre, normal, polarization, waist, thickness, amplitude):
+def gaussian_sheet(*, mesh, centre, normal, polarization, waist, thickness, amplitude) -> np.ndarray:
     """Return a bidirectional Gaussian source sheet as cell current density.
 
     Parameters

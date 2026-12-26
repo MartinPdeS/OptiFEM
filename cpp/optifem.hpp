@@ -9,12 +9,18 @@
 #include <Eigen/IterativeLinearSolvers>
 #include <tuple>
 #include <functional>
+#include <stdexcept>
 #include <string>
 #include <cstdint>
 #include <utility>
 #include <vector>
 
 namespace optifem {
+struct ConvergenceError : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
+
+
 using Points = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
 using Cells = Eigen::Matrix<std::int64_t, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
 using Matrix = Eigen::MatrixXd;

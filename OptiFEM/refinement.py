@@ -169,7 +169,7 @@ def delaunay_mesh(*, points: ArrayLike, optimize: int = 0) -> FunctionSpace:
     return space.optimized(passes=optimize) if optimize else space
 
 
-def goal_refine(*, mesh, diffusion, reaction, source, detector, fraction=0.5):
+def goal_refine(*, mesh, diffusion, reaction, source, detector, fraction=0.5) -> tuple[FunctionSpace, float, np.ndarray]:
     """Refine linear tetrahedra for a weighted integral of a screened Poisson field.
 
     Parameters
@@ -197,7 +197,7 @@ def goal_refine(*, mesh, diffusion, reaction, source, detector, fraction=0.5):
     return refined, value, indicators
 
 
-def solve_goal(*, mesh, diffusion, reaction, source, detector, accuracy="standard", absolute=0.0, max_levels=5, max_cells=100000, fraction=0.5):
+def solve_goal(*, mesh, diffusion, reaction, source, detector, accuracy="standard", absolute=0.0, max_levels=5, max_cells=100000, fraction=0.5) -> dict[str, object]:
     """Adapt a screened Poisson problem for an integrated sensor.
 
     Parameters
@@ -296,7 +296,7 @@ def _goal_step(*, mesh, diffusion, reaction, source, detector, fraction):
     return mesh.refine(marked=marked) if len(marked) else mesh, float(goal @ primal), indicators, primal
 
 
-def flux_metric(*, points, cells, flux, marked, stretch=2.0):
+def flux_metric(*, points, cells, flux, marked, stretch=2.0) -> np.ndarray:
     """Orient local bisections along the strongest flux jump across a facet.
 
     Parameters

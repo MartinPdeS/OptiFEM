@@ -24,7 +24,9 @@ class PhotothermalResult:
     optical_mesh: FunctionSpace | None = None
 
 
-def solve_photothermal(*, mesh, wavelength, index, pml_depth, conductivity, irradiance, bath=293.15, thermo_optic=0, expansion=0, strain_optic=0, young=70e9, poisson=0.2, clamp="z_min", thermal_slope=0, tolerance=1e-7, relaxation=1.0, iterations=25, moving_mesh=False, progress=None, **options):
+def solve_photothermal(
+    *, mesh, wavelength, index, pml_depth, conductivity, irradiance, bath=293.15, thermo_optic=0, expansion=0, strain_optic=0, young=70e9, poisson=0.2, clamp="z_min", thermal_slope=0, tolerance=1e-7, relaxation=1.0, iterations=25, moving_mesh=False, progress=None, **options
+) -> PhotothermalResult:
     """Solve optical heating with optional strain and optical mesh feedback.
 
     Parameters

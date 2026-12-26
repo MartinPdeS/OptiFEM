@@ -26,12 +26,15 @@ jobs:
         with:
           name: verification-${{ github.sha }}
           path: build/validation/
+      - run: python validation/vector_capacity.py > vector-capacity.json
       - run: python -u validation/scaling_targets.py --large > large-cases.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: large-cases-${{ github.sha }}
-          path: large-cases.txt
+          path: |
+            large-cases.txt
+            vector-capacity.json
       - run: python validation/solver_scaling.py > solver-scaling.json
         env:
           OPENBLAS_NUM_THREADS: "1"

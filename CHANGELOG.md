@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add cubic vector modes and curved interfaces. Reject ambiguous three-cell permittivity.
+- Report iteration failures through ConvergenceError and plan slender TEM solves before assembly.
+- Verify public function return types, add the typing marker and extend geometry and capacity regressions.
+
 ## [0.32.0] - 2026-12-26
 
 - Fit elliptical inclusions with constrained triangulation and expose a flux metric for adaptive refinement.

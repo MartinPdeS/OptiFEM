@@ -15,7 +15,7 @@ from .verification import VerificationResult, verify_modes
 from .maxwell import MaxwellSolver, VectorModes, solve_vector_modes, sweep_vector_modes
 from . import _native
 from .space import FunctionSpace
-from .meshes import inclusion_mesh
+from .meshes import curve_inclusions, inclusion_mesh
 from .core.arrays import _coefficient, _real, _workers
 
 
@@ -281,6 +281,7 @@ class Waveguide:
         fit_interfaces: bool = False,
         quality_passes: int = 0,
         unstructured: bool = False,
+        curved: bool = False,
         mesh_wavelength: float | None = None,
     ) -> WaveguideMesh:
         """Mesh the domain and split cut triangles along interpolated interfaces.
@@ -313,6 +314,9 @@ class Waveguide:
             Vacuum wavelength in metres for the unstructured optical path.
             Cap target lengths at one eighth of each local wavelength and
             one third of an amplitude attenuation length.
+        curved : bool, optional
+            Use a constrained mesh with shared quadratic ellipse edges.
+            Requires separated ellipses and a full rectangular domain.
         unstructured : bool, optional
             Use a graded constrained triangulation for separated ellipses.
             Other geometry, mirror cuts and Booleans retain the fitted grid.
@@ -351,8 +355,9 @@ class Waveguide:
             raise ValueError("Provide x and y refinement seeds.")
         if type(quality_passes) is not int or not 0 <= quality_passes <= 8:
             raise ValueError("Choose zero to eight mesh quality passes.")
-        if type(unstructured) is not bool:
+        if type(curved) is not bool or type(unstructured) is not bool:
             raise ValueError("Choose unstructured sizing on or off.")
+        unstructured = unstructured or curved
         if mesh_wavelength is not None and (not unstructured or not 0 < mesh_wavelength < np.inf):
             raise ValueError("Provide a positive wavelength for unstructured meshing.")
         if unstructured and self._ellipses and len(self._ellipses) == len(self._regions) and not any(mirrors) and all(op == "layer" for op in region_operations or ()):
@@ -371,7 +376,11 @@ class Waveguide:
             if space is not None:
                 if quality_passes:
                     space = space.optimized(passes=quality_passes)
+                if curved:
+                    space = curve_inclusions(space=space, centers=centers, radii=radii)
                 return WaveguideMesh(space=space, labels=space.cell_labels, names=("background", *self._regions), models=(self.background, *(entry[0] for entry in self._regions.values())))
+        if curved:
+            raise ValueError("Curved inclusion meshing requires separated ellipses without mirror cuts or Booleans.")
         axes = []
         for axis, length in enumerate(self.size):
             spans = [(min(pt[axis] for pt in positions), max(pt[axis] for pt in positions), refinement[name]) for name, (_, positions, _) in self._regions.items() if name in refinement]
@@ -508,6 +517,9 @@ class Waveguide:
             if mirrors or not self.radial_mesh or not isinstance(rotation, Rotation):
                 raise ValueError("Rotation requires a fitted circular guide without mirrors")
             mirrors["rotation"] = rotation
+        for key in ("curved", "unstructured", "region_refinement", "feature_resolution", "max_triangles"):
+            if key in options:
+                mirrors[key] = options.pop(key)
         return self.mesh(resolution=resolution, **mirrors)
 
     def sensitivity(self, *, steps: dict[str, float], **options) -> dict[str, SensitivityResult]:

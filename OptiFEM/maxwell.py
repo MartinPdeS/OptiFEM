@@ -11,6 +11,7 @@ from .space import FunctionSpace, SparseMatrix
 from .core.arrays import _coefficient, _numeric, _real, _workers
 from .vector_modes import VectorModes
 from ._dispersion import dispersion, group_index, chromatic_dispersion, dispersion_slope
+from ._native import ConvergenceError
 
 __all__ = ["MaxwellSolver", "VectorModes", "solve_vector_modes", "sweep_vector_modes", "dispersion", "group_index", "chromatic_dispersion", "dispersion_slope"]
 
@@ -52,8 +53,8 @@ def solve_vector_modes(
         Scalar or (T,) cell indices. Positive imaginary part denotes loss.
     permittivity : array_like, optional
         Relative diagonal permittivity (3,) or (T, 3), or a full complex
-        tensor (3, 3) or (T, 3, 3) in Cartesian order. For T=3 supply
-        full tensors per triangle to distinguish legacy diagonal arrays.
+        tensor (3, 3) or (T, 3, 3) in Cartesian order. With exactly three
+        triangles, use (3, 3, 3) for tensors or unequal cell diagonals.
     rotation : Rotation, optional
         Cyclic phase class on a fitted sector with matching radial sides.
     symmetry_x, symmetry_y : str, optional
@@ -63,7 +64,7 @@ def solve_vector_modes(
         Number of modes nearest the shift in squared index for diagonal
         input or signed index for full tensor input.
     order : int
-        First-family Nédélec degree 1 or 2 with matching nodal degree.
+        First-family Nédélec degree 1, 2 or 3 with matching nodal degree.
     bend_radius : float, optional
         Constant bend radius in meters at the bounding-box center. None is straight.
     bend_angle : float
@@ -123,7 +124,7 @@ class MaxwellSolver:
     space : FunctionSpace
         Linear or quadratic triangular mesh in meters. Assembly and factorization are per solve.
     order : int
-        Matched Nédélec and nodal degree, one or two.
+        Matched Nédélec and nodal degree, one to three.
     rotation : Rotation, optional
         Cyclic phase class on a fitted sector with matching radial sides.
     symmetry_x, symmetry_y : str, optional
@@ -131,6 +132,7 @@ class MaxwellSolver:
     """
 
     space: FunctionSpace
+    supported_orders = (1, 2, 3)
     order: int = 1
     symmetry_x: str | None = None
     symmetry_y: str | None = None
@@ -138,8 +140,8 @@ class MaxwellSolver:
 
     def __post_init__(self):
         """Validate element degree before constructing the native plan."""
-        if isinstance(self.order, bool) or not isinstance(self.order, (int, np.integer)) or self.order not in (1, 2):
-            raise ValueError("Expected order 1 or 2")
+        if isinstance(self.order, bool) or not isinstance(self.order, (int, np.integer)) or self.order not in self.supported_orders:
+            raise ValueError("Expected order 1, 2 or 3")
         mirrors = (self.symmetry_x, self.symmetry_y)
         for axis, mirror in enumerate(mirrors):
             if mirror not in (None, "electric", "magnetic"):
@@ -215,6 +217,8 @@ class MaxwellSolver:
             epsilon = np.repeat(index[:, None] ** 2, 3, axis=1)
         else:
             epsilon = _numeric(values=permittivity, name="permittivity")
+            if nt == 3 and epsilon.shape == (3, 3):
+                raise ValueError("Ambiguous permittivity on three triangles. Supply (3,) for a uniform diagonal or (3, 3, 3) for per-cell tensors.")
             if epsilon.shape not in ((3,), (nt, 3)):
                 if epsilon.shape not in ((3, 3), (nt, 3, 3)):
                     raise ValueError("Expected diagonal or full relative permittivity globally or per triangle")
@@ -341,7 +345,7 @@ class MaxwellSolver:
                 if np.all(residual <= rtol):
                     break
             else:
-                raise RuntimeError(f"Vector mode iteration did not converge, largest residual {residual.max():.3g}")
+                raise ConvergenceError(f"Vector mode iteration did not converge, largest residual {residual.max():.3g}")
         if _recycle is not None:
             _recycle[:] = [field.copy()]
         if projection is not None:

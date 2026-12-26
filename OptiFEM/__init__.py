@@ -1,5 +1,6 @@
 """Open-source finite element engine for optics and coupled physics."""
 
+from ._native import ConvergenceError
 from .time_domain import yee_pulse
 from .polarimetry import mueller_matrix, scattering_polarimetry, retarder
 from .box_solver import BoxPoisson
@@ -17,13 +18,13 @@ from .mechanics import ElasticSolid, ElasticResult
 from .mixed import MixedSpace, ConstrainedSystem, LinearResult
 from .evolution import PDEProblem, PDEState
 from .refinement import flux_metric, Octree, delaunay_mesh, goal_refine, solve_goal
-from .tracking import track_modes
+from .tracking import adaptive_mode_sweep, track_modes
 from .verification import refinement_estimate, verify_network, VerificationResult, VerificationCheck, verify_modes, verify_ports, verify_scattering
 from .materials import AnisotropicMaterial, Material, material_library
 from .multiphysics import ThermalProperties, ElectricalProperties, MultiphysicsMaterial, ThermalSolver, ElectrostaticSolver, CurrentSolver, StaticField
 from .waveguide import Waveguide, WaveguideMesh, ConvergenceStudy, parameter_sweep
 from .maxwell import MaxwellSolver, sweep_vector_modes, VectorModes, solve_vector_modes, dispersion, group_index, chromatic_dispersion, dispersion_slope
-from .meshes import inclusion_mesh, rectangle_mesh, Sample, box_mesh, fiber_mesh, from_gmsh, from_tetrahedra
+from .meshes import curve_inclusions, inclusion_mesh, rectangle_mesh, Sample, box_mesh, fiber_mesh, from_gmsh, from_tetrahedra
 from .solvers import solve_kerr_mode, AdaptiveResult, solve_mode_adaptive, DiffusionSolver, solve_diffusion, solve_modes
 from .optimization import DesignResult, adjoint_gradient, optimize_design, shape_gradient, robust_front
 from .design import thermal_topology, ThermalDesign, sensitivity, SensitivityResult, PMLResult, optimize_pml
@@ -52,6 +53,7 @@ from . import geometries
 from .equations import reaction_diffusion, reaction_system
 
 __all__ = [
+    "ConvergenceError",
     "reaction_diffusion",
     "reaction_system",
     "cytometer",
@@ -152,6 +154,7 @@ __all__ = [
     "SensitivityResult",
     "PMLResult",
     "optimize_pml",
+    "adaptive_mode_sweep",
     "track_modes",
     "VerificationResult",
     "VerificationCheck",
@@ -169,6 +172,7 @@ __all__ = [
     "FunctionSpace",
     "AssemblyPlan",
     "rectangle_mesh",
+    "curve_inclusions",
     "inclusion_mesh",
     "sweep_vector_modes",
     "AffineElements",

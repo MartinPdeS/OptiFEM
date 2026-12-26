@@ -5,6 +5,7 @@ from .forms import AffineElements
 from .mixed import ConstrainedSystem
 from .space import FunctionSpace
 from .core.arrays import _real
+from ._native import ConvergenceError
 
 
 def acoustic_pressure(*, space: FunctionSpace, frequency: float, speed: float, drive: str, pressure: complex = 1, loss: float = 0) -> np.ndarray:
@@ -40,7 +41,7 @@ def acoustic_pressure(*, space: FunctionSpace, frequency: float, speed: float, d
     return system.solve(rhs=np.zeros(len(space.points), complex)).values
 
 
-def magnetostatic_2d(*, space: FunctionSpace, permeability, current_density, grounded=None):
+def magnetostatic_2d(*, space: FunctionSpace, permeability, current_density, grounded=None) -> tuple[np.ndarray, np.ndarray]:
     """Solve for axial magnetic vector potential in a z-invariant cross section.
 
     Parameters
@@ -77,7 +78,7 @@ def magnetostatic_2d(*, space: FunctionSpace, permeability, current_density, gro
     return potential, np.column_stack((gradient[:, 1], -gradient[:, 0]))
 
 
-def acoustic_resonance(*, space, speed, target, tolerance=1e-8, iterations=80):
+def acoustic_resonance(*, space, speed, target, tolerance=1e-8, iterations=80) -> tuple[float, np.ndarray, float]:
     """Find a nearby rigid-wall acoustic resonance by shifted inverse iteration.
 
     Parameters
@@ -118,4 +119,4 @@ def acoustic_resonance(*, space, speed, target, tolerance=1e-8, iterations=80):
         residual = np.linalg.norm(stiff - eigenvalue * inertia) / np.linalg.norm(stiff)
         if eigenvalue > 0 and residual < tolerance:
             return float(speed * np.sqrt(eigenvalue) / (2 * np.pi)), values, float(residual)
-    raise RuntimeError("Acoustic inverse iteration did not converge. Change the shift or increase iterations.")
+    raise ConvergenceError("Acoustic inverse iteration did not converge. Change the shift or increase iterations.")

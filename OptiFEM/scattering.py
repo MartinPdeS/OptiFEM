@@ -119,7 +119,7 @@ class FreeSpaceResult:
         return transfer * (self.background_index * irradiance / 299792458.0)
 
 
-def polarization_far_field(*, locations, moments, directions, wavelength, background_index=1.0):
+def polarization_far_field(*, locations, moments, directions, wavelength, background_index=1.0) -> np.ndarray:
     """Transform integrated polarization samples to outgoing electric amplitudes.
 
     Parameters
@@ -260,7 +260,7 @@ def solve_scattering_3d(
         "direct" for sparse LU, "iterative" for vertex-patch GMRES,
         "matrix_free" for element-by-element GMRES,
         "fgmres" for flexible two-sweep preconditioning or
-        "auto" for GMRES from 10,000 free unknowns and LU below.
+        "auto" selects LU below 10,000 free unknowns and GMRES above.
     rtol : float
         Required relative linear residual, independent of mesh error.
     max_iterations : int

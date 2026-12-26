@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from threading import RLock
+from importlib.util import find_spec
 from dataclasses import dataclass
 from pathlib import Path
 import numpy as np
@@ -113,6 +114,35 @@ class MaxwellGeometry:
             return sweep_maxwell_3d(mesh=self._mesh, wavelengths=wavelengths, geometry=self, **options)
 
 
+def plan_tem_solver(*, mesh: FunctionSpace) -> str:
+    """Choose the automatic rectangular guide strategy before assembly.
+
+    Parameters
+    ----------
+    mesh : FunctionSpace
+        Linear tetrahedra in metres with propagation along z.
+
+    Returns
+    -------
+    str
+        Auxiliary GMRES or LU on narrow layered meshes, matrix-free GMRES
+        on other large guides, or auto for the small free-edge system.
+    """
+    cells = mesh.cells
+    if cells.shape[1] != 4 or mesh.points.shape[1] != 3:
+        raise ValueError("Use linear tetrahedra for a TEM guide.")
+    # Bound separator size and total fill before allowing direct LU.
+    # Check connectivity since equal layer populations alone do not ensure locality.
+    if 8000 <= len(cells) <= 40000:
+        depth = mesh.points[:, 2]
+        planes, counts = np.unique(depth, return_counts=True)
+        if len(planes) >= 32 and counts.max() <= 100 and counts.min() == counts.max():
+            layers = np.searchsorted(planes, depth)
+            if np.ptp(layers[cells], axis=1).max() == 1:
+                return "auxiliary" if find_spec("scipy") is not None else "direct"
+    return "matrix_free" if len(cells) > 16000 else "auto"
+
+
 def solve_maxwell_3d(
     *,
     mesh: FunctionSpace,
@@ -141,7 +171,8 @@ def solve_maxwell_3d(
         "direct" for sparse LU, "iterative" for vertex-patch GMRES,
         "matrix_free" for element-by-element GMRES without global assembly,
         "fgmres" for flexible two-sweep preconditioning or
-        "auto" for GMRES from 10,000 free unknowns and LU below.
+        "auto" uses plan_tem_solver. For small guides the final choice is
+        LU below 10,000 free unknowns and vertex-patch GMRES above.
     rtol : float
         Required relative linear residual, independent of mesh error.
     max_iterations : int
@@ -364,6 +395,8 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
     dofs = mapping[ids]
     del xyz, z, grad, orientation, sign, weight, stretch
     unknowns = int(free.sum())
+    if options["solver"] == "auto":
+        options["solver"] = plan_tem_solver(mesh=mesh)
     if len(wavelengths) > 1 and options["solver"] != "auxiliary" and unknowns:
         options["pattern"] = _native.EdgePattern(dofs, unknowns, workers, options["solver"] != "matrix_free")
     if krylov_bytes is not None:
@@ -468,7 +501,7 @@ class TEMNetwork:
         return (self.scattering @ values, first * self.forward.electric + second * self.reverse.electric, first * self.forward.magnetic + second * self.reverse.magnetic)
 
 
-def solve_tem_network(*, mesh, wavelength, permittivity=1.0, port_index=1.0, workers=1, solver="auto", rtol=1e-8, max_iterations=2400, restart=140):
+def solve_tem_network(*, mesh, wavelength, permittivity=1.0, port_index=1.0, workers=1, solver="auto", rtol=1e-8, max_iterations=2400, restart=140) -> TEMNetwork:
     """Solve independent excitations at both ends of a matched rectangular guide.
 
     Parameters

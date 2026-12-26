@@ -4,7 +4,7 @@ import numpy as np
 from .core.arrays import _real
 
 
-def yee_pulse(*, spacing, permittivity, steps, electric=None, current=None, waveform=None, probes=(), stride=1, courant=0.9):
+def yee_pulse(*, spacing, permittivity, steps, electric=None, current=None, waveform=None, probes=(), stride=1, courant=0.9) -> dict[str, object]:
     """Advance periodic, lossless, nonmagnetic Maxwell fields on a Yee grid.
 
     Parameters

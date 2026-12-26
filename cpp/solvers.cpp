@@ -177,7 +177,7 @@ std::pair<Vector, Matrix> Space::modes(double wavelength, const Vector &index, i
     if (solver.compute(Spectra::SortRule::LargestMagn, 1000, 1e-12, Spectra::SortRule::LargestAlge) !=
             count ||
         solver.info() != Spectra::CompInfo::Successful)
-        throw std::runtime_error("Scalar eigensolver did not converge");
+        throw ConvergenceError("Scalar eigensolver did not converge");
     Vector values = solver.eigenvalues();
     Matrix vectors = solver.eigenvectors();
     if (!values.allFinite() || !vectors.allFinite() || values.minCoeff() <= 0)

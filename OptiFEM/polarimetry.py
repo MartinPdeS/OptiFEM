@@ -5,7 +5,7 @@ from .core.arrays import _numeric, _real
 from .scattering import solve_scattering_3d
 
 
-def mueller_matrix(*, jones):
+def mueller_matrix(*, jones) -> np.ndarray:
     """Convert complex Jones matrices into real Stokes transformations.
 
     Parameters
@@ -27,7 +27,7 @@ def mueller_matrix(*, jones):
     return np.einsum("aij,...bji->...ab", stokes, transformed).real / 2
 
 
-def scattering_polarimetry(*, mesh, wavelength, permittivity, pml_depth, **options):
+def scattering_polarimetry(*, mesh, wavelength, permittivity, pml_depth, **options) -> dict[str, object]:
     """Resolve both incident polarizations on a common observation grid.
 
     Parameters
@@ -59,7 +59,7 @@ def scattering_polarimetry(*, mesh, wavelength, permittivity, pml_depth, **optio
     return dict(directions=result.directions, weights=result.weights, jones=jones, mueller=mueller_matrix(jones=jones), residuals=tuple(residuals))
 
 
-def retarder(*, retardance, angle):
+def retarder(*, retardance, angle) -> np.ndarray:
     """Evaluate an ideal lossless linear retarder.
 
     Parameters

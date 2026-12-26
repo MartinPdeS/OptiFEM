@@ -3,6 +3,7 @@
 import warnings
 import numpy as np
 from .forms import AffineElements
+from ._native import ConvergenceError
 
 
 def solve_contact(*, space, physics, properties, interfaces, axis, load, slide=0.0):
@@ -160,7 +161,7 @@ def solve_contact(*, space, physics, properties, interfaces, axis, load, slide=0
             break
         active = updated
     else:
-        raise ValueError("Contact failed to converge. Check supports and loading.")
+        raise ConvergenceError("Contact failed to converge. Check supports and loading.")
     force = operator @ solution
     reaction = force[np.unique(dofs[high, axis if mechanical else 0])].sum()
     flux = {}

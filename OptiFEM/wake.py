@@ -100,7 +100,7 @@ def _wake_scales(*, spacing, speed, viscosity, density, duration, intervals):
     return stride, dt, speed * dt / spacing, 0.5 + 3 * viscosity / density * dt / spacing**2
 
 
-def channel_wake(*, mesh, speed, viscosity, density, duration, resolution, intervals=24, progress=None):
+def channel_wake(*, mesh, speed, viscosity, density, duration, resolution, intervals=24, progress=None) -> dict[str, object]:
     """Compute a planar unsteady channel wake with a Smagorinsky lattice model.
 
     Parameters

@@ -74,9 +74,9 @@ def solve_edges(*, points=None, local, rhs, cells, dofs, solver, rtol, max_itera
         raise ValueError("Auxiliary GMRES requires first-order tetrahedral edges.")
     if not np.any(rhs):
         return np.zeros_like(rhs), [0.0], 0, "zero"
-    if solver == "auxiliary":
+    method = ("iterative" if len(rhs) >= 10000 else "direct") if solver == "auto" else solver
+    if method == "auxiliary":
         from .auxiliary import auxiliary_gmres
 
         return auxiliary_gmres(points=points, cells=cells, dofs=dofs, local=local, rhs=rhs, rtol=rtol, restart=restart, max_iterations=max_iterations)
-    method = ("iterative" if len(rhs) >= 10000 else "direct") if solver == "auto" else solver
     return _native.solve_edges(local.reshape(len(cells), -1), cells, dofs, rhs, method, rtol, max_iterations, restart, workers, solver == "auto" and len(rhs) < 16000, pattern)

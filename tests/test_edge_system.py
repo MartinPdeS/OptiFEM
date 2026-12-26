@@ -3,7 +3,7 @@
 import gc
 import numpy as np
 import pytest
-from OptiFEM import _native, box_mesh, solve_maxwell_3d, solve_scattering_3d, sweep_maxwell_3d
+from OptiFEM import ConvergenceError, _native, box_mesh, solve_maxwell_3d, solve_scattering_3d, sweep_maxwell_3d
 
 
 def test_native_moments():
@@ -41,7 +41,7 @@ def test_gmres_scattering(order, method):
     np.testing.assert_allclose(result.samples, reference.samples, atol=5e-7)
     centroid = -result.samples[:, :4].sum(1) / 8 + result.samples[:, 4:].sum(1) / 4
     np.testing.assert_allclose(centroid, result.scattered, atol=1e-12)
-    with pytest.raises(ValueError, match="missed tolerance"):
+    with pytest.raises(ConvergenceError, match="missed tolerance"):
         solve_scattering_3d(**settings, solver=method, max_iterations=1)
 
 
@@ -66,7 +66,7 @@ def test_restart_history(method):
     assert result.residual_history[0] == 1
     assert result.residual_history[-1] == result.residual <= 1e-9
     np.testing.assert_allclose(result.electric, direct.electric, atol=1e-7, rtol=1e-7)
-    with pytest.raises(ValueError, match="missed tolerance"):
+    with pytest.raises(ConvergenceError, match="missed tolerance"):
         solve_maxwell_3d(mesh=mesh, wavelength=1e-6, solver=method, max_iterations=2, restart=1)
 
 
@@ -113,3 +113,21 @@ def test_native_edge_inputs():
     for blocks, numbers in [(local[:, :-1], indices), (local, indices + 1), (local * np.nan, indices), (local, indices * 0)]:
         with pytest.raises(ValueError):
             _native.solve_edges(blocks, cells, numbers, *args)
+
+
+@pytest.mark.parametrize("with_scipy", [False, True])
+def test_layered_etalon_auto(monkeypatch, with_scipy):
+    """Check P09 against the lossless slab and both automatic solver paths."""
+    if with_scipy:
+        pytest.importorskip("scipy")
+    else:
+        monkeypatch.setattr("OptiFEM.fullwave.find_spec", lambda name: None)
+    mesh = box_mesh(size=(3e-7, 2.5e-7, 1e-6), shape=(7, 7, 73))
+    depth = mesh.points[mesh.cells, 2].mean(axis=1)
+    result = solve_maxwell_3d(mesh=mesh, wavelength=1e-6, permittivity=np.where(abs(depth - 0.5e-6) < 0.125e-6, 2.25, 1.0))
+    assert result.residual <= 1e-8
+    assert result.solver == ("auxiliary" if with_scipy else "direct")
+    phase = np.exp(2j * np.pi * 1.5 / 4)
+    reflectance = abs(-0.2 * (1 - phase**2) / (1 - 0.04 * phase**2)) ** 2
+    assert abs(result.s11) ** 2 == pytest.approx(reflectance, rel=0.04)
+    assert abs(result.s11) ** 2 + abs(result.s21) ** 2 == pytest.approx(1, abs=2e-5)

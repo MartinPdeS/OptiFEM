@@ -1,6 +1,7 @@
 """Auxiliary-space preconditioning for first-order Whitney edge systems."""
 
 import numpy as np
+from ._native import ConvergenceError
 
 
 def auxiliary_gmres(*, points, cells, dofs, local, rhs, rtol, restart, max_iterations):
@@ -88,4 +89,4 @@ def auxiliary_gmres(*, points, cells, dofs, local, rhs, rtol, restart, max_itera
             return solution, history, steps, "auxiliary"
         if status < 0 or not cycle or not np.isfinite(history[-1]):
             break
-    raise ValueError(f"Auxiliary GMRES missed tolerance after {steps} iterations (relative residual {history[-1]:.3g}).")
+    raise ConvergenceError(f"Auxiliary GMRES missed tolerance after {steps} iterations (relative residual {history[-1]:.3g}).")

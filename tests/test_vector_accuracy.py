@@ -37,7 +37,7 @@ def test_second_order_convergence():
             wavelength=1.55e-6,
             target_index=0.92,
             refractive_index=1,
-            order=3,
+            order=4,
         )
 
 
@@ -106,3 +106,10 @@ def test_group_and_dispersion():
     _, beta2 = fem.dispersion(wavelengths=wavelengths, effective_indices=indices)
     np.testing.assert_allclose(groups[4], 1.5)
     np.testing.assert_allclose(beta2, 2e-26, atol=0, rtol=1e-6)
+
+
+def test_three_cell_permittivity():
+    """Reject ambiguous diagonal versus tensor input before assembly."""
+    space = fem.FunctionSpace(points=np.array([[0, 0], [1, 0], [1, 1], [0, 1], [0.5, 0.5]]) * 1e-6, cells=np.array([[0, 1, 4], [1, 2, 4], [2, 3, 4]]))
+    with pytest.raises(ValueError, match="Ambiguous permittivity"):
+        fem.solve_vector_modes(space=space, wavelength=1e-6, target_index=1.2, permittivity=np.eye(3))

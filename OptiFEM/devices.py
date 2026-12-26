@@ -5,7 +5,7 @@ import numpy as np
 from .core.arrays import _real, _numeric
 from .tracking import _assignment
 from .resonator import MaxwellVolume
-from .optimization import optimize_design
+from .optimization import DesignResult, optimize_design
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,7 @@ class CompactCircuit:
         return self.direct + np.einsum("...p,pij->...ij", 1 / (f[..., None] - self.poles), self.residues)
 
 
-def fit_circuit(*, frequency, scattering, count):
+def fit_circuit(*, frequency, scattering, count) -> CompactCircuit:
     """Extract a compact model and multiple loaded resonance Q factors.
 
     Parameters
@@ -83,7 +83,7 @@ def fit_circuit(*, frequency, scattering, count):
     return CompactCircuit(center + scale * roots, scale * fitted[1:].reshape(count, *s.shape[1:]), fitted[0].reshape(s.shape[1:]), float(error), (f.min(), f.max()))
 
 
-def port_sweep(*, mesh, wavelengths, permittivity, axis=2, minimum_overlap=0.7, return_beta=False):
+def port_sweep(*, mesh, wavelengths, permittivity, axis=2, minimum_overlap=0.7, return_beta=False) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
     """Follow propagating modes by normalized transverse electric overlap.
 
     Parameters
@@ -146,7 +146,7 @@ def port_sweep(*, mesh, wavelengths, permittivity, axis=2, minimum_overlap=0.7, 
     return np.stack(spectra)
 
 
-def polarization_block(*, scattering, incident, outgoing, input_basis=None, output_basis=None):
+def polarization_block(*, scattering, incident, outgoing, input_basis=None, output_basis=None) -> np.ndarray:
     """Extract a Jones block in user-specified orthonormal polarization bases.
 
     Parameters
@@ -177,7 +177,7 @@ def polarization_block(*, scattering, incident, outgoing, input_basis=None, outp
     return last.conj().T @ s[..., list(outgoing), :][..., list(incident)] @ first
 
 
-def optimize_volume_port(*, mesh, wavelengths, background, regions, initial, bounds, incident, outgoing, offsets=None, axis=2, iterations=10):
+def optimize_volume_port(*, mesh, wavelengths, background, regions, initial, bounds, incident, outgoing, offsets=None, axis=2, iterations=10) -> DesignResult:
     """Maximize mean transmitted power in the worst sampled fabrication case.
 
     Parameters

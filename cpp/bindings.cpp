@@ -173,6 +173,7 @@ template <class Scalar> void bind_operator(py::module_ &module, const char *name
 }
 
 PYBIND11_MODULE(_native, module) {
+    py::register_exception<ConvergenceError>(module, "ConvergenceError", PyExc_RuntimeError);
     bind_planar(module);
     module.def("tetra_edges", &tetra_edges, Release(),
                "Return unique sorted edges and six edge IDs per tetrahedron.");

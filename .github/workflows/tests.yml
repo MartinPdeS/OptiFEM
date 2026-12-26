@@ -71,3 +71,16 @@ jobs:
       - run: python -c "import gmsh"
       - run: python -I tools/check_wheel.py --gmsh
       - run: python -m pytest --no-cov tests/test_assembly_edits.py tests/test_geometry.py::test_gmsh_import tests/test_engineering.py::test_cad_ring tests/test_engineering.py::test_cad_operations tests/test_engineering.py::test_cad_assembly_exchange tests/test_engineering.py::test_quadratic_cad_interface
+
+  native-sanitizers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        sanitizer: [address, undefined, thread]
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build/native -DCMAKE_CXX_FLAGS="-O1 -fno-omit-frame-pointer -fsanitize=${{ matrix.sanitizer }} -fno-sanitize-recover=all"
+      - run: cmake --build build/native --parallel 2
+      - run: ctest --test-dir build/native --output-on-failure --timeout 180

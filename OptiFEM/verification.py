@@ -27,6 +27,8 @@ class VerificationCheck:
     residual: float
     confidence: float
     passed: bool
+    splitting_change: float | None = None
+    relative_loss_change: float | None = None
 
 
 @dataclass(frozen=True)
@@ -42,12 +44,29 @@ class VerificationResult:
         lines = ["Check                  Cells    |Δn|       |Δloss| dB/m   Residual   Overlap  Result"]
         for item in self.checks:
             lines.append(f"{item.name:<21} {item.triangles:6d}   {item.index_change:9.2e}  {item.loss_change:12.3e}   {item.residual:8.1e}  {item.confidence:7.4f}  {'PASS' if item.passed else 'FAIL'}")
+            if item.relative_loss_change is not None:
+                lines.append(f"  Relative loss change {item.relative_loss_change:.3%}")
+            if item.splitting_change is not None:
+                lines.append(f"  Absolute change in mode splitting {item.splitting_change:.3e}")
         lines.append("Tolerance met" if self.converged else "Convergence not established")
         return "\n".join(lines)
 
 
 def verify_modes(
-    *, guide, wavelength: float, target_index: complex, resolutions=None, index_tolerance: float = 1e-5, loss_tolerance: float | None = None, minimum_overlap: float = 0.9, domain_factor: float | None = 1.25, check_order: bool = False, stop_when_stable: bool = False, **options
+    *,
+    guide,
+    wavelength: float,
+    target_index: complex,
+    resolutions=None,
+    index_tolerance: float = 1e-5,
+    loss_tolerance: float | None = None,
+    splitting_tolerance: float | None = None,
+    relative_loss_tolerance: float | None = None,
+    minimum_overlap: float = 0.9,
+    domain_factor: float | None = 1.25,
+    check_order: bool = False,
+    stop_when_stable: bool = False,
+    **options,
 ) -> VerificationResult:
     """Refine a guide and independently perturb its boundaries.
 
@@ -66,12 +85,18 @@ def verify_modes(
         Maximum absolute complex effective index change.
     loss_tolerance : float, optional
         Additional maximum absolute attenuation change in dB/m.
+    relative_loss_tolerance : float, optional
+        Maximum fractional loss change per branch relative to the larger
+        magnitude. Two zero losses cannot establish a relative accuracy.
+    splitting_tolerance : float, optional
+        Absolute change allowed in the real index gap of two modes.
+        Applies also to order, domain and absorber perturbations.
     minimum_overlap : float
         Required branch or subspace confidence.
     domain_factor : float or None
         Enlarge the domain at similar spacing. Use None for physical metal walls.
     check_order : bool
-        Also compare both polynomial orders on the final mesh.
+        Also compare against a neighboring polynomial order on the final mesh.
     stop_when_stable : bool
         Stop the mesh sequence after two consecutive successful changes.
         Domain, absorber and order checks still run at the accepted level.
@@ -90,6 +115,11 @@ def verify_modes(
     limits = _real(values=[index_tolerance, minimum_overlap, loss_tolerance if loss_tolerance is not None else 0, domain_factor if domain_factor is not None else 2], name="verification controls")
     if limits[0] <= 0 or not 0 <= limits[1] <= 1 or limits[2] < 0 or limits[3] <= 1:
         raise ValueError("Invalid verification tolerances or domain expansion")
+    if relative_loss_tolerance is not None and not 0 < relative_loss_tolerance < 1:
+        raise ValueError("Choose a relative loss tolerance between zero and one.")
+    if splitting_tolerance is not None:
+        if options.get("count", 1) != 2 or not 0 < splitting_tolerance < np.inf:
+            raise ValueError("Splitting convergence requires count=2 and a positive finite tolerance.")
     settings = dict(wavelength=wavelength, target_index=target_index, **options)
     checks = []
 
@@ -101,11 +131,20 @@ def verify_modes(
         confidence = float(aligned.tracking_confidence.min())
         residual = float(max(aligned.residuals.max(), reference.residuals.max()))
         passed = delta <= index_tolerance and confidence >= minimum_overlap and residual <= settings.get("rtol", 1e-8) and (loss_tolerance is None or loss <= loss_tolerance)
+        relative_loss = None
+        if relative_loss_tolerance is not None:
+            magnitude = np.maximum(abs(aligned.loss_db_per_m), abs(reference.loss_db_per_m))
+            difference = abs(aligned.loss_db_per_m - reference.loss_db_per_m)
+            relative_loss = float(np.max(np.divide(difference, magnitude, out=np.full_like(difference, np.inf), where=magnitude > 0)))
+            passed = passed and relative_loss <= relative_loss_tolerance
+        gap = abs(aligned.birefringence - reference.birefringence) if len(aligned.effective_indices) == 2 else None
+        if splitting_tolerance is not None:
+            passed = passed and gap <= splitting_tolerance
         # Geometry anchors can yield exactly the same mesh at different levels.
         if refinement and np.array_equal(reference.space.points, candidate.space.points) and np.array_equal(reference.space.cells, candidate.space.cells):
             passed = False
             name += " (unchanged)"
-        checks.append(VerificationCheck(name, len(candidate.space.cells), delta, loss, residual, confidence, bool(passed)))
+        checks.append(VerificationCheck(name, len(candidate.space.cells), delta, loss, residual, confidence, bool(passed), gap, relative_loss))
         return aligned
 
     finest = guide.solve(resolution=levels[0], **settings)
@@ -117,7 +156,7 @@ def verify_modes(
     mesh_checks = len(checks)
     required = checks[-2:]
     if check_order:
-        degree = 3 - options.get("order", 1)
+        degree = 1 if options.get("order", 1) == 2 else 2
         compare(reference=finest, candidate=guide.solve(resolution=level, **(settings | {"order": degree})), name=f"order {degree}")
     size = np.array(guide.size)
     perturbations = []
@@ -139,7 +178,7 @@ def verify_modes(
     return VerificationResult(finest, tuple(checks), all(check.passed for check in required))
 
 
-def verify_ports(*, size, wavelengths, shapes, material=None, tolerance=0.01, **options):
+def verify_ports(*, size, wavelengths, shapes, material=None, tolerance=0.01, **options) -> dict[str, object]:
     """Refine a rectangular TEM fixture until both complex amplitudes stabilize.
 
     Parameters
@@ -190,7 +229,7 @@ def verify_ports(*, size, wavelengths, shapes, material=None, tolerance=0.01, **
     return dict(passed=consecutive >= 2 and not warnings, history=history, warnings=warnings, results=results)
 
 
-def verify_scattering(*, wavelength, material, size, spacing, pml_depth, tolerance=0.03, absolute=0.0, max_cells=24000, levels=4, angular_order=8, hp=False, **options):
+def verify_scattering(*, wavelength, material, size, spacing, pml_depth, tolerance=0.03, absolute=0.0, max_cells=24000, levels=4, angular_order=8, hp=False, **options) -> dict[str, object]:
     """Refine a centered scattering box and test three independent perturbations.
 
     Parameters
@@ -316,7 +355,7 @@ def verify_scattering(*, wavelength, material, size, spacing, pml_depth, toleran
     return dict(result=baseline, history=history, passed=reason == "target met", reason=reason)
 
 
-def verify_network(*, scattering, lossless=False, tolerance=1e-3):
+def verify_network(*, scattering, lossless=False, tolerance=1e-3) -> dict[str, object]:
     """Screen a reciprocal power-normalized optical network for physical consistency.
 
     Parameters
@@ -348,7 +387,7 @@ def verify_network(*, scattering, lossless=False, tolerance=1e-3):
     return dict(reciprocity=reciprocity, excess=excess, defect=defect, passed=bool(passed))
 
 
-def refinement_estimate(*, spacings, values, order_tolerance=0.25):
+def refinement_estimate(*, spacings, values, order_tolerance=0.25) -> dict[str, object]:
     """Estimate a scalar continuum limit on a geometric family of grids.
 
     Parameters

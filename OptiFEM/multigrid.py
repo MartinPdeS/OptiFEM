@@ -3,6 +3,7 @@
 import numpy as np
 from .space import FunctionSpace
 from .core.arrays import _real, _workers
+from ._native import ConvergenceError
 
 
 class GeometricMultigrid:
@@ -144,4 +145,4 @@ class GeometricMultigrid:
                 if np.linalg.norm(residual) <= target:
                     return scale * solution
                 direction = None
-        raise RuntimeError("Multigrid CG failed to converge")
+        raise ConvergenceError("Multigrid CG failed to converge")

@@ -478,7 +478,7 @@ def from_gmsh(*, model, scale: float = 1.0) -> FunctionSpace:
     return from_tetrahedra(mesh=TetrahedralMesh.from_gmsh(model=model, scale=_length(value=scale)))
 
 
-def from_tetrahedra(*, mesh, check_topology=False):
+def from_tetrahedra(*, mesh, check_topology=False) -> FunctionSpace:
     """Build a finite element space from a Scientific-Mesh SI snapshot.
 
     Parameters
@@ -546,7 +546,7 @@ def rectangle_mesh(*, size: ArrayLike, shape: tuple[int, int], workers: int = 1)
     return FunctionSpace(points=np.column_stack((x.ravel(), y.ravel())), cells=cells, workers=workers)
 
 
-def inclusion_mesh(*, size, centers, radii, spacing, targets, max_triangles=200000, seeds=None):
+def inclusion_mesh(*, size, centers, radii, spacing, targets, max_triangles=200000, seeds=None, curved=False) -> FunctionSpace | None:
     """Fit separated elliptical inclusions in a centered rectangle.
 
     Parameters
@@ -561,6 +561,8 @@ def inclusion_mesh(*, size, centers, radii, spacing, targets, max_triangles=2000
         Requested inclusion boundary spacing in metres.
     max_triangles : int
         Hard triangle budget.
+    curved : bool, optional
+        Elevate to six-node triangles and project shared interface nodes onto the ellipses.
     seeds : pair of arrays, optional
         X and Y coordinates in metres where field indicators request
         smaller local spacing.
@@ -568,10 +570,12 @@ def inclusion_mesh(*, size, centers, radii, spacing, targets, max_triangles=2000
     Returns
     -------
     FunctionSpace or None
-        Labeled linear mesh. Zero is background. Returns None for
+        Labeled linear or curved mesh. Zero is background. Returns None for
         touching or overlapping bounding rectangles and boundary contact
         so the caller can use a Boolean mesher instead.
     """
+    if type(curved) is not bool:
+        raise ValueError("Choose curved geometry on or off.")
     lengths = _real(values=size, name="size")
     origins = _real(values=centers, name="centers")
     axes = _real(values=radii, name="radii")
@@ -619,4 +623,51 @@ def inclusion_mesh(*, size, centers, radii, spacing, targets, max_triangles=2000
     regions = {"background": (border[0] + np.min(clearance) * 0.25)}
     regions.update({f"inclusion{i}": point for i, point in enumerate(origins)})
     points, cells, labels = fill_planar(points=points, segments=np.vstack(segments), spacing=sizes, regions=regions, max_cells=max_triangles)
-    return FunctionSpace._from_native(space=_native.Space(points, cells, labels, tuple(regions)))
+    space = FunctionSpace._from_native(space=_native.Space(points, cells, labels, tuple(regions)))
+    return curve_inclusions(space=space, centers=origins, radii=axes) if curved else space
+
+
+def curve_inclusions(*, space, centers, radii) -> FunctionSpace:
+    """Fit shared quadratic edge nodes to labelled ellipse interfaces.
+
+    Parameters
+    ----------
+    space : FunctionSpace
+        Linear triangular inclusion mesh with exterior label 0.
+    centers, radii : array_like, shape (N, 2)
+        Centers and positive semiaxes in metres in order of labels 1 through N.
+
+    Returns
+    -------
+    FunctionSpace
+        Six-node triangles in the original cell order. Only material interfaces
+        move. Unmatched endpoints or invalid mapped elements raise ValueError.
+    """
+    origins = _real(values=centers, name="centers")
+    axes = _real(values=radii, name="radii")
+    if space.order != 1 or space.points.shape[1] != 2 or origins.ndim != 2 or origins.shape[1] != 2 or not len(origins) or axes.shape != origins.shape or np.any(axes <= 0) or not np.array_equal(np.unique(space.cell_labels), np.arange(len(axes) + 1)):
+        raise ValueError("Expected a linear mesh with one label per ellipse and background.")
+    elevated = space.quadratic()
+    cells = elevated.cells
+    edges = cells[:, 3:].ravel()
+    labels = np.repeat(space.cell_labels, 3)
+    low = np.full(len(elevated.points), len(axes) + 1)
+    high = np.zeros_like(low)
+    np.minimum.at(low, edges, labels)
+    np.maximum.at(high, edges, labels)
+    rows, cols = np.nonzero((high[edges] > low[edges]).reshape(-1, 3) & (space.cell_labels[:, None] > 0))
+    nodes = cells[rows, 3 + cols]
+    region = high[nodes] - 1
+    if np.any(low[nodes] != 0) or len(np.unique(region)) != len(axes):
+        raise ValueError("Expected isolated ellipse interfaces.")
+    vertices = cells[rows[:, None], (cols[:, None] + [0, 1]) % 3]
+    relative = (space.points[vertices] - origins[region, None]) / axes[region, None]
+    if not np.allclose(np.linalg.norm(relative, axis=2), 1, rtol=0, atol=1e-8):
+        raise ValueError("Interface endpoints do not match the ellipse.")
+    direction = relative.mean(axis=1)
+    norm = np.linalg.norm(direction, axis=1)
+    if np.any(norm < 1e-10):
+        raise ValueError("Refine diametrically opposed ellipse endpoints.")
+    points = elevated.points.copy()
+    points[nodes] = origins[region] + axes[region] * direction / norm[:, None]
+    return FunctionSpace._from_native(space=_native.Space(points, cells, space.cell_labels, tuple(space.region_names)))

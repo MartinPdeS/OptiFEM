@@ -6,6 +6,7 @@ from contextlib import nullcontext
 from types import MappingProxyType
 import numpy as np
 from .core.arrays import _numeric
+from ._native import ConvergenceError
 
 
 @dataclass(frozen=True)
@@ -329,7 +330,7 @@ class CoupledSystem:
                         iterates.clear()
                         defects.clear()
                 vector += relaxation * residual
-        raise RuntimeError(f"Coupling did not converge: {history[-1]}")
+        raise ConvergenceError(f"Coupling did not converge: {history[-1]}")
 
     def evolve(self, *, initial, duration, step, tolerance=1e-3, absolute=1e-8, max_steps=10000, **options):
         """Advance first-order implicit responses with step doubling.

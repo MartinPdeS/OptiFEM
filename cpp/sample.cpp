@@ -392,7 +392,7 @@ Space Sample::mesh(Position base, int workers, int optimize, int budget, std::ve
         if (std::none_of(marked.begin(), marked.end(), [](Edge e) { return e.first >= 0; }))
             break;
         if (level >= 90)
-            throw std::runtime_error("Local refinement failed to converge");
+            throw ConvergenceError("Local refinement failed to converge");
         work.split(marked);
     }
     // Snap near-surface nodes before cutting. Keep planar interfaces and

@@ -16,7 +16,7 @@ def test_element_maxwell(workers):
     assert result.solver == "matrix_free" and result.residual <= 1e-10
     np.testing.assert_allclose(result.electric, direct.electric, atol=2e-8)
     np.testing.assert_allclose(result.magnetic, direct.magnetic, atol=2e-10)
-    with pytest.raises(ValueError, match="missed tolerance"):
+    with pytest.raises(fem.ConvergenceError, match="missed tolerance"):
         fem.solve_maxwell_3d(**settings, solver="matrix_free", max_iterations=1)
 
 
