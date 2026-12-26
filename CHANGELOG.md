@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Solve thermal and electrical contact resistance and bonded or frictionless mechanical interfaces on conforming tetrahedral assemblies.
+- Return tracked propagation constants from port sweeps and improve exposed-face detection on bored terminals.
+- Support finer cylinder wake grids with up to 20 lattice intervals across the obstacle.
+
 ## [0.29.0] - 2026-12-26
 
 - Add nonlinear reaction systems, coupled device analysis, assembly editing and optical particle detection.

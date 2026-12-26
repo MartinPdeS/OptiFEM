@@ -32,7 +32,7 @@ def cylinder_wake(*, reynolds, diameter, speed):
     reynolds : float
         Reynolds number based on the inlet speed and cylinder diameter.
     diameter : int
-        Lattice intervals across the obstacle.
+        Lattice intervals across the obstacle (6, 8, 10, 12, 16 or 20).
     speed : float
         Inlet speed in m/s for a 10 mm cylinder.
 
@@ -43,7 +43,7 @@ def cylinder_wake(*, reynolds, diameter, speed):
         frames in inverse seconds. Periodic transverse boundaries model
         an array. This coarse planar closure cannot recover 3D turbulence.
     """
-    if not (100 <= reynolds <= 3900 and 0.1 <= speed <= 2 and diameter in (6, 8, 10)):
+    if not (100 <= reynolds <= 3900 and 0.1 <= speed <= 2 and isinstance(diameter, (int, np.integer)) and diameter in (6, 8, 10, 12, 16, 20)):
         raise ValueError("Outside the cylinder demonstration range.")
     inlet = 0.08
     y, x = np.indices((6 * diameter, 12 * diameter))

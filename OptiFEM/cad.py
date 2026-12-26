@@ -149,14 +149,26 @@ class CAD(SolidModel):
             planes[name] = (part, axis, self.occ.getCenterOfMass(2, face)[axis] * self.unit, self.occ.getMass(2, face) * self.unit**2)
         space = self.mesh(regions=regions, spacing=spacing)
         facets = space.boundary_facets
+        # Fragmentation splits partially covered supports. Test exposure on
+        # exact exterior CAD surfaces, before any polygonal area approximation.
+        exterior = {}
+        for dimension, tag in self.model.getPhysicalGroups(3):
+            volumes = self.model.getEntitiesForPhysicalGroup(dimension, tag)
+            faces = self.model.getBoundary([(3, int(volume)) for volume in volumes], oriented=False)
+            exterior[self.model.getPhysicalName(dimension, tag)] = [face for _, face in faces if len(self.model.getAdjacencies(2, face)[0]) == 1]
         selected = {}
         for name, (part, axis, level, area) in planes.items():
+            exposed = 0.0
+            for face in exterior[part]:
+                bounds = self.occ.getBoundingBox(2, face)
+                if max(abs(bounds[index] - level / self.unit) for index in (axis, axis + 3)) < 1e-6:
+                    exposed += self.occ.getMass(2, face) * self.unit**2
             on_plane = np.max(abs(space.points[facets, axis] - level), axis=1) < 1e-6 * self.unit
             elements = space.cells[space.cell_labels == space.region_names.index(part)]
             member = np.zeros(len(space.points), bool)
             member[elements] = True
             ids = np.flatnonzero(on_plane & member[facets].all(1))
-            if not len(ids) or not np.isclose(space.boundary_measures[ids].sum(), area, rtol=1e-6, atol=0):
+            if not len(ids) or not np.isclose(exposed, area, rtol=1e-6, atol=0):
                 raise ValueError(f"Check exposure of boundary {name}.")
             selected[name] = ids
         return space, selected

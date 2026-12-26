@@ -85,3 +85,14 @@ def test_stepped_cross_section():
     for response in matrices:
         np.testing.assert_allclose(response, response.T, atol=1e-9)
         np.testing.assert_allclose(response.conj().T @ response, np.eye(len(response)), atol=1e-9)
+
+
+def test_tracked_propagation_constants():
+    """Compare TE10 propagation against the empty rectangular guide dispersion."""
+    mesh = fem.box_mesh(size=(0.75, 0.4, 0.6), shape=(8, 4, 5))
+    wavelengths = np.linspace(0.98, 1.02, 5)
+    matrices, beta = fem.port_sweep(mesh=mesh, wavelengths=wavelengths, permittivity=lambda wavelength: 1, return_beta=True)
+    expected = np.sqrt((2 * np.pi / wavelengths) ** 2 - (np.pi / 0.75) ** 2)
+    assert matrices.shape == (5, 2, 2)
+    np.testing.assert_allclose(beta[:, 0], expected, rtol=0.01)
+    np.testing.assert_allclose(beta[:, 1], expected, rtol=0.01)

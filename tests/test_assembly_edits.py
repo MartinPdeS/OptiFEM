@@ -44,3 +44,25 @@ def test_step_replay(tmp_path):
         field = solver.solve()
         expected = 1e-3 / (length + 0.5)
         np.testing.assert_allclose(abs(field.flux[:, 0]) * 1e-6, expected, rtol=1e-6)
+
+
+@pytest.mark.parametrize("covered", [False, True])
+def test_bored_terminal_exposure(covered):
+    """Distinguish a polygonal bore approximation from a genuinely covered terminal."""
+    with CAD(unit=1e-3) as cad:
+        block = cad.occ.addBox(0, 0, 0, 1, 1, 1)
+        tool = cad.occ.addCylinder(-0.1, 0.4, 0.6, 1.2, 0, 0, 0.2)
+        cut, _ = cad.occ.cut([(3, block)], [(3, tool)])
+        block = cut[0][1]
+        parts = {"lead": block}
+        if covered:
+            parts["pad"] = cad.occ.addBox(-1, 0, 0, 1, 0.15, 1)
+        face = cad.face(solid=block, direction="-x")
+        supports = {"source": ("lead", "-x", cad.face_signature(solid=block, face=face))}
+        if covered:
+            with pytest.raises(ValueError, match="exposure"):
+                cad.assembly_mesh(parts=parts, boundaries=supports, spacing=0.25)
+        else:
+            space, facets = cad.assembly_mesh(parts=parts, boundaries=supports, spacing=0.25)
+            area = space.boundary_measures[facets["source"]].sum()
+            assert area == pytest.approx((1 - np.pi * 0.2**2) * 1e-6, rel=0.003)

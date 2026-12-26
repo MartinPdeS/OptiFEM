@@ -83,7 +83,7 @@ def fit_circuit(*, frequency, scattering, count):
     return CompactCircuit(center + scale * roots, scale * fitted[1:].reshape(count, *s.shape[1:]), fitted[0].reshape(s.shape[1:]), float(error), (f.min(), f.max()))
 
 
-def port_sweep(*, mesh, wavelengths, permittivity, axis=2, minimum_overlap=0.7):
+def port_sweep(*, mesh, wavelengths, permittivity, axis=2, minimum_overlap=0.7, return_beta=False):
     """Follow propagating modes by normalized transverse electric overlap.
 
     Parameters
@@ -99,9 +99,12 @@ def port_sweep(*, mesh, wavelengths, permittivity, axis=2, minimum_overlap=0.7):
     minimum_overlap : float
         Reject ambiguous branch changes below this overlap magnitude.
 
+    return_beta : bool
+        Also return tracked propagation constants in rad/m.
+
     Returns
     -------
-    ndarray
+    ndarray or tuple of ndarray
         Power-wave S matrices ordered as at the first wavelength. Reject mode
         count changes. Degenerate subspaces require a separately chosen basis.
     """
@@ -110,6 +113,7 @@ def port_sweep(*, mesh, wavelengths, permittivity, axis=2, minimum_overlap=0.7):
         raise ValueError("Use positive monotone wavelengths and a valid overlap limit.")
     previous = []
     spectra = []
+    propagation = []
     for wavelength in values:
         device = MaxwellVolume(mesh=mesh, permittivity=permittivity(wavelength), port_axis=axis)
         network = device.ports(wavelength=wavelength)
@@ -134,7 +138,11 @@ def port_sweep(*, mesh, wavelengths, permittivity, axis=2, minimum_overlap=0.7):
             order.extend(indices + side * network.left_count)
             signs.extend(sign)
         spectra.append(network.scattering[np.ix_(order, order)] * np.outer(signs, signs))
+        if return_beta:
+            propagation.append(np.asarray(network.beta)[order])
         previous = current
+    if return_beta:
+        return np.stack(spectra), np.stack(propagation)
     return np.stack(spectra)
 
 
