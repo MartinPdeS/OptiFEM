@@ -56,8 +56,16 @@ same free degrees of freedom after boundary constraints.
      - Flexible GMRES with two patch corrections and direction-dependent damping
      - Stores another basis and applies the operator twice per inner step.
    * - ``auto``
-     - Small systems use LU below 10,000 free edges and GMRES above
+     - Use the scattering and guide policies below
      - Can retry LU after missed tolerance below 16,000 unknowns.
+
+For first-order scattering, ``plan_scattering_solver`` uses two-sweep
+flexible GMRES between 4,096 and 15,999 free unknowns. For other
+scattering systems and small guides, use LU below 10,000 unknowns
+and restarted GMRES above. Automatic scattering can retry LU below
+16,000 unknowns. Reserve memory for both solver paths. Run
+``python validation/scattering_policy.py`` to compare methods and
+worker counts against a fixed complex field with a 1e-8 residual target.
 
 For TEM guides, ``OptiFEM.fullwave.plan_tem_solver`` checks the fitted mesh
 before applying the small-system rule. For 8,000 to 40,000 tetrahedra on

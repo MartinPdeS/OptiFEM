@@ -50,6 +50,38 @@ field approximation at fixed geometry. A second calculation samples the
 permittivity on a staggered Cartesian grid, changing the representation of the
 same interfaces. Both calculations retain a finite computational window.
 
+# Sensitivity and validation
+
+A material study can ask how the temperature at a sensor changes when
+conductivity varies away from the heat source. For a fixed load and a
+linear measurement, the implementation solves a second system with the
+measurement weights as its right-hand side. It reuses the constrained
+factorization and contracts the two local gradients to obtain one
+derivative per element. A separate elasticity implementation contracts
+stress and strain at fixed Poisson ratio. The tests compare directional
+derivatives with centered perturbations, including measurements distinct
+from the applied loads.
+
+In the development example `examples/material_gradient.py`, a 1 W source
+heats a plate of unit depth with a fixed-temperature left edge. The
+calculated mean rise at a remote sensor is 0.13445 K. An increase in
+conductivity confined to the upper half has a local slope of
+−0.006154 K per W/(m K). Halving the conductivity perturbation from
+0.01 to 0.005 W/(m K) reduces the absolute difference between the
+centered and adjoint slopes from 1.47 × 10⁻⁹ to 3.69 × 10⁻¹⁰ in
+the same slope units. This tests differentiation of the discrete
+problem. Mesh error and uncertainty in conductivity require separate
+experiments.
+
+The [validation checklist](https://github.com/MartinPdeS/OptiFEM-Benchmarks/blob/fc5fc05/STATUS.md)
+reports 92 development studies. Only three of these compare against
+measured devices. For instance, B01 compares five acoustic resonances
+with the measurements in [Table 3 of Chen and Chen](https://msvlab.ntou.edu.tw/paper/eabe/eabe-01.pdf).
+The largest discrepancy falls from 5.44% at 48 intervals to 4.97% at
+192 intervals. The latter just meets the 5% screening criterion.
+The second comparison on this geometry uses boundary elements and
+provides no additional experimental sample.
+
 # Research impact statement
 
 The [OptiFEM benchmark library](https://github.com/MartinPdeS/OptiFEM-Benchmarks)

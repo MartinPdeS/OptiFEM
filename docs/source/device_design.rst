@@ -524,3 +524,156 @@ reports 1.015 for an isolated cylinder. Blockage, coarse resolution,
 short averaging and missing spanwise dynamics preclude a quantitative
 validation against that case. Use this experiment to study wake
 dynamics and the distinction between grid sensitivity and model error.
+
+
+Material response derivatives
+-----------------------------
+
+Use ``material_response`` for a fixed scalar transport load or a
+clamped linear elastic body. The objective is a weighted sum of nodal
+states. Its cell derivative is minus the contraction of the primal
+and dual gradients with the local derivative of stiffness. For fixed
+Poisson ratio the elasticity tensor is linear in Young modulus.
+For compliance the same load defines the objective and the state
+is its own adjoint. A separate observation reuses the factorization.
+
+.. code-block:: python
+
+   import numpy as np
+   import OptiFEM as fem
+
+   plate = fem.rectangle_mesh(size=(0.02, 0.01), shape=(40, 20))
+   power = plate.integral_weights(coefficient=1e5)
+   response = fem.material_response(
+       space=plate, coefficient=15.0, load=power,
+       observation=power / power.sum(), fixed="x_min",
+   )
+   print("Mean temperature rise (K)", response.value)
+   print("Uniform slope (K per W/(m K))", np.sum(response.gradient))
+
+The source is in W/m³ with unit depth. The sink has zero temperature
+rise. Keep the mesh, load and observation fixed. Include explicit
+load or geometry derivatives separately when those inputs change.
+
+Wavelength-selective targets
+----------------------------
+
+Pass a vector per output channel to request different transmitted powers
+at different wavelengths. A scalar applies across the entire band.
+The channel order follows the port basis at each wavelength. Check
+that each index corresponds to the intended propagating mode.
+
+.. code-block:: python
+
+   import numpy as np
+   import OptiFEM as fem
+
+   mesh = fem.rectangle_mesh(size=(2e-6, 1.2e-6), shape=(22, 14))
+   center = mesh.points[mesh.cells, 0].mean(axis=1)
+   mask = abs(center - 1e-6) < 0.64e-6
+   model = fem.PortOptimizer(
+       mesh=mesh, design=mask, background=1, material=3,
+       wavelengths=[920e-9, 1100e-9], targets={2: [1, 0], 3: [0, 1]},
+       radius=130e-9, variations=[0, -0.03, 0.03], aggregation="rms",
+   )
+   result = model.optimize(initial=np.full(mask.sum(), 0.37),
+                           iterations=10, max_fill=0.60)
+   print("Nominal transmitted powers", result.powers[[0, 3]])
+   print("Accepted loss history", result.history)
+
+Freeze the filtered dielectric before mesh refinement. Transfer cell
+values through ``mesh.parent_cells``. An independent scalar calculation
+with ``OptiFEM.engineering.raster_permittivity`` and ``difference_ports``
+samples the same dielectric on a Cartesian grid. This model requires
+air leads and conducting sidewalls.
+
+Wall layers and coupled phase
+-----------------------------
+
+Each named wall has a count, first spacing in metres and a geometric
+growth factor. Opposing layers must leave room for the uniform interior.
+Recreate the mesh using the same wall names after a dimension change.
+The end contacts impose voltage and cooling. Joule heating drives
+conduction and clamped thermal expansion. A uniform mode samples
+the temperature and end displacement to estimate optical phase.
+
+.. code-block:: python
+
+   from OptiFEM.engineering import layered_box, heated_phase
+
+   mesh = layered_box(size=[20e-6, 2e-6, 1e-6], shape=[49, 7, 3],
+                      layers={"y_min": (2, 150e-9, 1.5),
+                              "y_max": (2, 150e-9, 1.5)})
+   response = heated_phase(
+       mesh=mesh, voltage=0.5, conductivity=1e4, thermal=100,
+       expansion=2.6e-6, young=170e9, poisson=0.22, index=2.4,
+       thermo_optic=1.86e-4, wavelength=1.55e-6,
+   )
+   print("Joule power and heat removed (W)", response["power"], response["removed"])
+   print("Phase shift (rad)", response["phase"])
+
+Run ``python validation/million_coupled.py`` for a larger DC and heat
+problem with algebraic multigrid for DC and matrix-free conjugate
+gradients for conduction. The manufactured solution checks nodal values
+and integral power. This homogeneous bar cannot predict resource use for
+a heterogeneous mechanical or electromagnetic system.
+
+Composing physics plugins
+-------------------------
+
+The ``OptiFEM.workflows`` module accepts trusted Python callables.
+``PhysicsBlock`` declares one output unit, local input names and units.
+``connect_physics`` resolves links to field names and rejects unit
+mismatches before solving. Register callbacks in the host application.
+A saved project only needs names and parameters. Units must match
+exactly. No unit conversions or dynamic imports are performed.
+
+See ``examples/coupled_blocks.py`` for a heater whose resistance increases
+with temperature. The two-way calculation uses Newton iteration, compares
+the steady state against the positive root of the heat balance, then
+integrates startup with adaptive implicit steps. The callback receives
+current and previous input mappings, end time and step length in seconds.
+The reserved key ``state`` provides its own field. A step length of
+``None`` indicates a steady calculation. For cross-mesh volumetric power,
+declare the receiving port in ``conservative`` and supply both meshes.
+
+Rebuild a parameterized assembly
+--------------------------------
+
+This Gmsh example keeps coefficients and end contacts attached to their
+named components when a dimension changes. A feature must produce one
+live solid. Ambiguous, covered or missing supports stop the solve.
+
+.. code-block:: python
+
+   from OptiFEM.workflows import AssemblyTemplate
+   from OptiFEM import CurrentSolver
+
+   pair = AssemblyTemplate(
+       unit=1e-3, parameters={"length": 1.0},
+       features=[
+           dict(name="lead", op="box", origin=[0, 0, 0], size=["$length", 1, 1]),
+           dict(name="pad", op="box", origin=["$length", 0, 0], size=[1, 1, 1]),
+       ],
+       materials={"lead": 1.0, "pad": 2.0},
+       terminals={"bias": ("lead", "-x"), "ground": ("pad", "+x")},
+   )
+   for edits in ({}, {"length": 1.5}):
+       mesh, sigma, faces = pair.build(spacing=0.35, changes=edits)
+       dc = CurrentSolver(mesh=mesh, conductivity=sigma)
+       dc.set_voltage(boundary=faces["bias"], voltage=1)
+       dc.set_voltage(boundary=faces["ground"], voltage=0)
+       print("Power (W)", dc.solve().dissipated_power)
+
+Verifying multiple observables
+------------------------------
+
+Call ``verify_observables`` with a sequence of resolutions, a callback
+returning scalar results, and one pair of absolute and relative tolerances
+per observable. A change passes when its magnitude is at most the absolute
+tolerance plus the relative tolerance times the magnitude of the finer
+result. All quantities must pass on both final refinements. On a geometric
+sequence of four or more uniform grids, supply physical spacings to obtain
+observed orders and conditional Richardson corrections. An unstable order
+leaves the correction unavailable. Check boundary placement and time
+resolution separately.

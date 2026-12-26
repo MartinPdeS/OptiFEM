@@ -260,7 +260,8 @@ def solve_scattering_3d(
         "direct" for sparse LU, "iterative" for vertex-patch GMRES,
         "matrix_free" for element-by-element GMRES,
         "fgmres" for flexible two-sweep preconditioning or
-        "auto" selects LU below 10,000 free unknowns and GMRES above.
+        "auto" uses flexible GMRES for 4096–15999 first-order unknowns.
+        Otherwise it uses LU below 10000 and GMRES for larger systems.
     rtol : float
         Required relative linear residual, independent of mesh error.
     max_iterations : int
@@ -387,7 +388,7 @@ def solve_scattering_3d(
         local, force = assemble_elements(gradients=gradients, metric=metric, measures=measures, reaction=vacuum**2 * epsilon, source=(vacuum**2 * contrast[:, None]) * phase, polarization=electric, coordinates=barycentric, weights=weights, order=order, workers=workers)
         np.add.at(rhs, dofs, force)
         del force, phase
-    solution[:-1], history, iterations, method = solve_edges(points=points, local=local, rhs=rhs[:-1], cells=cells, dofs=dofs, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart, workers=workers)
+    solution[:-1], history, iterations, method = solve_edges(scattering=True, points=points, local=local, rhs=rhs[:-1], cells=cells, dofs=dofs, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart, workers=workers)
     del local
     samples = None
     if reconstruct:

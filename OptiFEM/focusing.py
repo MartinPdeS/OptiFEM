@@ -44,7 +44,7 @@ def sheath_study(*, sample_rate, sheath_rates, level=1, diameter=None, temperatu
     sample_rate, sheath_rates : float and pair of floats
         Sample and opposed side flow rates in m³/s.
     level : int
-        Mesh level from 0 to 2 with localized spacing near the ports.
+        Mesh level from 0 to 3 with localized spacing near the ports.
     diameter, temperature, seed : optional
         Particle diameter in m, Brownian temperature in K and random seed.
     steps : int
@@ -57,11 +57,11 @@ def sheath_study(*, sample_rate, sheath_rates, level=1, diameter=None, temperatu
         beam response and maximum lateral span at 225 µm. Incomplete
         detections return no span. Geometry and times are SI.
     """
-    if type(level) is not int or level not in (0, 1, 2):
-        raise ValueError("Choose mesh level 0, 1 or 2")
+    if type(level) is not int or level not in (0, 1, 2, 3):
+        raise ValueError("Choose mesh level 0, 1, 2 or 3")
     # Keep both ends of each port on mesh planes and concentrate
     # axial resolution where the two side jets enter.
-    nx, ny, nz = [(10, 5, 3), (18, 7, 5), (26, 9, 5)][level]
+    nx, ny, nz = [(10, 5, 3), (18, 7, 5), (26, 9, 5), (34, 11, 7)][level]
     box = box_mesh(size=(300e-6, 100e-6, 60e-6), shape=(nx + 1, ny, nz))
     points = box.points.copy()
     points[:, 0] = np.interp(points[:, 0], np.array([0, level + 2, 3 * level + 5, nx]) * 300e-6 / nx, [0, 37.5e-6, 112.5e-6, 300e-6])

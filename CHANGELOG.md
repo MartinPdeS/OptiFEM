@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Accept per-wavelength port power targets with independent gradients and checkpoint recovery.
+- Add wall layers with explicit first spacing, a coupled interferometer arm, a weak-guidance taper and independent scalar reference solvers in `OptiFEM.engineering`.
+- Extend the focused-flow study with a fourth grid and add a million-element electrothermal benchmark.
+- Connect physics blocks with unit checks, replay CAD assignments after edits and verify multiple observables against individual tolerances.
+- Add `material_response` for scalar transport and linear elasticity with cellwise sensitivities, fixed loads and independent linear observations. Check against centered differences and exact coefficient scaling.
+- Add `plan_scattering_solver` to select flexible GMRES for first-order scattering systems with 4,096 to 15,999 free unknowns. Keep LU fallback in automatic mode below 16,000.
+
 ## [0.34.0] - 2026-12-26
 
 - Add ModeTracker for optical sweeps with warm starts, wider searches and recovery at intermediate wavelengths.

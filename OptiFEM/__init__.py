@@ -15,6 +15,7 @@ from .forms import AffineElements
 from .transport import duct_flow, carrier_transport
 from .potential import acoustic_resonance, acoustic_pressure, magnetostatic_2d
 from .mechanics import ElasticSolid, ElasticResult
+from .material_design import MaterialResponse, material_response
 from .mixed import MixedSpace, ConstrainedSystem, LinearResult
 from .evolution import PDEProblem, PDEState
 from .refinement import flux_metric, Octree, delaunay_mesh, goal_refine, solve_goal
@@ -31,6 +32,7 @@ from .optimization import DesignResult, adjoint_gradient, optimize_design, shape
 from .design import thermal_topology, ThermalDesign, sensitivity, SensitivityResult, PMLResult, optimize_pml
 from .symmetry import Rotation, sector_mesh
 from .eme import EMEResult, eigenmode_expansion
+from ._edge_system import plan_scattering_solver
 from .scattering import FreeSpaceResult, solve_scattering_3d, polarization_far_field
 from .fullwave import TEMNetwork, solve_tem_network, MaxwellGeometry, Scattering3D, solve_maxwell_3d, sweep_maxwell_3d
 from .coupling import CoupledSystem, CoupledState, FieldTransfer
@@ -129,6 +131,7 @@ __all__ = [
     "geometries",
     "FreeSpaceResult",
     "polarization_far_field",
+    "plan_scattering_solver",
     "solve_scattering_3d",
     "Scattering3D",
     "solve_maxwell_3d",
@@ -189,6 +192,8 @@ __all__ = [
     "carrier_transport",
     "solve_kerr_mode",
     "ElasticSolid",
+    "MaterialResponse",
+    "material_response",
     "ElasticResult",
     "MixedSpace",
     "ConstrainedSystem",

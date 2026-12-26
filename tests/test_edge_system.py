@@ -77,6 +77,11 @@ def test_native_scattering_parallel():
     settings = dict(mesh=mesh, wavelength=1.5e-6, pml_depth=4e-6 / 9, permittivity=np.where(inside, (1.2 + 0.02j) ** 2, 1), angular_order=6)
     result = solve_scattering_3d(**settings, solver="fgmres", workers=2)
     assert result.unknowns >= 4096
+    auto = solve_scattering_3d(**settings)
+    assert auto.solver == "fgmres" and auto.residual <= 1e-8
+    fallback = solve_scattering_3d(**settings, max_iterations=1)
+    assert fallback.solver == "direct" and fallback.residual <= 1e-8
+    np.testing.assert_allclose(auto.amplitude, fallback.amplitude, atol=2e-14, rtol=1e-6)
     reference = solve_scattering_3d(**settings, solver="direct")
     np.testing.assert_allclose(result.amplitude, reference.amplitude, atol=2e-14, rtol=1e-6)
     assert result.absorption == pytest.approx(reference.absorption, rel=1e-6, abs=0)
