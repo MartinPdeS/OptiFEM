@@ -25,13 +25,12 @@ Two heaters share a 6 mm by 4 mm substrate. The left edge is held at
 ambient temperature. Keep the mean conductor fraction at 35 percent and
 minimize the temperature rise weighted by heater power.
 
-.. GENERATED FROM PYTHON SOURCE LINES 9-31
+.. GENERATED FROM PYTHON SOURCE LINES 9-30
 
 .. code-block:: Python
 
 
     import matplotlib.pyplot as plt
-    import numpy as np
     import OptiFEM as fem
 
     mesh = fem.rectangle_mesh(size=(0.006, 0.004), shape=(48, 32))
@@ -69,7 +68,7 @@ minimize the temperature rise weighted by heater power.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 32-35
+.. GENERATED FROM PYTHON SOURCE LINES 31-34
 
 Intermediate fractions represent a conductivity interpolation. No length
 scale limits the smallest feature. Repeat on a finer mesh and re-solve
@@ -78,7 +77,7 @@ any manufactured binary layout before comparing its performance.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.458 seconds)
+   **Total running time of the script:** (0 minutes 0.333 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_thermal_layout.py:

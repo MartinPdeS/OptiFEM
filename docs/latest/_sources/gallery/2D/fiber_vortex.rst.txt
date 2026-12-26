@@ -25,14 +25,13 @@ Combine two orthogonal LP11 fields with a quarter-cycle phase delay.
 Change the sign of the delay to reverse the phase winding while the
 bright ring stays in place. The calculation uses scalar weak guidance.
 
-.. GENERATED FROM PYTHON SOURCE LINES 9-29
+.. GENERATED FROM PYTHON SOURCE LINES 9-28
 
 .. code-block:: Python
 
 
 
     import numpy as np
-    import plotly.graph_objects as go
     from plotly.subplots import make_subplots
     import OptiFEM as fem
     from OptiFEM.plotting import grid_figure
@@ -56,13 +55,13 @@ bright ring stays in place. The calculation uses scalar weak guidance.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 31-34
+.. GENERATED FROM PYTHON SOURCE LINES 30-33
 
 The solver may return either sign for each eigenvector. Measure the
 circulation along a counterclockwise square inside the core. Conjugate
 the field if needed so the first view always has charge +1.
 
-.. GENERATED FROM PYTHON SOURCE LINES 34-47
+.. GENERATED FROM PYTHON SOURCE LINES 33-46
 
 .. code-block:: Python
 
@@ -93,14 +92,14 @@ the field if needed so the first view always has charge +1.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 48-52
+.. GENERATED FROM PYTHON SOURCE LINES 47-51
 
 Add a tilted reference wave with a 2.4 µm fringe period to reveal the
 phase singularity. Follow the fork in the third panel when switching
 charge. The reference amplitude is half the peak vortex amplitude.
 The dotted circles mark the core boundary.
 
-.. GENERATED FROM PYTHON SOURCE LINES 52-70
+.. GENERATED FROM PYTHON SOURCE LINES 51-69
 
 .. code-block:: Python
 
@@ -134,12 +133,12 @@ The dotted circles mark the core boundary.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 71-73
+.. GENERATED FROM PYTHON SOURCE LINES 70-72
 
 Phase is undefined at a zero of the field. The plot masks points below
 0.5% of peak intensity. This is a transverse snapshot at the launch plane.
 
-.. GENERATED FROM PYTHON SOURCE LINES 75-80
+.. GENERATED FROM PYTHON SOURCE LINES 74-79
 
 Finite-element grid
 -------------------
@@ -147,7 +146,7 @@ Finite-element grid
 The triangles support the modes. The square pixel grid only samples their fields.
 Zoom in and select Nodes to inspect individual mesh points.
 
-.. GENERATED FROM PYTHON SOURCE LINES 80-83
+.. GENERATED FROM PYTHON SOURCE LINES 79-82
 
 .. code-block:: Python
 
@@ -169,7 +168,7 @@ Zoom in and select Nodes to inspect individual mesh points.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.132 seconds)
+   **Total running time of the script:** (0 minutes 0.095 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_fiber_vortex.py:

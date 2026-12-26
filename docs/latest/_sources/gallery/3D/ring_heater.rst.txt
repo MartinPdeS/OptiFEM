@@ -25,14 +25,13 @@ Where does a ring of heat become a single hot spot? Inspect horizontal
 slices through a glass substrate beneath a 1 mW annular heater. The
 height and color of the surface both show temperature rise.
 
-.. GENERATED FROM PYTHON SOURCE LINES 9-35
+.. GENERATED FROM PYTHON SOURCE LINES 9-34
 
 .. code-block:: Python
 
 
 
     import numpy as np
-    import plotly.graph_objects as go
     from plotly.subplots import make_subplots
     import OptiFEM as fem
     from OptiFEM.plotting import grid_figure
@@ -69,14 +68,14 @@ height and color of the surface both show temperature rise.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 37-41
+.. GENERATED FROM PYTHON SOURCE LINES 36-40
 
 Select nodes by their coordinates so the plot does not depend on the
 numbering of the tetrahedra. All depths share one temperature scale.
 The shaded bands mark the heater footprint on the center line.
 Use the buttons to change the surface while keeping all profiles visible.
 
-.. GENERATED FROM PYTHON SOURCE LINES 41-84
+.. GENERATED FROM PYTHON SOURCE LINES 40-83
 
 .. code-block:: Python
 
@@ -144,14 +143,14 @@ Use the buttons to change the surface while keeping all profiles visible.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 85-89
+.. GENERATED FROM PYTHON SOURCE LINES 84-88
 
 The bottom is held at 300 K and all other faces are insulating.
 The source is uniform in the selected cells. Energy balance checks the
 applied load. Refine the 1 µm spacing to resolve the heater edges before
 using the peak temperature for design.
 
-.. GENERATED FROM PYTHON SOURCE LINES 91-96
+.. GENERATED FROM PYTHON SOURCE LINES 90-95
 
 Finite-element grid
 -------------------
@@ -159,7 +158,7 @@ Finite-element grid
 The same volume mesh supplies every horizontal temperature slice.
 Rotate the box or choose Cutaway to expose whole tetrahedron faces.
 
-.. GENERATED FROM PYTHON SOURCE LINES 96-99
+.. GENERATED FROM PYTHON SOURCE LINES 95-98
 
 .. code-block:: Python
 
@@ -181,7 +180,7 @@ Rotate the box or choose Cutaway to expose whole tetrahedron faces.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.527 seconds)
+   **Total running time of the script:** (0 minutes 1.158 seconds)
 
 
 .. _sphx_glr_download_gallery_3D_ring_heater.py:

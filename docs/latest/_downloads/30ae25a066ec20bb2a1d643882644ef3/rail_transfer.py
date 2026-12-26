@@ -10,7 +10,6 @@ Select a launch side to reverse the transfer.
 # sphinx_gallery_thumbnail_path = '_static/previews/rail_transfer.png'
 
 import numpy as np
-import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import OptiFEM as fem
 from OptiFEM.plotting import grid_figure

@@ -23,7 +23,6 @@ the mesh coordinates to metres. The volume comparison converts back to mm³.
 from importlib.util import find_spec
 from pathlib import Path
 import sys
-import numpy as np
 import OptiFEM as fem
 
 path = Path(sys.prefix) / "share/doc/gmsh/tutorials/t20_data.step"

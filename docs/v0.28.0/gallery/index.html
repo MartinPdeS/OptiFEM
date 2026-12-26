@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Examples &#8212; OptiFEM 0.28.0 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="../_static/martinpdes_layout.css?v=47ef99a5" />
+    <link rel="stylesheet" type="text/css" href="../_static/martinpdes_brand.css?v=050412cf" />
+    <link rel="stylesheet" type="text/css" href="../_static/gallery.css?v=b95f6980" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../_static/documentation_options.js?v=7cb79e26"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'gallery/index';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.28.0';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="../_static/martinpdes_ui.js?v=30bbec54"></script>
+    <script src="../_static/gallery.js?v=a1a59c94"></script>
+    <link rel="icon" href="../_static/mesh.svg"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="1D — Slab profiles" href="1D/index.html" />
+    <link rel="prev" title="Choosing a linear solver" href="../systems.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.28.0" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  
+    
+    <body data-default-mode="auto"
+          data-mpd-layout="docs"
+          >
+  
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+    
+    <div class="mpd-masthead d-print-none">
+      <div class="mpd-masthead-inner bd-page-width">
+        <span class="mpd-byline">
+          <span class="mpd-mark" aria-hidden="true"></span>
+          <span>Martin Poinsinet de Sivry-Houle</span>
+        </span>
+        
+          <details class="mpd-projects"><summary>Projects</summary><nav>
+            <a href="https://martinpdes.github.io/MomentRT/">MomentRT</a><a href="https://martinpdes.github.io/PyFiberModes/">PyFiberModes</a>
+          </nav></details>
+        
+      </div>
+    </div>
+  
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../_static/logo-light.svg" class="logo__image only-light" alt="OptiFEM"/>
+    <img src="../_static/logo-dark.svg" class="logo__image only-dark pst-js-only" alt="OptiFEM"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../getting_started.html">
+    Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../guide.html">
+    Guide
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="#" aria-current="page">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../verification.html">
+    Verification
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../scalability.html">
+    Solver benchmarks
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../periodic_cells.html">
+    Periodic cells and validation
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../native.html">
+    C++
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../reference.html">
+    Reference
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/MartinPdeS/OptiFEM" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/OptiFEM/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-box fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://anaconda.org/MartinPdeS/OptiFEM" title="Anaconda" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">Anaconda</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+  
+
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../getting_started.html">
+    Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../guide.html">
+    Guide
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="#" aria-current="page">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../verification.html">
+    Verification
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../scalability.html">
+    Solver benchmarks
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../periodic_cells.html">
+    Periodic cells and validation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../native.html">
+    C++
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../reference.html">
+    Reference
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Version switcher list"
+  >
+    Choose version  <!-- this text may get changed later by javascript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by javascript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/MartinPdeS/OptiFEM" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/OptiFEM/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-box fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://anaconda.org/MartinPdeS/OptiFEM" title="Anaconda" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">Anaconda</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Examples</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  
+  
+  
+  <section id="examples">
+<h1>Examples<a class="headerlink" href="#examples" title="Link to this heading">#</a></h1>
+<p>Search by topic or example name. Each example includes an interactive
+figure, a view of the finite-element grid, a Python script and a notebook.
+Zoom into a triangular grid to inspect nodes, or choose <strong>Cutaway</strong> to
+see the interior faces of a tetrahedral mesh.</p>
+<p>Browse by dimension using the <a class="reference internal" href="1D/index.html"><span class="doc">1D</span></a>, <a class="reference internal" href="2D/index.html"><span class="doc">2D</span></a>
+and <a class="reference internal" href="3D/index.html"><span class="doc">3D</span></a> indexes, or explore <a class="reference internal" href="extra/index.html"><span class="doc">numerical methods</span></a>.</p>
+<div class="toctree-wrapper compound">
+</div>
+</section>
+
+
+  
+
+
+
+
+<section class="mpd-explorer" style="--mpd-card:248px">
+  
+  <div class="mpd-tools" hidden>
+    <label><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input type="search" aria-label="Search examples" placeholder="Search examples…"></label>
+    
+    
+    <select name="section" aria-label="All topics"><option value="">All topics</option><option>3D Maxwell scattering and transmission</option><option>CAD imports</option><option>Convergence and solver performance</option><option>Coupled fields and feedback</option><option>Device design and verification</option><option>Digital laboratory</option><option>Electric fields and electro-optics</option><option>Fiber modes and optical vortices</option><option>Heat transfer and thermo-optics</option><option>Light transport and diffusion</option><option>Mechanical and field validation</option><option>Meshing and refinement</option><option>Mirrors and cavities</option><option>Photonic bands and resonances</option><option>Polarization and symmetry</option><option>Scalable engineering studies</option><option>Waveguides and directional couplers</option></select>
+    
+    
+    
+    
+    <output aria-live="polite"></output>
+  </div>
+  
+  
+  
+  <div class="mpd-cards">
+    
+    <a class="mpd-card" href="extra/array_lobes.html" data-section="Digital laboratory" data-difficulty="" data-tags="gallery/extra/array_lobes ">
+      <img src="../_images/sphx_glr_array_lobes_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Digital laboratory</small><strong>Steer scattering with a nanoparticle array</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/heated_bus.html" data-section="Digital laboratory" data-difficulty="" data-tags="gallery/2D/heated_bus ">
+      <img src="../_images/sphx_glr_heated_bus_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Digital laboratory</small><strong>Switch off a microring heater</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/splitter_design.html" data-section="Digital laboratory" data-difficulty="" data-tags="gallery/2D/splitter_design ">
+      <img src="../_images/sphx_glr_splitter_design_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Digital laboratory</small><strong>Shape a 70/30 photonic mode splitter</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="extra/mirror_sag.html" data-section="Digital laboratory" data-difficulty="" data-tags="gallery/extra/mirror_sag ">
+      <img src="../_images/sphx_glr_mirror_sag_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Digital laboratory</small><strong>Bend a micromirror with voltage</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="extra/bead_capture.html" data-section="Digital laboratory" data-difficulty="" data-tags="gallery/extra/bead_capture ">
+      <img src="../_images/sphx_glr_bead_capture_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Digital laboratory</small><strong>Watch a bead relax into an optical trap</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="extra/alignment_budget.html" data-section="Digital laboratory" data-difficulty="" data-tags="gallery/extra/alignment_budget ">
+      <img src="../_images/sphx_glr_alignment_budget_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Digital laboratory</small><strong>Find a fiber alignment tolerance</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="extra/defect_light.html" data-section="Digital laboratory" data-difficulty="" data-tags="gallery/extra/defect_light ">
+      <img src="../_images/sphx_glr_defect_light_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Digital laboratory</small><strong>Localize light inside a Bragg nanocavity</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="extra/sorting_speed.html" data-section="Digital laboratory" data-difficulty="" data-tags="gallery/extra/sorting_speed ">
+      <img src="../_images/sphx_glr_sorting_speed_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Digital laboratory</small><strong>Choose a flow speed for acoustic sorting</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/cad_assembly.html" data-section="CAD imports" data-difficulty="" data-tags="gallery/3D/cad_assembly ">
+      <img src="../_images/sphx_glr_cad_assembly_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>CAD imports</small><strong>Mesh a STEP assembly</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/cad_component.html" data-section="CAD imports" data-difficulty="" data-tags="gallery/3D/cad_component ">
+      <img src="../_images/sphx_glr_cad_component_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>CAD imports</small><strong>Inspect a machined STEP component</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/cad_sink.html" data-section="CAD imports" data-difficulty="" data-tags="gallery/3D/cad_sink ">
+      <img src="../_images/sphx_glr_cad_sink_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>CAD imports</small><strong>Sew an IGES heat sink</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/bragg_scan.html" data-section="Scalable engineering studies" data-difficulty="" data-tags="gallery/3D/bragg_scan ">
+      <img src="../_images/sphx_glr_bragg_scan_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Scalable engineering studies</small><strong>Build a three-pair Bragg reflector</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/moving_film.html" data-section="Scalable engineering studies" data-difficulty="" data-tags="gallery/3D/moving_film ">
+      <img src="../_images/sphx_glr_moving_film_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Scalable engineering studies</small><strong>Read displacement from reflected phase</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/lossy_window.html" data-section="Scalable engineering studies" data-difficulty="" data-tags="gallery/3D/lossy_window ">
+      <img src="../_images/sphx_glr_lossy_window_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Scalable engineering studies</small><strong>Track energy through a lossy window</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/cooling_map.html" data-section="Scalable engineering studies" data-difficulty="" data-tags="gallery/2D/cooling_map ">
+      <img src="../_images/sphx_glr_cooling_map_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Scalable engineering studies</small><strong>Cool a pair of chip hot spots</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/sensor_archive.html" data-section="Scalable engineering studies" data-difficulty="" data-tags="gallery/2D/sensor_archive ">
+      <img src="../_images/sphx_glr_sensor_archive_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Scalable engineering studies</small><strong>Locate a hidden heater with two sensors</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/heated_ring.html" data-section="Device design and verification" data-difficulty="" data-tags="gallery/3D/heated_ring ">
+      <img src="../_images/sphx_glr_heated_ring_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Device design and verification</small><strong>Tune a silicon microring with heat</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/vector_cavity.html" data-section="Device design and verification" data-difficulty="" data-tags="gallery/3D/vector_cavity ">
+      <img src="../_images/sphx_glr_vector_cavity_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Device design and verification</small><strong>Resolve the loss of a dielectric cavity</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/guided_volume.html" data-section="Device design and verification" data-difficulty="" data-tags="gallery/3D/guided_volume ">
+      <img src="../_images/sphx_glr_guided_volume_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Device design and verification</small><strong>Measure reflections in a straight guide</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/port_topology.html" data-section="Device design and verification" data-difficulty="" data-tags="gallery/2D/port_topology ">
+      <img src="../_images/sphx_glr_port_topology_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Device design and verification</small><strong>Split power between two guided modes</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/field_benchmarks.html" data-section="Mechanical and field validation" data-difficulty="" data-tags="gallery/3D/field_benchmarks ">
+      <img src="../_images/sphx_glr_field_benchmarks_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Mechanical and field validation</small><strong>Check three analytical solutions</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/thermal_layout.html" data-section="Mechanical and field validation" data-difficulty="" data-tags="gallery/2D/thermal_layout ">
+      <img src="../_images/sphx_glr_thermal_layout_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Mechanical and field validation</small><strong>Design a conductive path to a cold wall</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/fiber_mode.html" data-section="Fiber modes and optical vortices" data-difficulty="" data-tags="gallery/2D/fiber_mode fiber">
+      <img src="../_images/sphx_glr_fiber_mode_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Fiber modes and optical vortices</small><strong>Map a guided fiber mode</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/higher_modes.html" data-section="Fiber modes and optical vortices" data-difficulty="" data-tags="gallery/2D/higher_modes ">
+      <img src="../_images/sphx_glr_higher_modes_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Fiber modes and optical vortices</small><strong>Resolve the two orientations of LP11</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/fiber_vortex.html" data-section="Fiber modes and optical vortices" data-difficulty="" data-tags="gallery/2D/fiber_vortex ">
+      <img src="../_images/sphx_glr_fiber_vortex_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Fiber modes and optical vortices</small><strong>Reverse an optical vortex in a fiber</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/fiber_launch.html" data-section="Fiber modes and optical vortices" data-difficulty="" data-tags="gallery/2D/fiber_launch ">
+      <img src="../_images/sphx_glr_fiber_launch_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Fiber modes and optical vortices</small><strong>Match a Gaussian launch to a fiber</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/core_confinement.html" data-section="Fiber modes and optical vortices" data-difficulty="" data-tags="gallery/2D/core_confinement ">
+      <img src="../_images/sphx_glr_core_confinement_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Fiber modes and optical vortices</small><strong>Track how light leaves the core</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/vector_fiber.html" data-section="Polarization and symmetry" data-difficulty="" data-tags="gallery/2D/vector_fiber ">
+      <img src="../_images/sphx_glr_vector_fiber_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Polarization and symmetry</small><strong>Resolve the HE11 polarization pair</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/crystal_tilt.html" data-section="Polarization and symmetry" data-difficulty="" data-tags="gallery/2D/crystal_tilt ">
+      <img src="../_images/sphx_glr_crystal_tilt_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Polarization and symmetry</small><strong>Tilt a uniaxial crystal</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/fiber_parity.html" data-section="Polarization and symmetry" data-difficulty="" data-tags="gallery/2D/fiber_parity ">
+      <img src="../_images/sphx_glr_fiber_parity_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Polarization and symmetry</small><strong>Check a mirror-reduced polarization</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/cyclic_fiber.html" data-section="Polarization and symmetry" data-difficulty="" data-tags="gallery/2D/cyclic_fiber ">
+      <img src="../_images/sphx_glr_cyclic_fiber_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Polarization and symmetry</small><strong>Solve one sixth of a circular fiber</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/angular_classes.html" data-section="Polarization and symmetry" data-difficulty="" data-tags="gallery/2D/angular_classes ">
+      <img src="../_images/sphx_glr_angular_classes_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Polarization and symmetry</small><strong>Compare angular phase classes</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/vector_waveguide.html" data-section="Waveguides and directional couplers" data-difficulty="" data-tags="gallery/2D/vector_waveguide ">
+      <img src="../_images/sphx_glr_vector_waveguide_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Waveguides and directional couplers</small><strong>Find the fundamental vector mode</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/coupler_modes.html" data-section="Waveguides and directional couplers" data-difficulty="" data-tags="gallery/2D/coupler_modes ">
+      <img src="../_images/sphx_glr_coupler_modes_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Waveguides and directional couplers</small><strong>Inspect coupled silicon rails</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/rail_transfer.html" data-section="Waveguides and directional couplers" data-difficulty="" data-tags="gallery/2D/rail_transfer ">
+      <img src="../_images/sphx_glr_rail_transfer_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Waveguides and directional couplers</small><strong>Watch light cross between silicon waveguides</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/width_sensitivity.html" data-section="Waveguides and directional couplers" data-difficulty="" data-tags="gallery/2D/width_sensitivity ">
+      <img src="../_images/sphx_glr_width_sensitivity_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Waveguides and directional couplers</small><strong>Check a fabrication derivative</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/pml_search.html" data-section="Waveguides and directional couplers" data-difficulty="" data-tags="gallery/2D/pml_search ">
+      <img src="../_images/sphx_glr_pml_search_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Waveguides and directional couplers</small><strong>Choose an absorber for a leaky slab</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/bragg_bands.html" data-section="Photonic bands and resonances" data-difficulty="" data-tags="gallery/2D/bragg_bands ">
+      <img src="../_images/sphx_glr_bragg_bands_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Photonic bands and resonances</small><strong>Open a photonic stop band</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/lossy_cavity.html" data-section="Photonic bands and resonances" data-difficulty="" data-tags="gallery/2D/lossy_cavity ">
+      <img src="../_images/sphx_glr_lossy_cavity_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Photonic bands and resonances</small><strong>Measure loss in a sealed cavity</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/birefringent_cell.html" data-section="Photonic bands and resonances" data-difficulty="" data-tags="gallery/2D/birefringent_cell ">
+      <img src="../_images/sphx_glr_birefringent_cell_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Photonic bands and resonances</small><strong>Rotate a birefringent crystal</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/mode_converter.html" data-section="Photonic bands and resonances" data-difficulty="" data-tags="gallery/2D/mode_converter ">
+      <img src="../_images/sphx_glr_mode_converter_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Photonic bands and resonances</small><strong>Convert guided modes with an offset insert</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/modal_network.html" data-section="Photonic bands and resonances" data-difficulty="" data-tags="gallery/2D/modal_network ">
+      <img src="../_images/sphx_glr_modal_network_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Photonic bands and resonances</small><strong>Join two guided-mode cavities</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="extra/dipole_array.html" data-section="Photonic bands and resonances" data-difficulty="" data-tags="gallery/extra/dipole_array ">
+      <img src="../_images/sphx_glr_dipole_array_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Photonic bands and resonances</small><strong>Steer a three-element optical antenna</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="extra/metal_dispersion.html" data-section="Photonic bands and resonances" data-difficulty="" data-tags="gallery/extra/metal_dispersion ">
+      <img src="../_images/sphx_glr_metal_dispersion_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Photonic bands and resonances</small><strong>Resolve a damped optical resonance</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/thermal_feedback.html" data-section="Coupled fields and feedback" data-difficulty="" data-tags="gallery/3D/thermal_feedback ">
+      <img src="../_images/sphx_glr_thermal_feedback_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Coupled fields and feedback</small><strong>Close an optical heating loop</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/mesh_exchange.html" data-section="Coupled fields and feedback" data-difficulty="" data-tags="gallery/2D/mesh_exchange ">
+      <img src="../_images/sphx_glr_mesh_exchange_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Coupled fields and feedback</small><strong>Transfer a hot spot across two grids</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="extra/adaptive_heater.html" data-section="Coupled fields and feedback" data-difficulty="" data-tags="gallery/extra/adaptive_heater ">
+      <img src="../_images/sphx_glr_adaptive_heater_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Coupled fields and feedback</small><strong>Control time steps during warm-up</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="extra/coupled_newton.html" data-section="Coupled fields and feedback" data-difficulty="" data-tags="gallery/extra/coupled_newton ">
+      <img src="../_images/sphx_glr_coupled_newton_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Coupled fields and feedback</small><strong>Compare nonlinear heater iterations</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/eme_interface.html" data-section="Mirrors and cavities" data-difficulty="" data-tags="gallery/2D/eme_interface ">
+      <img src="../_images/sphx_glr_eme_interface_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Mirrors and cavities</small><strong>Resolve a multimode index step</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/eme_mirror.html" data-section="Mirrors and cavities" data-difficulty="" data-tags="gallery/2D/eme_mirror ">
+      <img src="../_images/sphx_glr_eme_mirror_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Mirrors and cavities</small><strong>Build a finite Bragg mirror</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/eme_cavity.html" data-section="Mirrors and cavities" data-difficulty="" data-tags="gallery/2D/eme_cavity ">
+      <img src="../_images/sphx_glr_eme_cavity_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Mirrors and cavities</small><strong>Sweep a Fabry–Pérot cavity</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/polarized_cube.html" data-section="3D Maxwell scattering and transmission" data-difficulty="" data-tags="gallery/3D/polarized_cube Maxwell scattering">
+      <img src="../_images/sphx_glr_polarized_cube_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>3D Maxwell scattering and transmission</small><strong>Rotate a scattering pattern</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/film_spectrum.html" data-section="3D Maxwell scattering and transmission" data-difficulty="" data-tags="gallery/3D/film_spectrum ">
+      <img src="../_images/sphx_glr_film_spectrum_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>3D Maxwell scattering and transmission</small><strong>Find a dielectric film’s transmission peak</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/resonant_film.html" data-section="3D Maxwell scattering and transmission" data-difficulty="" data-tags="gallery/3D/resonant_film ">
+      <img src="../_images/sphx_glr_resonant_film_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>3D Maxwell scattering and transmission</small><strong>Track absorption through a dispersive film</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="extra/maxwell_restarts.html" data-section="3D Maxwell scattering and transmission" data-difficulty="" data-tags="gallery/extra/maxwell_restarts ">
+      <img src="../_images/sphx_glr_maxwell_restarts_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>3D Maxwell scattering and transmission</small><strong>Compare two paths to the same transmitted field</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/capacitor_field.html" data-section="Electric fields and electro-optics" data-difficulty="" data-tags="gallery/2D/capacitor_field ">
+      <img src="../_images/sphx_glr_capacitor_field_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Electric fields and electro-optics</small><strong>Resolve a dielectric interface</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/patterned_electrode.html" data-section="Electric fields and electro-optics" data-difficulty="" data-tags="gallery/2D/patterned_electrode ">
+      <img src="../_images/sphx_glr_patterned_electrode_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Electric fields and electro-optics</small><strong>Select a finite top electrode</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/pockels_sweep.html" data-section="Electric fields and electro-optics" data-difficulty="" data-tags="gallery/2D/pockels_sweep ">
+      <img src="../_images/sphx_glr_pockels_sweep_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Electric fields and electro-optics</small><strong>Reverse the electro-optic bias</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/ring_heater.html" data-section="Heat transfer and thermo-optics" data-difficulty="" data-tags="gallery/3D/ring_heater ">
+      <img src="../_images/sphx_glr_ring_heater_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Heat transfer and thermo-optics</small><strong>Look beneath a microscopic ring heater</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/thermal_slab.html" data-section="Heat transfer and thermo-optics" data-difficulty="" data-tags="gallery/3D/thermal_slab ">
+      <img src="../_images/sphx_glr_thermal_slab_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Heat transfer and thermo-optics</small><strong>Cool a three-dimensional slab</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/joule_heat.html" data-section="Heat transfer and thermo-optics" data-difficulty="" data-tags="gallery/2D/joule_heat ">
+      <img src="../_images/sphx_glr_joule_heat_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Heat transfer and thermo-optics</small><strong>Heat a resistor with a DC voltage</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/self_heating.html" data-section="Heat transfer and thermo-optics" data-difficulty="" data-tags="gallery/2D/self_heating ">
+      <img src="../_images/sphx_glr_self_heating_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Heat transfer and thermo-optics</small><strong>Find the hot spot in a resistive neck</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/pulse_diffusion.html" data-section="Heat transfer and thermo-optics" data-difficulty="" data-tags="gallery/2D/pulse_diffusion ">
+      <img src="../_images/sphx_glr_pulse_diffusion_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Heat transfer and thermo-optics</small><strong>Watch two hot spots diffuse</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/thermo_optic.html" data-section="Heat transfer and thermo-optics" data-difficulty="" data-tags="gallery/2D/thermo_optic ">
+      <img src="../_images/sphx_glr_thermo_optic_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Heat transfer and thermo-optics</small><strong>Tune a strip with a heat source</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="1D/slab_balance.html" data-section="Light transport and diffusion" data-difficulty="" data-tags="gallery/1D/slab_balance diffusion">
+      <img src="../_images/sphx_glr_slab_balance_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Light transport and diffusion</small><strong>Check a diffusion solution</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="1D/layered_slab.html" data-section="Light transport and diffusion" data-difficulty="" data-tags="gallery/1D/layered_slab ">
+      <img src="../_images/sphx_glr_layered_slab_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Light transport and diffusion</small><strong>Locate a change in scattering</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="1D/internal_source.html" data-section="Light transport and diffusion" data-difficulty="" data-tags="gallery/1D/internal_source ">
+      <img src="../_images/sphx_glr_internal_source_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Light transport and diffusion</small><strong>Find the peak of an internally illuminated slab</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="1D/harmonic_diffusion.html" data-section="Light transport and diffusion" data-difficulty="" data-tags="gallery/1D/harmonic_diffusion ">
+      <img src="../_images/sphx_glr_harmonic_diffusion_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Light transport and diffusion</small><strong>Measure phase lag in a modulated slab</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/source_scan.html" data-section="Light transport and diffusion" data-difficulty="" data-tags="gallery/3D/source_scan diffusion">
+      <img src="../_images/sphx_glr_source_scan_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Light transport and diffusion</small><strong>Scan a surface source</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/absorber_shadow.html" data-section="Light transport and diffusion" data-difficulty="" data-tags="gallery/3D/absorber_shadow ">
+      <img src="../_images/sphx_glr_absorber_shadow_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Light transport and diffusion</small><strong>Image the shadow of a buried absorber</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/local_mesh.html" data-section="Meshing and refinement" data-difficulty="" data-tags="gallery/3D/local_mesh ">
+      <img src="../_images/sphx_glr_local_mesh_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Meshing and refinement</small><strong>Refine one absorbing inclusion</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/adaptive_source.html" data-section="Meshing and refinement" data-difficulty="" data-tags="gallery/3D/adaptive_source ">
+      <img src="../_images/sphx_glr_adaptive_source_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Meshing and refinement</small><strong>Refine a surface source</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="3D/octree_corner.html" data-section="Meshing and refinement" data-difficulty="" data-tags="gallery/3D/octree_corner ">
+      <img src="../_images/sphx_glr_octree_corner_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Meshing and refinement</small><strong>Refine a corner in three dimensions</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="extra/quadratic_tetrahedra.html" data-section="Meshing and refinement" data-difficulty="" data-tags="gallery/extra/quadratic_tetrahedra ">
+      <img src="../_images/sphx_glr_quadratic_tetrahedra_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Meshing and refinement</small><strong>Compare linear and quadratic tetrahedra</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/mode_convergence.html" data-section="Convergence and solver performance" data-difficulty="" data-tags="gallery/2D/mode_convergence ">
+      <img src="../_images/sphx_glr_mode_convergence_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Convergence and solver performance</small><strong>Measure mode convergence</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="2D/sweep_recycling.html" data-section="Convergence and solver performance" data-difficulty="" data-tags="gallery/2D/sweep_recycling ">
+      <img src="../_images/sphx_glr_sweep_recycling_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Convergence and solver performance</small><strong>Measure the effect of warm starts</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="extra/parallel_assembly.html" data-section="Convergence and solver performance" data-difficulty="" data-tags="gallery/extra/parallel_assembly ">
+      <img src="../_images/sphx_glr_parallel_assembly_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Convergence and solver performance</small><strong>Time parallel stiffness assembly</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="extra/preconditioned_diffusion.html" data-section="Convergence and solver performance" data-difficulty="" data-tags="gallery/extra/preconditioned_diffusion ">
+      <img src="../_images/sphx_glr_preconditioned_diffusion_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Convergence and solver performance</small><strong>Compare preconditioners for diffusion</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="extra/repeated_systems.html" data-section="Convergence and solver performance" data-difficulty="" data-tags="gallery/extra/repeated_systems ">
+      <img src="../_images/sphx_glr_repeated_systems_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Convergence and solver performance</small><strong>Reuse a mesh while changing absorption</strong></div>
+    </a>
+    
+    <a class="mpd-card" href="extra/sparsity.html" data-section="Convergence and solver performance" data-difficulty="" data-tags="gallery/extra/sparsity ">
+      <img src="../_images/sphx_glr_sparsity_thumb.png" loading="lazy" alt="">
+      <div class="mpd-caption"><small>Convergence and solver performance</small><strong>See which nodes share a matrix entry</strong></div>
+    </a>
+    
+  </div>
+  
+  
+  
+  <p hidden class="mpd-empty">No examples match. <button type="button">Clear filters</button></p>
+  
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+  
+    <div class="footer-items__center">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright Martin Poinsinet de Sivry-Houle.
+      <br/>
+    
+  </p>
+</div>
+      
+    </div>
+  
+  
+</div>
+
+  </footer>
+  </body>
+</html>

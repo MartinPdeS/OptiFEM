@@ -10,7 +10,6 @@ bright ring stays in place. The calculation uses scalar weak guidance.
 # sphinx_gallery_thumbnail_path = '_static/previews/fiber_vortex.png'
 
 import numpy as np
-import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import OptiFEM as fem
 from OptiFEM.plotting import grid_figure

@@ -25,14 +25,13 @@ Two parallel rails can exchange light without touching. Launch a coherent
 mixture of their two guided supermodes and follow it over one beat length.
 Select a launch side to reverse the transfer.
 
-.. GENERATED FROM PYTHON SOURCE LINES 9-24
+.. GENERATED FROM PYTHON SOURCE LINES 9-23
 
 .. code-block:: Python
 
 
 
     import numpy as np
-    import plotly.graph_objects as go
     from plotly.subplots import make_subplots
     import OptiFEM as fem
     from OptiFEM.plotting import grid_figure
@@ -57,14 +56,14 @@ Select a launch side to reverse the transfer.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 26-30
+.. GENERATED FROM PYTHON SOURCE LINES 25-29
 
 Integrate the electric intensity over the vertical direction using
 triangle centroids. A 35 nm Gaussian display width makes irregularly
 spaced centroids comparable. Choose the relative launch phase that
 maximizes the integrated intensity on the left half of the device.
 
-.. GENERATED FROM PYTHON SOURCE LINES 30-51
+.. GENERATED FROM PYTHON SOURCE LINES 29-50
 
 .. code-block:: Python
 
@@ -102,13 +101,13 @@ maximizes the integrated intensity on the left half of the device.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 52-55
+.. GENERATED FROM PYTHON SOURCE LINES 51-54
 
 Integrate the unsmoothed intensity on each side of the center line.
 The dashed boundaries mark the silicon rails. The curves show fractions
 of the electric intensity integrated over the cross section.
 
-.. GENERATED FROM PYTHON SOURCE LINES 55-89
+.. GENERATED FROM PYTHON SOURCE LINES 54-88
 
 .. code-block:: Python
 
@@ -158,13 +157,13 @@ of the electric intensity integrated over the cross section.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 90-93
+.. GENERATED FROM PYTHON SOURCE LINES 89-92
 
 The dotted line marks half a beat length. This two-mode reconstruction
 assumes identical, uniform, lossless rails and neglects radiation at the
 input. The color shows projected electric intensity, not modal power.
 
-.. GENERATED FROM PYTHON SOURCE LINES 95-100
+.. GENERATED FROM PYTHON SOURCE LINES 94-99
 
 Finite-element grid
 -------------------
@@ -172,7 +171,7 @@ Finite-element grid
 Only the transverse cross section is meshed. Propagation uses the two mode phases.
 Zoom in and select Nodes to inspect individual mesh points.
 
-.. GENERATED FROM PYTHON SOURCE LINES 100-103
+.. GENERATED FROM PYTHON SOURCE LINES 99-102
 
 .. code-block:: Python
 
@@ -194,7 +193,7 @@ Zoom in and select Nodes to inspect individual mesh points.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.738 seconds)
+   **Total running time of the script:** (0 minutes 0.420 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_rail_transfer.py:

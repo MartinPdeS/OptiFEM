@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.scattering &#8212; OptiFEM 0.27.0 documentation</title>
+    <title>OptiFEM.scattering &#8212; OptiFEM 0.28.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=09352719"></script>
+    <script src="../../_static/documentation_options.js?v=7cb79e26"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.27.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.28.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.27.0" />
+  <meta name="docsearch:version" content="0.28.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -796,6 +796,28 @@
     <span class="k">return</span> <span class="n">dofs</span><span class="p">,</span> <span class="n">count</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_incident_basis</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">direction</span><span class="p">,</span> <span class="n">polarization</span><span class="p">,</span> <span class="n">ellipticity</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Normalize Cartesian inputs and construct the elliptic phasor from the tilt in degrees."""</span>
+    <span class="n">propagation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">direction</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">electric</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">polarization</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">vector</span> <span class="ow">in</span> <span class="p">(</span><span class="n">propagation</span><span class="p">,</span> <span class="n">electric</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">vector</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">vector</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">vector</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected finite nonzero Cartesian vectors."</span><span class="p">)</span>
+        <span class="n">vector</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">vector</span><span class="p">)</span>
+    <span class="n">electric</span> <span class="o">-=</span> <span class="n">propagation</span> <span class="o">*</span> <span class="p">(</span><span class="n">electric</span> <span class="o">@</span> <span class="n">propagation</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">electric</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-10</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Polarization cannot be parallel to propagation."</span><span class="p">)</span>
+    <span class="n">electric</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">electric</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="o">-</span><span class="mi">45</span> <span class="o">&lt;=</span> <span class="n">ellipticity</span> <span class="o">&lt;=</span> <span class="mi">45</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Ellipticity must be between −45° and +45°."</span><span class="p">)</span>
+    <span class="n">transverse</span> <span class="o">=</span> <span class="n">electric</span>
+    <span class="n">perpendicular</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cross</span><span class="p">(</span><span class="n">propagation</span><span class="p">,</span> <span class="n">transverse</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">ellipticity</span><span class="p">:</span>
+        <span class="n">angle</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="n">ellipticity</span><span class="p">)</span>
+        <span class="n">electric</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span> <span class="o">*</span> <span class="n">transverse</span> <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span> <span class="o">*</span> <span class="n">perpendicular</span>
+    <span class="k">return</span> <span class="n">propagation</span><span class="p">,</span> <span class="n">electric</span><span class="p">,</span> <span class="n">transverse</span><span class="p">,</span> <span class="n">perpendicular</span>
+
+
 <div class="viewcode-block" id="solve_scattering_3d">
 <a class="viewcode-back" href="../../reference.html#OptiFEM.solve_scattering_3d">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">solve_scattering_3d</span><span class="p">(</span>
@@ -883,23 +905,7 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Choose order 1 or 2 and at least two angular nodes."</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">0</span> <span class="o">&lt;</span> <span class="n">wavelength</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">background_index</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected positive finite wavelength and background index."</span><span class="p">)</span>
-    <span class="n">propagation</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">direction</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-    <span class="n">electric</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">polarization</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
-    <span class="k">for</span> <span class="n">vector</span> <span class="ow">in</span> <span class="p">(</span><span class="n">propagation</span><span class="p">,</span> <span class="n">electric</span><span class="p">):</span>
-        <span class="k">if</span> <span class="n">vector</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">vector</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">vector</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected finite nonzero Cartesian vectors."</span><span class="p">)</span>
-        <span class="n">vector</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">vector</span><span class="p">)</span>
-    <span class="n">electric</span> <span class="o">-=</span> <span class="n">propagation</span> <span class="o">*</span> <span class="p">(</span><span class="n">electric</span> <span class="o">@</span> <span class="n">propagation</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">electric</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-10</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Polarization cannot be parallel to propagation."</span><span class="p">)</span>
-    <span class="n">electric</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">electric</span><span class="p">)</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="o">-</span><span class="mi">45</span> <span class="o">&lt;=</span> <span class="n">ellipticity</span> <span class="o">&lt;=</span> <span class="mi">45</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Ellipticity must be between −45° and +45°."</span><span class="p">)</span>
-    <span class="n">transverse</span> <span class="o">=</span> <span class="n">electric</span>
-    <span class="n">perpendicular</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cross</span><span class="p">(</span><span class="n">propagation</span><span class="p">,</span> <span class="n">transverse</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">ellipticity</span><span class="p">:</span>
-        <span class="n">angle</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="n">ellipticity</span><span class="p">)</span>
-        <span class="n">electric</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span> <span class="o">*</span> <span class="n">transverse</span> <span class="o">+</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">angle</span><span class="p">)</span> <span class="o">*</span> <span class="n">perpendicular</span>
+    <span class="n">propagation</span><span class="p">,</span> <span class="n">electric</span><span class="p">,</span> <span class="n">transverse</span><span class="p">,</span> <span class="n">perpendicular</span> <span class="o">=</span> <span class="n">_incident_basis</span><span class="p">(</span><span class="n">direction</span><span class="o">=</span><span class="n">direction</span><span class="p">,</span> <span class="n">polarization</span><span class="o">=</span><span class="n">polarization</span><span class="p">,</span> <span class="n">ellipticity</span><span class="o">=</span><span class="n">ellipticity</span><span class="p">)</span>
     <span class="n">vacuum</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="n">wavelength</span>
     <span class="n">wave</span> <span class="o">=</span> <span class="n">vacuum</span> <span class="o">*</span> <span class="n">background_index</span>
     <span class="n">points</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">points</span>

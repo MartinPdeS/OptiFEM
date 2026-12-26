@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Getting started &#8212; OptiFEM 0.27.0 documentation</title>
+    <title>Getting started &#8212; OptiFEM 0.28.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=09352719"></script>
+    <script src="_static/documentation_options.js?v=7cb79e26"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.27.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.28.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.27.0" />
+  <meta name="docsearch:version" content="0.28.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -811,6 +811,18 @@ interfaces with very small features.</p></li>
 absorption or a boundary that leaks light.</p></li>
 </ul>
 </section>
+<section id="find-solvers-by-domain">
+<h2>Find solvers by domain<a class="headerlink" href="#find-solvers-by-domain" title="Link to this heading">#</a></h2>
+<p>Domain modules expose the same objects as the top-level API. A coupled
+model can import each stage from its own domain.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM.electromagnetics</span><span class="w"> </span><span class="kn">import</span> <span class="n">solve_scattering_3d</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM.electrostatics</span><span class="w"> </span><span class="kn">import</span> <span class="n">CurrentSolver</span><span class="p">,</span> <span class="n">ElectrostaticSolver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM.fluidics</span><span class="w"> </span><span class="kn">import</span> <span class="n">laminar_flow</span><span class="p">,</span> <span class="n">trace_particles</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM.photonics</span><span class="w"> </span><span class="kn">import</span> <span class="n">Waveguide</span><span class="p">,</span> <span class="n">MaxwellSolver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM.thermal</span><span class="w"> </span><span class="kn">import</span> <span class="n">ThermalSolver</span>
+</pre></div>
+</div>
+</section>
 </section>
 
 
@@ -843,6 +855,7 @@ absorption or a boundary that leaks light.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#compute-a-first-mode">Compute a first mode</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#check-a-diffusion-calculation">Check a diffusion calculation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#troubleshooting">Troubleshooting</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#find-solvers-by-domain">Find solvers by domain</a></li>
 </ul>
   </nav></div>
 
