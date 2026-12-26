@@ -69,5 +69,5 @@ jobs:
       - name: Import and mesh the gallery CAD models
         run: python docs/cad_previews.py
       - run: python -c "import gmsh"
-      - run: python -X utf8 examples/clearance_mesh.py
+      - run: python -I tools/check_wheel.py --gmsh
       - run: python -m pytest --no-cov tests/test_assembly_edits.py tests/test_geometry.py::test_gmsh_import tests/test_engineering.py::test_cad_ring tests/test_engineering.py::test_cad_operations tests/test_engineering.py::test_cad_assembly_exchange tests/test_engineering.py::test_quadratic_cad_interface
