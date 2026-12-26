@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-26
+
 - Fit elliptical inclusions with constrained triangulation and expose a flux metric for adaptive refinement.
 - Update the Scientific-Mesh snapshot and add physical validation cases for fitted interfaces.
 
@@ -255,7 +257,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.31.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.32.0...HEAD
+[0.32.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.32.0
 [0.31.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.31.0
 [0.30.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.30.0
 [0.29.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.29.0
