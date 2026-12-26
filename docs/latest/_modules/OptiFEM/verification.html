@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.verification &#8212; OptiFEM 0.33.0 documentation</title>
+    <title>OptiFEM.verification &#8212; OptiFEM 0.34.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=30ae2a11"></script>
+    <script src="../../_static/documentation_options.js?v=d5b01d8c"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.33.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.34.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.33.0" />
+  <meta name="docsearch:version" content="0.34.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -968,6 +968,42 @@
         <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">unavailable</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="s2">"Unresolved limit"</span><span class="p">)</span>
     <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">limit</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">limit</span><span class="p">),</span> <span class="n">correction</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">correction</span><span class="p">)),</span> <span class="n">orders</span><span class="o">=</span><span class="n">orders</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">reason</span><span class="o">=</span><span class="s2">"Stable observed order"</span><span class="p">)</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">estimate_mode_errors</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">results</span><span class="p">,</span> <span class="n">spacings</span><span class="p">,</span> <span class="n">minimum_overlap</span><span class="o">=</span><span class="mf">0.95</span><span class="p">,</span> <span class="n">order_tolerance</span><span class="o">=</span><span class="mf">0.25</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Estimate mesh corrections to real modal indices and pair splitting.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    results : sequence of VectorModes</span>
+<span class="sd">        At least four solutions of the same model at one wavelength,</span>
+<span class="sd">        ordered coarse to fine. Use the same polynomial order and domain.</span>
+<span class="sd">    spacings : array_like</span>
+<span class="sd">        Physical mesh spacings in metres on uniformly scaled grids.</span>
+<span class="sd">    minimum_overlap : float</span>
+<span class="sd">        Minimum accepted field or degenerate subspace overlap.</span>
+<span class="sd">    order_tolerance : float</span>
+<span class="sd">        Allowed variation in the observed convergence order.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict</span>
+<span class="sd">        Dimensionless Richardson estimates for each real index and, for</span>
+<span class="sd">        two modes, absolute real splitting. Unstable sequences include a</span>
+<span class="sd">        reason instead of a correction. These exclude material, domain,</span>
+<span class="sd">        and model errors and are not confidence bounds.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">4</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="n">mode</span><span class="o">.</span><span class="n">wavelength</span> <span class="o">!=</span> <span class="n">results</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">wavelength</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">mode</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">results</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">)</span> <span class="k">for</span> <span class="n">mode</span> <span class="ow">in</span> <span class="n">results</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Use four or more refinements at a fixed wavelength and mode count."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="ow">not</span> <span class="n">mode</span><span class="o">.</span><span class="n">resolved_modes</span><span class="p">()</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="k">for</span> <span class="n">mode</span> <span class="ow">in</span> <span class="n">results</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Check residuals and absorber localization before estimating mesh errors."</span><span class="p">)</span>
+    <span class="n">aligned</span> <span class="o">=</span> <span class="n">track_modes</span><span class="p">(</span><span class="n">results</span><span class="o">=</span><span class="n">results</span><span class="p">,</span> <span class="n">minimum_overlap</span><span class="o">=</span><span class="n">minimum_overlap</span><span class="p">)</span>
+    <span class="n">indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">mode</span><span class="o">.</span><span class="n">effective_indices</span><span class="o">.</span><span class="n">real</span> <span class="k">for</span> <span class="n">mode</span> <span class="ow">in</span> <span class="n">aligned</span><span class="p">])</span>
+    <span class="n">estimates</span> <span class="o">=</span> <span class="p">[</span><span class="n">refinement_estimate</span><span class="p">(</span><span class="n">spacings</span><span class="o">=</span><span class="n">spacings</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="n">values</span><span class="p">,</span> <span class="n">order_tolerance</span><span class="o">=</span><span class="n">order_tolerance</span><span class="p">)</span> <span class="k">for</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">indices</span><span class="o">.</span><span class="n">T</span><span class="p">]</span>
+    <span class="n">splitting</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">indices</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="n">splitting</span> <span class="o">=</span> <span class="n">refinement_estimate</span><span class="p">(</span><span class="n">spacings</span><span class="o">=</span><span class="n">spacings</span><span class="p">,</span> <span class="n">values</span><span class="o">=</span><span class="nb">abs</span><span class="p">(</span><span class="n">indices</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">indices</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]),</span> <span class="n">order_tolerance</span><span class="o">=</span><span class="n">order_tolerance</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">indices</span><span class="o">=</span><span class="n">estimates</span><span class="p">,</span> <span class="n">splitting</span><span class="o">=</span><span class="n">splitting</span><span class="p">)</span>
 </pre></div>
 
   

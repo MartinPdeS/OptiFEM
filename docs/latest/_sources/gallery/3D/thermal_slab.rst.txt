@@ -58,7 +58,7 @@ opposite face. Verify the temperature at every tetrahedral degree of freedom.
 
  .. code-block:: none
 
-    Maximum temperature error (K) 3.2440539143863134e-10
+    Maximum temperature error (K) 3.241780177631881e-10
 
 
 
@@ -92,7 +92,7 @@ Rotate the box or choose Cutaway to expose whole tetrahedron faces.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.109 seconds)
+   **Total running time of the script:** (0 minutes 0.085 seconds)
 
 
 .. _sphx_glr_download_gallery_3D_thermal_slab.py:
