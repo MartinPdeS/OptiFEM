@@ -93,9 +93,9 @@ thickness, uniform axial current and zero vector potential on both faces.
 
     6 intervals, 144 tetrahedra, 98 triangles, 9.3 KiB mesh arrays, 0.002 s
     Relative errors in pressure 0.001 and flux 0.083
-    12 intervals, 288 tetrahedra, 338 triangles, 22.7 KiB mesh arrays, 0.002 s
+    12 intervals, 288 tetrahedra, 338 triangles, 22.7 KiB mesh arrays, 0.003 s
     Relative errors in pressure 0.000266 and flux 0.0445
-    24 intervals, 576 tetrahedra, 1250 triangles, 63.1 KiB mesh arrays, 0.004 s
+    24 intervals, 576 tetrahedra, 1250 triangles, 63.1 KiB mesh arrays, 0.005 s
     Relative errors in pressure 7.84e-05 and flux 0.0231
 
 
@@ -140,7 +140,7 @@ area times length divided by Young modulus.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.330 seconds)
+   **Total running time of the script:** (0 minutes 0.426 seconds)
 
 
 .. _sphx_glr_download_gallery_3D_field_benchmarks.py:

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Shape a 70/30 photonic mode splitter &#8212; OptiFEM 0.29.0 documentation</title>
+    <title>Shape a 70/30 photonic mode splitter &#8212; OptiFEM 0.30.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=18784e62"></script>
+    <script src="../../_static/documentation_options.js?v=9dfe5add"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.29.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.30.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.29.0" />
+  <meta name="docsearch:version" content="0.30.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -735,8 +735,8 @@ at 1 µm. Both modes leave through the same conducting channel.</p>
 </span><span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">field</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="p">)</span><span class="w">
 </span><span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1.2</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">field</span><span class="p">)</span><span class="p">)</span><span class="w">
 </span></pre></div></div>
-<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Output fractions and total balance {'Worst RMS error (%)': 0.5235295206858854, 'Mean fill (%)': 44.138087598999, 'Mode 1 (%)': 69.40195512403086, 'Mode 2 (%)': 29.563527040486754, 'All ports (%)': 99.99999999999993}
-Initial and final power objective 0.04148858672360284 2.7408315902959298e-05
+<div class="sphx-glr-script-out highlight-none notranslate"><div class="highlight"><pre><span></span>Output fractions and total balance {'Worst RMS error (%)': 0.5235295206860229, 'Mean fill (%)': 44.13808759899898, 'Mode 1 (%)': 69.4019551240307, 'Mode 2 (%)': 29.563527040486637, 'All ports (%)': 99.99999999999973}
+Initial and final power objective 0.04148858672360295 2.740831590297368e-05
 </pre></div>
 </div>
 <p>Left shows the smoothed dielectric fraction and right shows the
@@ -757,7 +757,7 @@ affects the power error. The optimization permits intermediate densities.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">mesh_view</span> <span class="o">=</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.grid_figure" title="OptiFEM.plotting.grid_figure"><span class="n">grid_figure</span></a><span class="p">(</span><span class="n">space</span><span class="o">=</span><a class="sphx-glr-backref-module-OptiFEM sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../../reference.html#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><span class="n">mesh</span></a><span class="p">)</span><span class="w">
 </span><span class="n">mesh_view</span><span class="w">
 </span></pre></div></div>
-<iframe src="../../_static/interactive/gallery/2D/splitter_design-2.html" title="768 triangles  ·  425 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.549 seconds)</p>
+<iframe src="../../_static/interactive/gallery/2D/splitter_design-2.html" title="768 triangles  ·  425 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.955 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-gallery-2d-splitter-design-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/527f18faac8c0fef9c56fdbc5e107b9f/splitter_design.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">splitter_design.ipynb</span></code></a></p>

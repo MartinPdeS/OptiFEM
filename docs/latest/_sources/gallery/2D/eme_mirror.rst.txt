@@ -65,7 +65,7 @@ Observe reflection from the port as more periods are added.
 
  .. code-block:: none
 
-    Ten-period reflection 0.9955103226948194
+    Ten-period reflection 0.9955103226948201
 
 
 
@@ -100,7 +100,7 @@ Zoom in and select Nodes to inspect individual mesh points.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.167 seconds)
+   **Total running time of the script:** (0 minutes 0.233 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_eme_mirror.py:

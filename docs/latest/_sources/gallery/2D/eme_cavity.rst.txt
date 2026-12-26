@@ -64,7 +64,7 @@ Both internal reflections enter the power transmission.
 
  .. code-block:: none
 
-    Minimum transmission 0.8930858686313508
+    Minimum transmission 0.893085868631351
 
 
 
@@ -99,7 +99,7 @@ Zoom in and select Nodes to inspect individual mesh points.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.206 seconds)
+   **Total running time of the script:** (0 minutes 0.281 seconds)
 
 
 .. _sphx_glr_download_gallery_2D_eme_cavity.py:
