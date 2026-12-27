@@ -599,3 +599,25 @@ from 0.00000972 to 0.2696 while retaining 16 faces. This repair is opt-in.
    with Jacobian bounds. Check nonlocal intersections and bound distances
    on trimmed curved patches before claiming global validity. Evaluate
    assembly contacts on a second kernel and independent product families.
+
+## Profile resolution and curved sweeps
+
+The [recovery study](https://github.com/MartinPdeS/OptiFEM-Benchmarks/blob/codex/cad-meshing-integration/results/profile-trials/README.md)
+accounts for 51 additional eligible IC02 models. A total of 980/989
+(99.09%) have at least one passing mesh with a minimum mean ratio of
+0.01 across mixed settings and budgets. Five quality interventions use
+guarded short-edge repairs. Preserve the 855/989 primary score separately.
+The 47 original low-quality successes required 1,269,534 cells in the
+selected alternatives, up from 924,200. Study cost and accuracy together.
+
+Four potentiometers with overlapping mesh facets, three crystal packages
+with problematic periodic surface meshing, one LED with inconsistent
+boundary triangulation and one inductor with point or edge contact remain.
+Do not infer an electrical bond from geometric adjacency. The independent
+IC03 mechanical study was substantially harder, with 4/14 primary passes.
+
+Curved block sweeps now support open station paths with common transverse
+topology. Strict linear CAD checks provide conditional one-sided distance
+bounds and force nonlocal intersection checks. Neither feature certifies
+general high-order meshes. The next comparison needs a fixed total budget,
+one frozen policy, unseen product families and declared interface intent.

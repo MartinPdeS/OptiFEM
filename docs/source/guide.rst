@@ -15,6 +15,8 @@ ordering when attaching values to points or cells.
    cad_import
    cad_repair
    cad_integration
+   cad_bounds
+   curved_blocks
    cad_verification
    cad_conduction
    cad_selections

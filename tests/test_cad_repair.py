@@ -207,3 +207,13 @@ def test_bad_collapse(tmp_path, opts):
     _write(path, lambda o: o.addBox(0, 0, 0, 1, 1, 1))
     with pytest.raises(ValueError, match="collapse"), repair_cad(path=path, feature_size=1e-5, **opts):
         pytest.fail()
+
+
+def test_preserve_spherical_poles(tmp_path):
+    path = tmp_path / "sphere.step"
+    with CAD(unit=1e-3) as cad:
+        cad.occ.addSphere(0, 0, 0, 2)
+        cad.export_step(path=path)
+    with repair_cad(path=path, feature_size=1e-5, collapse_tolerance=1e-9) as r:
+        assert not r.collapsed_edges
+        assert r.before == r.after

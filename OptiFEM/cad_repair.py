@@ -112,10 +112,14 @@ def _collapse(cad, faces, before, tolerance, budget):
         raise ValueError("Short-edge repair requires one closed solid.")
     original = before[0]
     edges = {e["tag"]: e for face in faces for e in face["edges"]}
-    tiny = {t for t, e in edges.items() if 0 < e["length_m"] <= tolerance}
+    # OCC represents a spherical pole by an Unknown edge with roundoff
+    # length. Keep it in the expected trims, including multiplicity,
+    # type, center and length checks. Never request its disappearance.
+    poles = {e["tag"] for f in faces if f["kind"] == "Sphere" for e in f["edges"] if e["kind"] == "Unknown" and 0 <= e["length_m"] <= tolerance * 1e-8}
+    tiny = {t for t, e in edges.items() if t not in poles and 0 < e["length_m"] <= tolerance}
     if not tiny:
         return before, ()
-    retained = [e["length_m"] for t, e in edges.items() if t not in tiny]
+    retained = [e["length_m"] for t, e in edges.items() if t not in tiny and t not in poles]
     if not retained or min(retained) < 1000 * tolerance:
         raise ValueError("Other edges or degenerate poles lie too close to the collapse tolerance.")
     # No face may vanish, and every remaining trim occurrence must match.

@@ -7,6 +7,7 @@ from numbers import Integral, Real
 
 import numpy as np
 
+from .cad_bounds import _check_limits, bound_face_distance
 from .cad_contacts import boolean_guard
 from .cad_projection import distance_query, spline_distances, surface_parameters
 from .mesh_checks import _facets, validate_mesh
@@ -24,6 +25,7 @@ class PartCheck:
     surface_triangles: int
     worst_face_area_error: float
     sampled_deviation: float
+    deviation_bound_m: float | None = None
 
 
 @dataclass(frozen=True)
@@ -34,6 +36,7 @@ class CheckedAssembly:
     parts: dict[str, PartCheck]
     contact_areas: dict[tuple[str, str], float]
     minimum_ratio: float
+    intersections_checked: bool = False
 
 
 def _links(mesh, expected):
@@ -92,7 +95,7 @@ class FitRejected(ValueError):
         self.quality_retries = tuple(quality_retries)
 
 
-def _surface(cad, tag, node_ids, coordinates):
+def _surface(cad, tag, node_ids, coordinates, max_deviation, witness_error_m):
     # Compare each CAD surface element with the boundary of the volume
     # elements in the original Gmsh node numbering, including void walls.
     model = cad.model
@@ -104,6 +107,7 @@ def _surface(cad, tag, node_ids, coordinates):
     boundary = faces[counts == 1]
     triangles = []
     area_error = deviation = 0.0
+    bound = None
     for _, face in model.getBoundary([(3, tag)], oriented=False):
         kinds, _, nodes = model.mesh.getElements(2, face)
         if list(kinds) != [2] or not len(nodes[0]):
@@ -129,16 +133,43 @@ def _surface(cad, tag, node_ids, coordinates):
             d = distance(samples) if uv is None else spline_distances(model, face, uv, ids, edges, samples, distance)
             deviation = max(deviation, float(d.max()) * cad.unit)
         area_error = max(area_error, float(abs(area / exact - 1)))
+        if witness_error_m is not None:
+            triangles_m = coordinates[np.searchsorted(node_ids, block)] * cad.unit
+            estimate = bound_face_distance(cad=cad, face=face, triangles_m=triangles_m, max_deviation=max_deviation, witness_error_m=witness_error_m)
+            bound = max(bound or 0.0, estimate.upper_m)
     if not triangles:
         raise ValueError(f"Solid {tag} has no boundary.")
     surface = np.sort(np.vstack(triangles), axis=1)
     if not np.array_equal(boundary, surface[np.lexsort(surface.T)]):
         raise ValueError(f"Boundary of solid {tag} does not match the CAD surface triangulation.")
-    return len(boundary), area_error, deviation
+    return len(boundary), area_error, deviation, bound
 
 
 def checked_cad_mesh(
-    *, cad, regions, spacing, contacts=(), volume_rtol=0.01, face_rtol=None, max_deviation=None, minimum_ratio=0.0, max_cells=1000000, curvature=24, sizes=None, gap_intervals=None, workers=1, intersections=False, trim_intervals=None, boolean_tolerance_m=None, optimize_passes=0, _quality_retries=()
+    *,
+    cad,
+    regions,
+    spacing,
+    contacts=(),
+    volume_rtol=0.01,
+    face_rtol=None,
+    max_deviation=None,
+    minimum_ratio=0.0,
+    max_cells=1000000,
+    curvature=24,
+    sizes=None,
+    gap_intervals=None,
+    workers=1,
+    intersections=False,
+    strict=False,
+    witness_error_m=None,
+    trim_intervals=None,
+    face_size=None,
+    profile_intervals=None,
+    rim_ratio=None,
+    boolean_tolerance_m=None,
+    optimize_passes=0,
+    _quality_retries=(),
 ):
     """Mesh one solid per named part, requiring exactly the declared face bonds.
 
@@ -146,9 +177,17 @@ def checked_cad_mesh(
     local sizes use model units. All volume and contact reports use SI.
     The cell limit is checked after Gmsh generation and before native assembly.
     Exact nonlocal cell checks are expensive and optional on trusted geometry.
+    Strict mode forces intersections and a conditional, one-sided bound on
+    every triangle to its own trimmed face. Supply max_deviation and the
+    CAD witness error allowance witness_error_m, both in metres. See
+    cad_bounds.bound_face_distance for assumptions and work limits.
     Nonzero optimize_passes applies constrained interior smoothing and flips
     to the returned space. The Gmsh session retains the original mesh.
     """
+    if type(strict) is not bool or (not strict and witness_error_m is not None):
+        raise ValueError("Use strict=True to request bounded CAD verification.")
+    if strict:
+        _check_limits(max_deviation, witness_error_m)
     if type(optimize_passes) is not int or not 0 <= optimize_passes <= 10:
         raise ValueError("Choose zero to ten optimization passes.")
     if not regions or any(not isinstance(n, str) or not n.strip() or n == "background" or "\x00" in n for n in regions):
@@ -165,6 +204,7 @@ def checked_cad_mesh(
         bonds.add(tuple(sorted(pair)))
     if isinstance(max_cells, bool) or not isinstance(max_cells, Integral) or max_cells < 1 or type(intersections) is not bool:
         raise ValueError("Check max_cells and intersections.")
+    intersections = intersections or strict
     if any(isinstance(v, bool) or not isinstance(v, Real) or not isfinite(v) for v in (volume_rtol, minimum_ratio, spacing)) or not 0 < volume_rtol < 1 or not 0 <= minimum_ratio <= 1 or spacing <= 0:
         raise ValueError("Check volume_rtol, minimum_ratio and spacing.")
     for key, value in (("face_rtol", face_rtol), ("max_deviation", max_deviation)):
@@ -180,15 +220,22 @@ def checked_cad_mesh(
     if overlap:
         i, j, vol = overlap[0]
         raise ValueError(f"Positive overlap between {list(tags)[i]} and {list(tags)[j]} ({vol * cad.unit**3:g} m³). Cut the solids before meshing.")
+    if rim_ratio is not None and (type(rim_ratio) is not int or rim_ratio < 1):
+        raise ValueError("Use a positive integer rim_ratio.")
+    if profile_intervals is not None and (type(profile_intervals) is not int or profile_intervals < 1):
+        raise ValueError("Use a positive integer profile_intervals.")
     if trim_intervals is not None and (type(trim_intervals) is not int or trim_intervals < 1):
         raise ValueError("Use a positive integer trim_intervals.")
 
+    if face_size is not None and not callable(face_size):
+        raise ValueError("Provide a face_size callback taking a final CAD face tag.")
+
     def sizing(session, owner):
-        return _size_fields(session, owner, spacing * session.unit, trim_intervals, _quality_retries)
+        return _size_fields(session, owner, spacing * session.unit, trim_intervals, _quality_retries, profile_intervals, rim_ratio, face_size)
 
     with boolean_guard(cad, tags, boolean_tolerance_m):
         try:
-            cad.generate(regions=regions, spacing=spacing, curvature=curvature, sizes=sizes, gap_intervals=gap_intervals, workers=workers, size_fields=sizing if trim_intervals or _quality_retries else None)
+            cad.generate(regions=regions, spacing=spacing, curvature=curvature, sizes=sizes, gap_intervals=gap_intervals, workers=workers, size_fields=sizing if face_size is not None or rim_ratio or profile_intervals or trim_intervals or _quality_retries else None)
         except Exception as exc:
             # Gmsh's Python wrapper raises a plain Exception. Preserve our
             # own typed input, topology, memory and budget failures.
@@ -214,7 +261,7 @@ def checked_cad_mesh(
         mass = cad.occ.getMass(3, tag) * cad.unit**3
         if not np.isclose(mass, reference[name], rtol=1e-7, atol=0):
             raise ValueError(f"CAD fragmentation changed the volume of {name}. Check tolerances or overlaps.")
-        surface[name] = _surface(cad, tag, node_ids, coords)
+        surface[name] = _surface(cad, tag, node_ids, coords, max_deviation, witness_error_m)
     if surface.keys() != tags.keys():
         raise ValueError("CAD part labels changed during fragmentation.")
     from .meshes import from_gmsh
@@ -242,6 +289,8 @@ def checked_cad_mesh(
         checks[name] = PartCheck(volume, float(volumes[i]), float(error), int(counts[i]), *surface[name])
     failures = []
     for name, part in checks.items():
+        if strict and (part.deviation_bound_m is None or not part.deviation_bound_m <= max_deviation):
+            failures.append(f"Could not certify trimmed face deviation for {name}. Upper bound {part.deviation_bound_m} m, requested {max_deviation:g} m.")
         for label, value, limit in (("Volume error", part.relative_error, volume_rtol), ("Face area error", part.worst_face_area_error, face_rtol), ("Sampled deviation (m)", part.sampled_deviation, max_deviation)):
             if not np.isfinite(value):
                 raise ValueError(f"Nonfinite {label} for {name}.")
@@ -249,7 +298,7 @@ def checked_cad_mesh(
                 failures.append(f"{label} for {name} is {value:.5g}, above {limit:.5g}.")
     if failures:
         raise FitRejected(" ".join(failures) + " Increase curvature resolution or reduce local spacing.", [checks])
-    return CheckedAssembly(mesh, checks, areas, float(quality))
+    return CheckedAssembly(mesh, checks, areas, float(quality), intersections)
 
 
 @dataclass(frozen=True)
@@ -295,7 +344,7 @@ class ImportedFit:
     spacing_history_m: tuple[float, ...] = ()
 
 
-def _size_fields(cad, owner, spacing, intervals, retries):
+def _size_fields(cad, owner, spacing, intervals, retries, profile=None, rim_ratio=None, face_size=None):
     """Use final topology, including patches created by partial contact."""
     fields = cad.model.mesh.field
     limits = []
@@ -320,6 +369,70 @@ def _size_fields(cad, owner, spacing, intervals, retries):
         fields.setNumber(field, "IncludeBoundary", 1)
         fields.setNumbers(field, "SurfacesList", [tag])
         limits.append(field)
+    if face_size is not None:
+        patches = {t for solid in owner for _, t in cad.model.getBoundary([(3, solid)], combined=False, oriented=False)}
+        for tag in sorted(patches):
+            step = face_size(tag)
+            if step is None:
+                continue
+            if isinstance(step, bool) or not isinstance(step, Real) or not 1e-7 <= step <= spacing / cad.unit:
+                raise ValueError(f"Invalid face_size on face {tag}. Use model units and do not exceed bulk spacing.")
+            field = fields.add("Constant")
+            fields.setNumber(field, "VIn", step)
+            fields.setNumber(field, "VOut", spacing / cad.unit)
+            fields.setNumber(field, "IncludeBoundary", 1)
+            fields.setNumbers(field, "SurfacesList", [tag])
+            limits.append(field)
+    if profile:
+        patches = {t for solid in owner for _, t in cad.model.getBoundary([(3, solid)], combined=False, oriented=False)}
+        for tag in sorted(patches):
+            kind = cad.model.getType(2, tag)
+            if kind not in ("Cone", "Surface of Revolution"):
+                continue
+            lo, hi = cad.model.getParametrizationBounds(2, tag)
+            uv = np.linspace(lo, [lo[0], hi[1]], 9)
+            points = cad.model.getValue(2, tag, uv.ravel()).reshape(-1, 3)
+            # Sample the meridian, independent of the much longer outer
+            # circumference. Use extra resolution across conical transitions.
+            step = np.linalg.norm(np.diff(points, axis=0), axis=1).sum() / profile
+            if kind == "Cone":
+                step *= 0.35
+            if not 1e-7 <= step < np.inf:
+                raise ValueError(f"Unresolved profile spacing at face {tag}. Check units or reduce profile_intervals.")
+            if step * cad.unit >= spacing:
+                continue
+            field = fields.add("Constant")
+            fields.setNumber(field, "VIn", step)
+            fields.setNumber(field, "VOut", spacing / cad.unit)
+            fields.setNumber(field, "IncludeBoundary", 1)
+            fields.setNumbers(field, "SurfacesList", [tag])
+            limits.append(field)
+    if rim_ratio:
+        # Hydraulic half-diameter approaches the width of a thin planar rim.
+        # Grade away from both contours to avoid slivers on adjacent faces.
+        patches = {t for solid in owner for _, t in cad.model.getBoundary([(3, solid)], combined=False, oriented=False)}
+        maximum = spacing / cad.unit
+        for tag in sorted(patches):
+            if cad.model.getType(2, tag) != "Plane":
+                continue
+            edges = [e for _, e in cad.model.getBoundary([(2, tag)], oriented=False)]
+            if len(edges) < 6:
+                continue
+            perimeter = sum(cad.occ.getMass(1, e) for e in edges)
+            if not 0 < perimeter < np.inf:
+                raise ValueError(f"Unresolved perimeter at face {tag}.")
+            size = rim_ratio * 2 * cad.occ.getMass(2, tag) / perimeter
+            if not 1e-7 <= size < np.inf or perimeter / size > 100000:
+                raise ValueError(f"Unresolved rim spacing at face {tag}. Check units or increase rim_ratio.")
+            if size >= maximum:
+                continue
+            distance = fields.add("Distance")
+            fields.setNumbers(distance, "CurvesList", edges)
+            fields.setNumber(distance, "Sampling", 150)
+            threshold = fields.add("Threshold")
+            for key, value in dict(InField=distance, SizeMin=size, SizeMax=maximum, DistMin=size, DistMax=1.6 * maximum).items():
+                fields.setNumber(threshold, key, value)
+            limits.append(threshold)
     for retry in retries:
         for center, radius, size in zip(retry.centers_m, retry.radii_m, retry.sizes_m, strict=True):
             if size / cad.unit < 1e-7:
@@ -352,8 +465,12 @@ def fit_imported_cad(
     minimum_ratio=0.0,
     gap_intervals=None,
     intersections=False,
+    strict=False,
+    witness_error_m=None,
     retry="double",
     trim_intervals=None,
+    profile_intervals=None,
+    rim_ratio=None,
     repair_quality=False,
     boolean_tolerance_m=None,
     recover_generation=False,
@@ -380,8 +497,8 @@ def fit_imported_cad(
         part_names = selections["parts"]
     if isinstance(part_names, str):
         raise ValueError("Provide a sequence of unique part names.")
-    if retry not in ("double", "measured", "balanced"):
-        raise ValueError("Use retry='double', 'measured' or 'balanced'.")
+    if retry not in ("double", "measured", "balanced", "profile"):
+        raise ValueError("Use retry='double', 'measured', 'balanced' or 'profile'.")
     resolutions = []
     spacings = []
     repairs = []
@@ -397,6 +514,10 @@ def fit_imported_cad(
         raise ValueError("Provide positive finite spacing in metres.")
     if type(repair_quality) is not bool or (repair_quality and (isinstance(minimum_ratio, bool) or not isinstance(minimum_ratio, Real) or not 0 < minimum_ratio <= 1)):
         raise ValueError("Use repair_quality=True with a minimum_ratio in (0, 1].")
+    if rim_ratio is not None and (type(rim_ratio) is not int or rim_ratio < 1):
+        raise ValueError("Use a positive integer rim_ratio.")
+    if profile_intervals is not None and (type(profile_intervals) is not int or profile_intervals < 1):
+        raise ValueError("Use a positive integer profile_intervals.")
     if trim_intervals is not None and (type(trim_intervals) is not int or trim_intervals < 1):
         raise ValueError("Use a positive integer trim_intervals.")
     bonds = tuple(tuple(pair) for pair in contacts)
@@ -420,6 +541,8 @@ def fit_imported_cad(
                 try:
                     options = dict(
                         trim_intervals=trim_intervals,
+                        profile_intervals=profile_intervals,
+                        rim_ratio=rim_ratio,
                         boolean_tolerance_m=boolean_tolerance_m,
                         optimize_passes=optimize_passes,
                         _quality_retries=repairs,
@@ -433,6 +556,8 @@ def fit_imported_cad(
                         minimum_ratio=0.0 if repair_quality else minimum_ratio,
                         gap_intervals=gap_intervals,
                         intersections=intersections,
+                        strict=strict,
+                        witness_error_m=witness_error_m,
                     )
                     if selections is None:
                         result = checked_cad_mesh(cad=model.cad, regions=regions, **options)
@@ -453,7 +578,14 @@ def fit_imported_cad(
                     history.extend(error.history)
                     if i + 1 == max_passes:
                         raise FitRejected(f"CAD fit exhausted {max_passes} passes. {error}", history, repairs) from error
-                    if retry == "balanced" and len(history) == 1 and max(p.relative_error for p in history[-1].values()) > volume_rtol:
+                    if retry == "profile" and profile_intervals is None and face_rtol is not None and any(p.worst_face_area_error > face_rtol for p in history[-1].values()) and any(model.cad.model.getType(2, tag) in ("Cone", "Surface of Revolution") for _, tag in model.cad.model.getEntities(2)):
+                        # A short meridian often controls area accuracy. Do not
+                        # drive every fillet to a finer angular resolution first.
+                        profile_intervals = 3
+                        trim_intervals = max(6, trim_intervals or 0)
+                        curvature = max(21, curvature)
+                        spacing *= 0.24
+                    elif retry in ("balanced", "profile") and len(history) == 1 and max(p.relative_error for p in history[-1].values()) > volume_rtol:
                         # Large-radius caps can be underresolved even when
                         # small cylindrical features meet curvature targets.
                         # Try a smaller bulk size before multiplying the
@@ -465,7 +597,7 @@ def fit_imported_cad(
                     else:
                         # Chord errors are approximately quadratic in angular step.
                         # Use the worst normalized miss and recheck all constraints.
-                        worst = max(value / float(limit) for part in history[-1].values() for value, limit in ((part.relative_error, volume_rtol), (part.worst_face_area_error, face_rtol), (part.sampled_deviation, max_deviation)) if limit is not None)
+                        worst = max(value / float(limit) for part in history[-1].values() for value, limit in ((part.relative_error, volume_rtol), (part.worst_face_area_error, face_rtol), (max(part.sampled_deviation, part.deviation_bound_m or 0.0), max_deviation)) if limit is not None)
                         curvature = ceil(curvature * min(2.0, max(1.25, sqrt(1.1 * worst))))
                 else:
                     history.append(result.parts)
@@ -473,6 +605,8 @@ def fit_imported_cad(
                         return ImportedFit(result, tuple(history), curvature, tuple(resolutions), tuple(repairs), boundaries, tuple(failures), tuple(spacings))
                     # Only geometry-verified meshes can propose a new size field.
                     step = _quality_retry(result.space, minimum_ratio, spacing, i + 1)
+                    if retry == "profile" and rim_ratio is None:
+                        rim_ratio = 28
                     repairs.append(step)
                     del result
                     if i + 1 == max_passes:

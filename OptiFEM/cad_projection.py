@@ -63,6 +63,8 @@ def distance_query(model, face):
             if len(closest) != points.size:
                 raise ValueError(f"Projection failed on CAD face {face}.")
             values = np.linalg.norm(points - np.asarray(closest).reshape(-1, 3), axis=1)
+            if model.getType(2, face) == "Surface of Revolution":
+                _revolution_witness(model, face, points, values)
         else:
             values = query(points)
         if not np.isfinite(values).all():
@@ -127,3 +129,36 @@ def spline_distances(model, face, data, triangles, edges, points, fallback):
     if missing.any():
         answer[missing] = fallback(points[missing])
     return answer
+
+
+def _revolution_witness(model, face, points, values):
+    """Check distant OCC stationary points with actual samples on the same support.
+
+    A revolution patch can return a stationary point on the opposite meridian.
+    Search the bounded UV rectangle and refine locally. Every update uses a
+    surface evaluation, so a failed search can only leave an overestimate.
+    """
+    bounds = np.asarray(model.getBoundingBox(2, face))
+    ids = np.flatnonzero(values > 0.01 * np.linalg.norm(bounds[3:] - bounds[:3]))
+    if not len(ids):
+        return
+    lo, hi = model.getParametrizationBounds(2, face)
+    if not np.all(np.isfinite([lo, hi])) or np.any(hi <= lo):
+        return
+    divisions = np.array([24, 6])
+    coarse = lo + np.indices(divisions + 1).reshape(2, -1).T * ((hi - lo) / divisions)
+    xyz = np.asarray(model.getValue(2, face, coarse.ravel())).reshape(-1, 3)
+    stencil = np.indices((3, 3)).reshape(2, -1).T - 1
+    for start in range(0, len(ids), 512):
+        block = ids[start : start + 512]
+        x = points[block, None, :]
+        uv = coarse[np.linalg.norm(x - xyz, axis=2).argmin(axis=1)]
+        step = (hi - lo) / divisions
+        for _ in range(10):
+            step *= 0.5
+            trial = np.clip(uv[:, None, :] + stencil * step, lo, hi)
+            candidates = np.asarray(model.getValue(2, face, trial.ravel())).reshape(len(block), 9, 3)
+            distances = np.linalg.norm(candidates - x, axis=2)
+            index = np.arange(len(block)), distances.argmin(axis=1)
+            uv = trial[index]
+            values[block] = np.minimum(values[block], distances[index])

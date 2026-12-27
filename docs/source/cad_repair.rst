@@ -106,3 +106,8 @@ The relative volume budget is capped at 1e-8. Review ``collapsed_edges``
 for the original edge tags. Apply the same geometry, quality and physics
 checks after repair. Matching signatures do not establish pointwise
 equivalence of the surfaces.
+
+Some STEP spheres have a pole recorded as an unknown edge with a
+roundoff-scale length. When this length is at most one hundred-millionth
+of the collapse tolerance, repair keeps the pole in the expected trims
+and still checks its type, multiplicity, length and center after healing.

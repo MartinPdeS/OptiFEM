@@ -8,7 +8,7 @@ indices on both sides of their interfaces. The result uses eight-node
 trilinear hexahedra and works with :doc:`scalar diffusion <hybrid>`.
 
 A quarter-annulus conductor
---------------------------
+------------------------------
 
 The following conductor has inner and outer radii of 2.5 and 3.5 m,
 thickness 0.5 m and two concentric blocks. The curved path is sampled
