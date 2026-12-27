@@ -36,6 +36,14 @@ quickstart:
     path: docs/source/_static/mode.png
     caption: Fundamental mode intensity at 1550 nm with a mesh overlay. The dashed circle marks the core.
 sections:
+- title: Choose a mesh for the physics
+  content: |-
+    Use ``OptiFEM.optical_sizing`` to size a common rectangular grid and
+    check scalar modes across wavelengths. For steady conduction,
+    ``OptiFEM.hybrid`` provides quadrilateral and swept meshes with graded
+    wall layers and conforming transitions from hexes to prisms.
+    Save named part and face selections with ``OptiFEM.cad_selections``
+    when reimporting unchanged STEP geometry.
 - title: Control geometric error on curved interfaces
   content: |-
     Use ``OptiFEM.fitted_fiber.fitted_fiber_mesh`` to bound radial error on

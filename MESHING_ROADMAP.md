@@ -349,3 +349,110 @@ validation and bounded-memory generation. Direct commercial comparison
 remains open. The sampled error metric does not guarantee a maximum over
 every point, and the post-generation element limit cannot bound Gmsh's
 peak memory. No general CAD reliability score is inferred.
+
+## Integrated meshing milestone
+
+This section supersedes earlier limitations where indicated. Engine
+features remain opt-in except for the tetrahedral storage change, rounded
+pole recognition and the microring winding correction.
+
+### What changed
+
+* cpp/mesh.cpp groups linear 3D facets by their least vertex and checks
+  both orientation and multiplicity before allocating element caches.
+  cpp/sample.cpp releases temporary arrays and passes through the worker
+  count. Output numbering and boundary ordering remain deterministic.
+* OptiFEM/cad_selections.py binds named geometric signatures across
+  reimports and persists them as JSON. It rejects ambiguous, absent or
+  changed parts and faces. Identical physical swaps and moved components
+  need external identity information. Rebinding requires unchanged geometry
+  at its original location.
+* OptiFEM/cad_import.py distinguishes rounded singular poles on spheres
+  and cones from open edges using incidence, coincident vertex tags,
+  analytic face type and residual length. OptiFEM/cad_verification.py adds
+  measured curvature retries and optional local sizes on planar faces
+  with curved trims. Local face fields currently require a single solid.
+* OptiFEM/hybrid.py builds Cartesian and annular quads, graded sweeps,
+  hexes, pyramids, tetrahedra and prisms with compatible interfaces.
+  The dedicated solver handles steady scalar diffusion with isotropic
+  cell coefficients. CPU quadrature feeds the existing sparse solver.
+  General imported hybrid cells, high order and vector electromagnetics
+  need separate spaces, integration rules and validation.
+* OptiFEM/optical_sizing.py sizes rectangular guides across wavelengths
+  and checks successive fundamental scalar mode solutions, separation
+  and overlap. Lossy indices support planning only. The slab example
+  used 950, 3,800 and 15,200 triangles. The finest absolute effective
+  index errors were below 0.00008 at 1310 and 1550 nm.
+  examples/coupled_optothermal.py transfers prescribed absorbed power
+  to thermal quads conservatively and estimates a one-way index shift.
+* Studio c45d61b adds checked, editable axis-aligned STEP boxes. The
+  assembly reader verifies solids, stepBoxes.ts checks the entire
+  import and its meshed volumes, and Assembly.tsx exposes materials.
+  Unsupported shapes remain inspection-only. The solved two-box example
+  retained 1.2 and 0.75 µm³ over four grids. Peak temperature changed
+  from 379.343 K at 14,688 tetrahedra to 382.788 K at 338,688.
+  This is a refinement observation with no certified continuum limit.
+
+### Measurements in OptiFEM-Benchmarks
+
+| Fitted sphere cells | Median old s | Median new s | Old peak B/cell | New peak B/cell |
+|---:|---:|---:|---:|---:|
+|1,073,760|2.363|0.996|401.8|251.4|
+|5,200,372|11.499|3.916|373.2|229.8|
+|10,202,351|17.719|7.141|373.5|222.3|
+
+S02 compares three fresh generation processes per build and size, two
+workers, process peak RSS through generation. Every size had identical
+point, cell and material digests across builds and no nonpositive volumes.
+The million-cell timings reached 1.32 s and all three memory samples
+exceeded 250 B/cell. The 10M timings were below 8 s. Assembly, solve and
+independent audit time are outside these generation measurements.
+
+The mixed cube test reduced maximum nodal error from 0.00850 K to
+0.00055 K. Annulus conductance error fell from 1.588% to 0.098%.
+PM01–PM06 covered six reduced photonics problems and seven observables.
+All improved over three levels and met their thresholds. The original
+microring generated reversed raw tetrahedra. After correction all 18
+solved grids had positive raw orientation and the resonance shifts held.
+
+External STEP study on all 28 FreeCAD IDF files in Debian freecad-common
+1.0.0+dfsg-8+deb13u3 improved preflight from 21 to 25 accepted. Two
+exports lacked solids and one included a loose surface. Nine of 23
+single solids passed the initial grid, 22 passed with measured retries.
+The capacitor hit the 90 s timeout. A separate local trim run resolved
+it. The two disconnected assemblies used explicit no-bond models.
+All 25 accepted inputs reached an electrical patch solve with maximum
+power error 0.389% across the main, assembly and trim runs. Some meshes
+contain very low mean ratios. Passing a linear field test does not qualify
+these cells for stress or electromagnetic calculations.
+
+### Reproduce
+
+Install the engine with its CAD extra and the repository development
+tools. Run make native, make check, make docs and
+`python examples/coupled_optothermal.py` from the engine. In Studio
+run make frontend, make check, make browser and make docs with Chromium
+and the same engine. In Benchmarks use make check and the procedures in
+results/scale-large, results/hybrid, results/photonics-mesh and
+results/external-step. Source STEP files remain in the FreeCAD package.
+Use COMSOL_MESH.md for paired MPHTXT measurements when licensed output
+becomes available.
+
+### Remaining work in priority order
+
+1. Set physics-specific quality thresholds and exercise local sliver
+   correction while preserving curved boundaries, features and tags.
+   Add a held-out corpus of supplier assemblies with independent drawings,
+   contact intent and topology revisions. Measure rejection reasons and
+   false acceptances separately. A 99% CAD rate remains unestablished.
+2. Extend Studio beyond boxes using an immutable CAD source and verified
+   material and boundary mappings through edits. Implement trimmed edge
+   target transfer across fragmentation with explicit ambiguity handling.
+3. Validate coupled error estimators and vector mode tracking around
+   crossings, lossy materials and open boundaries. Establish automatic
+   convergence rates on unseen inputs. A 95% rate remains unestablished.
+4. Qualify swept high-order and vector elements, CAD boundary layers
+   with collision handling, and mixed-cell transfer and display in Studio.
+5. Profile full solve memory and throughput on multiple platforms and
+   real GPU devices. Current measurements are CPU only. Obtain matched
+   commercial reference studies before making any parity claim.

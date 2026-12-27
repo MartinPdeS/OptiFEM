@@ -85,6 +85,16 @@ Documentation
 Use the `OptiFEM documentation <https://martinpdes.github.io/OptiFEM/docs/latest/>`__ to work through
 examples and look up the inputs and return values of individual functions.
 
+Choose a mesh for the physics
+-----------------------------
+
+Use ``OptiFEM.optical_sizing`` to size a common rectangular grid and
+check scalar modes across wavelengths. For steady conduction,
+``OptiFEM.hybrid`` provides quadrilateral and swept meshes with graded
+wall layers and conforming transitions from hexes to prisms.
+Save named part and face selections with ``OptiFEM.cad_selections``
+when reimporting unchanged STEP geometry.
+
 Control geometric error on curved interfaces
 --------------------------------------------
 
