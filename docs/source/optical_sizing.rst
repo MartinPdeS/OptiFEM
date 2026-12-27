@@ -107,3 +107,21 @@ comparison.
      - 1.44378592
      - 1.44371506
      - 7.09e-5
+
+Transferring power to a thermal grid
+--------------------------------------
+
+Run ``python examples/coupled_optothermal.py`` from the source checkout.
+The example solves the two wavelengths independently. It integrates
+squared linear fields exactly on triangles, collects the two integrals
+on each :doc:`thermal quadrilateral <hybrid>` and normalizes to 10 W/m
+of prescribed absorbed power. Both side walls are isothermal. The top
+and bottom are insulated. Thermal conductivity is 1.4 W/(m K).
+
+The example checks side reactions against the deposited power, applies a
+uniform thermo-optic coefficient of 1e-5/K using the mean of the three
+nodal temperature rises on each triangle and solves the mode once more.
+On 15,200 triangles and 7,600 quadrilaterals the peak rise was 1.980 K
+at 1310 nm and 1.959 K at 1550 nm. These are one-way estimates. The
+calculation prescribes absorption and does not iterate thermal feedback.
+Check thermal refinement and the domain extent before using a hot index.
