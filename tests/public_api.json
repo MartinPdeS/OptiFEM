@@ -187,7 +187,7 @@
   "Sample.combine": "(self, *, name, first, second, operation)",
   "Sample.feature_sizing": "(self, *, intervals=2, chord_error=0)",
   "Sample.from_packing": "(*, packing, chord_fraction=None)",
-  "Sample.mesh": "(self, *, resolution, workers=1, optimize=0, order=1)",
+  "Sample.mesh": "(self, *, resolution, workers=1, optimize=0, order=1, max_cells=None)",
   "Sample.refine_interface": "(self, *, name, resolution, distance=0, transition=0)",
   "Sample.refine_point": "(self, *, position, resolution, radius=0, transition=0)",
   "Sample.refine_region": "(self, *, name, resolution, transition=0)",

@@ -427,7 +427,7 @@ class Sample:
             _length(value=transition),
         )
 
-    def mesh(self, *, resolution: ArrayLike, workers: int = 1, optimize: int = 0, order: int = 1) -> FunctionSpace:
+    def mesh(self, *, resolution: ArrayLike, workers: int = 1, optimize: int = 0, order: int = 1, max_cells: int | None = None) -> FunctionSpace:
         """Generate a conforming tetrahedral mesh in C++.
 
         Parameters
@@ -440,6 +440,9 @@ class Sample:
             Number of smoothing and local flip passes after fitting.
         order : {1, 2}
             Add straight edge midpoints after fitting for quadratic fields.
+        max_cells : int, optional
+            Cap tetrahedra during generation. If required splits exceed the
+            limit, raise OverflowError. This does not bound bytes or degrees of freedom.
 
         Returns
         -------
@@ -454,7 +457,14 @@ class Sample:
             spacing = np.full(3, spacing)
         if spacing.shape != (3,):
             raise ValueError("resolution must be scalar or a vector of length three")
-        space = FunctionSpace._from_native(space=self._sample.mesh(spacing, workers, optimize))
+        if max_cells is not None and (isinstance(max_cells, bool) or not isinstance(max_cells, (int, np.integer)) or not 1 <= max_cells <= 2**31 - 1):
+            raise ValueError("max_cells must be a positive 32-bit integer.")
+        try:
+            space = FunctionSpace._from_native(space=self._sample.mesh(spacing, workers, optimize, int(max_cells or 0)))
+        except OverflowError as error:
+            if max_cells is None:
+                raise
+            raise OverflowError(f"Mesh generation stopped with max_cells={max_cells}. {error}") from error
         return space if order == 1 else space.quadratic()
 
 

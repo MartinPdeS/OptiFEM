@@ -349,12 +349,13 @@ PYBIND11_MODULE(_native, module) {
             return std::make_pair(std::move(space), std::move(masks));
         }, py::arg("resolution"), py::arg("budget"), py::arg("planes"),
            py::arg("workers") = 1, py::arg("passes") = 0)
-        .def("mesh", [](const Sample &source, Sample::Position resolution, int workers, int optimize) {
+        .def("mesh", [](const Sample &source, Sample::Position resolution, int workers, int optimize,
+                        int budget) {
             // Snapshot while holding the GIL so edits cannot race a long mesh build.
             Sample snapshot(source);
             py::gil_scoped_release release;
-            return snapshot.mesh(resolution, workers, optimize);
-        });
+            return snapshot.mesh(resolution, workers, optimize, budget);
+        }, py::arg("resolution"), py::arg("workers"), py::arg("optimize"), py::arg("budget") = 0);
 
     py::class_<SymmetricSolver>(module, "SymmetricSolver")
         .def(py::init([](const SparseOperator<double> &op, const std::string &method,
