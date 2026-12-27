@@ -110,6 +110,45 @@ def _candidates(low, high):
             yield int(i), int(j)
 
 
+def _unresolved_pairs(vertices, cells, exact):
+    """Prune broad-phase pairs with exact coordinate and diagonal projections.
+
+    A touching support plane restricts any intersection to the convex hull
+    of vertices on the plane. Intersect these vertex masks across planes.
+    If either hull uses only shared vertices, no extra contact is possible.
+    """
+    from itertools import islice
+
+    d = vertices.shape[2]
+    # Ranks preserve exact order and ties while keeping the pair table numeric.
+    columns = list(zip(*exact))
+    for i, j in combinations(range(d), 2):
+        columns.extend([[a - b for a, b in zip(columns[i], columns[j])], [a + b for a, b in zip(columns[i], columns[j])]])
+    ranks = np.empty((len(exact), len(columns)), dtype=np.int64)
+    for k, column in enumerate(columns):
+        index = {x: i for i, x in enumerate(sorted(set(column)))}
+        ranks[:, k] = [index[x] for x in column]
+    del columns, column, index
+    pairs = _candidates(vertices.min(axis=1), vertices.max(axis=1))
+    while batch := list(islice(pairs, 8192)):
+        i, j = np.array(batch).T
+        a, b = cells[i], cells[j]
+        common = a[:, :, None] == b[:, None, :]
+        left, right = ~common.any(axis=2), ~common.any(axis=1)
+        for column in ranks.T:
+            u, v = column[a], column[b]
+            # Values beyond a separating plane cannot have positive
+            # barycentric weight. Apply only if the entire simplex is
+            # on the excluded side (including equality).
+            for p, q, first, second in ((u, v, left, right), (v, u, right, left)):
+                high, low = p.max(axis=1), q.min(axis=1)
+                separated = high <= low
+                first &= (~separated[:, None]) | (p >= low[:, None])
+                second &= (~separated[:, None]) | (q <= high[:, None])
+        for k in np.flatnonzero(left.any(axis=1) & right.any(axis=1)):
+            yield int(i[k]), int(j[k])
+
+
 def _conflict(a, b, vertices):
     """Exact separation of closed simplices modulo their shared subsimplex.
 
@@ -214,7 +253,7 @@ def validate_mesh(*, points, cells, require_positive=False, intersections=True, 
         raise ValueError(f"Cells {pairs[folds[0]].tolist()} overlap across a shared facet.")
     if intersections:
         exact = _integers(x.tolist())
-        for i, j in _candidates(v.min(axis=1), v.max(axis=1)):
+        for i, j in _unresolved_pairs(v, c, exact):
             a, b = set(c[i]), set(c[j])
             if len(a & b) != d and _conflict(a, b, exact):
                 raise ValueError(f"Overlap or nonconforming contact between cells {i} and {j}. Check for hanging nodes.")

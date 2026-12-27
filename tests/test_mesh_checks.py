@@ -119,3 +119,25 @@ def test_local_fold_between_quadrature_nodes(center):
     mapped = (z - center) ** 2 + 0.02 * z.conj()
     with pytest.raises(ValueError, match="folded"):
         fem.FunctionSpace(points=np.column_stack((mapped.real, mapped.imag)), cells=[range(6)])
+
+
+@pytest.mark.parametrize("d", [2, 3])
+def test_projection_filter(d):
+    """No conflict from the exact test may disappear in broad-phase pruning."""
+    from OptiFEM.mesh_checks import _unresolved_pairs, _conflict
+    from OptiFEM.predicates import _integers
+
+    rng = np.random.default_rng(413)
+    x = rng.integers(-4, 5, size=(50, d)).astype(float)
+    x = np.unique(x, axis=0)
+    # Oblique binary64 data as well as many ties on lattice planes.
+    x[::5] += np.spacing(4.0)
+    c = np.array([rng.choice(len(x), d + 1, replace=False) for _ in range(40)])
+    c = c[abs(np.linalg.det(x[c[:, 1:]] - x[c[:, :1]])) > 1.0e-10]
+    exact = _integers(x.tolist())
+    unresolved = {tuple(sorted(pair)) for pair in _unresolved_pairs(x[c], c, exact)}
+    for j in range(len(c)):
+        for i in range(j):
+            a, b = set(c[i]), set(c[j])
+            if len(a & b) < d and _conflict(a, b, exact):
+                assert (i, j) in unresolved
