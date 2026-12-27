@@ -109,3 +109,13 @@ def test_closed_cube():
     reverse = np.sum(np.cross(faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0]) * (faces.mean(axis=1) - 0.5), axis=1) < 0
     faces[reverse] = faces[reverse, ::-1]
     assert validate_surface(triangles=faces)["faces"] == 48
+
+
+@pytest.mark.parametrize("center", [0.65 + 0.15j, 0.67 + 0j])
+def test_local_fold_between_quadrature_nodes(center):
+    # The Jacobian of (z-c)^2 + 0.02 conjugate(z) is
+    # 4 |z-c|^2 - 0.0004. Its negative disk misses all quadrature points.
+    z = np.array([0, 1, 1j, 0.5, 0.5 + 0.5j, 0.5j])
+    mapped = (z - center) ** 2 + 0.02 * z.conj()
+    with pytest.raises(ValueError, match="folded"):
+        fem.FunctionSpace(points=np.column_stack((mapped.real, mapped.imag)), cells=[range(6)])
