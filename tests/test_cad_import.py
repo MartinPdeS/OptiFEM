@@ -144,3 +144,21 @@ def test_rounded_pole(tmp_path, monkeypatch, factor, split, accept):
     else:
         with pytest.raises(ValueError, match="incidence 1"), checked_import(path=path, unit=1e-3):
             pytest.fail("Ambiguous pole accepted")
+
+
+def test_spline_pole_follows_specific_trim():
+    from OptiFEM.cad_import import _collapsed_edge
+
+    with CAD(unit=0.001) as cad:
+        occ = cad.occ
+        tip = occ.addPoint(0, 0, 0)
+        far = occ.addPoint(0, 1, 0)
+        face = occ.addBSplineSurface([tip, tip, far, occ.addPoint(1, 1, 0)], 2, degreeU=1, degreeV=1)
+        occ.synchronize()
+        found = []
+        for _, edge in cad.model.getEntities(1):
+            if _collapsed_edge(cad.model, edge, face, tip, 1e-12):
+                found.append(edge)
+                assert not _collapsed_edge(cad.model, edge, face, far, 1e-12)
+        assert len(found) == 1
+        assert occ.getMass(1, found[0]) == pytest.approx(0, abs=1e-14)

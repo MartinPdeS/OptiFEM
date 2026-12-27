@@ -23,6 +23,23 @@ class CheckedImport:
     heal_tolerance: float | None
 
 
+def _collapsed_edge(model, edge, face, vertex, tolerance):
+    kind = model.getType(2, face)
+    if kind in ("Sphere", "Cone"):
+        return True
+    if kind != "BSpline surface":
+        return False
+    # Follow the edge's own parameter curve. A singularity elsewhere
+    # on the surface does not justify ignoring a loose or open trim.
+    t = np.linspace(*model.getParametrizationBounds(1, edge), 33).ravel()
+    uv = np.asarray(model.reparametrizeOnSurface(1, edge, t, face)).reshape(-1, 2)
+    if len(uv) != len(t) or not np.isfinite(uv).all() or not np.any(np.ptp(uv, axis=0) > 0):
+        return False
+    points = np.asarray(model.getValue(2, face, uv.ravel())).reshape(-1, 3)
+    pole = model.getValue(0, vertex, [])
+    return len(points) == len(t) and np.all(np.linalg.norm(points - pole, axis=1) <= tolerance)
+
+
 def _snapshot(cad):
     model, occ, unit = cad.model, cad.occ, cad.unit
     occ.synchronize()
@@ -65,10 +82,10 @@ def _snapshot(cad):
         for edge, count in counts.items():
             length = float(occ.getMass(1, edge) * unit)
             # Rounded STEP coordinates can leave a residual arc length at a pole.
-            # Only exempt these singularities on recognized analytic faces.
+            # Require a single face and a collapsed parameter edge.
             if count == 1 and model.getType(1, edge) == "Unknown" and 0 <= length <= 256 * np.finfo(float).eps * size:
                 neighbors, ends = model.getAdjacencies(1, edge)
-                if len(ends) == 2 and ends[0] == ends[1] and len(neighbors) == 1 and model.getType(2, int(neighbors[0])) in ("Sphere", "Cone"):
+                if len(ends) == 2 and ends[0] == ends[1] and len(neighbors) == 1 and _collapsed_edge(model, edge, int(neighbors[0]), int(ends[0]), 256 * np.finfo(float).eps * size / unit):
                     poles.append(edge)
                     continue
             if count != 2 or not isfinite(length) or length <= 0:
@@ -147,5 +164,6 @@ def checked_import(*, path, unit=1e-3, heal_tolerance=None, rtol=1e-8):
                 _match(before, after, heal_tolerance, rtol)
         except Exception as error:
             # Gmsh Python raises a plain Exception for OpenCASCADE failures.
-            raise ValueError(f"Rejected {kind.upper()} geometry: {error}") from error
+            detail = str(error).strip() or "OpenCASCADE failed to read or synchronize the shape. Re-export closed solids as STEP and check the source geometry."
+            raise ValueError(f"Rejected {kind.upper()} geometry: {detail}") from error
         yield CheckedImport(cad, tuple(p["tag"] for p in after), before, after, heal_tolerance)
