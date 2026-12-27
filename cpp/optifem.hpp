@@ -84,6 +84,7 @@ class Space {
     Eigen::VectorXi face_indices(const std::string &name) const;
     Vector quality() const;
     Space refine(const Eigen::VectorXi &marked) const;
+    int refinement_prefix(const Eigen::VectorXi &ranked, int limit) const;
     Space optimized(int passes) const;
     const Eigen::VectorXi &parents() const { return parents_; }
     const Eigen::VectorXi &face_parents() const { return face_parents_; }

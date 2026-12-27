@@ -34,3 +34,18 @@ def test_source_and_limits():
             refine_thermal(mesh=m, temperature=t, **kw)
     with pytest.raises(ValueError):
         thermal_indicators(mesh=m, temperature=t * 1j)
+
+
+@pytest.mark.parametrize("dim", [2, 3])
+def test_exact_budget_planner(dim):
+    mesh = fem.rectangle_mesh(size=(1, 1), shape=(4, 3)) if dim == 2 else fem.box_mesh(size=(1, 1, 1), shape=(3, 3, 3))
+    rng = np.random.default_rng(42)
+    for it in range(3):
+        order = rng.permutation(len(mesh.cells)).astype(np.int32)[:60]
+        counts = [len(mesh.cells)] + [len(mesh.refine(marked=order[:i]).cells) for i in range(1, len(order) + 1)]
+        assert np.all(np.diff(counts) >= 0)
+        for limit in range(counts[0], counts[-1] + 1):
+            assert mesh._space.refinement_prefix(order, limit) == np.searchsorted(counts, limit, side="right") - 1
+        mesh = mesh.refine(marked=order[: len(order) // 3])
+    with pytest.raises(ValueError):
+        mesh._space.refinement_prefix(np.array([-1], dtype=np.int32), len(mesh.cells))

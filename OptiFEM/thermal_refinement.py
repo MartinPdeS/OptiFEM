@@ -72,8 +72,7 @@ def thermal_indicators(*, mesh, temperature, conductivity=1.0, source=0.0):
 def refine_thermal(*, mesh, temperature, conductivity=1.0, source=0.0, fraction=0.5, max_cells=100000):
     """Bisect cells covering the requested share of squared residuals.
 
-    Bound the returned cell count including conformity splits. Trial meshes
-    may exceed that limit. An unchanged mesh has an empty marked array.
+    Predict conformity splits before allocating the child mesh. An unchanged mesh has an empty marked array.
     Reassemble and solve on the returned mesh before the next step.
     """
     if isinstance(fraction, bool) or not isinstance(fraction, Real) or not 0 < fraction <= 1:
@@ -81,17 +80,21 @@ def refine_thermal(*, mesh, temperature, conductivity=1.0, source=0.0, fraction=
     if isinstance(max_cells, bool) or not isinstance(max_cells, Integral) or max_cells < len(mesh.cells):
         raise ValueError("max_cells must accommodate the input mesh.")
     scores = thermal_indicators(mesh=mesh, temperature=temperature, conductivity=conductivity, source=source)
+    return _refine_scores(mesh=mesh, scores=scores, fraction=fraction, max_cells=max_cells)
+
+
+def _refine_scores(*, mesh, scores, fraction, max_cells):
     ranked = np.argsort(-scores, kind="stable")
     if not scores.size or scores[ranked[0]] == 0:
         return ThermalStep(mesh, scores, ranked[:0], False)
     cumulative = np.cumsum(scores[ranked] / scores[ranked[0]])
     count = int(np.searchsorted(cumulative, fraction * cumulative[-1])) + 1
-    best, low, high = mesh, 0, count
-    while low < high and max_cells > len(scores):
-        trial = high if high == count else (low + high + 1) // 2
-        candidate = mesh.refine(marked=ranked[:trial])
-        if len(candidate.cells) <= max_cells:
-            low, best = trial, candidate
-        else:
-            high = trial - 1
-    return ThermalStep(best, scores, ranked[:low], low < count)
+    accepted = 0
+    if max_cells > len(scores):
+        limit = min(int(max_cells), int(np.iinfo(np.int32).max))
+        accepted = mesh._space.refinement_prefix(ranked[:count].astype(np.int32), limit)
+    marked = ranked[:accepted]
+    result = mesh.refine(marked=marked) if accepted else mesh
+    if len(result.cells) > max_cells:
+        raise RuntimeError("Refinement exceeded the predicted cell budget.")
+    return ThermalStep(result, scores, marked, accepted < count)
