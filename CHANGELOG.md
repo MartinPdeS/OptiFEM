@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Check collapsed B-spline trims, solve planar-terminal assembly conduction, transfer optical heating and track closed scalar annulus resonances.
+
 - Rebind named terminals during STEP assembly fitting, combine local sizing with gap controls and solve quadratic mixed-cell diffusion.
 
 - Retry low-quality single-solid tetrahedral meshes with local sizing and report rejected cell locations.

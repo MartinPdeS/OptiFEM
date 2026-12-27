@@ -122,6 +122,12 @@ independently before accepting a solution.
 Adapt meshes to optical and thermal fields
 ------------------------------------------
 
+Track closed scalar annulus resonances in nanometres with
+``OptiFEM.ring_adaptation.solve_ring_adaptive``. Transfer absorbed
+power between linear simplex grids with ``OptiFEM.absorption.absorption_load``.
+Use ``OptiFEM.cad_conduction.solve_cad_conduction`` to measure thermal
+resistance between planar ends of a checked bonded assembly.
+
 Use ``OptiFEM.adaptive_fiber.solve_lp01_adaptive`` to check a scalar
 step-index mode against a reference and ``OptiFEM.layer_mesh.layer_mesh``
 for graded rectangular guides. Extend a section to labelled tetrahedra

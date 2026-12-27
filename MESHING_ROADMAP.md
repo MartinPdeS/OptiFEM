@@ -530,3 +530,45 @@ Next priorities are solver-ready CAD projects in Studio with durable
 material and terminal bindings, curved higher-order mixed geometry,
 held-out assemblies from independent suppliers and matched GPU and
 commercial runs. No commercial score follows from these examples.
+
+## Physical convergence and external CAD
+
+The checked assembly workflow now solves steady heat flow in Studio. Load a
+trusted STEP assembly, specify bonds and isotropic conductivities and use
+opposite planar ends. For a fitted mesh the Python entry point is
+`OptiFEM.cad_conduction.solve_cad_conduction`. Reject components that miss
+a terminal or connect only at an edge or vertex. Studio reimports the STEP
+file and checks geometry at each level. Using the material library values
+401 and 1.38 W/(m K) on the drilled flange gives 687946, 686799 and 686082
+K/W at 6488, 10816 and 19486 tetrahedra. The earlier series used 400 and
+1.4 W/(m K). Compare like inputs. Reconstructing gradients and boundary
+reactions from the exported tetrahedra and temperatures reproduced the
+final resistance. Two small changes in resistance measure stability only.
+
+The scalar Dirichlet annulus solver uses a quadratic radial basis, checks
+mode overlap and spectral separation and stops on successive wavelength
+changes. Of 144 test cases, 142 met the 0.01 nm target on the initial run.
+Both unresolved cases needed a finer starting grid. No accepted wavelength
+missed the independent Bessel reference tolerance. The model omits open
+boundaries, coupling and vector effects.
+
+The absorption transfer conserves total power and first moments for
+piecewise linear fields on nonmatching simplex meshes. Check peak and
+local temperatures separately. See the Benchmarks results directory
+`physics-goals` for the manufactured heat solutions and resonance matrix.
+
+### Priority for the next qualification run
+
+1. Preserve all IC01 outcomes. Seven of 31 component files passed through
+   the patch solve in 20 seconds. Separate invalid inputs from supported
+   solid models by independent inspection before estimating a success rate.
+   Never assume contact intent. Measure time by phase on Top and the pump
+   cover before selecting new sizing limits.
+2. Keep the 33-point B-spline pole check tied to its own edge. Extend tests
+   for trimmed seams and independently bound surface deviation. Reject
+   unclear topology. Track the low quality tail on every recovered case.
+3. Verify open vector resonances, contact resistance and curved high-order
+   elements against independent references. Continue collecting distinct
+   industrial models and paired solver runs. Commercial parity, GPU timing,
+   memory below 200 bytes per tetrahedron and 99% CAD reliability remain
+   unverified.

@@ -14,6 +14,7 @@ ordering when attaching values to points or cells.
    mesh_checks
    cad_import
    cad_verification
+   cad_conduction
    cad_selections
    hybrid
    hybrid_quadratic
@@ -21,6 +22,7 @@ ordering when attaching values to points or cells.
    fitted_spheres
    fitted_fiber
    adaptive_fiber
+   ring_adaptation
    layer_mesh
    thermal_refinement
    probe_refinement
