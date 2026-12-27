@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from dataclasses import dataclass
-from math import isfinite
+from math import ceil, isfinite, sqrt
 from numbers import Integral, Real
 
 import numpy as np
@@ -222,10 +222,11 @@ class ImportedFit:
     result: CheckedAssembly
     history: tuple[dict[str, PartCheck], ...]
     curvature: int
+    curvature_history: tuple[int, ...] = ()
 
 
-def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volume_rtol=0.01, face_rtol=0.01, max_deviation=None, curvature=16, max_passes=3, max_cells=1000000, minimum_ratio=0.0, gap_intervals=None, intersections=False):
-    """Reimport and double curvature resolution only after a geometry miss.
+def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volume_rtol=0.01, face_rtol=0.01, max_deviation=None, curvature=16, max_passes=3, max_cells=1000000, minimum_ratio=0.0, gap_intervals=None, intersections=False, retry="double"):
+    """Reimport and raise curvature resolution only after a geometry miss.
 
     Assign names in checked_import tag order. Reopening the exact same
     bytes must reproduce the original part signatures. Spacing and
@@ -237,6 +238,9 @@ def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volum
 
     if isinstance(part_names, str):
         raise ValueError("Provide a sequence of unique part names.")
+    if retry not in ("double", "measured"):
+        raise ValueError("Use retry='double' or retry='measured'.")
+    resolutions = []
     names = tuple(part_names)
     if not names or len(set(names)) != len(names):
         raise ValueError("Provide unique part names in import order.")
@@ -252,6 +256,7 @@ def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volum
         snapshot = Path(folder) / ("input" + source.suffix)
         snapshot.write_bytes(source.read_bytes())
         for i in range(max_passes):
+            resolutions.append(curvature)
             with checked_import(path=snapshot, unit=unit) as model:
                 if len(names) != len(model.tags):
                     raise ValueError(f"Expected {len(names)} parts but imported {len(model.tags)}.")
@@ -268,6 +273,12 @@ def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volum
                     history.extend(error.history)
                     if i + 1 == max_passes:
                         raise FitRejected(f"CAD fit exhausted {max_passes} passes. {error}", history) from error
-                    curvature *= 2
+                    if retry == "double":
+                        curvature *= 2
+                    else:
+                        # Chord errors are approximately quadratic in angular step.
+                        # Use the worst normalized miss and recheck all constraints.
+                        worst = max(value / float(limit) for part in history[-1].values() for value, limit in ((part.relative_error, volume_rtol), (part.worst_face_area_error, face_rtol), (part.sampled_deviation, max_deviation)) if limit is not None)
+                        curvature = ceil(curvature * min(2.0, max(1.25, sqrt(1.1 * worst))))
                 else:
-                    return ImportedFit(result, (*history, result.parts), curvature)
+                    return ImportedFit(result, (*history, result.parts), curvature, tuple(resolutions))

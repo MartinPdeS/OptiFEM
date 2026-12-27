@@ -98,6 +98,14 @@ def test_step_retries(tmp_path):
     assert len(caught.value.history) == 1
     fit = fit_imported_cad(**options, max_passes=4)
     assert fit.curvature == 12 * 2 ** (len(fit.history) - 1)
+    with pytest.raises(ValueError, match="retry"):
+        fit_imported_cad(**options, retry="guess")
+    measured = fit_imported_cad(**options, max_passes=5, retry="measured")
+    assert len(measured.curvature_history) == len(measured.history)
+    assert measured.curvature_history[0] == 12
+    assert measured.curvature_history[-1] == measured.curvature
+    assert all(1.25 * a <= b <= 2 * a for a, b in zip(measured.curvature_history, measured.curvature_history[1:]))
+    assert measured.result.parts["sleeve"].sampled_deviation <= 5e-6
     assert fit.history[0]["sleeve"].sampled_deviation > 5e-6
     last = fit.result.parts["sleeve"]
     assert last.relative_error <= 0.01 and last.worst_face_area_error <= 0.01 and last.sampled_deviation <= 5e-6

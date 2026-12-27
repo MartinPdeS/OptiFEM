@@ -35,6 +35,15 @@ features. A FitRejected exception includes the measured history after
 exhausting passes. Contact, topology, quality and count failures stop
 the run immediately.
 
+To control the cost of retries, use ``retry="measured"``. This option
+estimates the next curvature count from the worst measured error divided
+by its tolerance across all parts. It assumes second-order chord error,
+takes the square root of 1.1 times this ratio, clamps the multiplier to
+1.25 through 2 and rounds the new count up. Every new mesh still has to
+pass all checks. Inspect ``fit.curvature_history`` alongside ``fit.history``.
+The default ``retry="double"`` retains the original doubling schedule.
+Neither schedule guarantees convergence on trimmed or tiny faces.
+
 The surface check compares every CAD face area to the sum of its
 triangulated areas. It projects the three edge midpoints and centroid
 of every triangle onto its owning CAD surface. Distances are sampled,
