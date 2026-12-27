@@ -113,3 +113,15 @@ def test_prescribed_layers_and_budget():
         assert not np.any((coords.min(axis=1) < depth - 1e-12) & (coords.max(axis=1) > depth + 1e-12))
     with pytest.raises(OverflowError):
         sample.mesh_memberships([0.25] * 3, 10, [0.39], passes=2)
+
+
+def test_missing_region():
+    """Reject silent material loss and allow a fully assigned domain."""
+    model = fem.Sample(size=(1, 1, 1))
+    model.add_box(name="film", origin=(0.2,) * 3, size=(0.5,) * 3)
+    model.add_box(name="cover", origin=(0.2,) * 3, size=(0.5,) * 3)
+    with pytest.raises(ValueError, match="film.*overlap"):
+        model.mesh(resolution=0.5)
+    solid = fem.Sample(size=(1, 1, 1))
+    solid.add_layer(name="bulk", thickness=1)
+    assert np.all(solid.mesh(resolution=0.5).cell_labels == 1)

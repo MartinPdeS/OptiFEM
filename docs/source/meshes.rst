@@ -13,6 +13,9 @@ surfaces are fitted by projecting nearby nodes and cutting edges at
 sign changes. Intersections are shared by all incident cells.
 
 Label zero is background. Later regions take precedence in overlaps.
+If a named material loses every cell, meshing stops with the region name.
+Check overlap order and resolution. A model may fill the whole background.
+Check individual components separately when a material has several parts.
 For example, provide absorption coefficients in ``space.region_names``
 order and index them with ``space.cell_labels`` before solving.
 

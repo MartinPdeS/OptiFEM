@@ -638,6 +638,18 @@ Space Sample::mesh(Position base, int workers, int optimize, int budget, std::ve
     } else {
         work.optimize(optimize);
     }
+    // Background may be fully occupied. A named material disappearing
+    // altogether means the requested model cannot be used as specified.
+    // Membership masks are Boolean operands, not final material labels.
+    if (!memberships && !regions_.empty()) {
+        std::vector<bool> present(regions_.size() + 1);
+        for (int label : labels)
+            present[label] = true;
+        for (size_t i = 0; i < regions_.size(); ++i)
+            if (!present[i + 1])
+                throw std::invalid_argument("No cells remain for region '" + regions_[i].name +
+                                            "'. Check overlap precedence and refine the interface.");
+    }
     auto [x, c] = work.arrays();
     Space space(std::move(x), std::move(c));
     if (memberships)
