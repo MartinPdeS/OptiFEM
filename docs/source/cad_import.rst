@@ -41,7 +41,9 @@ The importer checks for solids, positive finite volume and face area,
 orphan sheets, curves and vertices, non-manifold face incidence,
 and edges that fail to occur twice per solid. Seams can occur twice
 on one face. Collapsed parameter edges at recognized analytic sphere
-and cone poles are recorded separately. Candidate pairs of solids
+and cone poles are recorded separately. Each must have one adjacent
+face, coincident endpoint tags, unknown curve type and residual length
+within 256 machine epsilons of zero relative to the solid diagonal. Candidate pairs of solids
 with overlapping bounding boxes undergo a Boolean intersection check.
 Positive intersection volume fails the import. Face contact is allowed.
 

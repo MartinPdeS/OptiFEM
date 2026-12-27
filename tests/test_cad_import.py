@@ -115,3 +115,32 @@ def test_context_ownership_and_inputs(tmp_path):
     with pytest.raises(RuntimeError, match="caller"), checked_import(path=path):
         raise RuntimeError("caller failure")
     assert not gmsh.isInitialized()
+
+
+@pytest.mark.parametrize("factor,split,accept", [(128, False, True), (512, False, False), (128, True, False)])
+def test_rounded_pole(tmp_path, monkeypatch, factor, split, accept):
+    """Emulate STEP decimal rounding on actual OCC sphere topology."""
+    path = tmp_path / "rounded.brep"
+    write(path, lambda occ: occ.addSphere(0, 0, 0, 1))
+    original = gmsh.model.occ.getMass
+    adjacent = gmsh.model.getAdjacencies
+
+    def mass(dim, tag):
+        if dim == 1 and gmsh.model.getType(dim, tag) == "Unknown":
+            return factor * math.ulp(1.0) * math.sqrt(12)
+        return original(dim, tag)
+
+    def adjacency(dim, tag):
+        faces, ends = adjacent(dim, tag)
+        if split and dim == 1 and gmsh.model.getType(dim, tag) == "Unknown":
+            ends[1] += 1
+        return faces, ends
+
+    monkeypatch.setattr(gmsh.model.occ, "getMass", mass)
+    monkeypatch.setattr(gmsh.model, "getAdjacencies", adjacency)
+    if accept:
+        with checked_import(path=path, unit=1e-3) as model:
+            assert len(model.after[0]["pole_edges"]) == 2
+    else:
+        with pytest.raises(ValueError, match="incidence 1"), checked_import(path=path, unit=1e-3):
+            pytest.fail("Ambiguous pole accepted")

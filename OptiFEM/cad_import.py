@@ -64,11 +64,11 @@ def _snapshot(cad):
         lengths, poles = [], []
         for edge, count in counts.items():
             length = float(occ.getMass(1, edge) * unit)
-            # OCC represents a sphere's poles by collapsed parameter edges.
+            # Rounded STEP coordinates can leave a residual arc length at a pole.
             # Only exempt these singularities on recognized analytic faces.
-            if count == 1 and model.getType(1, edge) == "Unknown" and 0 <= length <= 64 * np.finfo(float).eps * size:
-                neighbors = model.getAdjacencies(1, edge)[0]
-                if len(neighbors) and all(model.getType(2, int(i)) in ("Sphere", "Cone") for i in neighbors):
+            if count == 1 and model.getType(1, edge) == "Unknown" and 0 <= length <= 256 * np.finfo(float).eps * size:
+                neighbors, ends = model.getAdjacencies(1, edge)
+                if len(ends) == 2 and ends[0] == ends[1] and len(neighbors) == 1 and model.getType(2, int(neighbors[0])) in ("Sphere", "Cone"):
                     poles.append(edge)
                     continue
             if count != 2 or not isfinite(length) or length <= 0:
