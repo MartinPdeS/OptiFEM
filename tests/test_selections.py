@@ -47,3 +47,27 @@ def test_planar():
         Selection.capture(space=mesh(4), name="heater", kind="region", entities=["missing"])
     with pytest.raises(ValueError, match="linear"):
         saved.resolve(space=mesh(4).quadratic())
+
+
+def test_periodic_pair():
+    def mesh(n):
+        return fem.box_mesh(size=(1, 2, 3), shape=(n, n, n))
+
+    saved = Selection.capture(space=mesh(3), name="cell", kind="periodic", entities=["x_min", "x_max"])
+    space = mesh(5)
+    left, right = saved.resolve(space=space).T
+    assert len(left) == 25
+    np.testing.assert_array_equal(space.points[left, 1:], space.points[right, 1:])
+    np.testing.assert_array_equal(space.points[right, 0] - space.points[left, 0], 1)
+    with pytest.raises(ValueError, match="opposite"):
+        Selection.capture(space=space, name="bad", kind="periodic", entities=["x_min", "z_min"])
+
+
+def test_periodic_mismatch():
+    square = fem.rectangle_mesh(size=(1, 1), shape=(2, 2))
+    saved = Selection.capture(space=square, name="sides", kind="periodic", entities=["x_min", "x_max"])
+    p = square.points.copy()
+    p[(p[:, 0] == 1) & (p[:, 1] == 0.5), 1] = 0.51
+    shifted = fem.FunctionSpace(points=p, cells=square.cells)
+    with pytest.raises(ValueError, match="Match refinement"):
+        saved.resolve(space=shifted)

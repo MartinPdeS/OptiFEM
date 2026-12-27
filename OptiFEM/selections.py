@@ -50,21 +50,52 @@ def _support(points, facets):
     return sha256(repr(profile).encode("ascii")).hexdigest()
 
 
+def _periodic_pairs(points, sides, axis):
+    """Match translated boundary nodes, facet connectivity and material IDs."""
+    nodes = []
+    layouts = []
+    for faces, labels in sides:
+        ids = np.unique(faces)
+        transverse = np.delete(points[ids], axis, axis=1)
+        coords, order = np.unique(transverse, axis=0, return_index=True)
+        if len(order) != len(ids):
+            raise ValueError("Ambiguous periodic nodes. Check for duplicate coordinates.")
+        rank = np.empty(len(points), dtype=np.int64)
+        rank[ids[order]] = np.arange(len(ids))
+        layout = np.column_stack((np.sort(rank[faces], axis=1), labels))
+        layouts.append((coords, layout[np.lexsort(layout.T)]))
+        nodes.append(ids[order])
+    if any(not np.array_equal(a, b) for a, b in zip(*layouts)):
+        raise ValueError("Periodic nodes, facets or materials differ. Match refinement on both sides.")
+    return np.column_stack(nodes)
+
+
 def _locate(space, kind, entities):
     if space.order != 1:
         raise ValueError("Use a linear mesh. Curved selections require CAD support.")
     points, cells = space.points, space.cells
     d = points.shape[1]
-    if kind == "boundary" and len(entities) == 1:
-        ids = space.face_indices(name=entities[0])
-        facets = space.boundary_facets[ids]
+    if kind in ("boundary", "periodic") and len(entities) == (1 if kind == "boundary" else 2):
         # Track the adjacent material on each part of the selected plane.
         faces, order, starts, counts, _ = _facets(cells)
         outside = counts == 1
         owners = dict(zip(map(tuple, faces[outside]), space.cell_labels[order[starts[outside]] // (d + 1)]))
-        labels = np.array([owners[tuple(sorted(f))] for f in facets])
-        if len(ids):
-            return ids, sorted((space.region_names[i], _support(points, facets[labels == i])) for i in np.unique(labels))
+        supports = []
+        sides = []
+        for name in entities:
+            ids = space.face_indices(name=name)
+            if not len(ids):
+                raise ValueError(f"Missing bounding face {name}. Review the selection.")
+            facets = space.boundary_facets[ids]
+            labels = np.array([owners[tuple(sorted(f))] for f in facets])
+            supports.append(sorted((space.region_names[i], _support(points, facets[labels == i])) for i in np.unique(labels)))
+            sides.append((facets, labels))
+        if kind == "boundary":
+            return ids, supports[0]
+        if entities[0] == entities[1] or entities[0][0] != entities[1][0]:
+            raise ValueError("Periodic sides must be opposite bounds of the same axis.")
+        axis = "xyz".index(entities[0][0])
+        return _periodic_pairs(points, sides, axis), supports
     elif kind in ("region", "interface") and len(entities) == (1 if kind == "region" else 2):
         if len(set(entities)) != len(entities) or any(space.region_names.count(name) != 1 for name in entities):
             raise ValueError("Missing or ambiguous material name. Review the selection.")
@@ -106,7 +137,7 @@ class Selection:
 
     @classmethod
     def capture(cls, *, space, name, kind, entities):
-        """Bind an entire named region, material pair or Cartesian boundary entity."""
+        """Bind a named region, material pair, Cartesian boundary or translated periodic pair."""
         if not isinstance(name, str) or not name.strip() or isinstance(entities, str):
             raise ValueError("Supply a selection name and an ordered sequence of entity names.")
         entities = tuple(entities)

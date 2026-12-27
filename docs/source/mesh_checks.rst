@@ -107,6 +107,11 @@ on every new mesh before assigning a load or material.
   connectivity. The selection covers the full interface.
 * ``boundary`` takes one Cartesian bound such as ``x_min`` and returns
   boundary facet indices. Adjacent material names and coverage are checked.
+* ``periodic`` takes opposite Cartesian bounds such as
+  ``["x_min", "x_max"]`` and returns an array of node pairs in that order.
+  The two sides must have identical transverse coordinates, facet
+  connectivity under translation and adjacent material labels. This
+  checks mesh compatibility before constraints are assembled.
 * ``edge`` takes d−1 distinct bounding axes and returns node pairs.
   ``vertex`` takes d bounds and returns a single node index in an array.
 
@@ -116,4 +121,4 @@ planar patch is acceptable. A moved corner, curved refit or even a rounding
 change in a plane can require review. Resolve failures stop assignment.
 Keep separate identifiers in the source model for physically distinct
 parts occupying identical supports. These checks do not infer CAD intent,
-match partial ports, or verify periodic pairs.
+match partial ports, or handle rotational periodicity.
