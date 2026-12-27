@@ -572,3 +572,30 @@ local temperatures separately. See the Benchmarks results directory
    industrial models and paired solver runs. Commercial parity, GPU timing,
    memory below 200 bytes per tetrahedron and 99% CAD reliability remain
    unverified.
+
+## Industrial qualification on 1,000 STEP files
+
+See the [IC02 primary results](https://github.com/MartinPdeS/OptiFEM-Benchmarks/blob/codex/cad-meshing-integration/results/kicad-step/README.md)
+and [recovery audit](https://github.com/MartinPdeS/OptiFEM-Benchmarks/blob/codex/cad-meshing-integration/results/cad-integration/README.md).
+The seam guard rejected ten unorientable imports. One assembly overlapped.
+All 989 remaining files matched the reference counts and volumes on recheck.
+The two readers share OCCT and the sample includes related variants from one
+electronics library. The guard was developed on this sample.
+
+The pinned primary engine passed geometry and DC checks on 855/989 eligible
+inputs under a 15 second cap. Exceeding 99% needs 980 passes. Retries with
+different time and resolution budgets are reported separately. A guarded
+collapse of two short trims on a flat-top LED raised its minimum mean ratio
+from 0.00000972 to 0.2696 while retaining 16 faces. This repair is opt-in.
+
+1. Address the 25 through-hole capacitor and 18 varistor fit misses. Forty
+   through-hole capacitors passed with minimum ratio below 0.01. Measure
+   the effect of feature constraints on the worst elements, and preserve
+   the original volume, individual face area and distance tolerances.
+2. Profile the 23 TO/SOT and 13 inductor timeouts in isolation. Keep worker
+   crashes and timeouts in the primary denominator. Freeze one recovery
+   policy and a common time budget before testing on unseen assemblies.
+3. Extend the axis-aligned graded hex sweep to curved block interfaces
+   with Jacobian bounds. Check nonlocal intersections and bound distances
+   on trimmed curved patches before claiming global validity. Evaluate
+   assembly contacts on a second kernel and independent product families.
