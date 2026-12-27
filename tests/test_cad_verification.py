@@ -80,3 +80,44 @@ def test_coarse_curve():
         sphere = cad.occ.addSphere(0, 0, 0, 1)
         with pytest.raises(ValueError, match="Volume error for sphere"):
             checked_cad_mesh(cad=cad, regions={"sphere": [sphere]}, spacing=0.8, curvature=8)
+
+
+def test_step_retries(tmp_path):
+    from OptiFEM.cad_verification import FitRejected, fit_imported_cad
+
+    path = tmp_path / "sleeve.step"
+    with CAD(unit=0.001) as cad:
+        a = cad.occ.addCylinder(0, 0, 0, 0, 0, 1, 1)
+        b = cad.occ.addCylinder(0, 0, -0.1, 0, 0, 1.2, 0.9)
+        cad.occ.cut([(3, a)], [(3, b)])
+        cad.export_step(path=path)
+    data = path.read_bytes()
+    options = dict(path=path, spacing=0.00045, part_names=["sleeve"], curvature=12, volume_rtol=0.01, face_rtol=0.01, max_deviation=5e-6, max_cells=100000)
+    with pytest.raises(FitRejected, match="Sampled deviation") as caught:
+        fit_imported_cad(**options, max_passes=1)
+    assert len(caught.value.history) == 1
+    fit = fit_imported_cad(**options, max_passes=4)
+    assert fit.curvature == 12 * 2 ** (len(fit.history) - 1)
+    assert fit.history[0]["sleeve"].sampled_deviation > 5e-6
+    last = fit.result.parts["sleeve"]
+    assert last.relative_error <= 0.01 and last.worst_face_area_error <= 0.01 and last.sampled_deviation <= 5e-6
+    assert path.read_bytes() == data
+    assert last.cad_volume == pytest.approx(0.19 * np.pi * 1e-9, rel=1e-8, abs=0)
+
+
+def test_step_assembly(tmp_path):
+    from OptiFEM.cad_verification import fit_imported_cad
+
+    path = tmp_path / "bond.step"
+    with CAD(unit=0.001) as cad:
+        cad.occ.addBox(0, 0, 0, 1, 1, 1)
+        cad.occ.addBox(1, 0, 0, 1, 1, 1)
+        cad.export_step(path=path)
+    opts = dict(path=path, spacing=0.0004, part_names=["one", "two"])
+    with pytest.raises(ValueError, match="Unexpected"):
+        fit_imported_cad(**opts)
+    result = fit_imported_cad(**opts, contacts=[("two", "one")])
+    assert len(result.history) == 1
+    assert result.result.contact_areas[("one", "two")] == pytest.approx(1e-6, abs=0, rel=1e-10)
+    with pytest.raises(ValueError, match="imported"):
+        fit_imported_cad(path=path, spacing=0.0004, part_names=["one"])

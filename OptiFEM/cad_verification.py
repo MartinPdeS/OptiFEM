@@ -20,6 +20,8 @@ class PartCheck:
     relative_error: float
     tetrahedra: int
     surface_triangles: int
+    worst_face_area_error: float
+    sampled_deviation: float
 
 
 @dataclass(frozen=True)
@@ -75,7 +77,15 @@ def _links(mesh, expected):
     return dict(actual)
 
 
-def _surface(cad, tag):
+class FitRejected(ValueError):
+    """Geometry misses a tolerance. Only numerical summaries are retained."""
+
+    def __init__(self, message, history):
+        super().__init__(message)
+        self.history = tuple(history)
+
+
+def _surface(cad, tag, node_ids, coordinates):
     # Compare each CAD surface element with the boundary of the volume
     # elements in the original Gmsh node numbering, including void walls.
     model = cad.model
@@ -86,20 +96,39 @@ def _surface(cad, tag):
     faces, _, _, counts, _ = _facets(cells)
     boundary = faces[counts == 1]
     triangles = []
+    area_error = deviation = 0.0
     for _, face in model.getBoundary([(3, tag)], oriented=False):
         kinds, _, nodes = model.mesh.getElements(2, face)
         if list(kinds) != [2] or not len(nodes[0]):
             raise ValueError(f"Missing surface triangles on CAD face {face} of solid {tag}.")
-        triangles.append(np.asarray(nodes[0]).reshape(-1, 3))
+        block = np.asarray(nodes[0]).reshape(-1, 3)
+        triangles.append(block)
+        exact = cad.occ.getMass(2, face)
+        if not 0 < exact < np.inf:
+            raise ValueError(f"Unresolved CAD area at face {face}.")
+        area = 0.0
+        for start in range(0, len(block), 4096):
+            xyz = coordinates[np.searchsorted(node_ids, block[start : start + 4096])]
+            area += np.linalg.norm(np.cross(xyz[:, 1] - xyz[:, 0], xyz[:, 2] - xyz[:, 0]), axis=1).sum() / 2
+            # Query only the owning face. A neighboring wall would give
+            # deceptively small distances across a narrow clearance.
+            midpoints = (xyz + np.roll(xyz, 1, axis=1)) / 2
+            samples = np.vstack((xyz.mean(axis=1), midpoints.reshape(-1, 3)))
+            closest, _ = model.getClosestPoint(2, face, samples.ravel())
+            if len(closest) != samples.size or not np.isfinite(closest).all():
+                raise ValueError(f"Projection failed on CAD face {face}.")
+            distances = np.linalg.norm(samples - np.asarray(closest).reshape(-1, 3), axis=1)
+            deviation = max(deviation, float(distances.max()) * cad.unit)
+        area_error = max(area_error, float(abs(area / exact - 1)))
     if not triangles:
         raise ValueError(f"Solid {tag} has no boundary.")
     surface = np.sort(np.vstack(triangles), axis=1)
     if not np.array_equal(boundary, surface[np.lexsort(surface.T)]):
         raise ValueError(f"Boundary of solid {tag} does not match the CAD surface triangulation.")
-    return len(boundary)
+    return len(boundary), area_error, deviation
 
 
-def checked_cad_mesh(*, cad, regions, spacing, contacts=(), volume_rtol=0.01, minimum_ratio=0.0, max_cells=1000000, curvature=24, sizes=None, gap_intervals=None, workers=1, intersections=False):
+def checked_cad_mesh(*, cad, regions, spacing, contacts=(), volume_rtol=0.01, face_rtol=None, max_deviation=None, minimum_ratio=0.0, max_cells=1000000, curvature=24, sizes=None, gap_intervals=None, workers=1, intersections=False):
     """Mesh one solid per named part, requiring exactly the declared face bonds.
 
     Call in a fresh CAD context after construction or import. Spacing and
@@ -123,6 +152,9 @@ def checked_cad_mesh(*, cad, regions, spacing, contacts=(), volume_rtol=0.01, mi
         raise ValueError("Check max_cells and intersections.")
     if any(isinstance(v, bool) or not isinstance(v, Real) or not isfinite(v) for v in (volume_rtol, minimum_ratio, spacing)) or not 0 < volume_rtol < 1 or not 0 <= minimum_ratio <= 1 or spacing <= 0:
         raise ValueError("Check volume_rtol, minimum_ratio and spacing.")
+    for key, value in (("face_rtol", face_rtol), ("max_deviation", max_deviation)):
+        if value is not None and (isinstance(value, bool) or not isinstance(value, Real) or not 0 < value < np.inf):
+            raise ValueError(f"Use positive finite {key}.")
     cad.occ.synchronize()
     if len(set(tags.values())) != len(tags) or set(tags.values()) != {v for _, v in cad.model.getEntities(3)} or cad.model.getPhysicalGroups(3):
         raise ValueError("Assign each solid exactly once in a fresh context without physical volume groups.")
@@ -137,6 +169,10 @@ def checked_cad_mesh(*, cad, regions, spacing, contacts=(), volume_rtol=0.01, mi
     count = len(cad.model.mesh.getElementsByType(4)[0])
     if not 0 < count <= max_cells:
         raise ValueError(f"Generated {count} tetrahedra, expected 1 to {max_cells}. Check spacing and gap sizing.")
+    node_ids, coords, _ = cad.model.mesh.getNodes()
+    perm = np.argsort(node_ids)
+    node_ids = np.asarray(node_ids)[perm]
+    coords = np.asarray(coords).reshape(-1, 3)[perm]
     surface = {}
     for dim, group in cad.model.getPhysicalGroups(3):
         name = cad.model.getPhysicalName(dim, group)
@@ -147,7 +183,7 @@ def checked_cad_mesh(*, cad, regions, spacing, contacts=(), volume_rtol=0.01, mi
         mass = cad.occ.getMass(3, tag) * cad.unit**3
         if not np.isclose(mass, reference[name], rtol=1e-7, atol=0):
             raise ValueError(f"CAD fragmentation changed the volume of {name}. Check tolerances or overlaps.")
-        surface[name] = _surface(cad, tag)
+        surface[name] = _surface(cad, tag, node_ids, coords)
     if surface.keys() != tags.keys():
         raise ValueError("CAD part labels changed during fragmentation.")
     from .meshes import from_gmsh
@@ -166,7 +202,72 @@ def checked_cad_mesh(*, cad, regions, spacing, contacts=(), volume_rtol=0.01, mi
     for name, volume in reference.items():
         i = mesh.region_names.index(name)
         error = abs(volumes[i] / volume - 1)
-        if not np.isfinite(error) or error > volume_rtol:
-            raise ValueError(f"Volume error for {name} is {error:.4%}, above {volume_rtol:.4%}. Increase curvature resolution or reduce local spacing.")
-        checks[name] = PartCheck(volume, float(volumes[i]), float(error), int(counts[i]), surface[name])
+        checks[name] = PartCheck(volume, float(volumes[i]), float(error), int(counts[i]), *surface[name])
+    failures = []
+    for name, part in checks.items():
+        for label, value, limit in (("Volume error", part.relative_error, volume_rtol), ("Face area error", part.worst_face_area_error, face_rtol), ("Sampled deviation (m)", part.sampled_deviation, max_deviation)):
+            if not np.isfinite(value):
+                raise ValueError(f"Nonfinite {label} for {name}.")
+            if limit is not None and value > limit:
+                failures.append(f"{label} for {name} is {value:.5g}, above {limit:.5g}.")
+    if failures:
+        raise FitRejected(" ".join(failures) + " Increase curvature resolution or reduce local spacing.", [checks])
     return CheckedAssembly(mesh, checks, areas, float(quality))
+
+
+@dataclass(frozen=True)
+class ImportedFit:
+    """Final verified mesh and part diagnostics for each attempted curvature."""
+
+    result: CheckedAssembly
+    history: tuple[dict[str, PartCheck], ...]
+    curvature: int
+
+
+def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volume_rtol=0.01, face_rtol=0.01, max_deviation=None, curvature=16, max_passes=3, max_cells=1000000, minimum_ratio=0.0, gap_intervals=None, intersections=False):
+    """Reimport and double curvature resolution only after a geometry miss.
+
+    Assign names in checked_import tag order. Reopening the exact same
+    bytes must reproduce the original part signatures. Spacing and
+    max_deviation are both in metres in this file-based API.
+    """
+    from .cad_import import checked_import
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    if isinstance(part_names, str):
+        raise ValueError("Provide a sequence of unique part names.")
+    names = tuple(part_names)
+    if not names or len(set(names)) != len(names):
+        raise ValueError("Provide unique part names in import order.")
+    if type(max_passes) is not int or not 1 <= max_passes <= 10 or type(curvature) is not int or curvature < 4:
+        raise ValueError("Use 1 to 10 passes and at least four curvature segments.")
+    if isinstance(spacing, bool) or not isinstance(spacing, Real) or not 0 < spacing < np.inf:
+        raise ValueError("Provide positive finite spacing in metres.")
+    bonds = tuple(tuple(pair) for pair in contacts)
+    history = []
+    source = Path(path)
+    with TemporaryDirectory() as folder:
+        # Keep retries independent of later edits to the source file.
+        snapshot = Path(folder) / ("input" + source.suffix)
+        snapshot.write_bytes(source.read_bytes())
+        for i in range(max_passes):
+            with checked_import(path=snapshot, unit=unit) as model:
+                if len(names) != len(model.tags):
+                    raise ValueError(f"Expected {len(names)} parts but imported {len(model.tags)}.")
+                if not i:
+                    original = model.after
+                elif model.after != original:
+                    raise ValueError("Import changed part signatures. Check component identities.")
+                regions = {name: [tag] for name, tag in zip(names, model.tags, strict=True)}
+                try:
+                    result = checked_cad_mesh(
+                        cad=model.cad, regions=regions, spacing=spacing / unit, contacts=bonds, volume_rtol=volume_rtol, face_rtol=face_rtol, max_deviation=max_deviation, curvature=curvature, max_cells=max_cells, minimum_ratio=minimum_ratio, gap_intervals=gap_intervals, intersections=intersections
+                    )
+                except FitRejected as error:
+                    history.extend(error.history)
+                    if i + 1 == max_passes:
+                        raise FitRejected(f"CAD fit exhausted {max_passes} passes. {error}", history) from error
+                    curvature *= 2
+                else:
+                    return ImportedFit(result, (*history, result.parts), curvature)
