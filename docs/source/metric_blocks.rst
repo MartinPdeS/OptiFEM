@@ -97,3 +97,39 @@ error fell from 0.015625 K to 0.000625 K, with 16 and 80 cells.
 Run ``python -m pytest tests/test_metric_blocks.py`` for the
 adaptation case, rotated metric checks and thin-layer resistance tests
 at metre, micrometre and nanometre scales.
+
+From STEP to labelled hexahedra
+--------------------------------
+
+Use ``sweep_boxes`` for axis-aligned rectangular parts. It checks the
+edge types, faces, corners and volume of each solid, collects the material
+planes and verifies each direct face contact before building the grid.
+Every declared part has one distinct name. Coordinates must agree exactly
+at shared corners. Ambiguous or rotated boxes require a different mesh.
+
+.. code-block:: python
+
+   from OptiFEM.cad_import import checked_import
+   from OptiFEM.cad_blocks import sweep_boxes
+   from OptiFEM.hybrid import solve_diffusion
+   import numpy as np
+
+   with checked_import(path="film.step") as model:
+       lower, upper = model.tags
+       stack = sweep_boxes(
+           cad=model.cad, parts={"lower": lower, "upper": upper},
+           metric=np.eye(3)*4e6, gap_intervals=3, fill="film",
+       )
+   k = stack.cell_values({"lower": 10, "upper": 10, "film": 0.01})
+   state = solve_diffusion(mesh=stack.fit.mesh, conductivity=k)
+   print(stack.volumes_m3, stack.contacts_m2)
+
+The example assumes two 1 mm cubes separated by a 1 µm film along Z.
+Unassigned space is rejected by default. Specifying ``fill`` assigns that
+material to **all** uncovered blocks inside the bounding box, including
+exterior space around a step. It joins them to all adjoining faces.
+Check the returned volumes and contact areas before solving. Omit
+``fill`` for a rectangular stack without voids and list each intentional
+face bond in ``contacts``. Layers and metrics use the sorted unique
+coordinate planes of the entire assembly. Inspect the part order when
+reading STEP files.
