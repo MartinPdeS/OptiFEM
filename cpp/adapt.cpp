@@ -21,9 +21,14 @@ std::pair<Points, Cells> Grid::arrays() const {
     Cells c(cells.size(), width);
     for (size_t i = 0; i < points.size(); ++i)
         x.row(i) = points[i].head(width - 1).transpose();
-    for (size_t i = 0; i < cells.size(); ++i)
+    for (size_t i = 0; i < cells.size(); ++i) {
         for (int j = 0; j < width; ++j)
             c(i, j) = cells[i][j];
+        // Local cuts and cavity flips may emit either winding. Normalize
+        // only at export, keeping the cell index, parent and material.
+        if (determinant(cells[i]) < 0)
+            std::swap(c(i, 1), c(i, 2));
+    }
     return {std::move(x), std::move(c)};
 }
 double Grid::determinant(const Tet &c) const {

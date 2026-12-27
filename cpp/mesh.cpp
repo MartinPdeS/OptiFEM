@@ -54,6 +54,7 @@ void Space::build_boundary() {
     // Sorted keys keep face coefficients in lexicographic node order.
     struct Face {
         int count = 0;
+        int side = 0;
         int mid = -1;
     };
     std::map<std::array<int, 3>, Face> faces;
@@ -77,12 +78,34 @@ void Space::build_boundary() {
                         "Quadratic tetrahedra require straight edges with midpoint nodes");
             }
         }
+        // Transport the corner orientation to a canonical sorted facet.
+        // Reversing a cell's local numbering leaves this side unchanged.
+        const auto origin = points_.row(cells_(t, 0));
+        const auto a = points_.row(cells_(t, 1)) - origin;
+        const auto b = points_.row(cells_(t, 2)) - origin;
+        double det = a[0] * b[1] - a[1] * b[0];
+        if (dim == 3) {
+            const Eigen::Vector3d u = a.transpose(), v = b.transpose();
+            const Eigen::Vector3d w = (points_.row(cells_(t, 3)) - origin).transpose();
+            det = u.dot(v.cross(w));
+        }
         for (int i = 0; i <= dim; ++i) {
             std::array<int, 3> key = {-1, -1, -1};
             for (int j = 0; j < dim; ++j)
                 key[j] = cells_(t, (i + j) % (dim + 1));
-            std::sort(key.begin(), key.begin() + dim);
+            // The cyclic shift contributes (-1)^(i*dim). Count inversions
+            // while sorting so the second owner must have opposite side.
+            int side = ((det < 0) != ((i * dim) % 2 != 0)) ? -1 : 1;
+            for (int j = 1; j < dim; ++j)
+                for (int k = j; k > 0 && key[k] < key[k - 1]; --k) {
+                    std::swap(key[k], key[k - 1]);
+                    side = -side;
+                }
             auto &face = faces[key];
+            if (face.count == 1 && face.side == side)
+                throw std::invalid_argument("Duplicate or overlapping cell " + std::to_string(t) +
+                                            " across facet starting at node " + std::to_string(key[0]));
+            face.side = side;
             if (++face.count > 2)
                 throw std::invalid_argument("A facet belongs to more than two cells");
             exterior += face.count == 1 ? 1 : -1;
@@ -204,6 +227,10 @@ Space Space::box(const std::array<double, 3> &size, const std::array<int, 3> &sh
         if (!(length > 0) || !std::isfinite(length))
             throw std::invalid_argument("Invalid box");
     auto [points, cells] = lattice(shape);
+    // Lexicographic axis permutations 021, 102 and 210 are odd.
+    for (Eigen::Index i = 0; i < cells.rows(); i += 6)
+        for (int offset : {1, 2, 5})
+            std::swap(cells(i + offset, 1), cells(i + offset, 2));
     for (int a = 0; a < 3; ++a) {
         const double step = size[a] / (shape[a] - 1);
         for (int i = 0; i < points.rows(); ++i)
