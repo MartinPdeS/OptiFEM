@@ -99,3 +99,24 @@ Scope and costs
   can catch a new bond. It cannot recover sub-tolerance geometry.
 * Passing these checks says nothing about a particular solver error.
   Verify convergence of the intended observable independently.
+
+Planar faces with curved boundaries
+-----------------------------------
+
+A narrow flat face can have a large area error even when its supporting
+plane has zero curvature. For a single solid, pass ``trim_intervals=5``
+to ``fit_imported_cad`` to apply a local spacing target to each planar
+face with at least one nonlinear boundary edge. The target is the square
+root of face area divided by the requested count. Each size field includes
+the bounding curves. The smallest applicable target wins. Global spacing
+is never relaxed. Use this selectively because small faces can raise the
+cell count considerably. Assemblies can change face tags during Boolean
+fragmentation and reject this option.
+
+For example, the FreeCAD IDF capacitor model CAP_50SGV_8_10.stp gave a
+15.64% maximum face area error at curvature 16 with a spacing of one
+twelfth of the solid diagonal. Curvature 22 with five trim intervals
+reduced this to 0.39% in 11,800 tetrahedra. This is a joint change to
+curvature and local spacing. Always check element quality separately.
+Pass ``minimum_ratio`` to reject a low tetrahedron mean ratio even if
+the geometry error meets its tolerance.

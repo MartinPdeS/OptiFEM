@@ -129,3 +129,22 @@ def test_step_assembly(tmp_path):
     assert result.result.contact_areas[("one", "two")] == pytest.approx(1e-6, abs=0, rel=1e-10)
     with pytest.raises(ValueError, match="imported"):
         fit_imported_cad(path=path, spacing=0.0004, part_names=["one"])
+
+
+def test_trimmed_plane_spacing(tmp_path):
+    from OptiFEM.cad_verification import fit_imported_cad
+
+    path = tmp_path / "pad.step"
+    with CAD(unit=1e-3) as cad:
+        cad.occ.addCylinder(0, 0, 0, 0, 0, 0.3, 1)
+        cad.export_step(path=path)
+    opts = dict(path=path, part_names=["pad"], spacing=1e-3, curvature=12, max_passes=1, volume_rtol=0.1, face_rtol=0.1)
+    coarse = fit_imported_cad(**opts).result.parts["pad"]
+    local = fit_imported_cad(**opts, trim_intervals=10).result.parts["pad"]
+    assert local.worst_face_area_error < coarse.worst_face_area_error / 2
+    assert local.surface_triangles > coarse.surface_triangles
+    for intervals in [0, -1, True, 1.5]:
+        with pytest.raises(ValueError, match="trim_intervals"):
+            fit_imported_cad(**opts, trim_intervals=intervals)
+    with pytest.raises(ValueError, match="one solid"):
+        fit_imported_cad(**(opts | {"part_names": ["a", "b"]}), trim_intervals=3)

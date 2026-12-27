@@ -225,7 +225,36 @@ class ImportedFit:
     curvature_history: tuple[int, ...] = ()
 
 
-def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volume_rtol=0.01, face_rtol=0.01, max_deviation=None, curvature=16, max_passes=3, max_cells=1000000, minimum_ratio=0.0, gap_intervals=None, intersections=False, retry="double"):
+def _size_trims(model, spacing, intervals):
+    """Refine planar patches with curved trimming wires in a fresh single-solid model."""
+    cad = model.cad
+    fields = cad.model.mesh.field
+    limits = []
+    for face in model.after[0]["faces"]:
+        if face["kind"] != "Plane":
+            continue
+        tag = face["tag"]
+        edges = cad.model.getBoundary([(2, tag)], combined=False, oriented=False)
+        if all(cad.model.getType(d, t) == "Line" for d, t in edges):
+            continue
+        size = sqrt(face["area_m2"]) / intervals
+        if size >= spacing:
+            continue
+        if size / cad.unit < 1e-7:
+            raise ValueError(f"Trim spacing below CAD tolerance on face {tag}. Check units or reduce trim_intervals.")
+        field = fields.add("Constant")
+        fields.setNumber(field, "VIn", size / cad.unit)
+        fields.setNumber(field, "VOut", spacing / cad.unit)
+        fields.setNumber(field, "IncludeBoundary", 1)
+        fields.setNumbers(field, "SurfacesList", [tag])
+        limits.append(field)
+    if limits:
+        minimum = fields.add("Min")
+        fields.setNumbers(minimum, "FieldsList", limits)
+        fields.setAsBackgroundMesh(minimum)
+
+
+def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volume_rtol=0.01, face_rtol=0.01, max_deviation=None, curvature=16, max_passes=3, max_cells=1000000, minimum_ratio=0.0, gap_intervals=None, intersections=False, retry="double", trim_intervals=None):
     """Reimport and raise curvature resolution only after a geometry miss.
 
     Assign names in checked_import tag order. Reopening the exact same
@@ -248,6 +277,8 @@ def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volum
         raise ValueError("Use 1 to 10 passes and at least four curvature segments.")
     if isinstance(spacing, bool) or not isinstance(spacing, Real) or not 0 < spacing < np.inf:
         raise ValueError("Provide positive finite spacing in metres.")
+    if trim_intervals is not None and (len(names) != 1 or type(trim_intervals) is not int or trim_intervals < 1):
+        raise ValueError("Use a positive integer trim_intervals with one solid. Fragmentation can renumber faces.")
     bonds = tuple(tuple(pair) for pair in contacts)
     history = []
     source = Path(path)
@@ -264,6 +295,8 @@ def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volum
                     original = model.after
                 elif model.after != original:
                     raise ValueError("Import changed part signatures. Check component identities.")
+                if trim_intervals is not None:
+                    _size_trims(model, spacing, trim_intervals)
                 regions = {name: [tag] for name, tag in zip(names, model.tags, strict=True)}
                 try:
                     result = checked_cad_mesh(
