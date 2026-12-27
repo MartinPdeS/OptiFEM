@@ -144,6 +144,11 @@ and material facets before accepting mesh smoothing and flips.
 Check imported CAD assemblies
 -----------------------------
 
+Inspect narrow faces and short edges with ``OptiFEM.cad_repair.repair_cad``.
+Use ``OptiFEM.cad_contacts.classify_contacts`` before specifying bonds
+and ``OptiFEM.cad_curved.checked_curved_mesh`` for checked Tet10 geometry.
+For graded hexahedral layers use ``OptiFEM.metric_blocks.metric_blocks``.
+
 Inspect STEP and BREP solids with ``OptiFEM.cad_import.checked_import``.
 The optional Gmsh workflow checks loose entities and overlaps before
 meshing. Give each solid a unique part name and declare intended bonded

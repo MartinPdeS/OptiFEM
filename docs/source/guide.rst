@@ -13,11 +13,14 @@ ordering when attaching values to points or cells.
    meshes
    mesh_checks
    cad_import
+   cad_repair
+   cad_integration
    cad_verification
    cad_conduction
    cad_selections
    hybrid
    hybrid_quadratic
+   metric_blocks
    optical_sizing
    fitted_spheres
    fitted_fiber
