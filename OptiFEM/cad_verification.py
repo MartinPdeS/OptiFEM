@@ -7,6 +7,8 @@ from numbers import Integral, Real
 
 import numpy as np
 
+from .cad_contacts import boolean_guard
+from .cad_projection import distance_query, spline_distances, surface_parameters
 from .mesh_checks import _facets, validate_mesh
 from .space import FunctionSpace
 
@@ -77,6 +79,10 @@ def _links(mesh, expected):
     return dict(actual)
 
 
+class GenerationFailure(ValueError):
+    """The OCC/Gmsh generation stage stopped before validation."""
+
+
 class FitRejected(ValueError):
     """Geometry misses a tolerance. Only numerical summaries are retained."""
 
@@ -107,19 +113,21 @@ def _surface(cad, tag, node_ids, coordinates):
         exact = cad.occ.getMass(2, face)
         if not 0 < exact < np.inf:
             raise ValueError(f"Unresolved CAD area at face {face}.")
+        distance = distance_query(model, face)
+        uv = surface_parameters(model, face)
         area = 0.0
         for start in range(0, len(block), 4096):
             xyz = coordinates[np.searchsorted(node_ids, block[start : start + 4096])]
             area += np.linalg.norm(np.cross(xyz[:, 1] - xyz[:, 0], xyz[:, 2] - xyz[:, 0]), axis=1).sum() / 2
             # Query only the owning face. A neighboring wall would give
             # deceptively small distances across a narrow clearance.
-            midpoints = (xyz + np.roll(xyz, 1, axis=1)) / 2
-            samples = np.vstack((xyz.mean(axis=1), midpoints.reshape(-1, 3)))
-            closest, _ = model.getClosestPoint(2, face, samples.ravel())
-            if len(closest) != samples.size or not np.isfinite(closest).all():
-                raise ValueError(f"Projection failed on CAD face {face}.")
-            distances = np.linalg.norm(samples - np.asarray(closest).reshape(-1, 3), axis=1)
-            deviation = max(deviation, float(distances.max()) * cad.unit)
+            # Shared edge midpoints on this face need only one projection.
+            ids = block[start : start + 4096]
+            edges = np.unique(np.sort(ids[:, [[0, 1], [1, 2], [2, 0]]].reshape(-1, 2), axis=1), axis=0)
+            midpoints = coordinates[np.searchsorted(node_ids, edges)].mean(axis=1)
+            samples = np.vstack((xyz.mean(axis=1), midpoints))
+            d = distance(samples) if uv is None else spline_distances(model, face, uv, ids, edges, samples, distance)
+            deviation = max(deviation, float(d.max()) * cad.unit)
         area_error = max(area_error, float(abs(area / exact - 1)))
     if not triangles:
         raise ValueError(f"Solid {tag} has no boundary.")
@@ -129,14 +137,20 @@ def _surface(cad, tag, node_ids, coordinates):
     return len(boundary), area_error, deviation
 
 
-def checked_cad_mesh(*, cad, regions, spacing, contacts=(), volume_rtol=0.01, face_rtol=None, max_deviation=None, minimum_ratio=0.0, max_cells=1000000, curvature=24, sizes=None, gap_intervals=None, workers=1, intersections=False, trim_intervals=None, _quality_retries=()):
+def checked_cad_mesh(
+    *, cad, regions, spacing, contacts=(), volume_rtol=0.01, face_rtol=None, max_deviation=None, minimum_ratio=0.0, max_cells=1000000, curvature=24, sizes=None, gap_intervals=None, workers=1, intersections=False, trim_intervals=None, boolean_tolerance_m=None, optimize_passes=0, _quality_retries=()
+):
     """Mesh one solid per named part, requiring exactly the declared face bonds.
 
     Call in a fresh CAD context after construction or import. Spacing and
     local sizes use model units. All volume and contact reports use SI.
     The cell limit is checked after Gmsh generation and before native assembly.
     Exact nonlocal cell checks are expensive and optional on trusted geometry.
+    Nonzero optimize_passes applies constrained interior smoothing and flips
+    to the returned space. The Gmsh session retains the original mesh.
     """
+    if type(optimize_passes) is not int or not 0 <= optimize_passes <= 10:
+        raise ValueError("Choose zero to ten optimization passes.")
     if not regions or any(not isinstance(n, str) or not n.strip() or n == "background" or "\x00" in n for n in regions):
         raise ValueError("Provide unique nonempty part names distinct from background.")
     tags = {}
@@ -172,8 +186,18 @@ def checked_cad_mesh(*, cad, regions, spacing, contacts=(), volume_rtol=0.01, fa
     def sizing(session, owner):
         return _size_fields(session, owner, spacing * session.unit, trim_intervals, _quality_retries)
 
-    cad.generate(regions=regions, spacing=spacing, curvature=curvature, sizes=sizes, gap_intervals=gap_intervals, workers=workers, size_fields=sizing if trim_intervals or _quality_retries else None)
+    with boolean_guard(cad, tags, boolean_tolerance_m):
+        try:
+            cad.generate(regions=regions, spacing=spacing, curvature=curvature, sizes=sizes, gap_intervals=gap_intervals, workers=workers, size_fields=sizing if trim_intervals or _quality_retries else None)
+        except Exception as exc:
+            # Gmsh's Python wrapper raises a plain Exception. Preserve our
+            # own typed input, topology, memory and budget failures.
+            if type(exc) is not Exception:
+                raise
+            raise GenerationFailure(f"Gmsh generation failed: {exc}") from exc
     count = len(cad.model.mesh.getElementsByType(4)[0])
+    if not count:
+        raise GenerationFailure("Gmsh produced no volume elements.")
     if not 0 < count <= max_cells:
         raise ValueError(f"Generated {count} tetrahedra, expected 1 to {max_cells}. Check spacing and gap sizing.")
     node_ids, coords, _ = cad.model.mesh.getNodes()
@@ -200,6 +224,12 @@ def checked_cad_mesh(*, cad, regions, spacing, contacts=(), volume_rtol=0.01, fa
         raise ValueError("Unassigned or missing tetrahedra.")
     validate_mesh(points=mesh.points, cells=mesh.cells, require_positive=True, intersections=intersections)
     areas = _links(mesh, bonds)
+    if optimize_passes:
+        from .constrained_quality import optimize_constrained
+
+        mesh = optimize_constrained(mesh=mesh, max_cells=max_cells, passes=optimize_passes, intersections=intersections)
+        if _links(mesh, bonds).keys() != areas.keys():
+            raise ValueError("Optimization changed contacts.")
     quality = mesh.quality_report()["minimum"]
     if not np.isfinite(quality) or quality < minimum_ratio:
         raise ValueError(f"Minimum mean ratio {quality:g} below {minimum_ratio:g}. Inspect slivers or local sizing.")
@@ -261,6 +291,8 @@ class ImportedFit:
     curvature_history: tuple[int, ...] = ()
     quality_retries: tuple[QualityRetry, ...] = ()
     boundaries: dict[str, np.ndarray] = field(default_factory=dict)
+    generation_failures: tuple[tuple[int, float, str], ...] = ()
+    spacing_history_m: tuple[float, ...] = ()
 
 
 def _size_fields(cad, owner, spacing, intervals, retries):
@@ -304,9 +336,30 @@ def _size_fields(cad, owner, spacing, intervals, retries):
 
 
 def fit_imported_cad(
-    *, path, spacing, part_names=None, selections=None, contacts=(), unit=1e-3, volume_rtol=0.01, face_rtol=0.01, max_deviation=None, curvature=16, max_passes=3, max_cells=1000000, minimum_ratio=0.0, gap_intervals=None, intersections=False, retry="double", trim_intervals=None, repair_quality=False
+    *,
+    path,
+    spacing,
+    part_names=None,
+    selections=None,
+    contacts=(),
+    unit=1e-3,
+    volume_rtol=0.01,
+    face_rtol=0.01,
+    max_deviation=None,
+    curvature=16,
+    max_passes=3,
+    max_cells=1000000,
+    minimum_ratio=0.0,
+    gap_intervals=None,
+    intersections=False,
+    retry="double",
+    trim_intervals=None,
+    repair_quality=False,
+    boolean_tolerance_m=None,
+    recover_generation=False,
+    optimize_passes=0,
 ):
-    """Reimport and raise curvature resolution only after a geometry miss.
+    """Refit from a fresh import after a measured miss or recoverable generation failure.
 
     Supply saved selections or names in checked_import tag order. Reopening the exact same
     bytes must reproduce the original part signatures. Spacing and
@@ -327,10 +380,14 @@ def fit_imported_cad(
         part_names = selections["parts"]
     if isinstance(part_names, str):
         raise ValueError("Provide a sequence of unique part names.")
-    if retry not in ("double", "measured"):
-        raise ValueError("Use retry='double' or retry='measured'.")
+    if retry not in ("double", "measured", "balanced"):
+        raise ValueError("Use retry='double', 'measured' or 'balanced'.")
     resolutions = []
+    spacings = []
     repairs = []
+    failures = []
+    if type(recover_generation) is not bool:
+        raise ValueError("Use a boolean recover_generation.")
     names = tuple(part_names)
     if not names or len(set(names)) != len(names):
         raise ValueError("Provide unique part names in import order.")
@@ -351,6 +408,7 @@ def fit_imported_cad(
         snapshot.write_bytes(source.read_bytes())
         for i in range(max_passes):
             resolutions.append(curvature)
+            spacings.append(float(spacing))
             with checked_import(path=snapshot, unit=unit) as model:
                 if len(names) != len(model.tags):
                     raise ValueError(f"Expected {len(names)} parts but imported {len(model.tags)}.")
@@ -362,6 +420,8 @@ def fit_imported_cad(
                 try:
                     options = dict(
                         trim_intervals=trim_intervals,
+                        boolean_tolerance_m=boolean_tolerance_m,
+                        optimize_passes=optimize_passes,
                         _quality_retries=repairs,
                         spacing=spacing / unit,
                         contacts=bonds,
@@ -379,11 +439,28 @@ def fit_imported_cad(
                         boundaries = {}
                     else:
                         result, boundaries = mesh_selections(imported=model, selections=selections, **options)
+                except GenerationFailure as error:
+                    if not recover_generation:
+                        raise
+                    failures.append((i + 1, float(spacing), str(error)))
+                    if i + 1 == max_passes:
+                        raise GenerationFailure(f"Exhausted {max_passes} passes. {error}") from error
+                    # Discard the failed OCC model. The next pass verifies
+                    # its original signatures and rebinds all selections.
+                    spacing *= 0.75
+                    curvature = ceil(1.25 * curvature)
                 except FitRejected as error:
                     history.extend(error.history)
                     if i + 1 == max_passes:
                         raise FitRejected(f"CAD fit exhausted {max_passes} passes. {error}", history, repairs) from error
-                    if retry == "double":
+                    if retry == "balanced" and len(history) == 1 and max(p.relative_error for p in history[-1].values()) > volume_rtol:
+                        # Large-radius caps can be underresolved even when
+                        # small cylindrical features meet curvature targets.
+                        # Try a smaller bulk size before multiplying the
+                        # cost of all tightly curved fillets and leads.
+                        miss = max(p.relative_error for p in history[-1].values()) / volume_rtol
+                        spacing /= min(4.0, max(2.0, 1.8 * sqrt(miss)))
+                    elif retry == "double":
                         curvature *= 2
                     else:
                         # Chord errors are approximately quadratic in angular step.
@@ -393,7 +470,7 @@ def fit_imported_cad(
                 else:
                     history.append(result.parts)
                     if result.minimum_ratio >= minimum_ratio:
-                        return ImportedFit(result, tuple(history), curvature, tuple(resolutions), tuple(repairs), boundaries)
+                        return ImportedFit(result, tuple(history), curvature, tuple(resolutions), tuple(repairs), boundaries, tuple(failures), tuple(spacings))
                     # Only geometry-verified meshes can propose a new size field.
                     step = _quality_retry(result.space, minimum_ratio, spacing, i + 1)
                     repairs.append(step)

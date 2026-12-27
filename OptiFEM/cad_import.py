@@ -73,6 +73,14 @@ def _snapshot(cad):
         counts = Counter()
         for _, face in model.getBoundary([(3, tag)], combined=False, oriented=False):
             area, centroid, box = geometry(2, face)
+            if model.getType(2, face) == "Torus":
+                # Both toroidal parameters are periodic in radians. A trim
+                # extending beyond one period can hide a folded seam even
+                # when all topological edges have the expected incidence.
+                low, high = model.getParametrizationBounds(2, face)
+                span = np.subtract(high, low)
+                if not np.all((span > 0) & (span <= 2 * np.pi + 1e-7)):
+                    raise ValueError(f"Ambiguous toroidal trim on face {face}. Check periodic seams or split the face.")
             edges = model.getBoundary([(2, face)], combined=False, oriented=False)
             counts.update(edge for _, edge in edges)
             faces.append(dict(tag=face, kind=model.getType(2, face), area_m2=area, center_m=centroid, bounds_m=box, edge_count=len(edges)))

@@ -201,3 +201,14 @@ near a bond can affect both materials. The final sizing field takes the
 minimum across local repair, planar trim and automatic clearance fields.
 No material is inferred from proximity. The assembly checks reject
 undeclared bonds, missing bonds, overlaps and point-only connections.
+
+Projection and recovery
+-----------------------
+
+Analytic distances cover planes, spheres, circular cylinders and ring
+tori. For B-splines a local least-squares iteration starts at interpolated
+face parameters. Seam crossings, singular derivatives and unresolved
+iterations fall back to the kernel projector. A local candidate gives
+an upper estimate of distance to the supporting surface. The face
+triangulation and area checks remain independent. See :doc:`cad_integration`
+for bounded generation retries, balanced fitting and curved elements.

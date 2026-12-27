@@ -88,3 +88,11 @@ critical dimensions and interfaces independently after repair.
 Run ``python -m pytest tests/test_cad_import.py`` to exercise real
 STEP, STP and BREP round trips, meshing, contact, overlap, loose faces,
 corrupt input and a volume-preserving displacement during healing.
+
+Periodic seams
+--------------
+
+Toroidal trims with a nonpositive angular span or a span exceeding a full
+period by over 1e-7 radians are rejected for review. A surface can pass
+edge-incidence checks while a trim wraps over itself. This conservative
+filter does not prove orientability of arbitrary imported surfaces.
