@@ -17,6 +17,8 @@ ordering when attaching values to points or cells.
    adaptive_fiber
    layer_mesh
    thermal_refinement
+   probe_refinement
+   adaptive_thermal
    predicates
    resolution
    adaptation

@@ -115,6 +115,11 @@ step-index mode against a reference and ``OptiFEM.layer_mesh.layer_mesh``
 for graded rectangular guides. Extend a section to labelled tetrahedra
 with ``OptiFEM.swept_mesh.sweep_section``. For steady heat conduction, use
 ``OptiFEM.thermal_refinement.refine_thermal`` between solves.
+Use ``OptiFEM.probe_refinement.refine_probe`` to measure and limit
+the cell chords along a line through a narrow material gap.
+For an automatic solve and refinement loop with heat balance,
+temperature tolerances and cell and node limits, use
+``OptiFEM.adaptive_thermal.solve_thermal_adaptive``.
 ``OptiFEM.constrained_quality.optimize_constrained`` checks exterior
 and material facets before accepting mesh smoothing and flips.
 

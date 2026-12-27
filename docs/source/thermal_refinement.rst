@@ -66,7 +66,16 @@ The largest scores are marked until their sum reaches the requested
 fraction. Conforming longest-edge splits can affect unmarked neighbors.
 A reduced marked set may be returned when the cell budget binds. An empty
 set leaves the mesh unchanged. Inspect budget_limited before stopping.
-The limit controls accepted counts. Trial allocations may be larger.
+The C++ planner counts all children before creating the refined space.
+A split adds one child per incident element. In a tetrahedron the edge
+opposite the first cut survives in both daughters, so splitting that
+edge adds one extra child. The planner uses the same length and node
+ordering as the native splitter. It counts one new node per distinct
+marked edge. This avoids repeatedly constructing and rejecting meshes
+when the limit binds. Counts do not bound peak memory in bytes.
+
+For automatic stopping, heat balance and a node cap, see
+:doc:`adaptive_thermal`.
 
 Optimization and transfer
 -------------------------

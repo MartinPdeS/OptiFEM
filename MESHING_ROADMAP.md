@@ -267,3 +267,47 @@ constraint recovery on non-sweepable CAD assemblies. Profile serial
 topology work before adding parallel kernels. Bring successful controls
 to Studio with cancellation and assignment migration. Direct commercial
 validation still needs genuine exported reference meshes and timings.
+
+## Budget planning, automatic conduction and graded optical projects
+
+### Verified behavior
+
+* cpp/adapt.cpp predicts the cost of each ranked prefix using shared
+  midpoint ownership and the extra cut on the edge opposite a tetrahedron's
+  first split. Tests compare predicted limits against actual subdivisions
+  at every node and cell threshold on six planar and spatial grids.
+  The C++ extension must be rebuilt. Budgets cover child mesh counts.
+  Scratch arrays, sparse matrices and process memory require separate limits.
+* In [TH02](https://github.com/MartinPdeS/OptiFEM-Benchmarks/tree/codex/mesh-study/results/refinement-cost),
+  the largest adaptive run used 13 builds instead of 39. Identical final
+  geometry and gradient error were observed in all paired draws. Median
+  time dropped from 6.623 s to 1.764 s on that grid. Concurrent builds
+  caused high timing variability. This change targets redundant work
+  and leaves the finest relative gradient error at 15.89%.
+* adaptive_thermal.py automates linear steady conduction with fixed wall
+  temperatures. Monitor changes in the mean or peak, residual reduction,
+  power balance and optional reference error. The cube test reduced mean
+  temperature error from 0.05556 to 0.00314 K. A stopping test does not
+  provide a certified error bound. Cell data transfer inherits constant
+  loads. Re-evaluate varying sources in a custom loop.
+* probe_refinement.py limits chord lengths in a named region along a
+  fully covered line. [CG02](https://github.com/MartinPdeS/OptiFEM-Benchmarks/tree/codex/mesh-study/results/cad-gap)
+  verified nine probes between curved CAD spheres. Local splits added
+  19 tetrahedra and reduced the largest sampled chord from 44.293 nm
+  to 33.166 nm. Minimum mean ratio fell from 0.35486 to 0.35481.
+  The nominal gap is 100 nm. Its faceted axial width stayed 100.890 nm.
+* Studio f86cf1b adds saved horizontal grading for compatible rectangular
+  optical models. The builder shares one implementation across preview,
+  solves and refinement. Existing projects keep their previous path.
+  Browser checks cover the saved Directional coupler, solving and switching
+  back to adaptive meshing. The thermal loop and probe workflow are Python APIs.
+
+### Remaining work
+
+Use independent temperature and waveguide observables when choosing
+grading. Add surface-wide gap checks and geometry projection to complement
+line measurements. Benchmark mixed boundary conditions, higher-order
+mappings and non-sweepable industrial CAD on independent models. Compare
+wall time on dedicated hardware. No licensed COMSOL measurements were
+available for this milestone. The commercial comparison protocol is still
+pending validation on original exports.
