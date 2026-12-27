@@ -120,8 +120,8 @@ Vector Space::quality() const {
 // one extra child if marked. All remaining original edges share at least
 // one endpoint with the first cut, and survive in just one daughter.
 // Adding an earlier cut can remove at most one bonus, so sizes never fall.
-int Space::refinement_prefix(const Eigen::VectorXi &ranked, int limit) const {
-    if (limit < cells_.rows() || ranked.size() > cells_.rows())
+int Space::refinement_prefix(const Eigen::VectorXi &ranked, int limit, int nodes) const {
+    if (nodes < points_.rows() || limit < cells_.rows() || ranked.size() > cells_.rows())
         throw std::invalid_argument("Invalid refinement budget or selection size");
     Grid grid(points_, cells_);
     auto key = [](Edge e) {
@@ -129,12 +129,19 @@ int Space::refinement_prefix(const Eigen::VectorXi &ranked, int limit) const {
     };
     std::unordered_map<uint64_t, int> first;
     first.reserve(ranked.size());
+    int prefix = ranked.size();
     for (int i = 0; i < ranked.size(); ++i) {
         if (ranked[i] < 0 || ranked[i] >= cells_.rows())
             throw std::invalid_argument("Invalid refinement index");
-        first.emplace(key(grid.longest(grid.cells[ranked[i]]).first), i);
+        // Each distinct midpoint is shared by the entire incident star.
+        const auto edge = key(grid.longest(grid.cells[ranked[i]]).first);
+        if (first.emplace(edge, i).second && first.size() > size_t(nodes - points_.rows())) {
+            first.erase(edge);
+            prefix = i;
+            break;
+        }
     }
-    std::vector<int64_t> growth(ranked.size());
+    std::vector<int64_t> growth(prefix);
     struct Cut {
         int rank, mask;
         std::pair<double, Edge> priority;
@@ -172,12 +179,12 @@ int Space::refinement_prefix(const Eigen::VectorXi &ranked, int limit) const {
         }
     }
     int64_t total = cells_.rows();
-    for (int i = 0; i < ranked.size(); ++i) {
+    for (int i = 0; i < prefix; ++i) {
         total += growth[i];
         if (total > std::min(limit, cell_limit))
             return i;
     }
-    return ranked.size();
+    return prefix;
 }
 
 Space Space::refine(const Eigen::VectorXi &marked) const {

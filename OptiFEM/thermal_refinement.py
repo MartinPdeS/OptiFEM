@@ -83,7 +83,7 @@ def refine_thermal(*, mesh, temperature, conductivity=1.0, source=0.0, fraction=
     return _refine_scores(mesh=mesh, scores=scores, fraction=fraction, max_cells=max_cells)
 
 
-def _refine_scores(*, mesh, scores, fraction, max_cells):
+def _refine_scores(*, mesh, scores, fraction, max_cells, max_nodes=None):
     ranked = np.argsort(-scores, kind="stable")
     if not scores.size or scores[ranked[0]] == 0:
         return ThermalStep(mesh, scores, ranked[:0], False)
@@ -92,9 +92,13 @@ def _refine_scores(*, mesh, scores, fraction, max_cells):
     accepted = 0
     if max_cells > len(scores):
         limit = min(int(max_cells), int(np.iinfo(np.int32).max))
-        accepted = mesh._space.refinement_prefix(ranked[:count].astype(np.int32), limit)
+        indices = ranked[:count].astype(np.int32)
+        if max_nodes is None:
+            accepted = mesh._space.refinement_prefix(indices, limit)
+        else:
+            accepted = mesh._space.refinement_prefix(indices, limit, min(int(max_nodes), int(np.iinfo(np.int32).max)))
     marked = ranked[:accepted]
     result = mesh.refine(marked=marked) if accepted else mesh
-    if len(result.cells) > max_cells:
-        raise RuntimeError("Refinement exceeded the predicted cell budget.")
+    if len(result.cells) > max_cells or (max_nodes is not None and len(result.points) > max_nodes):
+        raise RuntimeError("Refinement exceeded the predicted mesh budget.")
     return ThermalStep(result, scores, marked, accepted < count)

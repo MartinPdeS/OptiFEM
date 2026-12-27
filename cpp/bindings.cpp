@@ -242,7 +242,8 @@ PYBIND11_MODULE(_native, module) {
         .def("apply", &Space::apply, Release())
         .def("quality", &Space::quality, Release())
         .def("refine", &Space::refine, Release())
-        .def("refinement_prefix", &Space::refinement_prefix, Release())
+        .def("refinement_prefix", &Space::refinement_prefix, py::arg("ranked"), py::arg("limit"),
+             py::arg("nodes") = std::numeric_limits<int>::max(), Release())
         .def("optimized", &Space::optimized, Release())
         .def("indicators", &Space::indicators, Release())
         .def_property_readonly("parents", &Space::parents, py::return_value_policy::reference_internal)

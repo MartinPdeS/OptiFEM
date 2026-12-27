@@ -42,7 +42,11 @@ def test_exact_budget_planner(dim):
     rng = np.random.default_rng(42)
     for it in range(3):
         order = rng.permutation(len(mesh.cells)).astype(np.int32)[:60]
-        counts = [len(mesh.cells)] + [len(mesh.refine(marked=order[:i]).cells) for i in range(1, len(order) + 1)]
+        children = [mesh] + [mesh.refine(marked=order[:i]) for i in range(1, len(order) + 1)]
+        counts = [len(child.cells) for child in children]
+        nodes = [len(child.points) for child in children]
+        for cap in range(nodes[0], nodes[-1] + 1):
+            assert mesh._space.refinement_prefix(order, counts[-1], cap) == np.searchsorted(nodes, cap, side="right") - 1
         assert np.all(np.diff(counts) >= 0)
         for limit in range(counts[0], counts[-1] + 1):
             assert mesh._space.refinement_prefix(order, limit) == np.searchsorted(counts, limit, side="right") - 1
