@@ -38,6 +38,8 @@ class FreeSpaceResult:
         Initial and recomputed relative residuals after each restart or solve.
     direction, background_index : tuple of float, float
         Incident unit vector and real refractive index of the host.
+    particle_forces : dict or None
+        Per-label force in N at unit incident irradiance in W/m².
     wavelength, angular_extinction : float or None
         Vacuum wavelength in metres and helicity-weighted extinction in m².
     """
@@ -61,6 +63,7 @@ class FreeSpaceResult:
     background_index: float = 1.0
     wavelength: float | None = None
     angular_extinction: float | None = None
+    particle_forces: dict | None = None
 
     def axial_torque(self, *, irradiance: float) -> float:
         """Compute total torque along the incoming beam through the origin.
@@ -116,7 +119,7 @@ class FreeSpaceResult:
         return transfer * (self.background_index * irradiance / 299792458.0)
 
 
-def polarization_far_field(*, locations, moments, directions, wavelength, background_index=1.0):
+def polarization_far_field(*, locations, moments, directions, wavelength, background_index=1.0) -> np.ndarray:
     """Transform integrated polarization samples to outgoing electric amplitudes.
 
     Parameters
@@ -200,6 +203,28 @@ def _scattering_dofs(*, points, cells, active, order, local_order):
     return dofs, count
 
 
+def _incident_basis(*, direction, polarization, ellipticity):
+    """Normalize Cartesian inputs and construct the elliptic phasor from the tilt in degrees."""
+    propagation = np.array(direction, dtype=float)
+    electric = np.array(polarization, dtype=float)
+    for vector in (propagation, electric):
+        if vector.shape != (3,) or not np.isfinite(vector).all() or not np.linalg.norm(vector):
+            raise ValueError("Expected finite nonzero Cartesian vectors.")
+        vector /= np.linalg.norm(vector)
+    electric -= propagation * (electric @ propagation)
+    if np.linalg.norm(electric) < 1e-10:
+        raise ValueError("Polarization cannot be parallel to propagation.")
+    electric /= np.linalg.norm(electric)
+    if not -45 <= ellipticity <= 45:
+        raise ValueError("Ellipticity must be between −45° and +45°.")
+    transverse = electric
+    perpendicular = np.cross(propagation, transverse)
+    if ellipticity:
+        angle = np.deg2rad(ellipticity)
+        electric = np.cos(angle) * transverse + 1j * np.sin(angle) * perpendicular
+    return propagation, electric, transverse, perpendicular
+
+
 def solve_scattering_3d(
     *,
     mesh: FunctionSpace,
@@ -219,6 +244,7 @@ def solve_scattering_3d(
     local_order: bool = False,
     reconstruct: bool = False,
     angular_order: int = 16,
+    particles=None,
 ) -> FreeSpaceResult:
     """Solve nonmagnetic plane-wave scattering with first-family Nédélec elements.
 
@@ -234,7 +260,8 @@ def solve_scattering_3d(
         "direct" for sparse LU, "iterative" for vertex-patch GMRES,
         "matrix_free" for element-by-element GMRES,
         "fgmres" for flexible two-sweep preconditioning or
-        "auto" for GMRES from 10,000 free unknowns and LU below.
+        "auto" uses flexible GMRES for 4096–15999 first-order unknowns.
+        Otherwise it uses LU below 10000 and GMRES for larger systems.
     rtol : float
         Required relative linear residual, independent of mesh error.
     max_iterations : int
@@ -253,6 +280,12 @@ def solve_scattering_3d(
     direction, polarization : array_like
         Real propagation and electric vectors (3,). The transverse projection
         of polarization is normalized to 1 V/m.
+    particles : array_like, optional
+        Integer labels per tetrahedron. Zero denotes the host. All contrast
+        cells must be labeled. Forces use the cycle-averaged Maxwell stress
+        in the adjacent host layer at 1 W/m². Require disjoint vertex sets
+        and at least one full host layer before the PML. Refine separately
+        for force accuracy and compare the sum to far-field momentum.
     ellipticity : float
         Ellipticity angle χ in degrees, from −45 to +45. The normalized
         phasor is cos(χ) e + i sin(χ) (d × e), for direction d and
@@ -278,23 +311,7 @@ def solve_scattering_3d(
         raise ValueError("Choose order 1 or 2 and at least two angular nodes.")
     if not (0 < wavelength < np.inf and 0 < background_index < np.inf):
         raise ValueError("Expected positive finite wavelength and background index.")
-    propagation = np.array(direction, dtype=float)
-    electric = np.array(polarization, dtype=float)
-    for vector in (propagation, electric):
-        if vector.shape != (3,) or not np.isfinite(vector).all() or not np.linalg.norm(vector):
-            raise ValueError("Expected finite nonzero Cartesian vectors.")
-        vector /= np.linalg.norm(vector)
-    electric -= propagation * (electric @ propagation)
-    if np.linalg.norm(electric) < 1e-10:
-        raise ValueError("Polarization cannot be parallel to propagation.")
-    electric /= np.linalg.norm(electric)
-    if not -45 <= ellipticity <= 45:
-        raise ValueError("Ellipticity must be between −45° and +45°.")
-    transverse = electric
-    perpendicular = np.cross(propagation, transverse)
-    if ellipticity:
-        angle = np.deg2rad(ellipticity)
-        electric = np.cos(angle) * transverse + 1j * np.sin(angle) * perpendicular
+    propagation, electric, transverse, perpendicular = _incident_basis(direction=direction, polarization=polarization, ellipticity=ellipticity)
     vacuum = 2 * np.pi / wavelength
     wave = vacuum * background_index
     points = mesh.points
@@ -306,6 +323,14 @@ def solve_scattering_3d(
         raise ValueError("Use passive finite permittivity.")
     contrast = epsilon - background_index**2
     active = contrast != 0
+    if particles is not None:
+        labels = np.asarray(particles)
+        if labels.dtype.kind not in "iu" or labels.shape != active.shape or np.any(labels < 0) or not np.array_equal(labels != 0, active):
+            raise ValueError("Provide positive particle labels exactly on the contrast cells")
+        vertex_labels = np.zeros(len(points), dtype=labels.dtype)
+        vertex_labels[cells[active]] = labels[active, None]
+        if np.any(vertex_labels[cells[active]] != labels[active, None]):
+            raise ValueError("Particle labels cannot share a vertex")
     lower, upper = points.min(0), points.max(0)
     depth = np.broadcast_to(np.asarray(pml_depth, float), (3,))
     if not np.all((depth > 0) & (2 * depth < upper - lower)):
@@ -363,7 +388,7 @@ def solve_scattering_3d(
         local, force = assemble_elements(gradients=gradients, metric=metric, measures=measures, reaction=vacuum**2 * epsilon, source=(vacuum**2 * contrast[:, None]) * phase, polarization=electric, coordinates=barycentric, weights=weights, order=order, workers=workers)
         np.add.at(rhs, dofs, force)
         del force, phase
-    solution[:-1], history, iterations, method = solve_edges(points=points, local=local, rhs=rhs[:-1], cells=cells, dofs=dofs, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart, workers=workers)
+    solution[:-1], history, iterations, method = solve_edges(scattering=True, points=points, local=local, rhs=rhs[:-1], cells=cells, dofs=dofs, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart, workers=workers)
     del local
     samples = None
     if reconstruct:
@@ -411,6 +436,68 @@ def solve_scattering_3d(
     # while retaining the forward differential extinction for mixed states.
     helicity = np.sin(2 * np.deg2rad(ellipticity))
     angular_extinction += helicity * (cell_absorption.sum() + scattering - extinction)
+    forces = None
+    if particles is not None:
+        forces = {}
+        # Virtual translation of each particle. The P1 test function is one
+        # on its vertices and zero elsewhere. Its gradient vanishes inside
+        # the material, so only the surrounding host contributes.
+        for label in np.unique(labels[active]):
+            membership = vertex_labels[cells] == label
+            shell = np.flatnonzero(membership.any(1) & ~membership.all(1))
+            if not len(shell) or np.any(distance[cells[shell]] < depth * (1 - 1e-9)):
+                raise ValueError("Leave a full host layer before the PML for particle forces")
+            net = np.zeros(3)
+            for start in range(0, len(shell), 512):
+                group = shell[start : start + 512]
+                grad = gradients[group]
+                normal = -np.einsum("ni,nij->nj", membership[group], grad)
+                left, right = grad[:, first], grad[:, second]
+                curl = 2 * np.cross(left, right)
+                coefficients = solution[dofs[group]]
+                for coordinates, weight in zip(barycentric, weights):
+                    whitney = coordinates[first, None] * right - coordinates[second, None] * left
+                    curls = curl
+                    if order == 2:
+                        factors_at_point = coordinates[factors]
+                        derivatives = grad[:, factors].copy()
+                        factors_at_point[1:12:2] -= factors_at_point[:12:2]
+                        factors_at_point[:12:2] = 1
+                        derivatives[:, 1:12:2] -= derivatives[:, :12:2]
+                        derivatives[:, :12:2] = 0
+                        curls = curl * factors_at_point[None, :, None] + np.cross(derivatives, whitney)
+                        whitney *= factors_at_point[None, :, None]
+                    location = np.einsum("i,nij->nj", coordinates, vertices[group])
+                    incoming = np.exp(1j * wave * (location @ propagation))[:, None] * electric
+                    total_e = incoming + np.einsum("ni,nij->nj", coefficients, whitney)
+                    total_h = np.cross(propagation, incoming) + np.einsum("ni,nij->nj", coefficients, curls) / (1j * wave)
+                    # H is scaled by the host impedance. Subtract the uniform
+                    # incident stress analytically to reduce cancellation.
+                    traction = propagation * (normal @ propagation)[:, None]
+                    for component in (total_e, total_h):
+                        traction += (component * np.sum(component.conj() * normal, axis=1, keepdims=True)).real
+                        traction -= 0.5 * normal * np.sum(abs(component) ** 2, axis=1, keepdims=True)
+                    net += weight * (measures[group] @ traction)
+            forces[int(label)] = net * background_index / 299792458.0
     return FreeSpaceResult(
-        incident, scattered, directions, amplitude[:-1], solid_angles, float(scattering), float(cell_absorption.sum()), cell_absorption, float(extinction), count, history[-1], samples, method, iterations, tuple(history), tuple(propagation), background_index, wavelength, float(angular_extinction)
+        incident,
+        scattered,
+        directions,
+        amplitude[:-1],
+        solid_angles,
+        float(scattering),
+        float(cell_absorption.sum()),
+        cell_absorption,
+        float(extinction),
+        count,
+        history[-1],
+        samples,
+        method,
+        iterations,
+        tuple(history),
+        tuple(propagation),
+        background_index,
+        wavelength,
+        float(angular_extinction),
+        forces,
     )

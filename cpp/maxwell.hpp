@@ -27,16 +27,16 @@ std::pair<Points3C, Points3C> maxwell_elements(Points gradients, Points3C curl_w
 // Own all topology and geometry. Calls read this plan and return independent storage.
 class MaxwellPlan {
     struct Triangle {
-        std::array<int, 14> dof{};
+        std::array<int, 25> dof{};
         std::array<int, 3> sign{};
         std::array<Eigen::Vector2d, 3> gradient;
         std::array<Eigen::Vector2d, 3> edge_offset;
         double area;
     };
     struct Basis {
-        std::array<Eigen::Vector2d, 14> mixed;
-        std::array<double, 8> curl{};
-        std::array<double, 6> scalar{};
+        std::array<Eigen::Vector2d, 25> mixed;
+        std::array<double, 15> curl{};
+        std::array<double, 10> scalar{};
     };
     // A plan owns immutable CSC topology and packed local contribution indices.
     // Concurrent solves allocate their own element values and result matrices.

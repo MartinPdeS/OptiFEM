@@ -74,7 +74,7 @@ class Microring:
         grid = np.arange(len(points)).reshape(z.shape)
         grid = np.concatenate([grid, grid[:1]])
         corners = np.stack([grid[i : i + sectors, j : j + radial, k : k + vertical + 2].ravel() for i in range(2) for j in range(2) for k in range(2)], axis=1)
-        cells = corners[:, [[0, 1, 3, 7], [0, 1, 5, 7], [0, 2, 3, 7], [0, 2, 6, 7], [0, 4, 5, 7], [0, 4, 6, 7]]].reshape(-1, 4)
+        cells = corners[:, [[0, 1, 3, 7], [0, 5, 1, 7], [0, 3, 2, 7], [0, 2, 6, 7], [0, 4, 5, 7], [0, 6, 4, 7]]].reshape(-1, 4)
         return FunctionSpace(points=points, cells=cells)
 
     def transfer(self, *, wavelengths, rise=0.0, gap=None):

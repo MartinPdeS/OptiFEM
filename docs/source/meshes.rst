@@ -1,6 +1,10 @@
 Layered samples
 ===============
 
+For imported solids, compare the :doc:`STEP assembly <gallery/3D/cad_assembly>`,
+:doc:`machined bore <gallery/3D/cad_component>` and
+:doc:`IGES heat sink <gallery/3D/cad_sink>` with their tetrahedral meshes.
+
 The native mesher aligns grid planes with layers and axis-aligned box
 faces. Local refinement bisects selected longest edges in all incident
 tetrahedra. Each shared edge receives one midpoint. Sphere surfaces,
@@ -9,6 +13,9 @@ surfaces are fitted by projecting nearby nodes and cutting edges at
 sign changes. Intersections are shared by all incident cells.
 
 Label zero is background. Later regions take precedence in overlaps.
+If a named material loses every cell, meshing stops with the region name.
+Check overlap order and resolution. A model may fill the whole background.
+Check individual components separately when a material has several parts.
 For example, provide absorption coefficients in ``space.region_names``
 order and index them with ``space.cell_labels`` before solving.
 
@@ -45,17 +52,33 @@ Quality and limits
 ------------------
 
 Mean-ratio quality is one for a regular simplex and approaches zero for
-a degenerate one. Optimization tries constrained smoothing and tetrahedral
+a degenerate one. Use ``guide.mesh(fit_interfaces=True, quality_passes=2)``
+to repair a planar waveguide mesh. Each diagonal exchange uses two
+triangles of the same material forming a convex quadrilateral. This
+preserves the segmented boundary and material area. The default of zero
+passes retains the original grid.
+
+In 3D, optimization preserves prescribed wall planes and tries tetrahedral
 two-to-three and three-to-two flips. It fixes exterior and labeled
 interface nodes and checks the worst quality in each affected neighborhood.
 Thin cuts and slivers can remain. Check the report before solving.
+
+Run ``python validation/interface_quality.py`` to compare zero and two
+passes at three resolutions on an offset disk and a capped cylinder.
+The script reports the number of cells below 0.1, the minimum ratio,
+area or volume error against the analytical shape, and elapsed seconds.
+The cylinder uses Studio's native footprint path. It checks every cell
+against both cap planes. In that path the mesher projects nearby vertices
+radially before fitting and can split long chords on isolated walls.
+Extra work and extra cells on coarse grids are possible. Check solution
+convergence separately from the shape error.
 
 Resolve thin features explicitly. A sign-change test can miss a solid
 contained within one cell or multiple crossings of the same edge.
 Boolean operations use signed distance combinations and create a
 single replacement material. STL imports require consistent orientation,
-matching edges and no self-intersections. The importer checks edge incidence
-but does not detect self-intersections. For complex CAD meshes,
+matching edges and no self-intersections. The importer checks incidence, vertex rings
+and triangle intersections before fitting. For complex CAD meshes,
 ``from_gmsh`` accepts a uniform mesh of either four-node or ten-node
 tetrahedra. Physical volume tags carry the material names.
 
@@ -195,3 +218,102 @@ For a Scientific-Mesh snapshot, pass ``check_topology=True`` to
 ``from_tetrahedra`` to reject duplicate cells, nonmanifold faces,
 overlapping neighbors and inconsistent shared quadratic nodes. This
 uses an additional face table and does not check distant intersections.
+
+Thin coating with a resolved thermal interface
+-------------------------------------------------
+
+This example uses a 10 µm film over a 90 µm substrate. Both layers
+have equal thermal resistance per unit area. The exact interface
+temperature is 310 K and the heat flux is 1 MW/m² along positive z.
+
+.. code-block:: python
+
+   import numpy as np
+   import OptiFEM as fem
+
+   section = fem.rectangle_mesh(size=(1e-3, 2e-3), shape=(5, 6))
+   labels = np.tile([0, 1, 1], (len(section.cells), 1)).T
+   stack = fem.TetrahedralMesh.extrude(
+       points=section.points,
+       triangles=section.cells,
+       heights=[0, 1e-5, 5e-5, 1e-4],
+       labels=labels,
+       names=("film", "base"),
+   )
+   refined, parents, endpoints = stack.refine(
+       marked=np.flatnonzero(stack.labels == 0),
+       lengths=[200e-6, 200e-6, 2e-6],
+   )
+   mesh = fem.from_tetrahedra(mesh=refined, check_topology=True)
+   solver = fem.ThermalSolver(mesh=mesh, conductivity={"film": 1.0, "base": 9.0})
+   solver.set_temperature(boundary="z_min", temperature=320)
+   solver.set_temperature(boundary="z_max", temperature=300)
+   state = solver.solve()
+   print("Mean axial heat flux (W/m²)", state.flux[:, 2].mean())
+
+Each marked tetrahedron requests one split along its longest edge
+in the scaled coordinate system. The lengths bias the direction of
+one pass. They do not enforce a final spacing. Splits propagate
+around incident edges to preserve shared faces. Inspect quality
+when layer thickness is small compared with the planar spacing.
+
+
+Editing a STEP assembly
+-----------------------
+
+With the optional CAD extra, run ``python examples/edit_assembly.py``.
+The same saved electrode selections and two conductivities give 0.667 mA
+and 0.500 mA as the first lead grows from 1 to 1.5 mm. The independent
+reference is the sum of the two series resistances.
+
+``CAD.contact_areas`` measures shared faces on temporary fragments in
+squared model units. Check for volumetric interference separately.
+``CAD.assembly_mesh`` requires a stable part name per solid and unique
+exposed planar terminals on signed Cartesian supports. Record signatures
+before editing. Supply the same names after reimport. A missing, split or
+partly buried terminal should trigger a review. Mesh fragmentation bonds
+interfaces perfectly. It does not impose a contact resistance.
+
+``examples/bracket_assembly.py`` uses the optional Gmsh sample
+``as1-tu-203.stp``. It uses ``CAD.import_assembly`` to match STEP product paths, extends the
+base plate and reuses the saved terminals. Its illustrative conductivities
+are chosen to test the workflow.
+
+Use ``CAD.simplify`` with a diameter threshold, protected face tags and
+a volume budget before meshing. Inspect the result, since a small feature
+can control flow or current. For local edits to existing linear meshes,
+``TetrahedralMesh.remesh_edit`` moves selected vertices and refines incident
+tetrahedra. Check for remote collisions separately. On quadratic meshes,
+``jacobian_bounds`` bounds the determinant over the entire reference
+tetrahedron. A nonpositive lower bound is inconclusive. Use
+``from_tetrahedra(mesh=grid, check_topology=True)`` to require a positive
+bound before importing quadratic cells. ``repair_curvature``
+can move shared edge nodes toward their chords within a displacement
+budget in metres. Check CAD deviation after repair.
+
+Graded cross-sections
+---------------------
+
+For a waveguide with separated elliptical inclusions, call
+``guide.mesh(resolution=64, unstructured=True, mesh_wavelength=1.55e-6)``.
+The wavelength is in metres. The mesher samples each closed interface,
+protects its segments and adds interior points with graded spacing.
+Optical sizing targets eight intervals per material wavelength and three
+per skin depth. These are sizing targets. Compare effective indices at
+successive resolutions to establish accuracy. Unsupported layouts use
+the fitted grid path.
+
+Directional refinement
+----------------------
+
+For scalar fields, ``OptiFEM.refinement.flux_metric`` builds a metric
+from jumps in normal flux between neighbours. Use the resulting tensors
+with the tetrahedral mesh's ``refine`` method to favour edges aligned
+with the strongest jump. Neighbours sharing a split edge are refined
+together. The indicator measures local disagreement and does not
+provide a bound on solution error.
+
+Run ``python validation/mesh_physics.py`` from the repository root to
+record errors, mesh sizes and timings for three resolutions of ten
+analytical cases. Several scalar cases share the same differential
+operator. The studies do not validate arbitrary coupled models.

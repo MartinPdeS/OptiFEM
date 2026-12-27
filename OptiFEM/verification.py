@@ -27,6 +27,8 @@ class VerificationCheck:
     residual: float
     confidence: float
     passed: bool
+    splitting_change: float | None = None
+    relative_loss_change: float | None = None
 
 
 @dataclass(frozen=True)
@@ -42,11 +44,30 @@ class VerificationResult:
         lines = ["Check                  Cells    |Δn|       |Δloss| dB/m   Residual   Overlap  Result"]
         for item in self.checks:
             lines.append(f"{item.name:<21} {item.triangles:6d}   {item.index_change:9.2e}  {item.loss_change:12.3e}   {item.residual:8.1e}  {item.confidence:7.4f}  {'PASS' if item.passed else 'FAIL'}")
+            if item.relative_loss_change is not None:
+                lines.append(f"  Relative loss change {item.relative_loss_change:.3%}")
+            if item.splitting_change is not None:
+                lines.append(f"  Absolute change in mode splitting {item.splitting_change:.3e}")
         lines.append("Tolerance met" if self.converged else "Convergence not established")
         return "\n".join(lines)
 
 
-def verify_modes(*, guide, wavelength: float, target_index: complex, resolutions=None, index_tolerance: float = 1e-5, loss_tolerance: float | None = None, minimum_overlap: float = 0.9, domain_factor: float | None = 1.25, check_order: bool = False, **options) -> VerificationResult:
+def verify_modes(
+    *,
+    guide,
+    wavelength: float,
+    target_index: complex,
+    resolutions=None,
+    index_tolerance: float = 1e-5,
+    loss_tolerance: float | None = None,
+    splitting_tolerance: float | None = None,
+    relative_loss_tolerance: float | None = None,
+    minimum_overlap: float = 0.9,
+    domain_factor: float | None = 1.25,
+    check_order: bool = False,
+    stop_when_stable: bool = False,
+    **options,
+) -> VerificationResult:
     """Refine a guide and independently perturb its boundaries.
 
     Parameters
@@ -64,12 +85,21 @@ def verify_modes(*, guide, wavelength: float, target_index: complex, resolutions
         Maximum absolute complex effective index change.
     loss_tolerance : float, optional
         Additional maximum absolute attenuation change in dB/m.
+    relative_loss_tolerance : float, optional
+        Maximum fractional loss change per branch relative to the larger
+        magnitude. Two zero losses cannot establish a relative accuracy.
+    splitting_tolerance : float, optional
+        Absolute change allowed in the real index gap of two modes.
+        Applies also to order, domain and absorber perturbations.
     minimum_overlap : float
         Required branch or subspace confidence.
     domain_factor : float or None
         Enlarge the domain at similar spacing. Use None for physical metal walls.
     check_order : bool
-        Also compare both polynomial orders on the final mesh.
+        Also compare against a neighboring polynomial order on the final mesh.
+    stop_when_stable : bool
+        Stop the mesh sequence after two consecutive successful changes.
+        Domain, absorber and order checks still run at the accepted level.
     **options
         Vector solve controls, including count, bend radius, order and PML.
 
@@ -85,6 +115,11 @@ def verify_modes(*, guide, wavelength: float, target_index: complex, resolutions
     limits = _real(values=[index_tolerance, minimum_overlap, loss_tolerance if loss_tolerance is not None else 0, domain_factor if domain_factor is not None else 2], name="verification controls")
     if limits[0] <= 0 or not 0 <= limits[1] <= 1 or limits[2] < 0 or limits[3] <= 1:
         raise ValueError("Invalid verification tolerances or domain expansion")
+    if relative_loss_tolerance is not None and not 0 < relative_loss_tolerance < 1:
+        raise ValueError("Choose a relative loss tolerance between zero and one.")
+    if splitting_tolerance is not None:
+        if options.get("count", 1) != 2 or not 0 < splitting_tolerance < np.inf:
+            raise ValueError("Splitting convergence requires count=2 and a positive finite tolerance.")
     settings = dict(wavelength=wavelength, target_index=target_index, **options)
     checks = []
 
@@ -96,20 +131,32 @@ def verify_modes(*, guide, wavelength: float, target_index: complex, resolutions
         confidence = float(aligned.tracking_confidence.min())
         residual = float(max(aligned.residuals.max(), reference.residuals.max()))
         passed = delta <= index_tolerance and confidence >= minimum_overlap and residual <= settings.get("rtol", 1e-8) and (loss_tolerance is None or loss <= loss_tolerance)
+        relative_loss = None
+        if relative_loss_tolerance is not None:
+            magnitude = np.maximum(abs(aligned.loss_db_per_m), abs(reference.loss_db_per_m))
+            difference = abs(aligned.loss_db_per_m - reference.loss_db_per_m)
+            relative_loss = float(np.max(np.divide(difference, magnitude, out=np.full_like(difference, np.inf), where=magnitude > 0)))
+            passed = passed and relative_loss <= relative_loss_tolerance
+        gap = abs(aligned.birefringence - reference.birefringence) if len(aligned.effective_indices) == 2 else None
+        if splitting_tolerance is not None:
+            passed = passed and gap <= splitting_tolerance
         # Geometry anchors can yield exactly the same mesh at different levels.
         if refinement and np.array_equal(reference.space.points, candidate.space.points) and np.array_equal(reference.space.cells, candidate.space.cells):
             passed = False
             name += " (unchanged)"
-        checks.append(VerificationCheck(name, len(candidate.space.cells), delta, loss, residual, confidence, bool(passed)))
+        checks.append(VerificationCheck(name, len(candidate.space.cells), delta, loss, residual, confidence, bool(passed), gap, relative_loss))
         return aligned
 
     finest = guide.solve(resolution=levels[0], **settings)
     for level in levels[1:]:
         candidate = guide.solve(resolution=level, **settings)
         finest = compare(reference=finest, candidate=candidate, name=f"mesh {level}", refinement=True)
+        if stop_when_stable and len(checks) >= 2 and all(item.passed for item in checks[-2:]):
+            break
+    mesh_checks = len(checks)
     required = checks[-2:]
     if check_order:
-        degree = 3 - options.get("order", 1)
+        degree = 1 if options.get("order", 1) == 2 else 2
         compare(reference=finest, candidate=guide.solve(resolution=level, **(settings | {"order": degree})), name=f"order {degree}")
     size = np.array(guide.size)
     perturbations = []
@@ -127,11 +174,11 @@ def verify_modes(*, guide, wavelength: float, target_index: complex, resolutions
         variant.size = tuple(lengths)
         resolution = level if guide.radial_mesh else int(np.ceil(level * lengths.max() / size.max() - 1e-12))
         compare(reference=finest, candidate=variant.solve(resolution=resolution, **parameters), name=label)
-    required.extend(checks[len(levels) - 1 :])
+    required.extend(checks[mesh_checks:])
     return VerificationResult(finest, tuple(checks), all(check.passed for check in required))
 
 
-def verify_ports(*, size, wavelengths, shapes, material=None, tolerance=0.01, **options):
+def verify_ports(*, size, wavelengths, shapes, material=None, tolerance=0.01, **options) -> dict[str, object]:
     """Refine a rectangular TEM fixture until both complex amplitudes stabilize.
 
     Parameters
@@ -182,7 +229,7 @@ def verify_ports(*, size, wavelengths, shapes, material=None, tolerance=0.01, **
     return dict(passed=consecutive >= 2 and not warnings, history=history, warnings=warnings, results=results)
 
 
-def verify_scattering(*, wavelength, material, size, spacing, pml_depth, tolerance=0.03, absolute=0.0, max_cells=24000, levels=4, angular_order=8, **options):
+def verify_scattering(*, wavelength, material, size, spacing, pml_depth, tolerance=0.03, absolute=0.0, max_cells=24000, levels=4, angular_order=8, hp=False, **options) -> dict[str, object]:
     """Refine a centered scattering box and test three independent perturbations.
 
     Parameters
@@ -201,6 +248,10 @@ def verify_scattering(*, wavelength, material, size, spacing, pml_depth, toleran
         section. The relative threshold also limits the energy defect.
     max_cells, levels, angular_order : int
         Per-solve tetrahedron cap, maximum mesh levels and polar order.
+    hp : bool
+        Start at first order. If the power balance exceeds tolerance,
+        enrich scatterer edges and faces to second order on that grid
+        and restart the mesh comparison with the enriched space.
     **options
         Additional solve_scattering_3d arguments, including direction and solver.
 
@@ -215,6 +266,8 @@ def verify_scattering(*, wavelength, material, size, spacing, pml_depth, toleran
     from .space import FunctionSpace
     from .scattering import solve_scattering_3d
 
+    if hp and ("order" in options or "local_order" in options):
+        raise ValueError("Choose automatic enrichment or a fixed order")
     lengths = _real(values=size, name="physical lengths")
     if lengths.shape != (3,) or np.any(lengths <= 0) or not callable(material):
         raise ValueError("Provide three positive lengths and a material callback")
@@ -256,17 +309,36 @@ def verify_scattering(*, wavelength, material, size, spacing, pml_depth, toleran
                 epsilon = material(points=mesh.points[mesh.cells].mean(axis=1))
             depth = np.full(3, pml_depth) + (padding - layers) * step
             order = angular_order * (2 if check == "quadrature" else 1)
-            result = solve_scattering_3d(mesh=mesh, wavelength=wavelength, permittivity=epsilon, pml_depth=depth, angular_order=order, **options)
-            values = np.array([result.scattering, result.absorption, result.extinction])
-            if not np.all(np.isfinite(values)) or not np.isfinite(result.residual):
-                raise RuntimeError("Nonfinite scattering result")
-            balance = abs(values[2] - values[0] - values[1])
-            delta = None if previous is None else abs(values - previous)
-            close = delta is not None and np.all(delta <= absolute + tolerance * abs(values))
-            valid = bool(values[0] + values[1] > 0 and balance <= absolute + tolerance * abs(values[2]) and result.residual <= tolerance)
-            history.append(
-                dict(level=level, check=check, cells=len(mesh.cells), spacing=step.tolist(), depth=depth.tolist(), angular_order=order, areas=values.tolist(), change=None if delta is None else delta.tolist(), balance=float(balance), residual=float(result.residual), passed=bool(valid and close))
-            )
+            while True:
+                result = solve_scattering_3d(mesh=mesh, wavelength=wavelength, permittivity=epsilon, pml_depth=depth, angular_order=order, **options)
+                values = np.array([result.scattering, result.absorption, result.extinction])
+                if not np.all(np.isfinite(values)) or not np.isfinite(result.residual):
+                    raise RuntimeError("Nonfinite scattering result")
+                balance = abs(values[2] - values[0] - values[1])
+                delta = None if previous is None else abs(values - previous)
+                close = delta is not None and np.all(delta <= absolute + tolerance * abs(values))
+                valid = bool(values[0] + values[1] > 0 and balance <= absolute + tolerance * abs(values[2]) and result.residual <= tolerance)
+                history.append(
+                    dict(
+                        level=level,
+                        element_order=options.get("order", 1),
+                        check=check,
+                        cells=len(mesh.cells),
+                        spacing=step.tolist(),
+                        depth=depth.tolist(),
+                        angular_order=order,
+                        areas=values.tolist(),
+                        change=None if delta is None else delta.tolist(),
+                        balance=float(balance),
+                        residual=float(result.residual),
+                        passed=bool(valid and close),
+                    )
+                )
+                if not (hp and check == "mesh" and options.get("order", 1) == 1 and balance > absolute + tolerance * abs(values[2])):
+                    break
+                options.update(order=2, local_order=True)
+                previous = None
+                stable = 0
             if check == "mesh":
                 baseline = result
                 previous = values
@@ -281,3 +353,121 @@ def verify_scattering(*, wavelength, material, size, spacing, pml_depth, toleran
     if baseline is None:
         raise ValueError("Initial scattering grid exceeds the cell limit")
     return dict(result=baseline, history=history, passed=reason == "target met", reason=reason)
+
+
+def verify_network(*, scattering, lossless=False, tolerance=1e-3) -> dict[str, object]:
+    """Screen a reciprocal power-normalized optical network for physical consistency.
+
+    Parameters
+    ----------
+    scattering : array_like, shape (N,N)
+        Complex matrix in consistently phased reciprocal channel bases.
+    lossless : bool
+        Require completeness and power conservation across all channels.
+    tolerance : float
+        Absolute tolerance on amplitude reciprocity and fractional power.
+
+    Returns
+    -------
+    dict
+        Maximum reciprocity defect, worst coherent excess power, maximum
+        absolute power defect and pass status. Missing radiation channels
+        can mimic loss. This test does not certify mesh convergence.
+    """
+    matrix = np.asarray(scattering, dtype=complex)
+    if matrix.ndim != 2 or not len(matrix) or matrix.shape[0] != matrix.shape[1] or not np.isfinite(matrix).all():
+        raise ValueError("Expected a finite nonempty square S matrix.")
+    if type(lossless) is not bool or not np.isscalar(tolerance) or not np.isfinite(tolerance) or tolerance < 0:
+        raise ValueError("Choose a finite nonnegative tolerance and Boolean lossless flag.")
+    powers = np.linalg.svd(matrix, compute_uv=False) ** 2
+    reciprocity = float(np.max(abs(matrix - matrix.T)))
+    excess = max(0.0, float(powers[0] - 1))
+    defect = float(np.max(abs(powers - 1)))
+    passed = max(reciprocity, defect if lossless else excess) <= tolerance
+    return dict(reciprocity=reciprocity, excess=excess, defect=defect, passed=bool(passed))
+
+
+def refinement_estimate(*, spacings, values, order_tolerance=0.25) -> dict[str, object]:
+    """Estimate a scalar continuum limit on a geometric family of grids.
+
+    Parameters
+    ----------
+    spacings : array_like, shape (N,)
+        At least four strictly decreasing positive spacings in metres.
+        Use the same geometry, boundary conditions, approximation order,
+        time step and uniform refinement ratio throughout.
+    values : array_like, shape (N,)
+        Real scalar estimates of the same physical observable, coarse
+        to fine, in consistent units.
+    order_tolerance : float
+        Maximum absolute difference of successive observed orders for
+        extrapolation. Compare the observed order with theory separately.
+
+    Returns
+    -------
+    dict
+        Observed orders, Richardson limit and absolute correction in
+        observable units. Unstable or oscillating histories report a
+        reason and no estimate. The correction is not a confidence bound.
+        Do not use element counts as a proxy for spacing on adaptive grids.
+    """
+    steps = _real(values=spacings, name="spacings")
+    samples = _real(values=values, name="values")
+    if steps.ndim != 1 or len(steps) < 4 or samples.shape != steps.shape or np.any(steps <= 0) or np.any(np.diff(steps) >= 0):
+        raise ValueError("Supply at least four decreasing positive spacings and matching samples.")
+    if not np.isscalar(order_tolerance) or not np.isfinite(order_tolerance) or order_tolerance < 0:
+        raise ValueError("Choose a finite nonnegative order tolerance.")
+    ratios = steps[:-1] / steps[1:]
+    if not np.isfinite(ratios).all() or ratios[0] < 1.1 or not np.allclose(ratios, ratios[0], rtol=1e-6, atol=0):
+        raise ValueError("Use a common refinement ratio of at least 1.1.")
+    differences = np.diff(samples)
+    scale = np.maximum(abs(samples[:-1]), abs(samples[1:]))
+    unavailable = dict(limit=None, correction=None, orders=[])
+    if not np.isfinite(differences).all() or np.any(abs(differences) <= 32 * np.finfo(float).eps * scale):
+        return dict(unavailable, reason="Unresolved changes")
+    if np.any(np.signbit(differences) != np.signbit(differences[0])):
+        return dict(unavailable, reason="Oscillating changes")
+    orders = -np.diff(np.log(abs(differences))) / np.log(ratios[0])
+    if np.any(orders <= 0) or np.max(abs(np.diff(orders))) > order_tolerance:
+        return dict(unavailable, orders=orders.tolist(), reason="Unstable order")
+    correction = differences[-1] / np.expm1(orders[-1] * np.log(ratios[-1]))
+    limit = samples[-1] + correction
+    if not np.isfinite([limit, correction]).all():
+        return dict(unavailable, reason="Unresolved limit")
+    return dict(limit=float(limit), correction=float(abs(correction)), orders=orders.tolist(), reason="Stable observed order")
+
+
+def estimate_mode_errors(*, results, spacings, minimum_overlap=0.95, order_tolerance=0.25) -> dict[str, object]:
+    """Estimate mesh corrections to real modal indices and pair splitting.
+
+    Parameters
+    ----------
+    results : sequence of VectorModes
+        At least four solutions of the same model at one wavelength,
+        ordered coarse to fine. Use the same polynomial order and domain.
+    spacings : array_like
+        Physical mesh spacings in metres on uniformly scaled grids.
+    minimum_overlap : float
+        Minimum accepted field or degenerate subspace overlap.
+    order_tolerance : float
+        Allowed variation in the observed convergence order.
+
+    Returns
+    -------
+    dict
+        Dimensionless Richardson estimates for each real index and, for
+        two modes, absolute real splitting. Unstable sequences include a
+        reason instead of a correction. These exclude material, domain,
+        and model errors and are not confidence bounds.
+    """
+    if len(results) < 4 or any(mode.wavelength != results[0].wavelength or len(mode.effective_indices) != len(results[0].effective_indices) for mode in results):
+        raise ValueError("Use four or more refinements at a fixed wavelength and mode count.")
+    if any(not mode.resolved_modes().all() for mode in results):
+        raise ValueError("Check residuals and absorber localization before estimating mesh errors.")
+    aligned = track_modes(results=results, minimum_overlap=minimum_overlap)
+    indices = np.array([mode.effective_indices.real for mode in aligned])
+    estimates = [refinement_estimate(spacings=spacings, values=values, order_tolerance=order_tolerance) for values in indices.T]
+    splitting = None
+    if indices.shape[1] == 2:
+        splitting = refinement_estimate(spacings=spacings, values=abs(indices[:, 0] - indices[:, 1]), order_tolerance=order_tolerance)
+    return dict(indices=estimates, splitting=splitting)

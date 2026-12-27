@@ -9,12 +9,18 @@
 #include <Eigen/IterativeLinearSolvers>
 #include <tuple>
 #include <functional>
+#include <stdexcept>
 #include <string>
 #include <cstdint>
 #include <utility>
 #include <vector>
 
 namespace optifem {
+struct ConvergenceError : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
+
+
 using Points = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
 using Cells = Eigen::Matrix<std::int64_t, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
 using Matrix = Eigen::MatrixXd;
@@ -78,6 +84,7 @@ class Space {
     Eigen::VectorXi face_indices(const std::string &name) const;
     Vector quality() const;
     Space refine(const Eigen::VectorXi &marked) const;
+    int refinement_prefix(const Eigen::VectorXi &ranked, int limit, int nodes) const;
     Space optimized(int passes) const;
     const Eigen::VectorXi &parents() const { return parents_; }
     const Eigen::VectorXi &face_parents() const { return face_parents_; }
@@ -170,6 +177,7 @@ class Sample {
         bool callback = false;
         bool layer = false;
         bool fitted = false;
+        bool circular_footprint = false;
     };
     struct Field {
         Distance distance;

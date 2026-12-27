@@ -91,3 +91,35 @@ def test_adaptive_fiber() -> None:
     assert result.field @ (result.space.mass() @ result.field) == pytest.approx(1)
     with pytest.raises(ValueError):
         mesh.quadratic().refine(marked=[0])
+
+
+def test_flux_tensor():
+    """Choose the normal to a shared oblique facet and ignore constant flux."""
+    points = np.array([[0, 0, 0], [1, 1, 0], [0, 0, 1], [0, 1, 0], [1, 0, 0]], float)
+    settings = dict(points=points, cells=[[0, 1, 2, 3], [0, 1, 2, 4]], marked=[1, 0])
+    metric = fem.flux_metric(**settings, flux=[[0, 1, 0], [1, 0, 0]])
+    np.testing.assert_allclose(metric[0], np.eye(3) + 1.5 * np.outer([1, -1, 0], [1, -1, 0]))
+    np.testing.assert_allclose(metric[0], metric[1])
+    flat = fem.flux_metric(**settings, flux=[[0, 1, 0], [0, 1, 0]])
+    np.testing.assert_array_equal(flat[0], np.eye(3))
+    with pytest.raises(ValueError):
+        fem.flux_metric(**settings, flux=[[np.nan, 1, 0], [0, 1, 0]])
+
+
+def test_unstructured_guide():
+    """Keep distinct disks, recover area, and resolve shorter optical lengths."""
+    guide = fem.Waveguide(size=[3e-6, 2e-6], background=1.0)
+    for sign in (-1, 1):
+        guide.add_circle(name=str(sign), radius=0.42e-6, position=(sign * 0.5e-6, 0), material=2.0)
+    errors = []
+    for level in (16, 32, 64):
+        section = guide.mesh(resolution=level, unstructured=True)
+        assert set(section.labels) == {0, 1, 2}
+        assert section.space.measures.sum() == pytest.approx(6e-12, abs=1e-24)
+        errors.append(abs(section.space.measures[section.labels == 1].sum() / (np.pi * (0.42e-6) ** 2) - 1))
+    assert errors[0] > errors[1] > errors[2] and errors[2] < 0.003
+    coarse = guide.mesh(resolution=12, unstructured=True, mesh_wavelength=2e-6)
+    fine = guide.mesh(resolution=12, unstructured=True, mesh_wavelength=1e-6)
+    assert len(fine.labels) > len(coarse.labels)
+    with pytest.raises(ValueError, match="budget"):
+        guide.mesh(resolution=64, unstructured=True, max_triangles=100)

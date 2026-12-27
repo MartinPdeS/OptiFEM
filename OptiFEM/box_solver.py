@@ -82,3 +82,62 @@ class BoxPoisson:
         for axis in reversed(range(3)):
             self._sine(data=interior, axis=axis)
         return field
+
+    def solve_layers(self, *, source, coefficients, axis=2, boundary=0.0):
+        """Solve an interface-aligned stack with continuous normal flux.
+
+        Parameters
+        ----------
+        source : array_like
+            Nodal power or charge density broadcastable to the full grid.
+        coefficients : array_like
+            Positive conductivity (W/m/K) or permittivity (F/m) for each
+            interval along the stacking axis, length shape[axis] - 1.
+        axis : int
+            Stacking direction, 0, 1 or 2.
+        boundary : array_like
+            Dirichlet data (K or V) broadcastable to the grid.
+
+        Returns
+        -------
+        ndarray
+            Temperature or potential in original grid order. The transverse
+            sine transform reduces the P1 equations to independent symmetric
+            tridiagonal systems. Storage is linear in grid size.
+        """
+        if type(axis) is not int or axis not in (0, 1, 2):
+            raise ValueError("Choose stacking axis 0, 1 or 2.")
+        material = _real(values=coefficients, name="coefficients")
+        if material.shape != (self.shape[axis] - 1,) or np.any(material <= 0):
+            raise ValueError("Use one positive coefficient per layer interval.")
+        field = np.broadcast_to(_real(values=boundary, name="boundary"), self.shape).copy()
+        stack = np.moveaxis(field, axis, 0)
+        interior = stack[1:-1, 1:-1, 1:-1]
+        interior[:] = np.moveaxis(np.broadcast_to(_real(values=source, name="source"), self.shape), axis, 0)[1:-1, 1:-1, 1:-1]
+        normal = material / self.spacing[axis] ** 2
+        transverse = (material[1:] + material[:-1]) / 2
+        interior[0] += normal[0] * stack[0, 1:-1, 1:-1]
+        interior[-1] += normal[-1] * stack[-1, 1:-1, 1:-1]
+        directions = [i for i in range(3) if i != axis]
+        for local, direction in enumerate(directions, 1):
+            values = np.moveaxis(stack, local, -1)
+            rows = np.moveaxis(interior, local, -1)
+            weights = transverse[:, None] / self.spacing[direction] ** 2
+            rows[..., 0] += weights * values[1:-1, 1:-1, 0]
+            rows[..., -1] += weights * values[1:-1, 1:-1, -1]
+        for local in (1, 2):
+            self._sine(data=interior, axis=local)
+        spectrum = self._spectra[directions[0]][:, None] + self._spectra[directions[1]]
+        inverse = np.empty(interior.shape)
+        for i, row in enumerate(interior):
+            diagonal = transverse[i] * spectrum + normal[i] + normal[i + 1]
+            if i:
+                diagonal -= normal[i] ** 2 * inverse[i - 1]
+                row += normal[i] * interior[i - 1]
+            inverse[i] = 1 / diagonal
+            row *= inverse[i]
+        for i in range(len(interior) - 2, -1, -1):
+            interior[i] += normal[i + 1] * inverse[i] * interior[i + 1]
+        for local in (2, 1):
+            self._sine(data=interior, axis=local)
+        return field

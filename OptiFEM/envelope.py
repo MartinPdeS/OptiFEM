@@ -4,7 +4,7 @@ import numpy as np
 from .core.arrays import _numeric, _real
 
 
-def propagate_envelope(*, pulse, interval, length, steps, dispersion, nonlinearity, gain=0.0, delayed=0.0, response=None):
+def propagate_envelope(*, pulse, interval, length, steps, dispersion, nonlinearity, gain=0.0, delayed=0.0, response=None) -> np.ndarray:
     """Propagate a periodic scalar pulse with a symmetric split-step Fourier scheme.
 
     Parameters

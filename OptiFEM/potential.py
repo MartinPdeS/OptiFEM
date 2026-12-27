@@ -5,6 +5,7 @@ from .forms import AffineElements
 from .mixed import ConstrainedSystem
 from .space import FunctionSpace
 from .core.arrays import _real
+from ._native import ConvergenceError
 
 
 def acoustic_pressure(*, space: FunctionSpace, frequency: float, speed: float, drive: str, pressure: complex = 1, loss: float = 0) -> np.ndarray:
@@ -40,7 +41,7 @@ def acoustic_pressure(*, space: FunctionSpace, frequency: float, speed: float, d
     return system.solve(rhs=np.zeros(len(space.points), complex)).values
 
 
-def magnetostatic_2d(*, space: FunctionSpace, permeability, current_density, grounded=None):
+def magnetostatic_2d(*, space: FunctionSpace, permeability, current_density, grounded=None) -> tuple[np.ndarray, np.ndarray]:
     """Solve for axial magnetic vector potential in a z-invariant cross section.
 
     Parameters
@@ -75,3 +76,47 @@ def magnetostatic_2d(*, space: FunctionSpace, permeability, current_density, gro
     potential = system.solve(rhs=space.integral_weights(coefficient=source)).values
     gradient = AffineElements(space=space).gradient(values=potential)
     return potential, np.column_stack((gradient[:, 1], -gradient[:, 0]))
+
+
+def acoustic_resonance(*, space, speed, target, tolerance=1e-8, iterations=80) -> tuple[float, np.ndarray, float]:
+    """Find a nearby rigid-wall acoustic resonance by shifted inverse iteration.
+
+    Parameters
+    ----------
+    space : FunctionSpace
+        Connected triangular or tetrahedral cavity in metres.
+    speed : float
+        Homogeneous sound speed in m/s.
+    target : float
+        Positive shift in Hz, away from exact discrete eigenvalues.
+    tolerance : float
+        Relative algebraic residual threshold.
+    iterations : int
+        Upper bound on inverse iterations using a single sparse factor.
+
+    Returns
+    -------
+    tuple
+        Frequency in Hz, real pressure mode normalized to unit peak
+        magnitude, and relative residual. A repeated eigenspace can yield
+        any linear combination. Check mesh convergence independently.
+    """
+    if not (0 < speed < np.inf and 0 < target < np.inf and 0 < tolerance < 1 and type(iterations) is int and iterations > 0):
+        raise ValueError("Check shift, sound speed and iteration controls")
+    stiffness = space.stiffness()
+    mass = space.mass()
+    factor = (stiffness - mass * (2 * np.pi * target / speed) ** 2).factorize()
+    ones = np.ones(len(space.points))
+    weights = mass @ ones
+    values = np.random.default_rng(42).standard_normal(len(ones))
+    for _ in range(iterations):
+        values = factor.solve(rhs=mass @ values)
+        values -= weights @ values / weights.sum()
+        values /= np.max(abs(values))
+        stiff = stiffness @ values
+        inertia = mass @ values
+        eigenvalue = (values @ stiff) / (values @ inertia)
+        residual = np.linalg.norm(stiff - eigenvalue * inertia) / np.linalg.norm(stiff)
+        if eigenvalue > 0 and residual < tolerance:
+            return float(speed * np.sqrt(eigenvalue) / (2 * np.pi)), values, float(residual)
+    raise ConvergenceError("Acoustic inverse iteration did not converge. Change the shift or increase iterations.")

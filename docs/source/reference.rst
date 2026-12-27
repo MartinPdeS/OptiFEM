@@ -44,6 +44,15 @@ Three-dimensional electromagnetic scattering
 
 .. autofunction:: OptiFEM.solve_maxwell_3d
 
+.. autofunction:: OptiFEM.solve_tem_network
+
+.. autoclass:: OptiFEM.TEMNetwork
+   :members:
+
+.. autofunction:: OptiFEM.verify_network
+
+.. autofunction:: OptiFEM.refinement_estimate
+
 .. autofunction:: OptiFEM.sweep_maxwell_3d
 
 .. autoclass:: OptiFEM.Scattering3D

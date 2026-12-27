@@ -19,16 +19,29 @@ def dispersion(*, wavelengths: ArrayLike, effective_indices: ArrayLike) -> tuple
     -------
     velocity, beta2 : ndarray
         Group velocity in m/s and second frequency derivative in s²/m.
-        Endpoint estimates are one-sided. Check wavelength-grid convergence.
+        Local polynomials use up to five samples. Endpoints are one-sided. Check wavelength-grid convergence.
     """
     grid = _real(values=wavelengths, name="wavelengths")
     indices = _numeric(values=effective_indices, name="effective_indices")
     if grid.ndim != 1 or grid.size < 3 or grid.min() <= 0 or np.any(np.diff(grid) <= 0) or indices.ndim not in (1, 2) or indices.shape[0] != len(grid):
         raise ValueError("Expected increasing positive wavelengths and matching modes")
     omega = 2 * np.pi * 299792458 / grid
-    beta = 2 * np.pi * indices.real / (grid if indices.ndim == 1 else grid[:, None])
-    slope = np.gradient(beta, omega, axis=0, edge_order=2)
-    return 1 / slope, np.gradient(slope, omega, axis=0, edge_order=2)
+    # Remove the exactly linear carrier before fitting beta. Differentiating
+    # a first-difference array twice biases the first and last two samples.
+    slope = np.empty_like(indices.real)
+    curvature = np.empty_like(slope)
+    count = min(5, len(grid))
+    for i, frequency in enumerate(omega):
+        start = min(max(i - count // 2, 0), len(grid) - count)
+        local = slice(start, start + count)
+        offset = omega[local] - frequency
+        scale = abs(offset).max()
+        weights = omega[local] if indices.ndim == 1 else omega[local, None]
+        reduced = weights * (indices[local].real - indices[i].real)
+        polynomial = np.linalg.solve(np.vander(offset / scale, N=count, increasing=True), reduced)
+        slope[i] = (indices[i].real + polynomial[1] / scale) / 299792458
+        curvature[i] = 2 * polynomial[2] / (scale**2 * 299792458)
+    return 1 / slope, curvature
 
 
 def group_index(*, wavelengths: ArrayLike, effective_indices: ArrayLike) -> np.ndarray:

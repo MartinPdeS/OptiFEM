@@ -7,7 +7,7 @@ from .space import FunctionSpace
 from .core.arrays import _coefficient, _real
 
 
-def duct_flow(*, space: FunctionSpace, viscosity, pressure_drop_per_length: float):
+def duct_flow(*, space: FunctionSpace, viscosity, pressure_drop_per_length: float) -> tuple[np.ndarray, float]:
     """Solve fully developed laminar flow in a straight no-slip duct.
 
     Parameters
@@ -37,7 +37,7 @@ def duct_flow(*, space: FunctionSpace, viscosity, pressure_drop_per_length: floa
     return velocity, float(weights @ velocity)
 
 
-def carrier_transport(*, space: FunctionSpace, potential, mobility, contacts: dict, thermal_voltage: float, species: str = "electron"):
+def carrier_transport(*, space: FunctionSpace, potential, mobility, contacts: dict, thermal_voltage: float, species: str = "electron") -> tuple[np.ndarray, np.ndarray]:
     """Solve steady single-carrier drift diffusion at a prescribed bias.
 
     Parameters

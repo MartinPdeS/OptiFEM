@@ -16,7 +16,27 @@ def test_study(study):
     json.dumps(report, allow_nan=False)
     alternate = run_experiment(study=study, parameters=catalog()[study]["preset"])
     assert metrics != alternate["metrics"]
-    if study == "trap":
+    if study == "wake":
+        frames = np.asarray(report["movie"]["frames"])
+        assert frames.shape == (32, 60, 120)
+        assert np.all(np.diff(report["movie"]["times"]) > 0)
+        assert np.std(frames[-1] - frames[0]) > 1
+        assert abs(values[-1] - values[-2]) < 0.1
+    elif study == "gpu":
+        assert values[-1] == pytest.approx(300 * 60 / 4180, rel=3e-4)
+    elif study == "sorting":
+        assert alternate["values"][-1] == pytest.approx(-values[-1])
+    elif study == "nanothermal":
+        assert values[-1] == pytest.approx(metrics["Absorbed (µW)"] * 1e-6 / (4 * np.pi * 0.6 * 15e-9), rel=0.001)
+    elif study == "flow_trap":
+        assert values[-1] == pytest.approx(6 * np.pi * 0.001 * 60 / 6 * (1 - np.exp(-5)), rel=0.001)
+    elif study == "biosensor":
+        assert values[-1] == pytest.approx(1550 * 0.12 * 0.01 / 1.33 * (1 - np.exp(-8)), rel=0.001)
+    elif study == "bimorph":
+        assert values[-1] == pytest.approx((1 - np.cos(157.5 * 0.0004)) * 1e6 / 157.5, rel=1e-6)
+    elif study == "spiral":
+        assert abs(values[-1] - values[-2]) < abs(values[-2] - values[-3]) / 3
+    elif study == "trap":
         assert values[-1] == pytest.approx(metrics["Exact (pN/µm)"], rel=0.001)
         assert np.all(np.diff(report["trajectory"]["x"]) < 0)
         assert alternate["trajectory"]["time_ms"][-1] == pytest.approx(2 * report["trajectory"]["time_ms"][-1])
@@ -69,3 +89,13 @@ def test_invalid_controls(parameters):
     """Reject unsupported controls before allocating a dipole system."""
     with pytest.raises(ValueError):
         run_experiment(study="ensemble", parameters=parameters)
+
+
+def test_detector_scaling():
+    """Power is linear and returned reports cannot modify cached flow data."""
+    first = run_experiment(study="sheath")
+    first["channel"]["widths"][0] = None
+    second = run_experiment(study="sheath", parameters={"power": 2})
+    np.testing.assert_allclose(second["channel"]["signal"], 2 * np.asarray(first["channel"]["signal"]))
+    assert second["channel"]["widths"][0] is not None
+    assert second["channel"]["points"] == first["channel"]["points"]

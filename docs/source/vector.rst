@@ -139,3 +139,73 @@ cellwise constant tensors. The longitudinal unknown is
 nonzero propagation constant. A complex shift-invert subspace iteration
 solves for squared effective index. For related weak-form derivations see
 the `DOLFINx waveguide example <https://docs.fenicsproject.org/dolfinx/v0.7.2/python/demos/demo_half_loaded_waveguide.html>`_.
+
+Resolve a small modal splitting
+-------------------------------
+
+For a smooth mode, ``order=3`` gives three oriented transverse traces per
+edge, six interior transverse functions and a ten-function cubic longitudinal
+space. The 12-point rule integrates degree-six products on straight cells.
+Curved geometry remains quadratic. Refine both the geometry and the field
+when comparing a small difference of large indices.
+
+.. code-block:: python
+
+   import OptiFEM as fem
+
+   guide = fem.Waveguide(size=(6e-6, 5e-6), background=1.44)
+   guide.add_ellipse(name="core", radii=(1.1e-6, 0.85e-6), material=1.50)
+   study = guide.verify(
+       wavelength=1.55e-6, target_index=1.47, count=2,
+       curved=True, order=3, resolutions=[8, 12, 16, 20],
+       index_tolerance=1e-5, splitting_tolerance=1e-7,
+       check_order=True, stop_when_stable=True,
+   )
+   print(study.report())
+   print(study.modes.birefringence)
+
+The splitting tolerance is an absolute change in the dimensionless gap
+between the real parts of two indices. Confirm that these are orthogonal
+polarizations of the same spatial mode. The same calculation also applies
+to even and odd supermodes, where the physical interpretation differs.
+The mesh check needs two successive changes below tolerance. Inspect the
+domain and order checks separately. A failed check calls for more work
+before quoting digits.
+
+Use ``curved=True`` on separated circular or elliptical inclusions without
+mirror cuts or Boolean operations. Interface nodes are projected onto the
+ellipse. The field order is independent of this map. Use the existing
+radial geometry option for a concentric fiber.
+
+For a leaky guide use ``guide.optimize_pml`` with a loss tolerance in dB/m.
+Add ``relative_loss_tolerance=0.01`` to require stability to one percent
+per tracked branch. A pair of zero losses cannot establish relative accuracy.
+When selecting two modes, pass ``splitting_tolerance`` as well. The candidate
+ranking includes both changes. Inspect the width, strength and domain
+perturbations before interpreting weak attenuation. The ``pml="auto"``
+solve raises if the selected candidate fails verification.
+
+Follow an avoided crossing
+--------------------------
+
+.. code-block:: python
+
+   from functools import partial
+   import numpy as np
+
+   solve = partial(guide.solve, target_index=1.47, resolution=16,
+                   count=2, curved=True, order=2)
+   modes = fem.adaptive_mode_sweep(
+       solve=solve, wavelengths=np.linspace(1.50e-6, 1.60e-6, 7),
+       minimum_overlap=0.95, max_depth=8,
+   )
+   wavelengths = np.array([mode.wavelength for mode in modes])
+   indices = np.stack([mode.effective_indices for mode in modes])
+   velocity, beta2 = fem.dispersion(wavelengths=wavelengths, effective_indices=indices)
+   print(velocity[:, 0], beta2[:, 0])  # m/s and s²/m
+
+Weak overlap or a reversal in the real index ordering triggers bisection.
+At degeneracy, only the joint subspace can be identified. Recheck with
+a smaller initial step to detect narrow crossings that went unsampled.
+Local fits use up to five frequencies. Compare derivatives over multiple
+wavelength spacings and mesh levels, especially near one-sided endpoints.

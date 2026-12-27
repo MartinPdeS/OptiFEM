@@ -4,6 +4,7 @@ from copy import copy
 from dataclasses import dataclass
 import numpy as np
 from .multiphysics import CurrentSolver, ThermalSolver, StaticField
+from ._native import ConvergenceError
 
 
 @dataclass(frozen=True)
@@ -64,4 +65,4 @@ def electrothermal(*, electrical: CurrentSolver, thermal: ThermalSolver, resisti
         if defects[-1] <= tolerance:
             return ElectrothermalResult(current, temperature, tuple(defects))
         previous += relaxation * change
-    raise RuntimeError(f"Electrothermal feedback failed to converge in {iterations} steps (defect {defects[-1]:.3g} K)")
+    raise ConvergenceError(f"Electrothermal feedback failed to converge in {iterations} steps (defect {defects[-1]:.3g} K)")

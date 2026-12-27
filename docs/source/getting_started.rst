@@ -62,3 +62,18 @@ Troubleshooting
   interfaces with very small features.
 * **Singular diffusion system.** Each disconnected component needs positive
   absorption or a boundary that leaks light.
+
+
+Find solvers by domain
+----------------------
+
+Domain modules expose the same objects as the top-level API. A coupled
+model can import each stage from its own domain.
+
+.. code-block:: python
+
+   from OptiFEM.electromagnetics import solve_scattering_3d
+   from OptiFEM.electrostatics import CurrentSolver, ElectrostaticSolver
+   from OptiFEM.fluidics import laminar_flow, trace_particles
+   from OptiFEM.photonics import Waveguide, MaxwellSolver
+   from OptiFEM.thermal import ThermalSolver

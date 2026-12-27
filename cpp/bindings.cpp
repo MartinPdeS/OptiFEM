@@ -9,6 +9,7 @@
 #include <limits>
 
 namespace py = pybind11;
+#include "planar.hpp"
 using namespace optifem;
 using Release = py::call_guard<py::gil_scoped_release>;
 
@@ -172,6 +173,8 @@ template <class Scalar> void bind_operator(py::module_ &module, const char *name
 }
 
 PYBIND11_MODULE(_native, module) {
+    py::register_exception<ConvergenceError>(module, "ConvergenceError", PyExc_RuntimeError);
+    bind_planar(module);
     module.def("tetra_edges", &tetra_edges, Release(),
                "Return unique sorted edges and six edge IDs per tetrahedron.");
     py::class_<EdgePattern>(module, "EdgePattern",
@@ -239,6 +242,8 @@ PYBIND11_MODULE(_native, module) {
         .def("apply", &Space::apply, Release())
         .def("quality", &Space::quality, Release())
         .def("refine", &Space::refine, Release())
+        .def("refinement_prefix", &Space::refinement_prefix, py::arg("ranked"), py::arg("limit"),
+             py::arg("nodes") = std::numeric_limits<int>::max(), Release())
         .def("optimized", &Space::optimized, Release())
         .def("indicators", &Space::indicators, Release())
         .def_property_readonly("parents", &Space::parents, py::return_value_policy::reference_internal)
@@ -331,6 +336,7 @@ PYBIND11_MODULE(_native, module) {
         .def("refine_interface", &Sample::refine_interface)
         .def("refine_region", &Sample::refine_region)
         .def("set_spacing", &Sample::set_spacing)
+        .def_property_readonly_static("preserves_mesh_planes", [](py::object) { return true; })
         .def("add_footprint", &Sample::add_footprint)
         .def("mesh_memberships", [](const Sample &source, Sample::Position resolution, int budget,
                                      const std::vector<double> &planes, int workers, int passes) {
@@ -345,12 +351,13 @@ PYBIND11_MODULE(_native, module) {
             return std::make_pair(std::move(space), std::move(masks));
         }, py::arg("resolution"), py::arg("budget"), py::arg("planes"),
            py::arg("workers") = 1, py::arg("passes") = 0)
-        .def("mesh", [](const Sample &source, Sample::Position resolution, int workers, int optimize) {
+        .def("mesh", [](const Sample &source, Sample::Position resolution, int workers, int optimize,
+                        int budget) {
             // Snapshot while holding the GIL so edits cannot race a long mesh build.
             Sample snapshot(source);
             py::gil_scoped_release release;
-            return snapshot.mesh(resolution, workers, optimize);
-        });
+            return snapshot.mesh(resolution, workers, optimize, budget);
+        }, py::arg("resolution"), py::arg("workers"), py::arg("optimize"), py::arg("budget") = 0);
 
     py::class_<SymmetricSolver>(module, "SymmetricSolver")
         .def(py::init([](const SparseOperator<double> &op, const std::string &method,

@@ -4,6 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 import numpy as np
 from .core.tetrahedra import TetrahedralMesh
+from .core.planar import fill_planar
 from numpy.typing import ArrayLike
 from . import _native
 from .space import FunctionSpace
@@ -358,7 +359,17 @@ class Sample:
             )
         if vertices.ndim != 2 or vertices.shape[1] != 3:
             raise ValueError("Invalid STL vertices")
-        self._sample.add_surface(name, vertices * scale + _geometry(values=offset, name="offset"))
+        from .mesh_checks import validate_surface
+
+        world = vertices * scale + _geometry(values=offset, name="offset")
+        if len(world) % 3:
+            raise ValueError("Incomplete STL triangle.")
+        report = validate_surface(triangles=world.reshape(-1, 3, 3))
+        # Solid-angle membership ignores a global sign. Mixed shell signs
+        # can fill an intended cavity, so require explicit review instead.
+        if 0 < len(report["reversed_shell_seeds"]) < report["shells"]:
+            raise ValueError("Inconsistent shell winding. Review nesting and orient the STL surfaces.")
+        self._sample.add_surface(name, world)
 
     def combine(self, *, name: str, first: str, second: str, operation: str) -> None:
         """Replace two inclusions with a new region before setting refinement.
@@ -416,7 +427,7 @@ class Sample:
             _length(value=transition),
         )
 
-    def mesh(self, *, resolution: ArrayLike, workers: int = 1, optimize: int = 0, order: int = 1) -> FunctionSpace:
+    def mesh(self, *, resolution: ArrayLike, workers: int = 1, optimize: int = 0, order: int = 1, max_cells: int | None = None) -> FunctionSpace:
         """Generate a conforming tetrahedral mesh in C++.
 
         Parameters
@@ -429,6 +440,9 @@ class Sample:
             Number of smoothing and local flip passes after fitting.
         order : {1, 2}
             Add straight edge midpoints after fitting for quadratic fields.
+        max_cells : int, optional
+            Cap tetrahedra during generation. If required splits exceed the
+            limit, raise OverflowError. This does not bound bytes or degrees of freedom.
 
         Returns
         -------
@@ -443,7 +457,14 @@ class Sample:
             spacing = np.full(3, spacing)
         if spacing.shape != (3,):
             raise ValueError("resolution must be scalar or a vector of length three")
-        space = FunctionSpace._from_native(space=self._sample.mesh(spacing, workers, optimize))
+        if max_cells is not None and (isinstance(max_cells, bool) or not isinstance(max_cells, (int, np.integer)) or not 1 <= max_cells <= 2**31 - 1):
+            raise ValueError("max_cells must be a positive 32-bit integer.")
+        try:
+            space = FunctionSpace._from_native(space=self._sample.mesh(spacing, workers, optimize, int(max_cells or 0)))
+        except OverflowError as error:
+            if max_cells is None:
+                raise
+            raise OverflowError(f"Mesh generation stopped with max_cells={max_cells}. {error}") from error
         return space if order == 1 else space.quadratic()
 
 
@@ -477,7 +498,7 @@ def from_gmsh(*, model, scale: float = 1.0) -> FunctionSpace:
     return from_tetrahedra(mesh=TetrahedralMesh.from_gmsh(model=model, scale=_length(value=scale)))
 
 
-def from_tetrahedra(*, mesh, check_topology=False):
+def from_tetrahedra(*, mesh, check_topology=False) -> FunctionSpace:
     """Build a finite element space from a Scientific-Mesh SI snapshot.
 
     Parameters
@@ -486,7 +507,9 @@ def from_tetrahedra(*, mesh, check_topology=False):
         Linear or quadratic geometry, including compact volume labels.
     check_topology : bool
         Check shared faces, repeated cells and quadratic edge ownership
-        before assembly. Requires additional memory for the face table.
+        before assembly. For quadratic cells also require positive
+        Bernstein bounds on the Jacobian throughout each element.
+        Requires additional memory for the face table.
 
     Returns
     -------
@@ -497,6 +520,10 @@ def from_tetrahedra(*, mesh, check_topology=False):
         report = mesh.topology()
         if not report["valid"]:
             raise ValueError(f"Inconsistent tetrahedral connectivity: {report}")
+        if mesh.cells.shape[1] == 10:
+            suspect = np.flatnonzero(mesh.jacobian_bounds()[:, 0] <= 0)
+            if suspect.size:
+                raise ValueError(f"Cannot certify a positive Jacobian for {suspect.size} tetrahedra, starting at cell {suspect[0]}. Check curvature or refine before assembly.")
     points, cells, labels, names = mesh.points, mesh.cells, mesh.labels, list(mesh.names)
     if cells.shape[1] == 4:
         return FunctionSpace._from_native(space=_native.Space(points, cells, labels, names))
@@ -537,3 +564,130 @@ def rectangle_mesh(*, size: ArrayLike, shape: tuple[int, int], workers: int = 1)
     first = np.arange(x.size).reshape(x.shape)[:-1, :-1].ravel()
     cells = np.vstack([first[:, None] + offset for offset in [[0, 1, nx + 2], [0, nx + 2, nx + 1]]])
     return FunctionSpace(points=np.column_stack((x.ravel(), y.ravel())), cells=cells, workers=workers)
+
+
+def inclusion_mesh(*, size, centers, radii, spacing, targets, max_triangles=200000, seeds=None, curved=False) -> FunctionSpace | None:
+    """Fit separated elliptical inclusions in a centered rectangle.
+
+    Parameters
+    ----------
+    size : array_like, shape (2,)
+        Domain dimensions in metres.
+    centers, radii : array_like, shape (N,2)
+        Ellipse centers and positive semiaxes in metres.
+    spacing : float
+        Maximum nominal background spacing in metres.
+    targets : array_like, shape (N,)
+        Requested inclusion boundary spacing in metres.
+    max_triangles : int
+        Hard triangle budget.
+    curved : bool, optional
+        Elevate to six-node triangles and project shared interface nodes onto the ellipses.
+    seeds : pair of arrays, optional
+        X and Y coordinates in metres where field indicators request
+        smaller local spacing.
+
+    Returns
+    -------
+    FunctionSpace or None
+        Labeled linear or curved mesh. Zero is background. Returns None for
+        touching or overlapping bounding rectangles and boundary contact
+        so the caller can use a Boolean mesher instead.
+    """
+    if type(curved) is not bool:
+        raise ValueError("Choose curved geometry on or off.")
+    lengths = _real(values=size, name="size")
+    origins = _real(values=centers, name="centers")
+    axes = _real(values=radii, name="radii")
+    steps = _real(values=targets, name="targets")
+    if lengths.shape != (2,) or np.any(lengths <= 0) or axes.ndim != 2 or axes.shape[1] != 2 or not len(axes) or origins.shape != axes.shape or steps.shape != (len(axes),) or np.any(axes <= 0) or np.any(steps <= 0) or not 0 < spacing < np.inf or type(max_triangles) is not int or max_triangles < 1:
+        raise ValueError("Check domain, ellipse dimensions, spacing and triangle budget.")
+    clearance = (lengths / 2 - abs(origins) - axes).min(axis=1)
+    for index in range(len(axes)):
+        gaps = (abs(origins - origins[index]) - axes - axes[index]).max(axis=1)
+        gaps[index] = np.inf
+        clearance[index] = min(clearance[index], gaps.min())
+    if np.any(clearance <= 0):
+        return None
+    local = np.minimum(np.minimum(steps, spacing), np.maximum(clearance / 2, steps / 4))
+    divisions = np.ceil(lengths / spacing)
+    counts = 4 * np.maximum(4, np.ceil(np.pi * axes.max(axis=1) / (2 * local)))
+    if 2 * divisions.sum() + 2 * counts.sum() - 2 > max_triangles or np.prod(divisions) > max_triangles:
+        raise ValueError("Reduce resolution to fit the budget for triangles.")
+    corners = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * lengths / 2
+    border = np.vstack([np.linspace(corners[i], corners[(i + 1) % 4], int(divisions[i % 2]), endpoint=False) for i in range(4)])
+    loops = [border]
+    sizes = [np.full(len(border), spacing)]
+    for center, axis, step, count in zip(origins, axes, local, counts.astype(int)):
+        angle = 2 * np.pi * np.arange(count) / count
+        loops.append(center + axis * np.column_stack((np.cos(angle), np.sin(angle))))
+        sizes.append(np.full(count, step))
+    segments = []
+    start = 0
+    for loop in loops:
+        nodes = start + np.arange(len(loop))
+        segments.append(np.column_stack((nodes, np.roll(nodes, -1))))
+        start += len(loop)
+    points = np.vstack(loops)
+    sizes = np.concatenate(sizes)
+    if seeds is not None:
+        if len(seeds) != 2:
+            raise ValueError("Supply two axes of sizing seeds.")
+        for axis, positions in enumerate(seeds):
+            positions = _real(values=positions, name="seeds")
+            if positions.ndim != 1 or np.any(abs(positions) > lengths[axis] / 2):
+                raise ValueError("Seeds must lie in the domain.")
+            for coordinate in positions:
+                sizes[abs(points[:, axis] - coordinate) < spacing] *= 0.85
+        sizes = np.maximum(sizes, np.min(local) / 4)
+    regions = {"background": (border[0] + np.min(clearance) * 0.25)}
+    regions.update({f"inclusion{i}": point for i, point in enumerate(origins)})
+    points, cells, labels = fill_planar(points=points, segments=np.vstack(segments), spacing=sizes, regions=regions, max_cells=max_triangles)
+    space = FunctionSpace._from_native(space=_native.Space(points, cells, labels, tuple(regions)))
+    return curve_inclusions(space=space, centers=origins, radii=axes) if curved else space
+
+
+def curve_inclusions(*, space, centers, radii) -> FunctionSpace:
+    """Fit shared quadratic edge nodes to labelled ellipse interfaces.
+
+    Parameters
+    ----------
+    space : FunctionSpace
+        Linear triangular inclusion mesh with exterior label 0.
+    centers, radii : array_like, shape (N, 2)
+        Centers and positive semiaxes in metres in order of labels 1 through N.
+
+    Returns
+    -------
+    FunctionSpace
+        Six-node triangles in the original cell order. Only material interfaces
+        move. Unmatched endpoints or invalid mapped elements raise ValueError.
+    """
+    origins = _real(values=centers, name="centers")
+    axes = _real(values=radii, name="radii")
+    if space.order != 1 or space.points.shape[1] != 2 or origins.ndim != 2 or origins.shape[1] != 2 or not len(origins) or axes.shape != origins.shape or np.any(axes <= 0) or not np.array_equal(np.unique(space.cell_labels), np.arange(len(axes) + 1)):
+        raise ValueError("Expected a linear mesh with one label per ellipse and background.")
+    elevated = space.quadratic()
+    cells = elevated.cells
+    edges = cells[:, 3:].ravel()
+    labels = np.repeat(space.cell_labels, 3)
+    low = np.full(len(elevated.points), len(axes) + 1)
+    high = np.zeros_like(low)
+    np.minimum.at(low, edges, labels)
+    np.maximum.at(high, edges, labels)
+    rows, cols = np.nonzero((high[edges] > low[edges]).reshape(-1, 3) & (space.cell_labels[:, None] > 0))
+    nodes = cells[rows, 3 + cols]
+    region = high[nodes] - 1
+    if np.any(low[nodes] != 0) or len(np.unique(region)) != len(axes):
+        raise ValueError("Expected isolated ellipse interfaces.")
+    vertices = cells[rows[:, None], (cols[:, None] + [0, 1]) % 3]
+    relative = (space.points[vertices] - origins[region, None]) / axes[region, None]
+    if not np.allclose(np.linalg.norm(relative, axis=2), 1, rtol=0, atol=1e-8):
+        raise ValueError("Interface endpoints do not match the ellipse.")
+    direction = relative.mean(axis=1)
+    norm = np.linalg.norm(direction, axis=1)
+    if np.any(norm < 1e-10):
+        raise ValueError("Refine diametrically opposed ellipse endpoints.")
+    points = elevated.points.copy()
+    points[nodes] = origins[region] + axes[region] * direction / norm[:, None]
+    return FunctionSpace._from_native(space=_native.Space(points, cells, space.cell_labels, tuple(space.region_names)))

@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <set>
 #include <cmath>
+#include <unordered_map>
+#include <cstdint>
 
 namespace optifem {
 using namespace detail;
@@ -21,9 +23,14 @@ std::pair<Points, Cells> Grid::arrays() const {
     Cells c(cells.size(), width);
     for (size_t i = 0; i < points.size(); ++i)
         x.row(i) = points[i].head(width - 1).transpose();
-    for (size_t i = 0; i < cells.size(); ++i)
+    for (size_t i = 0; i < cells.size(); ++i) {
         for (int j = 0; j < width; ++j)
             c(i, j) = cells[i][j];
+        // Local cuts and cavity flips may emit either winding. Normalize
+        // only at export, keeping the cell index, parent and material.
+        if (determinant(cells[i]) < 0)
+            std::swap(c(i, 1), c(i, 2));
+    }
     return {std::move(x), std::move(c)};
 }
 double Grid::determinant(const Tet &c) const {
@@ -105,6 +112,79 @@ Vector Space::quality() const {
     for (int i = 0; i < result.size(); ++i)
         result[i] = g.quality(g.cells[i]);
     return result;
+}
+
+// Predict all prefix sizes without allocating any trial meshes. Each distinct
+// cut contributes one child per incident simplex. In a tetrahedron only the
+// edge opposite the first cut survives in both daughters. It contributes
+// one extra child if marked. All remaining original edges share at least
+// one endpoint with the first cut, and survive in just one daughter.
+// Adding an earlier cut can remove at most one bonus, so sizes never fall.
+int Space::refinement_prefix(const Eigen::VectorXi &ranked, int limit, int nodes) const {
+    if (nodes < points_.rows() || limit < cells_.rows() || ranked.size() > cells_.rows())
+        throw std::invalid_argument("Invalid refinement budget or selection size");
+    Grid grid(points_, cells_);
+    auto key = [](Edge e) {
+        return (uint64_t(e.first) << 32) | uint32_t(e.second);
+    };
+    std::unordered_map<uint64_t, int> first;
+    first.reserve(ranked.size());
+    int prefix = ranked.size();
+    for (int i = 0; i < ranked.size(); ++i) {
+        if (ranked[i] < 0 || ranked[i] >= cells_.rows())
+            throw std::invalid_argument("Invalid refinement index");
+        // Each distinct midpoint is shared by the entire incident star.
+        const auto edge = key(grid.longest(grid.cells[ranked[i]]).first);
+        if (first.emplace(edge, i).second && first.size() > size_t(nodes - points_.rows())) {
+            first.erase(edge);
+            prefix = i;
+            break;
+        }
+    }
+    std::vector<int64_t> growth(prefix);
+    struct Cut {
+        int rank, mask;
+        std::pair<double, Edge> priority;
+    };
+    for (const auto &cell : grid.cells) {
+        Cut cuts[6];
+        int n = 0;
+        for (int i = 0; i < grid.width; ++i)
+            for (int j = 0; j < i; ++j) {
+                Edge e = std::minmax(cell[i], cell[j]);
+                auto pos = first.find(key(e));
+                if (pos == first.end())
+                    continue;
+                const auto delta = grid.points[e.first] - grid.points[e.second];
+                cuts[n++] = {pos->second, (1 << i) | (1 << j), {delta.squaredNorm(), e}};
+                ++growth[pos->second];
+            }
+        if (grid.width != 4 || n < 2)
+            continue;
+        // Visit the at most six edges in marking order, maintaining the
+        // longest-edge priority (including the same ID tie-break as split).
+        for (int i = 1; i < n; ++i)
+            for (int j = i; j > 0 && cuts[j].rank < cuts[j - 1].rank; --j)
+                std::swap(cuts[j], cuts[j - 1]);
+        int best = 0, bonus = 0;
+        for (int i = 1; i < n; ++i) {
+            if (cuts[i].priority > cuts[best].priority)
+                best = i;
+            int extra = 0;
+            for (int j = 0; j <= i; ++j)
+                if ((cuts[j].mask & cuts[best].mask) == 0)
+                    extra = 1;
+            growth[cuts[i].rank] += extra - bonus;
+            bonus = extra;
+        }
+    }
+    int64_t total = cells_.rows();
+    for (int i = 0; i < prefix; ++i) {
+        total += growth[i];
+        if (total > std::min(limit, cell_limit))
+            return i;
+    }
+    return prefix;
 }
 
 Space Space::refine(const Eigen::VectorXi &marked) const {

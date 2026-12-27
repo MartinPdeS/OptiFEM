@@ -369,3 +369,90 @@ It then doubles angular resolution, thickens the absorber and increases
 the physical domain in separate solves. The returned field belongs to
 the final baseline mesh. A budget stop leaves ``passed`` false.
 Inspect the sampled geometry separately for unresolved thin features.
+
+Choosing a refinement budget
+-----------------------------
+
+Pass ``stop_when_stable=True`` to ``guide.verify`` with a sequence of
+increasing resolutions. Two consecutive mesh comparisons must meet the
+requested index, residual, overlap and optional loss tolerances. The
+enabled boundary and order checks still run. Inspect the returned
+``converged`` flag before using the branch.
+
+For a conforming linear tetrahedral snapshot use
+``refined, parent, edges = mesh.refine(marked=mesh.mark(residual=r, adjoint=z))``.
+Supply a separate adjoint error estimate for the actual measurement.
+Transfer cell values with ``values[parent]`` and append
+``nodal[edges].mean(axis=1)`` to a linear nodal field. Rebuild the space
+with ``from_tetrahedra(mesh=refined, check_topology=True)``.
+Bisection preserves planar interfaces and cannot recover lost curvature.
+
+For feedback problems ``CoupledSystem.solve(method="anderson", initial=fields)``
+uses five recent differences to accelerate simultaneous block updates.
+The original per-field stopping tests remain in force. Reduce relaxation
+if extrapolation leaves the physical range. For laminar flow,
+``streamline=True`` adds momentum stabilization to the pressure-stabilized
+formulation. Check mesh sensitivity at your actual flow speed.
+
+Independent network checks
+--------------------------
+
+Run ``python validation/port_network.py`` to reproduce a JSON report for
+a matched TEM guide and a conducting two-mode guide. The latter compares
+propagation constants against rectangular-guide theory on three meshes.
+For width 1.2 µm, height 0.4 µm and wavelength 1 µm, the maximum relative
+error of the first two propagation constants fell from 0.375% to 0.154%
+to 0.0842% in the reference run. Repeat on the actual device geometry.
+
+For a reciprocal network in consistently phased, power-normalized bases,
+compare the matrix to its transpose. The largest squared singular value
+measures the worst outgoing power for any unit-power coherent launch.
+Only require every squared singular value to equal one when the device
+is lossless and every power-carrying channel is included.
+
+Scalar extrapolation
+--------------------
+
+Use ``refinement_estimate`` on four or more uniform grids with the same
+refinement ratio. For a manufactured second-order sequence, the
+following recovers the limit 3 from four scalar samples.
+
+.. code-block:: python
+
+   import numpy as np
+   import OptiFEM as fem
+
+   spacing = np.array([1, 0.5, 0.25, 0.125]) * 1e-6
+   values = 3 - (spacing / 1e-6)**2
+   print(fem.refinement_estimate(spacings=spacing, values=values))
+
+The estimator withholds extrapolation when changes oscillate, stagnate
+or have unstable observed order. It assumes an asymptotic power law and
+cannot detect a bias shared by all grids. Adaptive studies in Studio
+continue to report measured changes separately.
+
+Manufactured boundary problems
+------------------------------
+
+Run ``python validation/report.py`` to generate ``build/validation/index.html``
+and ``report.json``. The tag benchmark workflow uploads the report. The
+screened Poisson study adds 100 manufactured problems in one equation
+family. It is separate from the existing 100 parameter checks.
+
+On a 1 m by 0.8 m rectangle, take the product of one sine or cosine in
+each coordinate with mode numbers 1 through 5. A sine has homogeneous
+Dirichlet data on the pair of normal faces. A cosine has zero flux.
+The source is the exact product times
+:math:`1 + (i\pi)^2 + (j\pi/0.8)^2` in SI units. Each of four
+boundary combinations reuses one factorization for 25 loads.
+The code interpolates the continuous source at mesh nodes and
+integrates against the consistent mass matrix.
+
+The weighted nodal relative error must fall below 5% on the finest
+grid and the last observed order must exceed or equal 1.5. This
+allows a margin around the expected second-order regime. The reduced
+linear residual must remain below 1e-8. These gates assess the numerical
+method on smooth solutions. They provide no experimental uncertainty
+estimate. In a local run the worst errors at 32, 64 and 128 intervals
+were 41.83%, 10.47% and 2.62%. The pure Neumann high-frequency forcing
+is particularly sensitive to interpolation of the source mean.

@@ -6,6 +6,7 @@ from contextlib import nullcontext
 from types import MappingProxyType
 import numpy as np
 from .core.arrays import _numeric
+from ._native import ConvergenceError
 
 
 @dataclass(frozen=True)
@@ -15,6 +16,47 @@ class CoupledState:
     fields: dict
     time: float
     history: tuple
+
+
+def _locate(*, source, points):
+    """Locate a batch of points by recursive simplex bounding-box filtering."""
+    dimension = source.points.shape[1]
+    cell_ids = np.empty(len(points), int)
+    weights = np.empty((len(points), dimension + 1))
+    vertices = source.points[source.cells]
+    origin = vertices[:, 0]
+    inverse = np.linalg.inv(vertices[:, 1:] - origin[:, None])
+    # Partition queries along their longest normalized axis. A simplex
+    # crossing a split must remain a candidate in both children.
+    low = vertices.min(axis=1)
+    high = vertices.max(axis=1)
+    span = high.max(axis=0) - low.min(axis=0)
+    margin = 1e-9 * span
+    pending = [(np.arange(len(points)), np.arange(len(vertices)))]
+    while pending:
+        indices, candidates = pending.pop()
+        queries = points[indices]
+        lower = queries.min(axis=0) - margin
+        upper = queries.max(axis=0) + margin
+        candidates = candidates[np.all((high[candidates] >= lower) & (low[candidates] <= upper), axis=1)]
+        if not len(candidates):
+            raise ValueError("Target node outside source mesh")
+        if len(indices) > 1 and len(candidates) * len(indices) > 4096:
+            axis = np.argmax((upper - lower) / span)
+            middle = len(indices) // 2
+            ordered = indices[np.argpartition(queries[:, axis], middle)]
+            pending.extend(((ordered[:middle], candidates), (ordered[middle:], candidates)))
+            continue
+        local = np.einsum("qti,tij->qtj", queries[:, None] - origin[candidates], inverse[candidates])
+        inside = (local.min(axis=2) >= -1e-10) & (local.sum(axis=2) <= 1 + 1e-10)
+        if not inside.any(axis=1).all():
+            raise ValueError("Target node outside source mesh")
+        selected = inside.argmax(axis=1)
+        cell_ids[indices] = candidates[selected]
+        weights[indices, 1:] = local[np.arange(len(indices)), selected]
+        weights[indices, 0] = 1 - weights[indices, 1:].sum(axis=1)
+
+    return cell_ids, weights
 
 
 class FieldTransfer:
@@ -32,43 +74,10 @@ class FieldTransfer:
         if source.order != 1 or target.order != 1 or target.points.shape[1] != dimension:
             raise ValueError("Use linear meshes of equal dimension")
         self.size = len(source.points)
-        vertices = source.points[source.cells]
-        origin = vertices[:, 0]
-        inverse = np.linalg.inv(vertices[:, 1:] - origin[:, None])
-        self.nodes = np.empty((len(target.points), dimension + 1), dtype=int)
-        self.weights = np.empty_like(self.nodes, dtype=float)
+        indices, self.weights = _locate(source=source, points=target.points)
+        self.nodes = source.cells[indices]
         self._source_mass = source.integral_weights()
         self._target_mass = target.integral_weights()
-        # Partition queries along their longest normalized axis. A simplex
-        # crossing a split must remain a candidate in both children.
-        low = vertices.min(axis=1)
-        high = vertices.max(axis=1)
-        span = high.max(axis=0) - low.min(axis=0)
-        margin = 1e-9 * span
-        points = target.points
-        pending = [(np.arange(len(points)), np.arange(len(vertices)))]
-        while pending:
-            indices, candidates = pending.pop()
-            queries = points[indices]
-            lower = queries.min(axis=0) - margin
-            upper = queries.max(axis=0) + margin
-            candidates = candidates[np.all((high[candidates] >= lower) & (low[candidates] <= upper), axis=1)]
-            if not len(candidates):
-                raise ValueError("Target node outside source mesh")
-            if len(indices) > 1 and len(candidates) * len(indices) > 4096:
-                axis = np.argmax((upper - lower) / span)
-                middle = len(indices) // 2
-                ordered = indices[np.argpartition(queries[:, axis], middle)]
-                pending.extend(((ordered[:middle], candidates), (ordered[middle:], candidates)))
-                continue
-            local = np.einsum("qti,tij->qtj", queries[:, None] - origin[candidates], inverse[candidates])
-            inside = (local.min(axis=2) >= -1e-10) & (local.sum(axis=2) <= 1 + 1e-10)
-            if not inside.any(axis=1).all():
-                raise ValueError("Target node outside source mesh")
-            selected = inside.argmax(axis=1)
-            self.nodes[indices] = source.cells[candidates[selected]]
-            self.weights[indices, 1:] = local[np.arange(len(indices)), selected]
-            self.weights[indices, 0] = 1 - self.weights[indices, 1:].sum(axis=1)
 
     def conservative_density(self, *, values):
         """Deposit target nodal densities onto the source using lumped masses.
@@ -219,6 +228,8 @@ class CoupledSystem:
         method : str
             'segregated' for sequential updates or 'newton' for a dense
             finite-difference Jacobian of up to 256 real unknowns.
+            'anderson' accelerates simultaneous fixed-point updates with
+            up to five differences and per-field tolerance scaling.
         rtol, atol : float
             Relative and absolute infinity-norm tolerances per field.
         relaxation : float
@@ -233,8 +244,8 @@ class CoupledSystem:
         CoupledState
             Each normalized field defect must reach one or less.
         """
-        if initial.keys() != self.responses.keys() or method not in ("newton", "segregated"):
-            raise ValueError("Match initial fields and choose newton or segregated")
+        if initial.keys() != self.responses.keys() or method not in ("newton", "segregated", "anderson"):
+            raise ValueError("Match initial fields and choose newton, anderson or segregated")
         if not (0 < relaxation <= 1 and 0 < rtol < 1 and np.isfinite(atol) and atol > 0 and type(iterations) is int and iterations > 0 and np.isfinite(time) and (dt is None or 0 < dt < np.inf)):
             raise ValueError("Invalid coupled solve controls")
         frozen = {key: _numeric(values=initial[key], name=key).copy() for key in self.responses}
@@ -278,6 +289,8 @@ class CoupledSystem:
                         fields[key].flags.writeable = False
             return np.concatenate([updates[key] for key in frozen]), errors
 
+        iterates = []
+        defects = []
         parallel = self.workers > 1 and any(len(stage) > 1 for stage in self.stages)
         with ThreadPoolExecutor(max_workers=self.workers) if parallel else nullcontext() as pool:
             for _ in range(iterations):
@@ -297,8 +310,27 @@ class CoupledSystem:
                         residual = np.linalg.solve(jacobian, -residual)
                     except np.linalg.LinAlgError as error:
                         raise RuntimeError("Singular coupled Jacobian") from error
+                if method == "anderson":
+                    iterates.append(vector.copy())
+                    defects.append(residual)
+                    if len(defects) > 6:
+                        iterates.pop(0)
+                        defects.pop(0)
+                    if len(defects) > 1:
+                        # Scale real and imaginary parts together within each block.
+                        weights = np.empty_like(vector)
+                        for start, end in zip(offsets[:-1], offsets[1:]):
+                            weights[start:end] = 1 / (atol + rtol * np.max(abs(vector[start:end])))
+                        differences = np.diff(defects, axis=0).T
+                        factors = np.linalg.lstsq(weights[:, None] * differences, weights * residual, rcond=1e-10)[0]
+                        proposal = vector + relaxation * residual - (np.diff(iterates, axis=0).T + relaxation * differences) @ factors
+                        if np.isfinite(proposal).all() and np.linalg.norm(factors) < 1e4:
+                            vector = proposal
+                            continue
+                        iterates.clear()
+                        defects.clear()
                 vector += relaxation * residual
-        raise RuntimeError(f"Coupling did not converge: {history[-1]}")
+        raise ConvergenceError(f"Coupling did not converge: {history[-1]}")
 
     def evolve(self, *, initial, duration, step, tolerance=1e-3, absolute=1e-8, max_steps=10000, **options):
         """Advance first-order implicit responses with step doubling.

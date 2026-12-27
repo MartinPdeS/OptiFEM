@@ -186,3 +186,128 @@ CG selects algebraic multigrid at 10,000 nodes, with Jacobi below that
 threshold. Set ``preconditioner="jacobi"`` or ``preconditioner="amg"``
 to compare on your own model. Setup cost and convergence depend on
 geometry and coefficient contrast.
+
+
+Variable viscosity and moving walls
+-----------------------------------
+
+Pass a ``FlowClosure`` to ``laminar_flow`` or ``flow_cell``. The stress
+uses twice the symmetric strain rate times the local viscosity.
+The Carreau scale is a relaxation time in seconds. The algebraic
+``mixing_length`` closure takes a length in metres. For transient
+tetrahedra, ``smagorinsky`` takes a dimensionless constant and uses the
+cube root of the cell volume as its filter width. These are local
+models without transport equations or wall functions. Check wall
+resolution, time steps and sensitivity to the supplied coefficients.
+Manufactured shear verifies stress evaluation only.
+
+Run ``python examples/sliding_lid.py`` to couple a tangential lid to
+a shear-thinning cavity. The fluid reaction enters a single structural
+mode implicitly. The perimeter stays fixed and the wall cannot move
+normally. ``suspension_step`` advances polydisperse spheres with pairwise
+elastic repulsion and Stokes drag, returning the opposite drag to the
+mesh nodes. It treats particles as points for fluid coupling. Use small
+particle Reynolds numbers and dilute systems. The model omits wall
+contact, lubrication and excluded fluid volume.
+
+
+For normal wall motion, run ``python examples/compliant_roof.py``.
+``compliant_channel_step`` solves for a single elastic amplitude with
+fluid reaction projected onto its displacement shape. Pass the original
+mesh each step and carry forward velocity, amplitude and speed. Specify
+the mode throughout the volume and keep the pressure outlet fixed.
+The fluid solver uses the velocity relative to the moving mesh in
+convection and physical velocity for the boundary data. For prescribed
+motion use ``laminar_flow`` with the new mesh and ``previous_points``.
+Neither formulation changes connectivity. Monitor minimum clearance
+and element quality as the wall deforms.
+
+Fluid and particle experiments
+------------------------------
+
+Run the scripts below from the engine checkout. Inputs use metres,
+seconds, kilograms and kelvin. Refine both space and time before
+interpreting the response of a new device.
+
+* ``examples/brownian_suspension.py`` injects three different diameters.
+  Carry the same random generator, particle state and fluid velocity
+  between calls to ``suspension_step``. Drag and thermal kicks transfer
+  opposite impulses to the fluid. ``particle_force`` supplies an external
+  force in newtons from a standing wave or an imposed gradient of
+  squared RMS electric field. These small-particle approximations
+  assume prescribed fields.
+* ``examples/flexible_membrane.py`` advances a tensioned triangular roof
+  with ``membrane_step``. The rim is fixed and aligned columns deform
+  with the roof. Check force imbalance and clearance at each step.
+  The dense membrane solve suits small surfaces.
+* ``examples/droplet_relaxation.py`` advances a periodic diffuse interface
+  with ``droplet_step``. The example uses common viscosity and density. Check
+  mean phase conservation and resolve the interface across several
+  cells. Wall wetting and contact angles are outside this model.
+
+For steady developed flow between smooth parallel walls, pass
+``model="sst"`` to ``turbulent_channel``. The
+`Menter SST-2003m formulation <https://tmbwg.github.io/turbmodels/sst.html>`_
+uses a separate wall-normal transport grid. Double ``intervals`` to
+check the bulk velocity independently of the display grid. The tests
+compare with channel DNS at friction Reynolds numbers near 543 and
+1001. This comparison covers mean flow only.
+
+Coupled fluid models
+--------------------
+
+For segregated SST transport, call ``sst_step`` with the previous mean
+velocity, turbulent kinetic energy, specific dissipation and nodal
+wall distances. Supply resolved wall and inlet values at fixed nodes.
+Pass the returned closure into the next ``laminar_flow`` step and
+advance both turbulence arrays. The eddy viscosity uses lagged data.
+Check wall resolution, positivity and convergence of the outer iteration.
+The homogeneous decay test does not establish accuracy on separated
+flows. The channel DNS comparison applies to the dedicated channel solver.
+
+For multiple structural modes, ``modal_wall_step`` takes full generalized
+mass, damping and stiffness matrices and a mesh extension for every
+mode. Fluid reactions project onto the modes at every coupling iteration.
+This assumes a linear modal basis and preserved connectivity. The test
+checks the force balance of two independent roof shapes.
+
+For unequal fluid properties pass ``density=(1000, 1100)`` and
+``viscosity=(0.001, 0.002)`` to ``droplet_step`` in kg/m³ and Pa s.
+Entries correspond to order parameters -1 and +1. The periodic solver
+uses a diffusive mass flux in the momentum equation, explicit viscous
+stress and a variable-density pressure projection. See
+`Abels, Garcke and Grün <https://arxiv.org/abs/1104.1336>`_ for the
+continuum model. Resolve the interface and reduce the step for increased
+contrast. Tests check conservation and projected divergence for smooth
+initial conditions. No high density ratio or breakup accuracy is claimed.
+
+Optical acquisition
+-------------------
+
+``cytometer`` computes power at path sample times and photoelectrons
+integrated between successive samples. It integrates the unpolarized
+Mie angular intensity over an annulus. The cutoff and downward
+recurrence follow standard
+`Mie algorithms <https://miepython.readthedocs.io/en/latest/07_algorithm.html>`_.
+The input wavelength is the vacuum wavelength. Independent spheres
+in a lossless medium receive a Gaussian beam along Y. Repeat at a
+smaller sampling interval to resolve pulses. Absolute detector response
+requires experimental calibration.
+
+.. code-block:: python
+
+   import OptiFEM as fem
+
+   flow = fem.sheath_study(sample_rate=2e-12, sheath_rates=[1.5e-12, 1.5e-12], steps=400)
+   signal = fem.cytometer(paths=flow["paths"], diameter=1e-6, wavelength=488e-9,
+                          particle_index=1.59, power=1e-3, angle=(2, 15))
+   print("Peak power (nW)", 1e9 * signal["power"].max())
+   print("Recorded photoelectrons", signal["counts"].sum())
+
+To drive particle motion, pass solved peak pressure or RMS potential
+to ``particle_force_density`` and feed the result into ``trace_particles``
+as ``force_density``. Pressure uses the compressibility term of the
+`Gor'kov potential <https://backend.orbit.dtu.dk/ws/portalfiles/portal/4294818/Bruus.pdf>`_
+for density-matched particles. DEP uses volume-weighted recovery of
+squared field strength before differentiating it. Electrode edges
+need local refinement. Neither force includes particle feedback.

@@ -13,7 +13,9 @@ from .symmetry import Rotation
 from .tracking import track_modes
 from .verification import VerificationResult, verify_modes
 from .maxwell import MaxwellSolver, VectorModes, solve_vector_modes, sweep_vector_modes
+from . import _native
 from .space import FunctionSpace
+from .meshes import curve_inclusions, inclusion_mesh
 from .core.arrays import _coefficient, _real, _workers
 
 
@@ -216,6 +218,7 @@ class Waveguide:
         self.resolution = resolution
         self.background = _material(value=background)
         self._regions = {}
+        self._ellipses = {}
 
     def _add(self, *, name, material, anchors, level_set):
         """Register a negative-inside shape with mesh anchors in meters."""
@@ -245,6 +248,8 @@ class Waveguide:
         # than their diameter. Further subdivision follows the global spacing.
         self._add(name=name, material=material, anchors=np.linspace(center - axes, center + axes, 7), level_set=lambda points: np.linalg.norm((points - center) / axes, axis=1) - 1)
 
+        self._ellipses[name] = (center, axes)
+
     def add_polygon(self, *, name: str, vertices: ArrayLike, material):
         """Insert a convex polygon with ordered vertices of shape (N,2) in meters."""
         corners = _real(values=vertices, name="vertices").copy()
@@ -262,7 +267,23 @@ class Waveguide:
             raise ValueError("Expected a nondegenerate convex polygon in perimeter order")
         self._add(name=name, material=material, anchors=[*corners, corners.mean(axis=0)], level_set=lambda points: (points @ normals.T - offsets).max(axis=1))
 
-    def mesh(self, *, resolution: int | None = None, symmetry_x=None, symmetry_y=None, region_operations=None, feature_resolution: int = 1, region_refinement: Mapping[str, int] | None = None, max_triangles: int | None = None, fit_interfaces: bool = False) -> WaveguideMesh:
+    def mesh(
+        self,
+        *,
+        resolution: int | None = None,
+        symmetry_x=None,
+        symmetry_y=None,
+        region_operations=None,
+        feature_resolution: int = 1,
+        region_refinement: Mapping[str, int] | None = None,
+        refinement_seeds: tuple[ArrayLike, ArrayLike] | None = None,
+        max_triangles: int | None = None,
+        fit_interfaces: bool = False,
+        quality_passes: int = 0,
+        unstructured: bool = False,
+        curved: bool = False,
+        mesh_wavelength: float | None = None,
+    ) -> WaveguideMesh:
         """Mesh the domain and split cut triangles along interpolated interfaces.
 
         Parameters
@@ -280,11 +301,29 @@ class Waveguide:
             Multiply subdivisions by 1–4 within the projected anchor spans
             of named shapes. Overlapping spans take the largest factor.
             This refines full grid strips along each coordinate axis.
+        refinement_seeds : pair of one-dimensional arrays, optional
+            X and Y coordinates in meters, relative to the domain center.
+            Bisect each containing grid interval once before interface fitting.
+            Repeated seeds in the same interval cause only one split.
         max_triangles : int, optional
             Reject larger grids before allocating points and cells.
         fit_interfaces : bool
             Locate shared edge crossings by batched bisection of the true
             level set. Retain straight segments between crossings.
+        mesh_wavelength : float, optional
+            Vacuum wavelength in metres for the unstructured optical path.
+            Cap target lengths at one eighth of each local wavelength and
+            one third of an amplitude attenuation length.
+        curved : bool, optional
+            Use a constrained mesh with shared quadratic ellipse edges.
+            Requires separated ellipses and a full rectangular domain.
+        unstructured : bool, optional
+            Use a graded constrained triangulation for separated ellipses.
+            Other geometry, mirror cuts and Booleans retain the fitted grid.
+        quality_passes : int, optional
+            Up to eight local smoothing and diagonal exchange passes.
+            Keep boundary and final material interface edges intact. No
+            triangles are added. Zero preserves the original connectivity.
         region_operations : sequence of str, optional
             One operation per shape in insertion order. Each "layer" starts
             a new region. Subsequent "union", "subtract" and "intersect"
@@ -312,6 +351,36 @@ class Waveguide:
         refinement = {} if region_refinement is None else region_refinement
         if not isinstance(refinement, Mapping) or any(name not in self._regions or type(factor) is not int or not 1 <= factor <= 4 for name, factor in refinement.items()):
             raise ValueError("Use existing shape names and integer refinement factors from 1 to 4")
+        if refinement_seeds is not None and (not isinstance(refinement_seeds, (tuple, list)) or len(refinement_seeds) != 2):
+            raise ValueError("Provide x and y refinement seeds.")
+        if type(quality_passes) is not int or not 0 <= quality_passes <= 8:
+            raise ValueError("Choose zero to eight mesh quality passes.")
+        if type(curved) is not bool or type(unstructured) is not bool:
+            raise ValueError("Choose unstructured sizing on or off.")
+        unstructured = unstructured or curved
+        if mesh_wavelength is not None and (not unstructured or not 0 < mesh_wavelength < np.inf):
+            raise ValueError("Provide a positive wavelength for unstructured meshing.")
+        if unstructured and self._ellipses and len(self._ellipses) == len(self._regions) and not any(mirrors) and all(op == "layer" for op in region_operations or ()):
+            centers, radii = zip(*self._ellipses.values())
+            spacing = max(self.size) / level
+            targets = [min(spacing, axis.min() / feature_resolution) / refinement.get(name, 1) for name, (_, axis) in self._ellipses.items()]
+            if mesh_wavelength is not None:
+                limits = []
+                for material in [self.background, *(entry[0] for entry in self._regions.values())]:
+                    value = material(wavelength=mesh_wavelength)
+                    indices = np.sqrt(np.linalg.eigvals(value).astype(complex)) if np.ndim(value) else np.array([value])
+                    limits.append(mesh_wavelength / max(8 * abs(indices.real).max(), 6 * np.pi * abs(indices.imag).max(), 1e-12))
+                spacing = min(spacing, limits[0])
+                targets = np.minimum(targets, limits[1:])
+            space = inclusion_mesh(size=self.size, centers=centers, radii=radii, spacing=spacing, targets=targets, seeds=refinement_seeds, max_triangles=2000000 if max_triangles is None else max_triangles)
+            if space is not None:
+                if quality_passes:
+                    space = space.optimized(passes=quality_passes)
+                if curved:
+                    space = curve_inclusions(space=space, centers=centers, radii=radii)
+                return WaveguideMesh(space=space, labels=space.cell_labels, names=("background", *self._regions), models=(self.background, *(entry[0] for entry in self._regions.values())))
+        if curved:
+            raise ValueError("Curved inclusion meshing requires separated ellipses without mirror cuts or Booleans.")
         axes = []
         for axis, length in enumerate(self.size):
             spans = [(min(pt[axis] for pt in positions), max(pt[axis] for pt in positions), refinement[name]) for name, (_, positions, _) in self._regions.items() if name in refinement]
@@ -328,7 +397,15 @@ class Waveguide:
                     midpoint = (start + end) / 2
                     count *= max((factor for low, high, factor in spans if low <= midpoint <= high), default=1)
                 segments.extend(np.linspace(start, end, count, endpoint=False))
-            axes.append([*segments, length / 2])
+            segments.append(length / 2)
+            if refinement_seeds is not None:
+                seeds = np.asarray(refinement_seeds[axis])
+                if seeds.ndim != 1 or seeds.dtype.kind not in "iuf" or not np.all(np.abs(seeds) <= length / 2):
+                    raise ValueError("Refinement seeds must lie inside the domain.")
+                grid = np.asarray(segments)
+                indices = np.unique(np.searchsorted(grid, seeds, side="right").clip(1, len(grid) - 1))
+                segments = np.sort(np.concatenate((grid, (grid[indices - 1] + grid[indices]) / 2)))
+            axes.append(segments)
         if max_triangles is not None:
             if type(max_triangles) is not int or max_triangles < 1:
                 raise ValueError("Choose a positive integer triangle limit")
@@ -342,10 +419,13 @@ class Waveguide:
         labels = np.zeros(len(cells), dtype=np.int64)
         for label, (name, (_, _, level_set)) in enumerate(self._regions.items(), 1):
             values = level_set(points)
-            values[abs(values) < 1e-12 * max(abs(values))] = 0
+            magnitude = np.abs(values)
+            values[magnitude < 1e-12 * magnitude.max()] = 0
             samples = values[cells]
-            cut = (samples.min(axis=1) < 0) & (samples.max(axis=1) > 0)
-            inside = samples.max(axis=1) <= 0
+            # Three fixed corners. Avoid repeated reductions over short rows.
+            first_value, second_value, third_value = samples.T
+            inside = (first_value <= 0) & (second_value <= 0) & (third_value <= 0)
+            cut = ~inside & ((first_value < 0) | (second_value < 0) | (third_value < 0))
             # For constructive geometry, inherit every membership bit on each
             # split piece. Centroid retesting would move curved interfaces.
             if region_operations is None:
@@ -419,7 +499,15 @@ class Waveguide:
                 vertices, inverse = np.unique(cells[keep], return_inverse=True)
                 cells = inverse.reshape(-1, 3)
                 points = points[vertices]
-        return WaveguideMesh(space=FunctionSpace(points=points, cells=cells), labels=labels, names=("background", *self._regions), models=(self.background, *(entry[0] for entry in self._regions.values())))
+        names = ("background", *self._regions)
+        if quality_passes:
+            # The optimizer uses the final Boolean ownership to lock interfaces.
+            space = FunctionSpace._from_native(space=_native.Space(points, cells, labels, names))
+            if space.cell_quality.min() < 0.65:
+                space = space.optimized(passes=quality_passes)
+        else:
+            space = FunctionSpace(points=points, cells=cells)
+        return WaveguideMesh(space=space, labels=labels, names=names, models=(self.background, *(entry[0] for entry in self._regions.values())))
 
     def _section(self, *, options, resolution=None):
         """Cut a rectangular section at each requested center plane."""
@@ -429,6 +517,9 @@ class Waveguide:
             if mirrors or not self.radial_mesh or not isinstance(rotation, Rotation):
                 raise ValueError("Rotation requires a fitted circular guide without mirrors")
             mirrors["rotation"] = rotation
+        for key in ("curved", "unstructured", "region_refinement", "feature_resolution", "max_triangles"):
+            if key in options:
+                mirrors[key] = options.pop(key)
         return self.mesh(resolution=resolution, **mirrors)
 
     def sensitivity(self, *, steps: dict[str, float], **options) -> dict[str, SensitivityResult]:

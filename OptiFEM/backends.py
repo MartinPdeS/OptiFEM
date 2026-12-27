@@ -4,6 +4,7 @@ from importlib import import_module
 from importlib.util import find_spec
 import sys
 import numpy as np
+from ._native import ConvergenceError
 
 
 def _runtime(*, backend):
@@ -164,7 +165,7 @@ class BatchedCG:
                 if not columns.size:
                     break
                 if np.any(counts[columns] >= limit) or not np.all(np.isfinite(errors[columns])):
-                    raise RuntimeError(f"CG did not converge within {limit} iterations")
+                    raise ConvergenceError(f"CG did not converge within {limit} iterations")
                 scaled = self.scale[:, None] * residual[:, ~done]
                 amplitude = np.max(np.abs(scaled), axis=0)
                 if not np.all(np.isfinite(amplitude)) or np.any(amplitude == 0):

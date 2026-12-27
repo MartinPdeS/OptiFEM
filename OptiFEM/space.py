@@ -3,7 +3,7 @@
 import numpy as np
 from numpy.typing import ArrayLike
 from . import _native
-from .core.arrays import _numeric, _real, _workers, _coefficient
+from .core.arrays import _real, _workers, _coefficient
 from .core.operators import SparseLU, SparseMatrix, ElementOperator, LinearSolver
 
 __all__ = ["FunctionSpace", "AssemblyPlan", "SparseLU", "SparseMatrix", "ElementOperator", "LinearSolver"]
@@ -365,7 +365,7 @@ class FunctionSpace:
         return self._space.face_parents
 
     def optimized(self, *, passes: int = 1) -> "FunctionSpace":
-        """Smooth free interior nodes and try local tetrahedral flips.
+        """Smooth free interior nodes and try local triangle or tetrahedron flips.
 
         Parameters
         ----------

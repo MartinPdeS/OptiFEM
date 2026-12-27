@@ -8,6 +8,7 @@ from numpy.typing import ArrayLike
 from .. import _native
 from ..backends import BatchedCG, select_backend
 from .arrays import _numeric, _real, _block_widths, _workers, _coefficient
+from .._native import ConvergenceError
 
 if TYPE_CHECKING:
     from ..space import FunctionSpace
@@ -577,7 +578,7 @@ class LinearSolver:
                         r = b - self._matrix @ x
                     error = np.linalg.norm(r) / (norm or 1)
                     if not np.isfinite(error) or error > self.rtol:
-                        raise RuntimeError(f"{self.method} did not converge after {step} iterations")
+                        raise ConvergenceError(f"{self.method} did not converge after {step} iterations")
                     counts.append(step)
                     errors.append(float(error))
             self.iterations = tuple(int(i) for i in counts)

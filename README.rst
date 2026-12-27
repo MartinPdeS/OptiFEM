@@ -19,7 +19,7 @@ Multiphysics for building, inspecting and extending their own simulations.
 Use the Python API to define fields, assemble weak forms and solve sparse
 systems with the C++ core. Applications such as OptiFEM-Studio provide the
 user interface separately. The current engine focuses on optical,
-thermal and electrical problems. Full COMSOL feature parity and direct
+thermal, electrical and channel-flow problems. Full COMSOL feature parity and direct
 compatibility with COMSOL model files are outside its current scope.
 
 OptiFEM solves scalar waveguide modes with linear or curved quadratic triangles
@@ -31,7 +31,7 @@ libraries and requires no system Eigen or Spectra installation.
 
 Use SI magnitudes throughout. The scalar mode solver assumes weak guidance
 and a zero field at the computational boundary. For polarization and loss,
-the experimental vector solver pairs first- or second-order Nédélec elements
+the experimental vector waveguide solver pairs first-, second- or third-order Nédélec elements
 with nodal elements. It supports curved triangles, constant-radius bends,
 full permittivity tensors, mirror symmetry and rectangular absorbing layers. Check mesh, domain and absorber convergence before
 interpreting attenuation.
@@ -85,6 +85,130 @@ Documentation
 Use the `OptiFEM documentation <https://martinpdes.github.io/OptiFEM/docs/latest/>`__ to work through
 examples and look up the inputs and return values of individual functions.
 
+Choose a mesh for the physics
+-----------------------------
+
+Use ``OptiFEM.optical_sizing`` to size a common rectangular grid and
+check scalar modes across wavelengths. For steady conduction,
+``OptiFEM.hybrid`` provides quadrilateral and swept meshes with graded
+wall layers and conforming transitions from hexes to prisms.
+Use ``OptiFEM.hybrid_quadratic`` to enrich the scalar field.
+Save named part and face selections with ``OptiFEM.cad_selections``
+when reimporting unchanged STEP geometry. Pass the selections to
+``fit_imported_cad`` to recover terminals after assembly remeshing.
+
+Control geometric error on curved interfaces
+--------------------------------------------
+
+Use ``OptiFEM.fitted_fiber.fitted_fiber_mesh`` to bound radial error on
+the core and exterior of a circular fiber. For separated spherical
+inclusions, check both material volume and full surface deviation.
+
+.. code-block:: python
+
+   from OptiFEM.fitted_spheres import fitted_sphere_mesh
+
+   fit = fitted_sphere_mesh(
+       size=(1, 1, 1), resolution=1/12,
+       spheres={"insert": ((0.46, 0.53, 0.52), 0.24)},
+       relative_volume_error=0.001, max_deviation=0.0003,
+       max_cells=350_000,
+   )
+   print(fit.history[-1])
+
+Each pass rechecks the generated geometry. Test physical observables
+independently before accepting a solution.
+
+Adapt meshes to optical and thermal fields
+------------------------------------------
+
+Track closed scalar annulus resonances in nanometres with
+``OptiFEM.ring_adaptation.solve_ring_adaptive``. Transfer absorbed
+power between linear simplex grids with ``OptiFEM.absorption.absorption_load``.
+Use ``OptiFEM.cad_conduction.solve_cad_conduction`` to measure thermal
+resistance between planar ends of a checked bonded assembly.
+
+Use ``OptiFEM.adaptive_fiber.solve_lp01_adaptive`` to check a scalar
+step-index mode against a reference and ``OptiFEM.layer_mesh.layer_mesh``
+for graded rectangular guides. Extend a section to labelled tetrahedra
+with ``OptiFEM.swept_mesh.sweep_section``. For steady heat conduction, use
+``OptiFEM.thermal_refinement.refine_thermal`` between solves.
+Use ``OptiFEM.probe_refinement.refine_probe`` to measure and limit
+the cell chords along a line through a narrow material gap.
+For an automatic solve and refinement loop with heat balance,
+temperature tolerances and cell and node limits, use
+``OptiFEM.adaptive_thermal.solve_thermal_adaptive``.
+``OptiFEM.constrained_quality.optimize_constrained`` checks exterior
+and material facets before accepting mesh smoothing and flips.
+
+Check imported CAD assemblies
+-----------------------------
+
+Inspect narrow faces and short edges with ``OptiFEM.cad_repair.repair_cad``.
+Use ``OptiFEM.cad_contacts.classify_contacts`` before specifying bonds
+and ``OptiFEM.cad_curved.checked_curved_mesh`` for checked Tet10 geometry.
+For graded hexahedral layers use ``OptiFEM.metric_blocks.metric_blocks``.
+
+Inspect STEP and BREP solids with ``OptiFEM.cad_import.checked_import``.
+The optional Gmsh workflow checks loose entities and overlaps before
+meshing. Give each solid a unique part name and declare intended bonded
+interfaces. Set physical tolerances for curved surfaces.
+
+.. code-block:: python
+
+   from OptiFEM.cad_verification import fit_imported_cad
+
+   fit = fit_imported_cad(
+       path="sleeve.step", part_names=["sleeve"], spacing=0.45e-3,
+       volume_rtol=0.01, face_rtol=0.01, max_deviation=5e-6,
+       curvature=12, max_passes=3,
+   )
+   print(fit.result.parts)
+
+Sampled deviations at triangle centres and edge midpoints do not
+bound the error everywhere. Verify the physical solution separately.
+
+Verify a linear mesh before solving
+-----------------------------------
+
+Use the independent geometry checks on small linear meshes. Supply the
+expected area in square metres or volume in cubic metres. The global
+intersection test can be expensive on dense grids.
+
+.. code-block:: python
+
+   from OptiFEM import rectangle_mesh
+   from OptiFEM.mesh_checks import validate_mesh, quality_metrics
+
+   grid = rectangle_mesh(size=(2e-6, 1e-6), shape=(8, 4))
+   data = dict(points=grid.points, cells=grid.cells)
+   print(validate_mesh(**data, expected_measure=2e-12))
+   print(quality_metrics(**data)["min_angle_deg"].min())
+
+Persist named planar supports with ``OptiFEM.selections.Selection``.
+The meshing guide describes remeshing checks and their limitations.
+
+From hydrodynamic focusing to turbulent mean flow
+-------------------------------------------------
+
+Follow 27 particles through a three-inlet flow cell. With sample flow
+fixed at 2 nL/s, increasing both sheath flows from 1.5 to 3 nL/s
+narrows the simulated detector span from 20.42 to 13.22 µm. Pressure
+drop increases from 1.18 to 1.80 Pa on the finest example grid.
+
+.. code-block:: python
+
+   import OptiFEM as fem
+
+   for rate in (1.5e-12, 3e-12):
+       run = fem.sheath_study(sample_rate=2e-12, sheath_rates=[rate, rate], level=2)
+       print(run["width"] * 1e6, "µm", len(run["events"]["time"]), "crossings")
+
+For smooth parallel walls, ``turbulent_channel`` predicts the steady
+mean velocity and wall shear using a Cess closure. See the
+`flow examples and validation <https://martinpdes.github.io/OptiFEM/docs/latest/device_design.html#turbulent-mean-flow-between-parallel-walls>`__
+for assumptions and comparisons with direct numerical simulations.
+
 Explore photonic bands and thermal feedback
 -------------------------------------------
 
@@ -111,6 +235,38 @@ to compare electrical power at fixed voltage, inspect the triangular mesh
 and check the heat leaving the pads. For a three-dimensional study, launch
 `OptiFEM Studio <https://github.com/MartinPdeS/OptiFEM-Studio>`__ and open
 **Self-heating microbridge**.
+
+Import STEP and IGES geometry
+-----------------------------
+
+`Explore three CAD imports <https://martinpdes.github.io/OptiFEM/docs/latest/_static/cad/index.html>`__
+in synchronized 3D views. Rotate the model and mesh together, then choose
+**Cutaway** to inspect the interior tetrahedra.
+
+.. figure:: https://raw.githubusercontent.com/MartinPdeS/OptiFEM/HEAD/docs/source/_static/cad-imports.png
+   :alt: STEP assembly, machined component and IGES heat sink beside their tetrahedral meshes.
+   :target: https://martinpdes.github.io/OptiFEM/docs/latest/_static/cad/index.html
+   :width: 100%
+
+   The left view shows imported surfaces. The right view shows the exposed
+   faces of the finite element mesh. The two STEP models come from Gmsh.
+
+* `STEP assembly <https://martinpdes.github.io/OptiFEM/docs/latest/gallery/3D/cad_assembly.html>`__ — preserve 18 solids as separate material regions.
+* `Machined component <https://martinpdes.github.io/OptiFEM/docs/latest/gallery/3D/cad_component.html>`__ — check the volume error around a curved bore.
+* `IGES heat sink <https://martinpdes.github.io/OptiFEM/docs/latest/gallery/3D/cad_sink.html>`__ — sew imported surfaces and verify the recovered solid.
+
+Install the optional CAD tools with ``python -m pip install "OptiFEM[cad]"``.
+For a STEP file in millimetres, set one model unit to 0.001 m.
+
+.. code-block:: python
+
+   import OptiFEM as fem
+
+   with fem.CAD(unit=1e-3) as cad:
+       solids = cad.import_step(path="component.step")
+       mesh = cad.mesh(regions={"Part": solids}, spacing=1.5, curvature=24)
+
+   print(len(mesh.points), "nodes", len(mesh.cells), "tetrahedra")
 
 Installation
 ------------

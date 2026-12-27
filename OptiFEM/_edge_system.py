@@ -40,7 +40,30 @@ def assemble_elements(*, gradients, metric, measures, reaction, source, polariza
     return matrix.reshape(len(load), load.shape[1], load.shape[1]), load
 
 
-def solve_edges(*, points=None, local, rhs, cells, dofs, solver, rtol, max_iterations, restart, workers, pattern=None):
+def plan_scattering_solver(*, unknowns, order) -> str:
+    """Choose a first attempt for fitted scattering meshes.
+
+    Parameters
+    ----------
+    unknowns : int
+        Number of free edge unknowns.
+    order : int
+        Linear (1) or enriched (2) elements.
+
+    Returns
+    -------
+    str
+        Direct LU, two-sweep flexible GMRES or single-basis GMRES.
+        Below 16000 unknowns automatic solves can retry with LU.
+    """
+    if type(unknowns) not in (int, np.int64, np.int32) or unknowns < 0 or order not in (1, 2):
+        raise ValueError("Check free unknown count and element order.")
+    if order == 1 and 4096 <= unknowns < 16000:
+        return "fgmres"
+    return "direct" if unknowns < 10000 else "iterative"
+
+
+def solve_edges(*, points=None, local, rhs, cells, dofs, solver, rtol, max_iterations, restart, workers, pattern=None, scattering=False):
     """Assemble free edge blocks and check the original system after each cycle.
 
     Parameters
@@ -51,6 +74,8 @@ def solve_edges(*, points=None, local, rhs, cells, dofs, solver, rtol, max_itera
         Complex cell blocks (T, D, D), omitted for a uniform background.
     rhs, cells, dofs : ndarray
         Free load (N,), tetrahedra (T, 4) and numbering (T, D), with -1 fixed.
+    scattering : bool
+        Use the scattering-specific policy for automatic selection.
     pattern : EdgePattern, optional
         Immutable row layout for repeated solves on the same free edges.
     solver : str
@@ -74,9 +99,11 @@ def solve_edges(*, points=None, local, rhs, cells, dofs, solver, rtol, max_itera
         raise ValueError("Auxiliary GMRES requires first-order tetrahedral edges.")
     if not np.any(rhs):
         return np.zeros_like(rhs), [0.0], 0, "zero"
-    if solver == "auxiliary":
+    method = ("iterative" if len(rhs) >= 10000 else "direct") if solver == "auto" else solver
+    if solver == "auto" and scattering:
+        method = plan_scattering_solver(unknowns=len(rhs), order=1 if dofs.shape[1] == 6 else 2)
+    if method == "auxiliary":
         from .auxiliary import auxiliary_gmres
 
         return auxiliary_gmres(points=points, cells=cells, dofs=dofs, local=local, rhs=rhs, rtol=rtol, restart=restart, max_iterations=max_iterations)
-    method = ("iterative" if len(rhs) >= 10000 else "direct") if solver == "auto" else solver
     return _native.solve_edges(local.reshape(len(cells), -1), cells, dofs, rhs, method, rtol, max_iterations, restart, workers, solver == "auto" and len(rhs) < 16000, pattern)

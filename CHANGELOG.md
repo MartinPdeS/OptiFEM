@@ -2,6 +2,112 @@
 
 ## [Unreleased]
 
+- Audit assembly contacts and toroidal seams, repair bounded defects, retry failed generation, verify curved tetrahedra and grade hexahedral blocks from directional metrics.
+
+- Check collapsed B-spline trims, solve planar-terminal assembly conduction, transfer optical heating and track closed scalar annulus resonances.
+
+- Rebind named terminals during STEP assembly fitting, combine local sizing with gap controls and solve quadratic mixed-cell diffusion.
+
+- Retry low-quality single-solid tetrahedral meshes with local sizing and report rejected cell locations.
+
+- Rebind named CAD selections, plan multi-wavelength optical grids and solve steady scalar diffusion on mixed swept cells.
+- Reduce tetrahedral boundary storage and correct raw microring winding.
+
+- Verify STEP and BREP solids, declared assembly contacts, mesh boundaries and per-face geometry. Retry imports that miss curved geometry tolerances.
+- Check and refine measured material chords along straight probes in planar and volume meshes.
+- Plan conforming thermal splits under cell and node budgets and automate steady thermal convergence checks.
+- Add adaptive scalar fiber solves, graded waveguide layers, labelled tetrahedral sweeps, conduction residual refinement and constraint checks for mesh optimization.
+- Add tolerance-driven meshing for circular fibers and separated spheres, plus an optional native tetrahedron budget for samples.
+
+- Check simplex winding, shared facets, quadratic triangle folds and STL intersections.
+- Add scalar geometric predicates, independent linear mesh checks, shape metrics and named physical selections.
+
+## [0.35.0] - 2026-12-26
+
+- Accept per-wavelength port power targets with independent gradients and checkpoint recovery.
+- Add wall layers with explicit first spacing, a coupled interferometer arm, a weak-guidance taper and independent scalar reference solvers in `OptiFEM.engineering`.
+- Extend the focused-flow study with a fourth grid and add a million-element electrothermal benchmark.
+- Connect physics blocks with unit checks, replay CAD assignments after edits and verify multiple observables against individual tolerances.
+- Add `material_response` for scalar transport and linear elasticity with cellwise sensitivities, fixed loads and independent linear observations. Check against centered differences and exact coefficient scaling.
+- Add `plan_scattering_solver` to select flexible GMRES for first-order scattering systems with 4,096 to 15,999 free unknowns. Keep LU fallback in automatic mode below 16,000.
+
+## [0.34.0] - 2026-12-26
+
+- Add ModeTracker for optical sweeps with warm starts, wider searches and recovery at intermediate wavelengths.
+- Track branches through larger candidate sets and retain accepted samples on unresolved spectral intervals.
+- Screen suspect modes and estimate mesh corrections for effective indices and polarization splitting.
+
+## [0.33.0] - 2026-12-26
+
+- Add cubic vector modes and curved interfaces. Reject ambiguous three-cell permittivity.
+- Report iteration failures through ConvergenceError and plan slender TEM solves before assembly.
+- Verify public function return types, add the typing marker and extend geometry and capacity regressions.
+
+## [0.32.0] - 2026-12-26
+
+- Fit elliptical inclusions with constrained triangulation and expose a flux metric for adaptive refinement.
+- Update the Scientific-Mesh snapshot and add physical validation cases for fitted interfaces.
+
+## [0.31.0] - 2026-12-26
+
+- Add optional quality passes to planar waveguide meshes. Smooth interior nodes and swap triangle diagonals while retaining material edges.
+- Protect end planes and wall layers during tetrahedral optimization. Improve circular footprint fitting and recover curvature on isolated cylinder walls.
+- Add a reproducible comparison of interface accuracy, poor elements and meshing time in validation/interface_quality.py.
+
+## [0.30.0] - 2026-12-26
+
+- Solve thermal and electrical contact resistance and bonded or frictionless mechanical interfaces on conforming tetrahedral assemblies.
+- Return tracked propagation constants from port sweeps and improve exposed-face detection on bored terminals.
+- Support finer cylinder wake grids with up to 20 lattice intervals across the obstacle.
+
+## [0.29.0] - 2026-12-26
+
+- Add nonlinear reaction systems, coupled device analysis, assembly editing and optical particle detection.
+- Extend turbulence transport, multiphase flow, particle forcing and flexible-wall coupling.
+- Add MPI checkpoints, mesh warm starts, memory-aware sweeps and 100 manufactured verification cases.
+
+## [0.28.0] - 2026-12-26
+
+- Expose existing solvers through thermal, electrostatics, fluidics, electromagnetics and photonics modules.
+- Isolate incident polarization setup and verify transverse and circular polarization conventions.
+
+## [0.27.0] - 2026-12-25
+
+- Simulate time-resolved planar channel wakes with obstacles, velocity, pressure and vorticity snapshots.
+- Report failed wake limits with measured values and suggested changes to the recording window, grid or flow model.
+
+## [0.26.0] - 2026-12-25
+
+- Solve coherent port networks and verify power, residuals and grid convergence.
+
+## [0.25.1] - 2026-12-25
+
+- Compare STEP and IGES imports with their tetrahedral meshes in three interactive gallery examples.
+
+## [0.25.0] - 2026-12-25
+
+- Solve layered boxes, refine marked tetrahedra, check curved CAD elements and import IGES solids.
+- Add Anderson coupling, streamline stabilization, RMS port optimization and early stopping for vector verification.
+- Track accuracy, memory and runtime for silicon and layered conduction on release tags.
+
+## [0.24.0] - 2026-12-25
+
+- Support selective interval bisection with physical refinement seeds in Waveguide.mesh.
+
+- Add eight engineering studies, a time-resolved planar wake model and prescribed-node verification.
+
+## [0.23.0] - 2026-12-25
+
+- Add a fully developed turbulent plane-channel mean profile using the Cess closure, with two DNS bulk-speed checks.
+
+- Reduce repeated level-set reductions during fitted triangle meshing and verify circle-area convergence.
+
+- Add graded channel extrusion, 3D sheath focusing, Stokes drag, Brownian motion, detector events and pressure-constrained design. Reduce flow assembly memory and publish refinement and timing checks.
+
+- Add open-channel and implicit transient laminar flow, passive heat and dye transport and planar particle tracking.
+
+- Add periodic Yee pulses, rigid acoustic resonances, adaptive scattering enrichment, particle stress forces and small-deformation optical feedback. Include a perforated busbar benchmark, measured tube comparison and five laboratory studies.
+
 - Add independent scattering checks, polarimetry, a broadband retarder study, CAD feature replay and conservative coupled density transfer.
 - Add sensor-based stopping, reusable Maxwell connectivity, batched circuit networks, robust Pareto selection and plane-wave force and axial torque integration.
 
@@ -192,7 +298,21 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.22.1...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.35.0...HEAD
+[0.35.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.35.0
+[0.34.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.34.0
+[0.33.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.33.0
+[0.32.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.32.0
+[0.31.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.31.0
+[0.30.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.30.0
+[0.29.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.29.0
+[0.28.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.28.0
+[0.27.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.27.0
+[0.26.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.26.0
+[0.25.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.25.1
+[0.25.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.25.0
+[0.24.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.24.0
+[0.23.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.23.0
 [0.22.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.22.1
 [0.22.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.22.0
 [0.21.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.21.0

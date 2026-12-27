@@ -28,7 +28,10 @@ class CAD:
 
     def __enter__(self):
         """Start the optional modeller without changing a caller's live model."""
-        import gmsh
+        try:
+            import gmsh
+        except ImportError as error:
+            raise ImportError("Install Scientific-CAD[gmsh] for OpenCASCADE sessions.") from error
 
         if not _session.acquire(blocking=False):
             raise RuntimeError("CAD session already active")
@@ -116,6 +119,102 @@ class CAD:
         result = self.occ.fillet(solids, edges, [size]) if faces is None else self.occ.chamfer(solids, edges, faces, [size])
         return [v for d, v in result if d == 3]
 
+    def contact_areas(self, *, groups):
+        """Return (part i, part j, area in squared model units) for face contacts.
+
+        Fragment temporary copies so partial patches are counted once.
+        Positive-volume overlaps, edge and point contacts are excluded.
+        Each part must have disjoint solid interiors.
+        """
+        parts = [(i, tag) for i, group in enumerate(groups) for tag in group]
+        if any(not group for group in groups) or len({v for _, v in parts}) != len(parts):
+            raise ValueError("Assign each solid to one nonempty part.")
+        if len(groups) < 2:
+            return []
+        copies = self.occ.copy([(3, v) for _, v in parts])
+        temporary = copies
+        try:
+            temporary, mapping = self.occ.fragment(copies[:1], copies[1:])
+            self.occ.synchronize()
+            owners = {}
+            for (i, _), pieces in zip(parts, mapping, strict=True):
+                for dim, tag in pieces:
+                    if dim == 3:
+                        owners.setdefault(tag, set()).add(i)
+            overlap = set()
+            faces = {}
+            for tag, labels in owners.items():
+                if len(labels) > 1:
+                    overlap.update((i, j) for i in labels for j in labels if i < j)
+                    continue
+                for _, face in self.model.getBoundary([(3, tag)], oriented=False):
+                    faces.setdefault(face, set()).update(labels)
+            areas = {}
+            for face, labels in faces.items():
+                pair = tuple(sorted(labels))
+                if len(pair) == 2 and pair not in overlap:
+                    areas[pair] = areas.get(pair, 0.0) + self.occ.getMass(2, face)
+            return [(i, j, area) for (i, j), area in sorted(areas.items()) if area > 0]
+        finally:
+            self.occ.remove(temporary, recursive=True)
+            self.occ.synchronize()
+
+    def simplify(self, *, solid, diameter, max_fraction=0.001, protected=()):
+        """Remove small cylindrical features subject to a relative volume budget.
+
+        Parameters
+        ----------
+        solid : int
+            Solid to replace only on successful simplification.
+        diameter : float
+            Maximum diameter in model units for complete axis-aligned cylinders.
+        max_fraction : float
+            Maximum fractional volume change allowed per part.
+        protected : iterable of int
+            Faces whose signatures must survive. Protect critical ports and holes.
+
+        Returns
+        -------
+        int
+            Replacement tag or the unchanged input when no candidates exist.
+        """
+        if not 0 < diameter < np.inf or not 0 < max_fraction < 1:
+            raise ValueError("Check feature diameter and volume allowance.")
+        self.occ.synchronize()
+        protected = set(protected)
+        signatures = [self.face_signature(solid=solid, face=f) for f in protected]
+        selected = []
+        for _, face in self.model.getBoundary([(3, solid)], oriented=False):
+            if face in protected or self.model.getType(2, face) != "Cylinder":
+                continue
+            # Partial cylinders include fillets and trimmed patches. A small
+            # bounding box alone does not establish a small cylinder diameter.
+            low, high = self.model.getParametrizationBounds(2, face)
+            if not np.isclose(high[0] - low[0], 2 * np.pi, rtol=1e-8):
+                continue
+            center = (high + low) / 2
+            radial, axial = np.array(self.model.getDerivative(2, face, center)).reshape(2, 3)
+            if np.max(abs(axial)) >= (1 - 1e-10) * np.linalg.norm(axial) and 2 * np.linalg.norm(radial) <= diameter:
+                selected.append(face)
+        if not selected:
+            return solid
+        result = self.occ.defeature([solid], selected, removeVolume=False)
+        try:
+            if len(result) != 1 or result[0][0] != 3:
+                raise ValueError("No unique simplified solid.")
+            tag = result[0][1]
+            change = abs(self.occ.getMass(3, tag) / self.occ.getMass(3, solid) - 1)
+            if not 0 < change <= max_fraction:
+                raise ValueError("Feature removal failed or exceeded the volume allowance.")
+            for signature in signatures:
+                self.match_face(solid=tag, signature=signature, resized=True)
+        except Exception:
+            self.occ.remove([part for part in result if part != (3, solid)], recursive=True)
+            raise
+        self.occ.remove([(3, solid)], recursive=True)
+        self.occ.synchronize()
+        return tag
+
     def interferences(self, *, groups, minimum_volume=0.0):
         """Measure positive-volume overlaps between disjoint lists of solid tags.
 
@@ -190,14 +289,68 @@ class CAD:
         source = Path(path)
         if source.suffix.lower() not in (".step", ".stp") or not source.is_file():
             raise ValueError("Provide a local STEP file")
-        parts = self.occ.importShapes(str(source), format="step")
+        return self._import_solids(source=source, kind="step", tolerance=tolerance)
+
+    def import_assembly(self, *, path, expected=None):
+        """Read a STEP assembly using unique product paths as part identifiers.
+
+        Parameters
+        ----------
+        path : path-like
+            Local STEP file with named solid products.
+        expected : iterable of str, optional
+            Original product paths. Refuse missing, renamed or added parts
+            before reusing material or boundary assignments.
+
+        Returns
+        -------
+        dict
+            Product path to live OCC volume tag. Multi-solid products with
+            duplicate paths require explicit part bindings via import_step.
+        """
+        tags = self.import_step(path=path)
+        self.occ.synchronize()
+        parts = {self.model.getEntityName(3, tag).strip(): tag for tag in tags}
+        if len(parts) != len(tags) or "" in parts:
+            raise ValueError("Supply unique STEP product paths or bind solids explicitly.")
+        if expected is not None and set(expected) != set(parts):
+            raise ValueError("STEP products changed. Review the saved assignments.")
+        return parts
+
+    def import_iges(self, *, path, tolerance=None):
+        """Read a local IGES model and optionally sew its surfaces.
+
+        Parameters
+        ----------
+        path : path-like
+            Local .igs or .iges file. Verify the imported model scale.
+        tolerance : float, optional
+            Positive sewing tolerance in model units. Sewing requires an empty model.
+
+        Returns
+        -------
+        list of int
+            OCC volume tags. Open shells without solids are rejected.
+        """
+        source = Path(path)
+        if source.suffix.lower() not in (".igs", ".iges") or not source.is_file():
+            raise ValueError("Provide a local IGES file")
+        return self._import_solids(source=source, kind="iges", tolerance=tolerance)
+
+    def _import_solids(self, *, source, kind, tolerance):
+        """Import and optionally heal a solid exchange file."""
+        if tolerance is not None and not 0 < tolerance < np.inf:
+            raise ValueError("Use a positive healing tolerance")
+        # OCC must sew the complete set of independent IGES faces together.
+        # Healing the whole session could also change unrelated solids.
+        if kind == "iges" and tolerance is not None and self.occ.getEntities():
+            raise ValueError("Sew IGES surfaces in an empty CAD session.")
+        parts = self.occ.importShapes(str(source), format=kind)
         if tolerance is not None:
-            if not 0 < tolerance < np.inf:
-                raise ValueError("Use a positive healing tolerance")
-            parts = self.occ.healShapes(parts, tolerance=tolerance)
+            parts = self.occ.healShapes([] if kind == "iges" else parts, tolerance=tolerance)
         solids = [v for d, v in parts if d == 3]
         if not solids:
-            raise ValueError("No solid volume in STEP file")
+            raise ValueError(f"No solid volume in {kind.upper()} file")
         return solids
 
     def loft(self, *, profiles, ruled=False):
@@ -216,6 +369,95 @@ class CAD:
         self.occ.mirror(parts, *vector, offset)
         return [tag for dim, tag in parts if dim == 3]
 
+    def _face_kind(self, *, face, tolerance):
+        """Recognize axis-aligned planes exported as trimmed splines."""
+        kind = self.model.getType(2, face)
+        if kind == "BSpline surface":
+            bounds = self.model.getBoundingBox(2, face)
+            if min(bounds[i + 3] - bounds[i] for i in range(3)) <= tolerance:
+                return "Plane"
+        return kind
+
+    def face_signature(self, *, solid, face):
+        """Record a translation-invariant geometric selection for STEP reimport.
+
+        Parameters
+        ----------
+        solid, face : int
+            Current OpenCASCADE volume and boundary face tags.
+
+        Returns
+        -------
+        dict
+            JSON-compatible surface type, area in square metres and
+            centroid relative to the volume centroid in metres.
+        """
+        self.occ.synchronize()
+        if (2, face) not in self.model.getBoundary([(3, solid)], oriented=False):
+            raise ValueError("Select a face of the specified solid.")
+        origin = np.asarray(self.occ.getCenterOfMass(3, solid))
+        bounds = np.array(self.occ.getBoundingBox(3, solid)).reshape(2, 3)
+        extent = bounds[1] - bounds[0]
+        face_box = np.array(self.occ.getBoundingBox(2, face)).reshape(2, 3)
+        relative = np.vstack((face_box, self.occ.getCenterOfMass(2, face)))
+        return dict(kind=self._face_kind(face=face, tolerance=1e-6), area=float(self.occ.getMass(2, face)) * self.unit**2, center=((self.occ.getCenterOfMass(2, face) - origin) * self.unit).tolist(), relative=((relative - bounds[0]) / extent).tolist(), extent=(extent * self.unit).tolist())
+
+    def match_face(self, *, solid, signature, tolerance=1e-6, resized=False):
+        """Resolve a saved selection conservatively after tag changes.
+
+        Parameters
+        ----------
+        solid : int
+            Reimported volume tag.
+        signature : dict
+            Previously recorded face_signature.
+        tolerance : float
+            Positive centroid tolerance in model units. Area tolerance
+            is this length times the square root of the saved area.
+        resized : bool, optional
+            Compare normalized bounds and centroids under axis-aligned
+            scaling. Planar supports also require consistent scaled area.
+
+        Returns
+        -------
+        int
+            Unique matching tag. Reject missing or ambiguous matches.
+            Rotation, scaling and shape edits may invalidate a signature.
+        """
+        center = np.asarray(signature["center"], dtype=float) / self.unit
+        area = float(signature["area"]) / self.unit**2
+        if center.shape != (3,) or not np.isfinite(center).all() or not 0 < area < np.inf or not 0 < tolerance < np.inf:
+            raise ValueError("Invalid face selection or tolerance.")
+        self.occ.synchronize()
+        origin = np.asarray(self.occ.getCenterOfMass(3, solid))
+        matches = []
+        if resized:
+            relative = np.asarray(signature.get("relative"), float)
+            extent = np.asarray(signature.get("extent"), float)
+            if relative.shape != (3, 3) or extent.shape != (3,) or not np.isfinite(relative).all() or not np.all(np.isfinite(extent) & (extent > 0)):
+                raise ValueError("Record a dimension-aware face signature before resizing.")
+        for _, tag in self.model.getBoundary([(3, solid)], oriented=False):
+            if resized:
+                candidate = self.face_signature(solid=solid, face=tag)
+                scale = np.minimum(extent, candidate["extent"]) / self.unit
+                if candidate["kind"] == "Plane":
+                    axis = np.argmin(relative[1] - relative[0])
+                    if (relative[1, axis] - relative[0, axis]) * extent[axis] / self.unit <= 2 * tolerance:
+                        ratio = candidate["extent"] / extent
+                        expected = area * np.prod(np.delete(ratio, axis))
+                        if abs(candidate["area"] / self.unit**2 - expected) > tolerance * np.sqrt(expected):
+                            continue
+                if candidate["kind"] == signature["kind"] and np.max(np.abs(relative - candidate["relative"]) * scale) <= tolerance:
+                    matches.append(tag)
+                continue
+            if self._face_kind(face=tag, tolerance=tolerance) != signature["kind"] or abs(self.occ.getMass(2, tag) - area) > tolerance * np.sqrt(area):
+                continue
+            if np.linalg.norm(self.occ.getCenterOfMass(2, tag) - origin - center) <= tolerance:
+                matches.append(tag)
+        if len(matches) != 1:
+            raise ValueError("Face selection is absent or ambiguous. Select the face again.")
+        return matches[0]
+
     def face(self, *, solid, direction, tolerance=1e-6):
         """Resolve a unique planar support face along a signed Cartesian axis.
 
@@ -230,13 +472,13 @@ class CAD:
         candidates = []
         for _, tag in self.model.getBoundary([(3, solid)], oriented=False):
             bounds = self.model.getBoundingBox(2, tag)
-            if self.model.getType(2, tag) == "Plane" and max(abs(bounds[i] - edge) for i in (axis, axis + 3)) <= tolerance:
+            if self._face_kind(face=tag, tolerance=tolerance) == "Plane" and max(abs(bounds[i] - edge) for i in (axis, axis + 3)) <= tolerance:
                 candidates.append(tag)
         if len(candidates) != 1:
             raise ValueError("Support face is absent or ambiguous.")
         return candidates[0]
 
-    def generate(self, *, regions, spacing, sizes=None, curvature=24, optimize=True, order=1, workers=1, gaps=(), gap_intervals=None, minimum_quality=None):
+    def generate(self, *, regions, spacing, sizes=None, curvature=24, optimize=True, order=1, workers=1, gaps=(), gap_intervals=None, minimum_quality=None, size_fields=None):
         """Fragment overlapping regions and generate conforming Delaunay tetrahedra.
 
         Parameters
@@ -257,6 +499,11 @@ class CAD:
         gap_intervals : int, optional
             Automatically size separated solids in different regions using
             their closest positive distance. Contacts and overlaps are skipped.
+        size_fields : callable, optional
+            Called once after fragmentation with the CAD session and a
+            mapping of final solid tags to region names. Return an iterable
+            of live Gmsh mesh field tags. Their minimum is combined with
+            region and gap sizes. Leave geometry and physical groups intact.
         minimum_quality : float, optional
             Reject linear tetrahedra below this signed inverse condition
             number after one additional optimization attempt if enabled.
@@ -273,6 +520,8 @@ class CAD:
         gmsh.model
             Live labelled model. Export it before closing this context.
         """
+        if size_fields is not None and not callable(size_fields):
+            raise ValueError("Provide a callable size_fields.")
         if type(order) is not int or order not in (1, 2):
             raise ValueError("Choose element order 1 or 2")
         if type(workers) is not int or workers < 1:
@@ -290,6 +539,7 @@ class CAD:
             raise ValueError("Quality thresholds require linear cells and a value in (0,1].")
         self.detected_gaps = []
         self.minimum_quality = None
+        self.minimum_jacobian = None
         if gap_intervals is not None:
             if type(gap_intervals) is not int or gap_intervals < 1:
                 raise ValueError("Use a positive integer for gap_intervals.")
@@ -338,6 +588,12 @@ class CAD:
                 for key, value in dict(InField=distance, SizeMin=sizes[name], SizeMax=spacing, DistMin=sizes[name], DistMax=3 * spacing).items():
                     field.setNumber(threshold, key, value)
                 thresholds.append(threshold)
+        if size_fields is not None:
+            extra = tuple(size_fields(self, dict(owner)))
+            live = set(field.list())
+            if any(isinstance(i, bool) or not isinstance(i, (int, np.integer)) or i not in live for i in extra):
+                raise ValueError("Return live Gmsh mesh field tags from size_fields.")
+            thresholds.extend(extra)
         if thresholds:
             minimum = field.add("Min")
             field.setNumbers(minimum, "FieldsList", thresholds)
@@ -363,4 +619,10 @@ class CAD:
             self.model.mesh.setOrder(2)
             if optimize:
                 self.model.mesh.optimize("HighOrder")
+            elements = self.model.mesh.getElementsByType(11)[0]
+            if not len(elements):
+                raise ValueError("No complete quadratic tetrahedra were generated.")
+            self.minimum_jacobian = float(np.min(self.model.mesh.getElementQualities(elements, "minDetJac")))
+            if not np.isfinite(self.minimum_jacobian) or self.minimum_jacobian <= 0:
+                raise ValueError("Invalid curved element Jacobian. Reduce spacing or increase curvature resolution.")
         return self.model

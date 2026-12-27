@@ -22,3 +22,6 @@ include Makefile
 recursive-include tools *.py
 
 include tools/geometry.json tools/sync_geometry.py
+
+include docs/cad_previews.py docs/cad_viewer.js
+recursive-include docs/source/_static/cad *.html *.txt

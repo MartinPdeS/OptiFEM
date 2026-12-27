@@ -65,3 +65,16 @@ def test_cell_absorption():
     assert np.all(result.cell_absorption[inside] > 0)
     assert not result.cell_absorption[~inside].any()
     assert result.cell_absorption.sum() == pytest.approx(result.absorption)
+
+
+def test_fitted_disk_refinement():
+    """Check fitted circle area and conservation of the enclosing square."""
+    errors = []
+    for resolution in (32, 64, 128):
+        guide = Waveguide(size=(2, 2), background=1.4, resolution=resolution)
+        guide.add_ellipse(name="core", radii=(0.45, 0.45), position=(0, 0), material=2)
+        mesh = guide.mesh(fit_interfaces=True, region_operations=["layer"], max_triangles=50000)
+        assert mesh.space.measures.sum() == pytest.approx(4.0, abs=1e-11)
+        errors.append(abs(mesh.space.measures[mesh.labels == 1].sum() / (np.pi * 0.45**2) - 1))
+    assert errors[2] < 2e-4
+    assert errors[2] < errors[1] < errors[0]

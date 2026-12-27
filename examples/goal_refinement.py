@@ -1,6 +1,5 @@
 """Refine for mean temperature in a sensor on an insulated block."""
 
-import numpy as np
 import OptiFEM as fem
 
 mesh = fem.box_mesh(size=(1, 1, 1), shape=(5, 5, 5))  # m

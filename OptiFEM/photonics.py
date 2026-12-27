@@ -4,6 +4,26 @@ from dataclasses import dataclass
 import numpy as np
 from .forms import AffineElements
 from .core.arrays import _numeric, _real
+from .waveguide import Waveguide, WaveguideMesh, ConvergenceStudy, parameter_sweep
+from .maxwell import MaxwellSolver, solve_vector_modes, VectorModes, group_index, dispersion, sweep_vector_modes
+
+__all__ = [
+    "ConvergenceStudy",
+    "GuidedPorts",
+    "MaxwellSolver",
+    "PlanarMaxwell",
+    "Resonances",
+    "VectorModes",
+    "Waveguide",
+    "WaveguideMesh",
+    "connect_ports",
+    "dispersion",
+    "drude_lorentz",
+    "group_index",
+    "parameter_sweep",
+    "solve_vector_modes",
+    "sweep_vector_modes",
+]
 
 
 @dataclass(frozen=True)
@@ -24,6 +44,7 @@ class GuidedPorts:
     left_count: int
     beta: np.ndarray
     fields: np.ndarray
+    residuals: np.ndarray | None = None
 
     def excite(self, *, amplitudes):
         """Superpose coherent port inputs and return outgoing waves and nodal Ez.
@@ -31,12 +52,14 @@ class GuidedPorts:
         Parameters
         ----------
         amplitudes : complex array, shape (channels,)
-            Incident amplitudes in square root W/m, in scattering column order.
+            Incident amplitudes in scattering column order, in square root
+            W/m for planar guides or square root W for volume guides.
 
         Returns
         -------
         tuple of ndarray
-            Complex outgoing amplitudes and the combined Ez field (V/m).
+            Complex outgoing amplitudes and combined nodal Ez (V/m) for
+            planar guides or free-edge integrals (V) for volume guides.
         """
         values = np.asarray(amplitudes, dtype=complex)
         if values.shape != self.beta.shape or not np.isfinite(values).all():
@@ -261,7 +284,7 @@ class PlanarMaxwell:
         return np.stack([self.solve(wavevector=k, count=count).frequency for k in path])
 
 
-def drude_lorentz(*, wavelength, background=1, plasma=0, damping=0, oscillators=()):
+def drude_lorentz(*, wavelength, background=1, plasma=0, damping=0, oscillators=()) -> np.ndarray:
     """Evaluate passive relative permittivity for exp(-i omega t).
 
     Parameters
@@ -292,7 +315,7 @@ def drude_lorentz(*, wavelength, background=1, plasma=0, damping=0, oscillators=
     return epsilon
 
 
-def connect_ports(*, scattering, links, propagation=None):
+def connect_ports(*, scattering, links, propagation=None) -> np.ndarray:
     """Eliminate internal guided channels with all multiple reflections.
 
     Parameters

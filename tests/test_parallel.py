@@ -16,7 +16,7 @@ def test_element_maxwell(workers):
     assert result.solver == "matrix_free" and result.residual <= 1e-10
     np.testing.assert_allclose(result.electric, direct.electric, atol=2e-8)
     np.testing.assert_allclose(result.magnetic, direct.magnetic, atol=2e-10)
-    with pytest.raises(ValueError, match="missed tolerance"):
+    with pytest.raises(fem.ConvergenceError, match="missed tolerance"):
         fem.solve_maxwell_3d(**settings, solver="matrix_free", max_iterations=1)
 
 
@@ -91,3 +91,12 @@ def test_dataset(tmp_path):
         np.testing.assert_array_equal(dataset[i], field(value=i))
     with pytest.raises(FileExistsError):
         fem.SweepDataset.create(directory=directory, cases=[{}])
+
+
+def test_sweep_memory(tmp_path):
+    dataset = fem.SweepDataset.create(directory=tmp_path / "limited", cases=[dict(n=n) for n in range(1, 4)])
+    records = []
+    with pytest.raises(MemoryError):
+        dataset.run(solve=lambda n: np.zeros(n), memory_bytes=1, case_bytes=5)
+    dataset.run(solve=lambda n: np.zeros(n), jobs=3, memory_bytes=10, case_bytes=6, monitor=lambda **data: records.append(data))
+    assert [r["output_bytes"] for r in records] == [8, 16, 24]

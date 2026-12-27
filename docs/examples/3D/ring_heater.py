@@ -10,7 +10,6 @@ height and color of the surface both show temperature rise.
 # sphinx_gallery_thumbnail_path = '_static/previews/ring_heater.png'
 
 import numpy as np
-import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import OptiFEM as fem
 from OptiFEM.plotting import grid_figure

@@ -38,6 +38,7 @@ void Sample::add_footprint(const std::string &name, Position lower, Position upp
         }
         return inside ? -distance : distance;
     });
+    regions_.back().circular_footprint = polygon.empty();
 }
 
 void Sample::add_solid(const std::string &name, const std::string &kind, Position center, Position radii,

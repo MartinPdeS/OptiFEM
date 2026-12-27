@@ -22,5 +22,13 @@ for project, module in (("Scientific-Mesh", "tetrahedra"), ("Scientific-CAD", "g
         pins[project] = {"version": tomllib.loads((source / "pyproject.toml").read_text())["project"]["version"], "sha256": sha256(data.encode()).hexdigest()}
     elif pins[project]["sha256"] != sha256(destination.read_text(encoding="utf-8").encode()).hexdigest():
         raise SystemExit(f"Refresh {project} using tools/sync_geometry.py --refresh")
+for relative in ("cpp/planar.hpp", "scientific_mesh/planar.py"):
+    destination = root / ("OptiFEM/core/planar.py" if relative.endswith(".py") else relative)
+    if refresh:
+        data = (root.parent / "Scientific-Mesh" / relative).read_text(encoding="utf-8").replace("from . import _native", "from .. import _native")
+        destination.write_text(data, encoding="utf-8")
+        pins["Scientific-Mesh"][relative] = sha256(data.encode()).hexdigest()
+    elif pins["Scientific-Mesh"][relative] != sha256(destination.read_text(encoding="utf-8").encode()).hexdigest():
+        raise SystemExit(f"Refresh {relative} using tools/sync_geometry.py --refresh")
 if refresh:
     manifest.write_text(json.dumps(pins, indent=2) + chr(10))

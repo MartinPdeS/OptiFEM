@@ -34,7 +34,9 @@ class PortOptimizer:
     wavelengths : array_like
         Positive vacuum wavelengths in metres.
     targets : dict
-        Outgoing channel indices mapped to target power fractions.
+        Outgoing channel indices mapped to target power fractions. A scalar
+        applies at every wavelength. A vector gives one fraction per wavelength
+        in input order. Fabrication scenarios share the same targets.
     incident : int
         Input channel counting from zero.
     radius : float
@@ -42,7 +44,9 @@ class PortOptimizer:
         without guaranteeing a minimum printable feature.
     variations : array_like
         Additive permittivity errors at full fill.
-    aggregation : {"mean", "worst"}
+    aggregation : {"mean", "worst", "rms"}
+        RMS uses the root mean square of per-scenario mean squared
+        errors to emphasize poor designs without a worst-case switch.
         Reduce squared power errors across sampled scenarios. Worst uses
         the first active gradient at a tie and may stall at a kink.
     """
@@ -57,13 +61,18 @@ class PortOptimizer:
             raise ValueError("Check design mask and radius")
         if any(v.ndim != 1 or not v.size for v in (self.waves, variation)) or min(self.waves) <= 0 or not np.isfinite(material) or min(variation) + material <= 0 or np.min(self.background) <= 0:
             raise ValueError("Check media and design scenarios")
-        if not targets or type(incident) is not int or incident < 0 or any(type(i) is not int or i < 0 or not 0 <= value <= 1 for i, value in targets.items()):
+        if not targets or type(incident) is not int or incident < 0 or any(type(i) is not int or i < 0 for i in targets):
             raise ValueError("Specify input and output power targets")
-        if aggregation not in ("mean", "worst"):
-            raise ValueError("Choose mean or worst scenario aggregation.")
+        if aggregation not in ("mean", "worst", "rms"):
+            raise ValueError("Choose mean, rms or worst scenario aggregation.")
         self.aggregation = aggregation
         self.incident = incident
-        self.targets = dict(targets)
+        self.targets = {}
+        for channel, target in targets.items():
+            values = _real(values=target, name="target power")
+            if values.shape not in ((), self.waves.shape) or np.any((values < 0) | (values > 1)):
+                raise ValueError("Provide a power fraction or one per wavelength for each channel.")
+            self.targets[channel] = float(values) if not values.ndim else values.copy()
         self.mask = mask.copy()
         self.scenarios = material + variation
         self.cells = mesh.cells[mask]
@@ -111,7 +120,7 @@ class PortOptimizer:
         scores = []
         gradient = np.zeros_like(raw)
         loss = 0.0
-        for wavelength in self.waves:
+        for wave_index, wavelength in enumerate(self.waves):
             for high in self.scenarios:
                 eps = self.background.copy()
                 contrast = high - eps[self.mask]
@@ -124,6 +133,8 @@ class PortOptimizer:
                 scenario_loss = 0.0
                 powers = []
                 for output, target in self.targets.items():
+                    if isinstance(target, np.ndarray):
+                        target = target[wave_index]
                     amplitude = ports.scattering[output, self.incident]
                     power = abs(amplitude) ** 2
                     powers.append(power)
@@ -137,9 +148,16 @@ class PortOptimizer:
                 if self.aggregation == "mean":
                     loss += scenario_loss
                     gradient += scenario_gradient
+                elif self.aggregation == "rms":
+                    loss += scenario_loss**2
+                    gradient += scenario_loss * scenario_gradient
                 elif not scores or scenario_loss > loss:
                     loss, gradient = scenario_loss, scenario_gradient
                 scores.append(powers)
+        if self.aggregation == "rms":
+            loss = np.sqrt(loss / len(scores))
+            if loss:
+                gradient /= len(scores) * loss
         if self.filter is not None:
             gradient = gradient @ self.filter
         scale = (len(scores) if self.aggregation == "mean" else 1) * len(self.targets)

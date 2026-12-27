@@ -1,19 +1,146 @@
 """Bounded engineering experiments for the Studio digital laboratory."""
 
+from functools import lru_cache
+from math import erf
 import numpy as np
+from .equations import reaction_diffusion
+from .wake import cylinder_wake
+from .focusing import sheath_study, cytometer
+from .time_domain import yee_pulse
+from .continuum import laminar_flow
+from .potential import acoustic_pressure, acoustic_resonance, magnetostatic_2d
 from .coupling import CoupledSystem
 from .ring import Microring
 from .polarimetry import retarder, mueller_matrix
 from .box_solver import BoxPoisson
 from .inverse_design import PortOptimizer
-from .meshes import rectangle_mesh
+from .meshes import rectangle_mesh, box_mesh
+from .fluidics import suspension_step
 from .photonics import PlanarMaxwell, connect_ports
 from .optimization import robust_front
+from ._native import ConvergenceError
 
 
 def _report(*, axes, maps, metrics, refinement, levels, values, reference, interpretation):
     """Package ascending uniform sample axes and row-major fields for export."""
     return dict(axes=axes, maps={name: np.asarray(field).tolist() for name, field in maps.items()}, metrics={name: float(value) for name, value in metrics.items()}, refinement=refinement, levels=list(levels), values=list(map(float, values)), reference=reference, interpretation=interpretation)
+
+
+@lru_cache(maxsize=3)
+def _focused_paths(*, sample, lower, upper):
+    """Reuse the velocity and particle paths across optical parameter changes."""
+    levels = []
+    drops = []
+    widths = []
+    for level in range(3):
+        run = sheath_study(sample_rate=sample * 1e-12, sheath_rates=np.array([lower, upper]) * 1e-12, level=level)
+        mesh = run["mesh"]
+        levels.append(len(mesh.cells))
+        drops.append(float(run["pressures"][0] - run["pressures"][1]))
+        widths.append(None if run["width"] is None else float(run["width"] * 1e6))
+    # Resample the graded midplane onto the uniform plot grid.
+    x, y, z = mesh.points.T
+    mid = np.isclose(z, 30e-6, rtol=0, atol=1e-12)
+    speed = np.linalg.norm(run["flow"].velocity, axis=1) * 1e3
+    maps = {}
+    for title, values in (("Speed (mm/s)", speed), ("Pressure (Pa)", run["flow"].pressure)):
+        rows = []
+        for row in np.unique(y):
+            ids = np.flatnonzero(mid & (y == row))
+            ids = ids[np.argsort(x[ids])]
+            rows.append(np.interp(np.linspace(0, 300e-6, 201), x[ids], values[ids]))
+        maps[title] = rows
+    return run, maps, levels, tuple(drops), tuple(widths)
+
+
+def _sheath(*, sample, lower, upper, diameter, wavelength, index, power, aperture):
+    """Measure passage through a virtual detector downstream of two side ports."""
+    run, maps, levels, drops, widths = _focused_paths(sample=sample, lower=lower, upper=upper)
+    events = run["events"]
+    detector = cytometer(paths=run["paths"], diameter=diameter * 1e-6, wavelength=wavelength * 1e-9, particle_index=index, power=power * 0.001, angle=(2, aperture))
+    count = len(events["time"])
+    metrics = {"Peak optical power (nW)": max(detector["power"]) * 1e9, "Photoelectrons": sum(detector["counts"]), "Collected area (µm²)": detector["collected"] * 1e12, "Final count / 27": count, "Pressure drop (Pa)": drops[-1], "Outlet (nL/s)": run["outlet"] * 1e12}
+    if run["width"] is not None:
+        metrics["Core span (µm)"] = widths[-1]
+    report = _report(
+        axes=[["Length (µm)", 0, 300], ["Width (µm)", 0, 100]],
+        maps=maps,
+        metrics=metrics,
+        refinement="Tetrahedra · pressure drop (Pa)",
+        levels=levels,
+        values=drops,
+        reference=f"Sample and sheath flows sum to {sample + lower + upper:g} nL/s. The outlet should carry this total. Relative flux defect {run['imbalance']:.2g}.",
+        interpretation="Opposed jets squeeze the central sample. The detector at 225 µm measures first crossings. Span covers the 27 seeded trajectories. The laser illuminates independent tracer spheres in water. Diameter affects scattering only. A 2° central stop excludes the direct beam. Counts include shot noise at 70% quantum efficiency.",
+    )
+    if count < 27:
+        report["warning"] = "Incomplete detection. A width requires all 27 particles."
+    paths = run["paths"]
+    report["channel"] = dict(
+        points=(paths["positions"] * 1e6).round(5).tolist(),
+        time=(paths["time"] * 1000).tolist(),
+        stops=[float(t * 1000) if np.isfinite(t) else None for t in paths["stop"]],
+        signal=(detector["power"] * 1e9).tolist(),
+        electrons=detector["counts"].tolist(),
+        expected=detector["expected"].tolist(),
+        crossings=(events["time"] * 1000).tolist(),
+        ids=events["particle"].tolist(),
+        positions=(events["position"] * 1e6).tolist(),
+        widths=list(widths),
+    )
+    return report
+
+
+def _suspension(*, diameter, drive, viscosity):
+    """Apply a constant lateral force to three spheres and resolve fluid feedback."""
+    peaks = []
+    for n in (5, 7, 9):
+        mesh = box_mesh(size=(100e-6,) * 3, shape=(n,) * 3)
+        fluid = np.zeros_like(mesh.points)
+        centers = np.array([[30, 40, 50], [50, 50, 50], [70, 55, 50]]) * 1e-6
+        velocity = np.zeros_like(centers)
+        for _ in range(4):
+            step = suspension_step(mesh=mesh, previous=fluid, positions=centers, velocities=velocity, diameter=diameter * 1e-6, particle_density=1050, stiffness=0.00001, dt=2e-7, viscosity=viscosity * 0.001, density=1000, boundary_velocity=0, external_force=[drive * 1e-12, 0, 0])
+            fluid = step["flow"].velocity
+            centers, velocity = step["positions"], step["velocities"]
+        peaks.append(np.linalg.norm(fluid, axis=1).max() * 1e6)
+    x, y, z = mesh.points.T
+    mid = np.where(np.isclose(z, 50e-6))[0]
+    ids = mid[np.lexsort((x[mid], y[mid]))]
+    return _report(
+        axes=[["X (µm)", 0, 100], ["Y (µm)", 0, 100]],
+        maps={"Fluid speed (µm/s)": np.linalg.norm(fluid[ids], axis=1).reshape(n, n) * 1e6, "Pressure (Pa)": step["flow"].pressure[ids].reshape(n, n)},
+        metrics={"Peak fluid speed (µm/s)": peaks[-1], "Mean particle speed (µm/s)": np.mean(velocity[:, 0]) * 1e6, "Fluid reaction (pN)": step["reaction"][:, 0].sum() * 1e12},
+        refinement="Nodes per side · peak fluid speed (µm/s)",
+        levels=[5, 7, 9],
+        values=peaks,
+        reference="At zero drive both phases remain stationary.",
+        interpretation="Three particles in a closed cube transfer drag to the fluid over 0.8 µs. Point forces give mesh-sensitive local peaks. Compare integrated reaction for quantitative work.",
+    )
+
+
+def _reaction(*, rate, diffusion, duration, expression="k*u*(1-u)"):
+    """Evolve a Gaussian concentration on an insulated unit square."""
+    levels = [9, 17, 33]
+    means = []
+    for n in levels:
+        mesh = rectangle_mesh(size=(1, 1), shape=(n - 1, n - 1))
+        x, y = mesh.points.T
+        initial = 0.7 * np.exp(-30 * ((x - 0.35) ** 2 + (y - 0.5) ** 2))
+        problem = reaction_diffusion(mesh=mesh, diffusivity=diffusion, reaction=expression, rates={"k": rate}, max_iterations=12)
+        for state in problem.integrate(initial=initial, times=np.linspace(0, duration, 33), theta=0.5):
+            final = state.values
+        means.append(np.sum(mesh.mass() @ final))
+    order = np.lexsort((x, y))
+    return _report(
+        axes=[["X (m)", 0, 1], ["Y (m)", 0, 1]],
+        maps={"Final concentration": final[order].reshape(n, n), "Initial concentration": initial[order].reshape(n, n)},
+        metrics={"Mean": means[-1], "Peak": max(final)},
+        refinement="Nodes per side · mean",
+        levels=levels,
+        values=means,
+        reference="Set k to zero with the default law to conserve total concentration.",
+        interpretation="Insulated square with dimensionless concentration u. Reaction (1/s): " + expression + ". Compare spatial resolution at 32 fixed time steps.",
+    )
 
 
 def _waveplate(*, angle, thickness, tolerance, bandwidth):
@@ -47,6 +174,133 @@ def _waveplate(*, angle, thickness, tolerance, bandwidth):
     )
     report["polarization"] = dict(wavelengths=waves.tolist(), mueller=mueller_matrix(jones=selected).tolist(), optimum=float(designs[best]))
     return report
+
+
+def _acoustic_cavity(*, length, speed):
+    """Measure the sixth longitudinal mode below transverse cutoff."""
+    counts = [48, 96, 192]
+    errors = []
+    target = 3 * speed / (length * 1e-3)
+    for count in counts:
+        mesh = rectangle_mesh(size=(length * 1e-3, 0.064), shape=(count, 8))
+        frequency, mode, residual = acoustic_resonance(space=mesh, speed=speed, target=target)
+        errors.append(abs(frequency - target))
+    x, y = mesh.points.T
+    exact = np.cos(6 * np.pi * x / (length * 1e-3))
+    if mode @ exact < 0:
+        mode = -mode
+    order = np.lexsort((x, y))
+    return _report(
+        axes=[["Length (mm)", 0, length], ["Height (mm)", 0, 64]],
+        maps={"Pressure mode": mode[order].reshape(9, -1), "Signed error": (mode - exact)[order].reshape(9, -1)},
+        metrics={"Resonance (Hz)": frequency, "Rigid reference (Hz)": target, "Relative residual": residual},
+        refinement="Axial intervals · frequency error (Hz)",
+        levels=counts,
+        values=errors,
+        reference="Sixth longitudinal resonance at 3c/L. Russell, Parker and Hughes measured 1698 Hz at 610 mm. Compare only at the reference geometry.",
+        interpretation="Rigid walls and a uniform cross section make this mode independent of depth. Shortening the tube raises its resonance. The ideal-wall model omits the microphone and speaker.",
+    )
+
+
+def _magnet(*, current, permeability):
+    """Resolve the magnetic potential of a sinusoidal axial winding density."""
+    counts = [8, 16, 32]
+    errors = []
+    mu = 4e-7 * np.pi * permeability
+    for count in counts:
+        mesh = rectangle_mesh(size=(0.002, 0.002), shape=(count, count))
+        u, v = mesh.points[mesh.cells].mean(axis=1).T
+        density = current * 1e6 * np.sin(1000 * np.pi * u) * np.sin(500 * np.pi * v)
+        potential, flux = magnetostatic_2d(space=mesh, permeability=mu, current_density=density)
+        x, y = mesh.points.T
+        exact = mu * current * 1e6 * np.sin(1000 * np.pi * x) * np.sin(500 * np.pi * y) / (1.25e6 * np.pi**2)
+        errors.append(np.linalg.norm(potential - exact) / np.linalg.norm(exact))
+    order = np.lexsort((x, y))
+    return _report(
+        axes=[["Width (mm)", 0, 2], ["Height (mm)", 0, 2]],
+        maps={"Axial potential (nT m)": 1e9 * potential[order].reshape(count + 1, -1), "Signed error (nT m)": 1e9 * (potential - exact)[order].reshape(count + 1, -1)},
+        metrics={"Peak flux density (mT)": 1e3 * max(np.linalg.norm(flux, axis=1)), "Relative error (%)": 100 * errors[-1]},
+        refinement="Intervals · relative potential error",
+        levels=counts,
+        values=errors,
+        reference="Two opposite current lobes have zero net current. For this sinusoidal source the exact potential is μJ divided by the squared spatial wavenumber.",
+        interpretation="The outer wall fixes the axial potential to zero. A uniform linear permeability scales the field. This model excludes saturation.",
+    )
+
+
+def _pulse(*, index, width):
+    """Split a periodic Gaussian sheet into left and right traveling waves."""
+    counts = [48, 96, 192]
+    errors = []
+    for count in counts:
+        length = 12e-6
+        step = length / count
+        x = np.arange(count) * step
+        sheet = np.zeros((count, 2, 2, 3))
+        sheet[..., 1] = np.exp(-(((x[:, None, None] - length / 2) / (width * 1e-6)) ** 2))
+        run = yee_pulse(spacing=step, permittivity=np.full((count, 2, 2), index**2), electric=sheet, steps=count, probes=[(i, 0, 0, 1) for i in range(count)])
+        # H(-dt/2)=0 centers the free solution at -dt/2.
+        distance = (run["time"][:, None] + run["dt"] / 2) * 299792458 / index
+        exact = sum(np.exp(-((((x + sign * distance) % length - length / 2) / (width * 1e-6)) ** 2)) for sign in (-1, 1)) / 2
+        errors.append(np.sqrt(np.mean((run["traces"] - exact) ** 2)))
+    return _report(
+        axes=[["Position (µm)", 0, x[-1] * 1e6], ["Time (fs)", 0, run["time"][-1] * 1e15]],
+        maps={"Electric field (V/m)": run["traces"], "Signed error (V/m)": run["traces"] - exact},
+        metrics={"Transit time (fs)": length * index / 299792458 * 1e15, "Time step (fs)": run["dt"] * 1e15, "RMS error (V/m)": errors[-1]},
+        refinement="Axial cells · RMS error (V/m)",
+        levels=counts,
+        values=errors,
+        reference="Two half-amplitude Gaussian profiles propagate at c/n. The initial magnetic field vanishes one half step before the first sample.",
+        interpretation="The pulse wraps at the periodic ends. Narrow pulses populate more high frequencies and need smaller cells. The 3D grid is uniform across the sheet.",
+    )
+
+
+def _duct(*, frequency, speed):
+    """Compare the driven pressure field to a rigidly terminated tube."""
+    counts = [12, 24, 48]
+    errors = []
+    for count in counts:
+        mesh = rectangle_mesh(size=(1, 0.2), shape=(count, 8))
+        pressure = acoustic_pressure(space=mesh, speed=speed, frequency=frequency, drive="x_min")
+        x, y = mesh.points.T
+        k = 2 * np.pi * frequency / speed
+        exact = np.cos(k * (1 - x)) / np.cos(k)
+        errors.append(np.sqrt(np.mean(abs(pressure - exact) ** 2)))
+    order = np.lexsort((x, y))
+    return _report(
+        axes=[["Length (m)", 0, 1], ["Height (m)", 0, 0.2]],
+        maps={"Pressure (Pa)": pressure.real[order].reshape(9, -1), "Error (Pa)": abs(pressure - exact)[order].reshape(9, -1)},
+        metrics={"Peak (Pa)": max(abs(pressure)), "First resonance (Hz)": speed / 4, "RMS error (Pa)": errors[-1]},
+        refinement="Axial intervals · RMS error (Pa)",
+        levels=counts,
+        values=errors,
+        reference="The rigid end has zero normal pressure gradient. The inlet imposes 1 Pa. The first quarter-wave resonance is c/(4 L).",
+        interpretation="Approaching the resonance amplifies the standing wave. This homogeneous lossless tube omits viscous wall losses.",
+    )
+
+
+def _channel(*, velocity, viscosity):
+    """Pressure-driven planar flow with prescribed parabolic inlet and outlet."""
+    counts = [5, 9, 17]
+    errors = []
+    for count in counts:
+        mesh = rectangle_mesh(size=(4e-3, 1e-3), shape=(2 * count - 2, count - 1))
+        x, y = mesh.points.T
+        profile = 4 * (velocity * 1e-3) * (y / 1e-3) * (1 - y / 1e-3)
+        boundary = np.unique(mesh.boundary_facets)
+        flow = laminar_flow(mesh=mesh, viscosity=viscosity * 1e-3, density=1000, boundary_velocity=np.column_stack((profile[boundary], np.zeros(len(boundary)))))
+        errors.append(np.sqrt(np.mean((flow.velocity[:, 0] - profile) ** 2)) * 1e3)
+    order = np.lexsort((x, y))
+    return _report(
+        axes=[["Length (mm)", 0, 4], ["Height (mm)", 0, 1]],
+        maps={"Axial speed (mm/s)": 1e3 * flow.velocity[order, 0].reshape(count, -1), "Transverse speed (mm/s)": 1e3 * flow.velocity[order, 1].reshape(count, -1)},
+        metrics={"Peak (mm/s)": 1e3 * max(flow.velocity[:, 0]), "Reynolds number": velocity / viscosity, "RMS error (mm/s)": errors[-1]},
+        refinement="Transverse nodes · RMS velocity error",
+        levels=counts,
+        values=errors,
+        reference="Fully developed flow has u = 4 U y/H (1 − y/H). Reynolds number uses peak speed, gap and a density of 1000 kg/m³.",
+        interpretation="The inlet and outlet impose the analytical profile. Inspect the transverse component to see numerical departures from parallel flow.",
+    )
 
 
 def _trap(*, power, radius, waist):
@@ -101,7 +355,7 @@ def _mirror(*, voltage, gap, thickness):
                 break
             sag = updated
         else:
-            raise ValueError("Plate equilibrium did not converge.")
+            raise ConvergenceError("Plate equilibrium did not converge.")
         values.append(updated * 1e9)
     x, y = np.meshgrid(*[np.linspace(-100, 100, 161)] * 2)
     surface = values[-1] * np.maximum(0, 1 - (x * x + y * y) / 10000) ** 2
@@ -483,7 +737,241 @@ def _cooler(*, power, conductivity, depth):
     )
 
 
+def _profile_integral(*, samples, coordinates):
+    """Integrate a sampled profile on a one-dimensional grid."""
+    return np.dot(np.diff(coordinates), (samples[1:] + samples[:-1]) / 2)
+
+
+def _wake(*, reynolds, speed):
+    """Compare short-window drag on three lattices at fixed Reynolds number."""
+    levels = [6, 8, 10]
+    values = []
+    for diameter in levels:
+        solution = cylinder_wake(reynolds=reynolds, diameter=diameter, speed=speed)
+        values.append(solution["drag"])
+    report = _report(
+        axes=[["x / D", -2.95, 8.95], ["y / D", -2.95, 2.95]],
+        maps={"Vorticity (1/s)": solution["frames"][-1]},
+        metrics={"Mean drag coefficient": values[-1], "Reynolds number": reynolds, "Diameter (mm)": 10},
+        refinement="Intervals / diameter · mean drag coefficient",
+        levels=levels,
+        values=values,
+        reference="At Re = 3900, Lehmkuhl et al. (2013) report 3D mean drag coefficient 1.015 for an isolated cylinder. Compare the default only. This periodic array has greater blockage.",
+        interpretation="Positive and negative vorticity mark opposite rotation. A planar lattice with Smagorinsky viscosity resolves unsteady motion, omitting spanwise turbulent structures.",
+    )
+    report["movie"] = dict(frames=solution["frames"], times=solution["times"])
+    report["warning"] = "Exploratory 2D wake. Short averaging window and six-diameter spacing. Do not use for isolated-cylinder loads."
+    return report
+
+
+def _spiral(*, speed, radius):
+    """Integrate centrifugal slip along an Archimedean spiral in a reduced Dean model."""
+    angle = np.linspace(0, 4 * np.pi, 481)
+    bend = 2 + angle / (2 * np.pi)
+    # First-order lateral drag balance in water for a 500 kg/m³ density contrast.
+    slip = 2 * 500 * (radius * 1e-6) ** 2 * (speed * 1e-3) / (9 * 1e-3) * 1e6
+    levels = [12, 24, 48, 96]
+    # Prescribe a weak secondary circulation at the particle height proportional to De²/Re.
+    coefficient = 0.0002 * speed * 0.1 * 0.05
+    values = []
+    for count in levels:
+        theta = np.linspace(0, 4 * np.pi, count + 1)
+        local = 2 + theta / (2 * np.pi)
+        values.append(_profile_integral(samples=(slip + 1000 * coefficient) * np.sqrt(1 + (1 / (2 * np.pi * local)) ** 2), coordinates=theta))
+    slope = 1 / (2 * np.pi)
+    primitive = np.sqrt(bend**2 + slope**2) / slope - np.arcsinh(slope / bend)
+    offset = (slip + 1000 * coefficient) * (primitive - primitive[0])
+    lateral = np.linspace(-50, 50, 151)[:, None]
+    return _report(
+        axes=[["Turns", 0, 2], ["Lateral position (µm)", -50, 50]],
+        maps={"Relative particle density": np.exp(-0.5 * ((lateral - offset) / 3) ** 2), "Dean number": np.broadcast_to(speed * 0.1 * np.sqrt(0.05 / bend), (151, len(angle)))},
+        metrics={"Exit shift (µm)": values[-1], "Slip contribution (µm)": slip * (primitive[-1] - primitive[0])},
+        refinement="Arc intervals · shift (µm)",
+        levels=levels,
+        values=values,
+        reference=f"Exact spiral arc integral predicts {offset[-1]:.6g} µm. At zero density contrast only the prescribed secondary drift remains.",
+        interpretation="Unwrapped two-turn spiral, 100 µm hydraulic diameter. Compare bead sizes. The prescribed outward Dean drift at one height and centrifugal slip exclude lift, recirculation and wall capture.",
+    )
+
+
+def _sorting(*, voltage, radius, contrast):
+    """Trace a narrow band of spherical cells under a constant RMS field-squared gradient."""
+    gradient = 2 * voltage**2 / (100e-6) ** 3
+    drift = 7.08e-10 * (radius * 1e-6) ** 2 * contrast * gradient / (3 * 1e-3)
+    # Gaussian electrode envelope along a 1 mm channel at 10 mm/s.
+    levels = [8, 16, 32, 64]
+    values = []
+    for count in levels:
+        x = np.linspace(0, 1, count + 1)
+        values.append(drift * 1e5 * _profile_integral(samples=np.exp(-16 * (x - 0.5) ** 2), coordinates=x))
+    exact = drift * 1e5 * np.sqrt(np.pi) * erf(2) / 4
+    x = np.linspace(0, 1, 321)
+    y = np.linspace(-60, 60, 161)[:, None]
+    track = drift * 1e5 * np.sqrt(np.pi) * (np.array([erf(4 * t - 2) for t in x]) + erf(2)) / 8
+    return _report(
+        axes=[["Length (mm)", 0, 1], ["Position (µm)", -60, 60]],
+        maps={"Relative cell density": np.exp(-0.5 * ((y - track) / 5) ** 2), "Field² gradient (V²/m³)": np.broadcast_to(gradient * np.exp(-16 * (x - 0.5) ** 2), (161, len(x)))},
+        metrics={"Deflection (µm)": values[-1], "Peak drift (µm/s)": drift * 1e6},
+        refinement="Axial intervals · deflection (µm)",
+        levels=levels,
+        values=values,
+        reference=f"Gaussian integral gives {exact:.6g} µm. Reversing the contrast reverses the sorting direction.",
+        interpretation="Dipole force balances Stokes drag in water at 10 mm/s. The electrode gradient is prescribed. Ignore cell interactions and electrothermal flow.",
+    )
+
+
+def _flow_trap(*, power, speed):
+    """Advance overdamped bead displacement in a harmonic trap."""
+    stiffness = power * 0.4  # pN/µm
+    drag = 6 * np.pi * 1e-3 * 1e-6 * 1e6  # pN s/µm
+    equilibrium = drag * speed / stiffness
+    levels = [16, 32, 64, 128]
+    values = [equilibrium * (1 - (1 + 5 / n) ** (-n)) for n in levels]
+    time = np.linspace(0, 5, 301)
+    y = np.linspace(-0.2, 1.3, 161)[:, None]
+    return _report(
+        axes=[["Time (ms)", 0, 5000 * drag / stiffness], ["Downstream (µm)", -0.2, 1.3]],
+        maps={"Relative bead density": np.exp(-0.5 * ((y - equilibrium * (1 - np.exp(-time))) / 0.05) ** 2)},
+        metrics={"Offset (µm)": values[-1], "Relaxation (ms)": 1000 * drag / stiffness},
+        refinement="Implicit steps · offset (µm)",
+        levels=levels,
+        values=values,
+        reference=f"After five relaxation times the exact offset is {equilibrium * (1 - np.exp(-5)):.6g} µm.",
+        interpretation="A 1 µm radius bead in water sees plug flow and a calibrated linear optical spring. The band shows a 50 nm observation width. This local model cannot predict escape.",
+    )
+
+
+def _nanothermal(*, intensity, radius):
+    """Compute quasistatic dipole absorption and steady radial conduction."""
+    wavelength = 532e-9
+    medium = 1.33
+    epsilon = -5.3 + 2.6j
+    k = 2 * np.pi * medium / wavelength
+    a = radius * 1e-9
+    alpha = 4 * np.pi * a**3 * (epsilon - medium**2) / (epsilon + 2 * medium**2)
+    alpha /= 1 - 1j * k**3 * alpha / (6 * np.pi)
+    absorption = k * alpha.imag - k**4 * abs(alpha) ** 2 / (6 * np.pi)
+    power = absorption * intensity * 1e9
+    rise = power / (4 * np.pi * 0.6 * a)
+    levels = [16, 32, 64, 128]
+    values = []
+    for count in levels:
+        r = np.linspace(1, 10, count + 1)
+        values.append(rise * (_profile_integral(samples=1 / r**2, coordinates=r) + 0.1))
+    y, x = np.mgrid[-100:100:161j, -100:100:161j]
+    return _report(
+        axes=[["x (nm)", -100, 100], ["y (nm)", -100, 100]],
+        maps={"Temperature rise (K)": rise / np.maximum(np.hypot(x, y) / radius, 1)},
+        metrics={"Surface rise (K)": values[-1], "Absorbed (µW)": power * 1e6, "Absorption (nm²)": absorption * 1e18},
+        refinement="Radial shells · rise (K)",
+        levels=levels,
+        values=values,
+        reference=f"An isothermal sphere in infinite water gives P/(4πka) = {rise:.5g} K. The integral includes the analytical tail beyond ten radii.",
+        interpretation="At 532 nm a lossy dipole (relative permittivity −5.3 + 2.6i) heats water. Fixed properties and negligible interfacial resistance are assumed.",
+    )
+
+
+def _gpu(*, power, rate):
+    """Integrate bulk coolant enthalpy beneath a centrally loaded cold plate."""
+    capacity = rate / 60 * 4180
+    levels = [8, 16, 32, 64]
+    values = []
+    for count in levels:
+        x = np.linspace(0, 1, count + 1)
+        values.append(power * _profile_integral(samples=6 * x * (1 - x), coordinates=x) / capacity)
+    y, x = np.mgrid[0:1:161j, 0:1:241j]
+    bulk = 20 + power / capacity * (3 * x * x - 2 * x**3)
+    wall = bulk + power * 6 * x * (1 - x) * 6 * y * (1 - y) / (0.08 * 0.06 * 6000)
+    return _report(
+        axes=[["Flow direction (mm)", 0, 80], ["Width (mm)", 0, 60]],
+        maps={"Wall temperature (°C)": wall, "Coolant (°C)": bulk},
+        metrics={"Peak wall (°C)": wall.max(), "Coolant rise (K)": values[-1]},
+        refinement="Flow intervals · outlet rise (K)",
+        levels=levels,
+        values=values,
+        reference=f"Energy balance gives a {power / capacity:.5g} K coolant rise at 20 °C inlet.",
+        interpretation="A single mixed water stream carries a parabolic heat load. Fixed film coefficient 6000 W/m²K. Lateral conduction and boiling are excluded.",
+    )
+
+
+def _biosensor(*, index, overlap):
+    """Estimate a photonic crystal defect shift using a normalized evanescent tail."""
+    levels = [8, 16, 32, 64, 128]
+    values = []
+    factor = 1550 * overlap / 100 * (index - 1.33) / 1.33
+    for count in levels:
+        z = np.linspace(0, 4, count + 1)
+        values.append(factor * _profile_integral(samples=2 * np.exp(-2 * z), coordinates=z))
+    fraction = 1 - np.exp(-8)
+    y, x = np.mgrid[1.33:1.38:151j, 1549:1564:481j]
+    center = 1550 + 1550 * overlap / 100 * (y - 1.33) / 1.33 * fraction
+    return _report(
+        axes=[["Wavelength (nm)", 1549, 1564], ["Analyte index", 1.33, 1.38]],
+        maps={"Through power (%)": 100 - 95 / (1 + ((x - center) / 0.16) ** 2)},
+        metrics={"Resonance (nm)": 1550 + values[-1], "Shift (nm)": values[-1]},
+        refinement="Tail intervals · shift (nm)",
+        levels=levels,
+        values=values,
+        reference=f"Analytic exponential overlap predicts {factor * fraction:.6g} nm shift from water.",
+        interpretation="First-order perturbation of a 1550 nm photonic crystal defect with a Lorentzian notch. Overlap is supplied, not calculated from a lattice.",
+    )
+
+
+def _bimorph(*, rise, length):
+    """Integrate constant thermal curvature of a symmetric bilayer cantilever."""
+    curvature = 1.5 * 12e-6 * rise / 4e-6
+    span = length * 1e-6
+    levels = [8, 16, 32, 64]
+    values = []
+    for count in levels:
+        angle = curvature * span * (np.arange(count) + 0.5) / count
+        values.append(1e6 * span * np.sin(angle).mean())
+    y, x = np.mgrid[-50:50:101j, 0:1:251j]
+    shape = 2e6 * np.sin(curvature * span * x / 2) ** 2 / curvature
+    return _report(
+        axes=[["Arc length (µm)", 0, length], ["Width (µm)", -50, 50]],
+        maps={"Deflection (µm)": shape, "Reflected phase (rad)": np.angle(np.exp(4j * np.pi * shape / 1.55))},
+        metrics={"Tip (µm)": values[-1], "Beam steering (°)": 2 * np.degrees(curvature * span)},
+        refinement="Beam segments · tip (µm)",
+        levels=levels,
+        values=values,
+        reference=f"Exact circular arc gives {shape[0, -1]:.6g} µm tip deflection. Reflection doubles the local tilt.",
+        interpretation="Equal stiffness and thickness layers, total 4 µm with 12 ppm/K expansion mismatch. Uniform heating, free tip and normal incidence at 1550 nm.",
+    )
+
+
 _STUDIES = {
+    "wake": (_wake, "Cylinder wake · 2D eddy viscosity", "Reduce Reynolds number", dict(reynolds=100), dict(reynolds=["Reynolds number", "", 100, 3900, 100, 3900], speed=["Speed", "m/s", 0.1, 2, 0.1, 1])),
+    "spiral": (_spiral, "Dean-flow spiral separator", "Increase bead size", dict(radius=9), dict(speed=["Speed", "mm/s", 10, 150, 5, 80], radius=["Bead radius", "µm", 1, 10, 0.5, 4])),
+    "sorting": (_sorting, "Dielectrophoretic cell sorting", "Reverse cell contrast", dict(contrast=-0.5), dict(voltage=["RMS voltage", "V", 0, 10, 0.5, 6], radius=["Cell radius", "µm", 2, 6, 0.25, 4], contrast=["Contrast", "", -0.5, 0.5, 0.05, 0.5])),
+    "flow_trap": (_flow_trap, "Microfluidic optical trap", "Double the flow", dict(speed=120), dict(speed=["Speed", "µm/s", 10, 120, 5, 60], power=["Laser power", "mW", 5, 40, 1, 15])),
+    "nanothermal": (_nanothermal, "Laser-heated nanoparticle", "Double irradiance", dict(intensity=1), dict(intensity=["Irradiance", "mW/µm²", 0.05, 1, 0.05, 0.5], radius=["Radius", "nm", 5, 25, 1, 15])),
+    "gpu": (_gpu, "Liquid-cooled GPU heatsink", "Halve coolant flow", dict(rate=0.5), dict(rate=["Water flow", "L/min", 0.5, 3, 0.1, 1], power=["Chip power", "W", 50, 450, 10, 300])),
+    "biosensor": (_biosensor, "Photonic crystal biosensor", "Increase analyte index", dict(index=1.37), dict(index=["Analyte index", "", 1.33, 1.38, 0.001, 1.34], overlap=["Modal overlap", "%", 1, 20, 0.5, 12])),
+    "bimorph": (_bimorph, "Thermal MEMS mirror", "Increase heating", dict(rise=80), dict(rise=["Temperature rise", "K", 5, 100, 5, 35], length=["Mirror length", "µm", 100, 600, 10, 400])),
+    "suspension": (_suspension, "Two-way suspension", "Double the force", dict(drive=20), dict(diameter=["Diameter", "µm", 2, 6, 0.25, 3], drive=["Force per particle", "pN", 0, 100, 1, 10], viscosity=["Viscosity", "mPa s", 0.5, 5, 0.1, 1])),
+    "equation": (_reaction, "Custom physics · reaction–diffusion", "Double the rate", dict(rate=2), dict(rate=["Rate k", "1/s", 0, 3, 0.1, 1], diffusion=["Diffusivity", "m²/s", 0.001, 0.1, 0.001, 0.02], duration=["Duration", "s", 0.1, 2, 0.1, 1])),
+    "sheath": (
+        _sheath,
+        "3D sheath focusing",
+        "Double both sheath flows",
+        dict(lower=3, upper=3),
+        dict(
+            sample=["Sample", "nL/s", 2, 4, 0.25, 2],
+            lower=["Lower sheath", "nL/s", 0, 4, 0.25, 1.5],
+            upper=["Upper sheath", "nL/s", 0, 4, 0.25, 1.5],
+            diameter=["Diameter", "µm", 0.05, 8, 0.05, 1],
+            wavelength=["Wavelength", "nm", 405, 850, 1, 488],
+            index=["Particle index", "", 1.33, 1.8, 0.005, 1.59],
+            power=["Laser power", "mW", 0.01, 10, 0.01, 1],
+            aperture=["Outer angle", "°", 3, 90, 1, 15],
+        ),
+    ),
+    "resonance": (_acoustic_cavity, "Acoustic cavity resonance", "Shorten the cavity", dict(length=500), dict(length=["Length", "mm", 460, 750, 5, 610], speed=["Sound speed", "m/s", 320, 365, 1, 342])),
+    "magnet": (_magnet, "Opposed magnetic windings", "Insert a linear core", dict(permeability=8), dict(current=["Peak current density", "MA/m²", 1, 10, 0.5, 2], permeability=["Relative permeability", "", 1, 10, 1, 1])),
+    "pulse": (_pulse, "Broadband pulse propagation", "Narrow the pulse", dict(width=0.45), dict(index=["Refractive index", "", 1, 3, 0.05, 1.5], width=["Pulse width", "µm", 0.35, 1.2, 0.05, 0.8])),
+    "duct": (_duct, "Acoustic standing wave", "Approach resonance", dict(frequency=75), dict(frequency=["Frequency", "Hz", 15, 78, 1, 50], speed=["Sound speed", "m/s", 320, 365, 1, 340])),
+    "channel": (_channel, "Laminar microchannel", "Double the flow speed", dict(velocity=2), dict(velocity=["Peak speed", "mm/s", 0.5, 4, 0.1, 1], viscosity=["Viscosity", "mPa s", 0.8, 4, 0.1, 1])),
     "trap": (_trap, "Optical tweezers", "Use 30 mW", dict(power=30), dict(power=["Laser power", "mW", 5, 150, 5, 60], radius=["Bead radius", "nm", 10, 50, 1, 40], waist=["Beam waist", "µm", 0.35, 1, 0.01, 0.55])),
     "splitter": (
         _splitter,
@@ -539,6 +1027,9 @@ def run_experiment(*, study, parameters=None):
     solve, _, _, _, controls = _STUDIES[study]
     if parameters is None:
         parameters = {}
+    if study == "equation" and isinstance(parameters, dict):
+        parameters = parameters.copy()
+        expression = parameters.pop("expression", "k*u*(1-u)")
     if not isinstance(parameters, dict) or parameters.keys() - controls.keys():
         raise ValueError("Unknown experiment controls.")
     inputs = {}
@@ -547,4 +1038,6 @@ def run_experiment(*, study, parameters=None):
         if type(value) not in (int, float) or not low <= value <= high or (step == 1 and not unit and int(value) != value):
             raise ValueError(f"{label} must be between {low} and {high} {unit}.")
         inputs[key] = value
+    if study == "equation":
+        inputs["expression"] = expression
     return dict(study=study, parameters=inputs, units={k: v[1] for k, v in controls.items()}, **solve(**inputs))

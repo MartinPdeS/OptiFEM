@@ -197,7 +197,7 @@ SymmetricSolver::Report SymmetricSolver::solve(const Matrix &rhs, const Matrix &
                 }
             }
             if (!converged)
-                throw std::runtime_error("CG did not converge for source column " + std::to_string(col) +
+                throw ConvergenceError("CG did not converge for source column " + std::to_string(col) +
                                          " after " + std::to_string(max_iterations_) + " iterations");
         }, 1);
     }

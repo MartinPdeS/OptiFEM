@@ -204,6 +204,54 @@ struct QuadraturePoint {
     }
 };
 
+// The P2 map has an affine derivative, hence its signed determinant is
+// quadratic. Check its minimum on each edge and at any interior minimum.
+// Normalize first so the safety margin scales with the element.
+static bool valid_triangle(const double *x, const double *y, double orientation) {
+    double scale = 0;
+    for (int i = 1; i < 6; ++i)
+        scale = std::max({scale, std::abs(x[i]), std::abs(y[i])});
+    if (!(scale > 0) || !std::isfinite(scale) || !std::isfinite(orientation) || orientation == 0)
+        return false;
+    auto determinant = [&](double r, double s) {
+        const QuadraturePoint q(r, s, 1);
+        double xr = 0, xs = 0, yr = 0, ys = 0;
+        for (int i = 1; i < 6; ++i) {
+            xr += (x[i] / scale) * q.dr[i];
+            xs += (x[i] / scale) * q.ds[i];
+            yr += (y[i] / scale) * q.dr[i];
+            ys += (y[i] / scale) * q.ds[i];
+        }
+        return (orientation > 0 ? 1 : -1) * (xr * ys - xs * yr);
+    };
+    constexpr double margin = 512 * std::numeric_limits<double>::epsilon();
+    const double a = determinant(0, 0), b = determinant(1, 0), c = determinant(0, 1);
+    if (std::min({a, b, c}) <= margin)
+        return false;
+    const double ab = determinant(.5, 0), ac = determinant(0, .5), bc = determinant(.5, .5);
+    // Positive Bernstein coefficients suffice for the usual gently curved case.
+    if (std::min({2 * ab - .5 * (a + b), 2 * ac - .5 * (a + c),
+                  2 * bc - .5 * (b + c)}) > margin)
+        return true;
+    auto edge_min = [](double p, double mid, double q) {
+        const double k = 2 * (p + q - 2 * mid), slope = q - p - k;
+        return k > 0 && slope < 0 && -slope < 2 * k ? p - slope * slope / (4 * k)
+                                                       : std::min(p, q);
+    };
+    if (std::min({edge_min(a, ab, b), edge_min(a, ac, c), edge_min(b, bc, c)}) <= margin)
+        return false;
+    const double rr = 4 * (a + b - 2 * ab), ss = 4 * (a + c - 2 * ac);
+    const double rs = 4 * (bc - ab - ac + a);
+    const double dr = b - a - rr / 2, ds = c - a - ss / 2;
+    const double h = rr * ss - rs * rs;
+    if (rr > 0 && h > 0) {
+        const double r = (rs * ds - ss * dr) / h, s = (rs * dr - rr * ds) / h;
+        if (r > 0 && s > 0 && r + s < 1)
+            return determinant(r, s) > margin;
+    }
+    return true;
+}
+
 void Space::quadratic_elements(int workers) {
     const auto count = cells_.rows();
     const auto &nodes = cells_;
@@ -227,6 +275,8 @@ void Space::quadratic_elements(int workers) {
             py_coord[i] = x(nodes(t, i), 1) - x(nodes(t, 0), 1);
         }
         const double orientation = px[1] * py_coord[2] - px[2] * py_coord[1];
+        if (!valid_triangle(px, py_coord, orientation))
+            throw std::invalid_argument("Singular or folded quadratic triangle " + std::to_string(t));
         double local_k[6][6] = {}, local_m[6][6] = {};
         area(t) = 0;
         for (const auto &q : samples) {
