@@ -104,14 +104,15 @@ Planar faces with curved boundaries
 -----------------------------------
 
 A narrow flat face can have a large area error even when its supporting
-plane has zero curvature. For a single solid, pass ``trim_intervals=5``
+plane has zero curvature. Pass ``trim_intervals=5``
 to ``fit_imported_cad`` to apply a local spacing target to each planar
 face with at least one nonlinear boundary edge. The target is the square
 root of face area divided by the requested count. Each size field includes
 the bounding curves. The smallest applicable target wins. Global spacing
 is never relaxed. Use this selectively because small faces can raise the
-cell count considerably. Assemblies can change face tags during Boolean
-fragmentation and reject this option.
+cell count considerably. For assemblies the engine creates the size fields
+after Boolean fragmentation. It evaluates final planar faces and their
+boundary curves, including patches created by partial contact.
 
 For example, the FreeCAD IDF capacitor model CAP_50SGV_8_10.stp gave a
 15.64% maximum face area error at curvature 16 with a spacing of one
@@ -124,7 +125,7 @@ the geometry error meets its tolerance.
 Repairing low mean ratios
 -------------------------
 
-To retry a single solid that has a few very thin tetrahedra, specify both
+To retry solids or assemblies with thin tetrahedra, specify both
 a threshold and a pass budget. Here 0.01 is a diagnostic floor for a
 specific study. Choose the actual threshold using your physics and
 convergence requirements.
@@ -163,3 +164,40 @@ ValueError before another retry. The cell limit is checked after Gmsh
 generation. A local size change can produce new slivers elsewhere and
 increase solution error. Check the physical quantity of interest on
 independently refined grids.
+
+Keeping named terminals through assembly fitting
+-------------------------------------------------
+
+Use the JSON output of :doc:`cad_selections` instead of an ordered
+list of part names. The following example assumes a bonded stack
+with two saved exterior terminals. The electrodes are equipotential
+electrical contacts at prescribed voltage.
+
+.. code-block:: python
+
+   import json
+   from pathlib import Path
+   from OptiFEM import CurrentSolver
+   from OptiFEM.cad_verification import fit_imported_cad
+
+   fit = fit_imported_cad(
+       path="foil.step", selections=json.loads(Path("foil.json").read_text()),
+       spacing=1e-3, contacts=[("foil", "pad")], curvature=16,
+       repair_quality=True, minimum_ratio=0.015, max_passes=4,
+   )
+   dc = CurrentSolver(mesh=fit.result.space, conductivity={"foil": 1., "pad": 2.})
+   dc.set_voltage(boundary=fit.boundaries["hot"], voltage=1.)
+   dc.set_voltage(boundary=fit.boundaries["cold"], voltage=0.)
+   print(dc.solve().dissipated_power)
+
+The fitter checks part and face signatures after each import. Exterior
+facet indices belong only to the returned space. If an assigned terminal
+has split, moved or become interior, the assignment needs review. The
+contact list must describe all bonded pairs. Supplying part_names alone
+still uses the source order and returns an empty boundaries mapping.
+
+Quality fields use physical coordinates across the assembly. A refinement
+near a bond can affect both materials. The final sizing field takes the
+minimum across local repair, planar trim and automatic clearance fields.
+No material is inferred from proximity. The assembly checks reject
+undeclared bonds, missing bonds, overlaps and point-only connections.

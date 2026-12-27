@@ -146,7 +146,7 @@ def test_trimmed_plane_spacing(tmp_path):
     for intervals in [0, -1, True, 1.5]:
         with pytest.raises(ValueError, match="trim_intervals"):
             fit_imported_cad(**opts, trim_intervals=intervals)
-    with pytest.raises(ValueError, match="one solid"):
+    with pytest.raises(ValueError, match="imported"):
         fit_imported_cad(**(opts | {"part_names": ["a", "b"]}), trim_intervals=3)
 
 
@@ -179,6 +179,6 @@ def test_local_quality_repair(tmp_path):
     assert len(fit.history) == len(fit.curvature_history) == len(fit.quality_retries) + 1
     assert fit.result.parts["foil"].mesh_volume == pytest.approx(5e-12, abs=1e-20)
     assert path.read_bytes() == raw
-    for changes in (dict(repair_quality=1), dict(minimum_ratio=0), dict(minimum_ratio=np.nan), dict(part_names=["x", "y"])):
+    for changes in (dict(repair_quality=1), dict(minimum_ratio=0), dict(minimum_ratio=np.nan)):
         with pytest.raises(ValueError, match="repair_quality"):
             fit_imported_cad(**(repair | changes))

@@ -478,7 +478,7 @@ class CAD:
             raise ValueError("Support face is absent or ambiguous.")
         return candidates[0]
 
-    def generate(self, *, regions, spacing, sizes=None, curvature=24, optimize=True, order=1, workers=1, gaps=(), gap_intervals=None, minimum_quality=None):
+    def generate(self, *, regions, spacing, sizes=None, curvature=24, optimize=True, order=1, workers=1, gaps=(), gap_intervals=None, minimum_quality=None, size_fields=None):
         """Fragment overlapping regions and generate conforming Delaunay tetrahedra.
 
         Parameters
@@ -499,6 +499,11 @@ class CAD:
         gap_intervals : int, optional
             Automatically size separated solids in different regions using
             their closest positive distance. Contacts and overlaps are skipped.
+        size_fields : callable, optional
+            Called once after fragmentation with the CAD session and a
+            mapping of final solid tags to region names. Return an iterable
+            of live Gmsh mesh field tags. Their minimum is combined with
+            region and gap sizes. Leave geometry and physical groups intact.
         minimum_quality : float, optional
             Reject linear tetrahedra below this signed inverse condition
             number after one additional optimization attempt if enabled.
@@ -515,6 +520,8 @@ class CAD:
         gmsh.model
             Live labelled model. Export it before closing this context.
         """
+        if size_fields is not None and not callable(size_fields):
+            raise ValueError("Provide a callable size_fields.")
         if type(order) is not int or order not in (1, 2):
             raise ValueError("Choose element order 1 or 2")
         if type(workers) is not int or workers < 1:
@@ -581,6 +588,12 @@ class CAD:
                 for key, value in dict(InField=distance, SizeMin=sizes[name], SizeMax=spacing, DistMin=sizes[name], DistMax=3 * spacing).items():
                     field.setNumber(threshold, key, value)
                 thresholds.append(threshold)
+        if size_fields is not None:
+            extra = tuple(size_fields(self, dict(owner)))
+            live = set(field.list())
+            if any(isinstance(i, bool) or not isinstance(i, (int, np.integer)) or i not in live for i in extra):
+                raise ValueError("Return live Gmsh mesh field tags from size_fields.")
+            thresholds.extend(extra)
         if thresholds:
             minimum = field.add("Min")
             field.setNumbers(minimum, "FieldsList", thresholds)

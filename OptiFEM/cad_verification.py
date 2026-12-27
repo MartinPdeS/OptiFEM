@@ -1,7 +1,7 @@
 """Checked meshing of disjoint and face-bonded OCC assemblies."""
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import ceil, isfinite, sqrt
 from numbers import Integral, Real
 
@@ -129,7 +129,7 @@ def _surface(cad, tag, node_ids, coordinates):
     return len(boundary), area_error, deviation
 
 
-def checked_cad_mesh(*, cad, regions, spacing, contacts=(), volume_rtol=0.01, face_rtol=None, max_deviation=None, minimum_ratio=0.0, max_cells=1000000, curvature=24, sizes=None, gap_intervals=None, workers=1, intersections=False):
+def checked_cad_mesh(*, cad, regions, spacing, contacts=(), volume_rtol=0.01, face_rtol=None, max_deviation=None, minimum_ratio=0.0, max_cells=1000000, curvature=24, sizes=None, gap_intervals=None, workers=1, intersections=False, trim_intervals=None, _quality_retries=()):
     """Mesh one solid per named part, requiring exactly the declared face bonds.
 
     Call in a fresh CAD context after construction or import. Spacing and
@@ -166,7 +166,13 @@ def checked_cad_mesh(*, cad, regions, spacing, contacts=(), volume_rtol=0.01, fa
     if overlap:
         i, j, vol = overlap[0]
         raise ValueError(f"Positive overlap between {list(tags)[i]} and {list(tags)[j]} ({vol * cad.unit**3:g} m³). Cut the solids before meshing.")
-    cad.generate(regions=regions, spacing=spacing, curvature=curvature, sizes=sizes, gap_intervals=gap_intervals, workers=workers)
+    if trim_intervals is not None and (type(trim_intervals) is not int or trim_intervals < 1):
+        raise ValueError("Use a positive integer trim_intervals.")
+
+    def sizing(session, owner):
+        return _size_fields(session, owner, spacing * session.unit, trim_intervals, _quality_retries)
+
+    cad.generate(regions=regions, spacing=spacing, curvature=curvature, sizes=sizes, gap_intervals=gap_intervals, workers=workers, size_fields=sizing if trim_intervals or _quality_retries else None)
     count = len(cad.model.mesh.getElementsByType(4)[0])
     if not 0 < count <= max_cells:
         raise ValueError(f"Generated {count} tetrahedra, expected 1 to {max_cells}. Check spacing and gap sizing.")
@@ -254,21 +260,24 @@ class ImportedFit:
     curvature: int
     curvature_history: tuple[int, ...] = ()
     quality_retries: tuple[QualityRetry, ...] = ()
+    boundaries: dict[str, np.ndarray] = field(default_factory=dict)
 
 
-def _size_fields(model, spacing, intervals, retries):
-    """Refine planar patches with curved trimming wires in a fresh single-solid model."""
-    cad = model.cad
+def _size_fields(cad, owner, spacing, intervals, retries):
+    """Use final topology, including patches created by partial contact."""
     fields = cad.model.mesh.field
     limits = []
-    for face in model.after[0]["faces"] if intervals is not None else ():
-        if face["kind"] != "Plane":
+    faces = set()
+    if intervals is not None:
+        for solid in owner:
+            faces.update(t for _, t in cad.model.getBoundary([(3, solid)], combined=False, oriented=False))
+    for tag in sorted(faces):
+        if cad.model.getType(2, tag) != "Plane":
             continue
-        tag = face["tag"]
         edges = cad.model.getBoundary([(2, tag)], combined=False, oriented=False)
         if all(cad.model.getType(d, t) == "Line" for d, t in edges):
             continue
-        size = sqrt(face["area_m2"]) / intervals
+        size = sqrt(cad.occ.getMass(2, tag) * cad.unit**2) / intervals
         if size >= spacing:
             continue
         if size / cad.unit < 1e-7:
@@ -291,16 +300,15 @@ def _size_fields(model, spacing, intervals, retries):
             fields.setNumber(field, "VIn", size / cad.unit)
             fields.setNumber(field, "VOut", spacing / cad.unit)
             limits.append(field)
-    if limits:
-        minimum = fields.add("Min")
-        fields.setNumbers(minimum, "FieldsList", limits)
-        fields.setAsBackgroundMesh(minimum)
+    return limits
 
 
-def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volume_rtol=0.01, face_rtol=0.01, max_deviation=None, curvature=16, max_passes=3, max_cells=1000000, minimum_ratio=0.0, gap_intervals=None, intersections=False, retry="double", trim_intervals=None, repair_quality=False):
+def fit_imported_cad(
+    *, path, spacing, part_names=None, selections=None, contacts=(), unit=1e-3, volume_rtol=0.01, face_rtol=0.01, max_deviation=None, curvature=16, max_passes=3, max_cells=1000000, minimum_ratio=0.0, gap_intervals=None, intersections=False, retry="double", trim_intervals=None, repair_quality=False
+):
     """Reimport and raise curvature resolution only after a geometry miss.
 
-    Assign names in checked_import tag order. Reopening the exact same
+    Supply saved selections or names in checked_import tag order. Reopening the exact same
     bytes must reproduce the original part signatures. Spacing and
     max_deviation are both in metres in this file-based API.
     """
@@ -308,6 +316,15 @@ def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volum
     from pathlib import Path
     from tempfile import TemporaryDirectory
 
+    from .cad_selections import mesh_selections, _validate
+    from copy import deepcopy
+
+    if (part_names is None) == (selections is None):
+        raise ValueError("Provide either part_names or saved selections.")
+    if selections is not None:
+        selections = deepcopy(selections)
+        _validate(selections)
+        part_names = selections["parts"]
     if isinstance(part_names, str):
         raise ValueError("Provide a sequence of unique part names.")
     if retry not in ("double", "measured"):
@@ -321,10 +338,10 @@ def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volum
         raise ValueError("Use 1 to 10 passes and at least four curvature segments.")
     if isinstance(spacing, bool) or not isinstance(spacing, Real) or not 0 < spacing < np.inf:
         raise ValueError("Provide positive finite spacing in metres.")
-    if type(repair_quality) is not bool or (repair_quality and (len(names) != 1 or isinstance(minimum_ratio, bool) or not isinstance(minimum_ratio, Real) or not 0 < minimum_ratio <= 1)):
-        raise ValueError("Use repair_quality=True with one solid and a minimum_ratio in (0, 1].")
-    if trim_intervals is not None and (len(names) != 1 or type(trim_intervals) is not int or trim_intervals < 1):
-        raise ValueError("Use a positive integer trim_intervals with one solid. Fragmentation can renumber faces.")
+    if type(repair_quality) is not bool or (repair_quality and (isinstance(minimum_ratio, bool) or not isinstance(minimum_ratio, Real) or not 0 < minimum_ratio <= 1)):
+        raise ValueError("Use repair_quality=True with a minimum_ratio in (0, 1].")
+    if trim_intervals is not None and (type(trim_intervals) is not int or trim_intervals < 1):
+        raise ValueError("Use a positive integer trim_intervals.")
     bonds = tuple(tuple(pair) for pair in contacts)
     history = []
     source = Path(path)
@@ -341,13 +358,11 @@ def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volum
                     original = model.after
                 elif model.after != original:
                     raise ValueError("Import changed part signatures. Check component identities.")
-                if trim_intervals is not None or repairs:
-                    _size_fields(model, spacing, trim_intervals, repairs)
                 regions = {name: [tag] for name, tag in zip(names, model.tags, strict=True)}
                 try:
-                    result = checked_cad_mesh(
-                        cad=model.cad,
-                        regions=regions,
+                    options = dict(
+                        trim_intervals=trim_intervals,
+                        _quality_retries=repairs,
                         spacing=spacing / unit,
                         contacts=bonds,
                         volume_rtol=volume_rtol,
@@ -359,6 +374,11 @@ def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volum
                         gap_intervals=gap_intervals,
                         intersections=intersections,
                     )
+                    if selections is None:
+                        result = checked_cad_mesh(cad=model.cad, regions=regions, **options)
+                        boundaries = {}
+                    else:
+                        result, boundaries = mesh_selections(imported=model, selections=selections, **options)
                 except FitRejected as error:
                     history.extend(error.history)
                     if i + 1 == max_passes:
@@ -373,7 +393,7 @@ def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volum
                 else:
                     history.append(result.parts)
                     if result.minimum_ratio >= minimum_ratio:
-                        return ImportedFit(result, tuple(history), curvature, tuple(resolutions), tuple(repairs))
+                        return ImportedFit(result, tuple(history), curvature, tuple(resolutions), tuple(repairs), boundaries)
                     # Only geometry-verified meshes can propose a new size field.
                     step = _quality_retry(result.space, minimum_ratio, spacing, i + 1)
                     repairs.append(step)
