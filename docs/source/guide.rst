@@ -14,6 +14,9 @@ ordering when attaching values to points or cells.
    mesh_checks
    fitted_spheres
    fitted_fiber
+   adaptive_fiber
+   layer_mesh
+   thermal_refinement
    predicates
    resolution
    adaptation

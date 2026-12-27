@@ -107,6 +107,17 @@ inclusions, check both material volume and full surface deviation.
 Each pass rechecks the generated geometry. Test physical observables
 independently before accepting a solution.
 
+Adapt meshes to optical and thermal fields
+------------------------------------------
+
+Use ``OptiFEM.adaptive_fiber.solve_lp01_adaptive`` to check a scalar
+step-index mode against a reference and ``OptiFEM.layer_mesh.layer_mesh``
+for graded rectangular guides. Extend a section to labelled tetrahedra
+with ``OptiFEM.swept_mesh.sweep_section``. For steady heat conduction, use
+``OptiFEM.thermal_refinement.refine_thermal`` between solves.
+``OptiFEM.constrained_quality.optimize_constrained`` checks exterior
+and material facets before accepting mesh smoothing and flips.
+
 Verify a linear mesh before solving
 -----------------------------------
 

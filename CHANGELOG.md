@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Add adaptive scalar fiber solves, graded waveguide layers, labelled tetrahedral sweeps, conduction residual refinement and constraint checks for mesh optimization.
 - Add tolerance-driven meshing for circular fibers and separated spheres, plus an optional native tetrahedron budget for samples.
 
 - Check simplex winding, shared facets, quadratic triangle folds and STL intersections.

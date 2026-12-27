@@ -238,3 +238,32 @@ with 3.333 seconds for fitting, over three runs per setting. Timings
 varied on this shared host. Reproduce with `python -m tools.sphere_budget`.
 Keep the fit opt-in. Test field-driven background sizing alongside surface
 tolerances, and report both errors and total generation cost for each trial.
+
+## Photonics and thermal adaptation milestone
+
+All new paths are opt-in Python modules. Studio retains the preceding
+geometry inspector. No new Studio controls or release tags were added.
+
+| Scope | Implementation and evidence | Limits |
+|---|---|---|
+| Scalar mode convergence | adaptive_fiber.py tracks LP01 by overlap and checks both successive changes and the Bessel solution. At 1,310, 1,550 and 1,650 nm the reference discrepancies were below 9e-9 with 5,952 triangles. | Global remeshing, lossless step-index fiber, normalized frequency from 1 to 4. Small exterior radius negative control correctly withheld convergence. |
+| Graded interfaces | layer_mesh.py fixes projected rectangle planes. At 4,800 triangles the slab index error fell from 0.01583 to 0.01090. | Graded along y. No arbitrary curved wall layers. |
+| Constrained tetrahedra | swept_mesh.py extends labelled sections through explicit z planes. Cell maps support source transfer. Parallel conduction matched the exact response and a scalar mode mapped to a 1 mW heat load balanced at the walls. | Straight sweeps only. The heat load is prescribed. Check temperature convergence separately. |
+| Local refinement | thermal_refinement.py combines volume residuals and interior flux jumps with conforming longest-edge splits. | Linear simplices, isotropic steady conduction, prescribed exterior temperature. Returned count limits do not bound temporary memory. |
+| Optimization | constrained_quality.py checks exterior and interface facets, cell counts and quality before accepting smoothing and flips. | Recompute assignments after topology changes. Global intersections are optional. |
+| Scaling | S01 generated 1,073,760 tetrahedra in a median 1.94 s with two workers. Worker results were reproducible. | Classification is threaded. Timing ranges overlap. The volume error of 0.2044% misses the stricter 0.1% geometry goal. |
+
+[TH01](https://github.com/MartinPdeS/OptiFEM-Benchmarks/tree/codex/mesh-study/results/thermal-adapt)
+measured 33.79% versus 15.61% relative gradient error at a 24,576-cell
+ceiling. The optimized run took 2.234 s versus 0.039 s for uniform.
+This localized source is a different problem from the conducting sphere.
+[S01](https://github.com/MartinPdeS/OptiFEM-Benchmarks/tree/codex/mesh-study/results/scale-mesh)
+records all 27 scaling runs. Neither study includes a commercial solver.
+
+Next, measure temperature convergence and optical feedback on the swept
+guide, transfer sources conservatively across topology changes and reduce
+the repeated solve cost. Extend wall grading to curved devices and test
+constraint recovery on non-sweepable CAD assemblies. Profile serial
+topology work before adding parallel kernels. Bring successful controls
+to Studio with cancellation and assignment migration. Direct commercial
+validation still needs genuine exported reference meshes and timings.
