@@ -12,6 +12,8 @@ ordering when attaching values to points or cells.
    getting_started
    meshes
    mesh_checks
+   fitted_spheres
+   fitted_fiber
    predicates
    resolution
    adaptation

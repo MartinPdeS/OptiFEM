@@ -184,3 +184,45 @@ used disposable instrumented builds after the original baseline was saved.
 | Quality and accuracy | Finest M03 minimum 0.2025, p5 0.6485 and median 0.8. The 0.1% geometry goal was reached only with extra local refinement. |
 | Performance | Validation CPU improvement measured on two grids. No claim for general-generation speed or million-cell scaling. |
 | Compatibility | Cloud Linux x86-64, Python 3.12.14. Python 3.13–3.14, other OS/architectures and licensed commercial reference runs untested here. |
+
+## Curved geometry milestone
+
+Existing generation defaults remain in place. Two new opt-in workflows
+separate geometry tolerance from field accuracy.
+
+* `OptiFEM.fitted_fiber.fitted_fiber_mesh` selects concentric linear or
+  quadratic triangles for two circular interfaces. At the 1 nm target,
+  the quadratic LP01 test reduced absolute effective index error from
+  1.18e-6 to 7.40e-9 over three resolutions. The reference is the scalar
+  step-index dispersion equation. This excludes vector and lossy modes.
+* `OptiFEM.fitted_spheres.fitted_sphere_mesh` checks material volumes and
+  extrema on the entire planar surface of each separated sphere. A failed
+  tolerance triggers local sizing and regeneration. The native
+  `Sample.mesh(max_cells=...)` guard limits element counts. Memory, solve
+  time and the cost of the previous passes remain separate concerns.
+* Studio f8e7c75 reports measured volumes for eligible isolated spheres.
+  This inspector does not run the Python tolerance loop or certify the
+  solution. Clipping, touching bodies and ambiguous separation can prevent
+  a comparison.
+
+The [conductivity study](https://github.com/MartinPdeS/OptiFEM-Benchmarks/tree/codex/mesh-study/results/verified-sphere)
+compares both paths on the same engine. Four grids satisfied the 0.1%
+volume and 0.3 mm deviation thresholds after three passes. Errors were
+nonmonotone with background subdivision. Only the finest fitted grid
+reached the 1% field target. Its gradient error fell from 1.583% to 0.846%
+at a cost of 32,989 to 256,572 tetrahedra. Reproduce in the benchmark
+checkout with `python -m tools.verified_sphere`. Run the engine regressions
+with `python -m pytest tests/test_fitted_fiber.py tests/test_fitted_spheres.py`.
+
+### Next comparisons
+
+The [MPHTXT protocol](https://github.com/MartinPdeS/OptiFEM-Benchmarks/blob/codex/mesh-study/COMSOL_MESH.md)
+has synthetic parser and solve tests only. Obtain original linear square
+and cube exports at three comparable node counts each, with product
+version, settings, generation times and peak memory. Verify file handling,
+then compare geometry, element quality and common-solver errors. Extend
+the protocol to labelled curved inclusions and compare error at matched
+degrees of freedom and total cost. No direct COMSOL results are available.
+Complex CAD assemblies, thin boundary layers, mixed elements and global
+intersection guarantees remain open. Prioritize reducing the regeneration
+cost before enabling automatic fitting by default.

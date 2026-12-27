@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add tolerance-driven meshing for circular fibers and separated spheres, plus an optional native tetrahedron budget for samples.
+
 - Check simplex winding, shared facets, quadratic triangle folds and STL intersections.
 - Add scalar geometric predicates, independent linear mesh checks, shape metrics and named physical selections.
 

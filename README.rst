@@ -85,6 +85,28 @@ Documentation
 Use the `OptiFEM documentation <https://martinpdes.github.io/OptiFEM/docs/latest/>`__ to work through
 examples and look up the inputs and return values of individual functions.
 
+Control geometric error on curved interfaces
+--------------------------------------------
+
+Use ``OptiFEM.fitted_fiber.fitted_fiber_mesh`` to bound radial error on
+the core and exterior of a circular fiber. For separated spherical
+inclusions, check both material volume and full surface deviation.
+
+.. code-block:: python
+
+   from OptiFEM.fitted_spheres import fitted_sphere_mesh
+
+   fit = fitted_sphere_mesh(
+       size=(1, 1, 1), resolution=1/12,
+       spheres={"insert": ((0.46, 0.53, 0.52), 0.24)},
+       relative_volume_error=0.001, max_deviation=0.0003,
+       max_cells=350_000,
+   )
+   print(fit.history[-1])
+
+Each pass rechecks the generated geometry. Test physical observables
+independently before accepting a solution.
+
 Verify a linear mesh before solving
 -----------------------------------
 
