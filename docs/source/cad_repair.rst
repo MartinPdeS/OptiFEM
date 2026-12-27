@@ -89,3 +89,20 @@ for the expected solid centre shift and the restored disk areas and
 first moments of both supports. Five interior points along each former
 bore axis must now classify as material. All remaining faces and trims must match
 the expected geometry. A failed check rejects the temporary model.
+
+Removing isolated tiny trim edges
+---------------------------------
+
+Set ``collapse_tolerance`` explicitly in metres to remove very short
+edges on one verified solid. The threshold cannot exceed ``feature_size``.
+Use it separately from sewing and bore removal. Inspect the dry-run
+issues first. A single tiny edge can represent an intentional feature.
+
+All surviving edges must initially exceed or equal 1,000 times the
+threshold. Every face and all retained trim occurrences must still
+match. When the kernel returns only faces, the procedure reconstructs
+one sewn volume from all remaining faces and repeats the solid checks.
+The relative volume budget is capped at 1e-8. Review ``collapsed_edges``
+for the original edge tags. Apply the same geometry, quality and physics
+checks after repair. Matching signatures do not establish pointwise
+equivalence of the surfaces.

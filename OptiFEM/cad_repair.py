@@ -25,6 +25,7 @@ class RepairResult:
     issues: tuple[dict, ...]
     filled_bores: tuple[dict, ...]
     residual: tuple[dict, ...]
+    collapsed_edges: tuple[int, ...] = ()
 
 
 def _faces(cad):
@@ -106,6 +107,49 @@ def _sew(cad, faces, before, tolerance):
     return sewn
 
 
+def _collapse(cad, faces, before, tolerance, budget):
+    if len(before) != 1:
+        raise ValueError("Short-edge repair requires one closed solid.")
+    original = before[0]
+    edges = {e["tag"]: e for face in faces for e in face["edges"]}
+    tiny = {t for t, e in edges.items() if 0 < e["length_m"] <= tolerance}
+    if not tiny:
+        return before, ()
+    retained = [e["length_m"] for t, e in edges.items() if t not in tiny]
+    if not retained or min(retained) < 1000 * tolerance:
+        raise ValueError("Other edges or degenerate poles lie too close to the collapse tolerance.")
+    # No face may vanish, and every remaining trim occurrence must match.
+    expected = [dict(f, edges=tuple(e for e in f["edges"] if e["tag"] not in tiny)) for f in faces]
+    if any(not f["edges"] for f in expected):
+        raise ValueError("Short-edge repair could erase a face.")
+    occ, model = cad.occ, cad.model
+    occ.healShapes([], tolerance=tolerance / cad.unit, fixDegenerated=False, fixSmallEdges=True, fixSmallFaces=False, sewFaces=True, makeSolids=True)
+    occ.synchronize()
+    if not model.getEntities(3):
+        # OCC can leave a closed shell after collapsing a trim. Reconstruct
+        # only from the complete set of preserved faces in this disposable model.
+        present = model.getEntities(2)
+        if len(present) != len(faces):
+            raise ValueError("Collapse changed the face count.")
+        loop = occ.addSurfaceLoop([t for _, t in present], sewing=True)
+        occ.addVolume([loop])
+        occ.synchronize()
+        for d in (3, 2, 1):
+            used = model.getBoundary(model.getEntities(d), combined=False, oriented=False)
+            remnants = set(model.getEntities(d - 1)).difference(used)
+            if remnants:
+                occ.remove(sorted(remnants), recursive=True)
+                occ.synchronize()
+    after = _snapshot(cad)
+    if len(after) != 1:
+        raise ValueError("Collapse changed the solid count.")
+    final = after[0]
+    if abs(final["volume_m3"] / original["volume_m3"] - 1) > min(budget, 1e-8) or dist(final["center_m"], original["center_m"]) > tolerance or any(abs(a - b) > tolerance for a, b in zip(final["bounds_m"], original["bounds_m"], strict=True)):
+        raise ValueError("Collapse changed solid volume, center or bounds.")
+    _check_trims(expected, _faces(cad), tolerance)
+    return after, tuple(sorted(tiny))
+
+
 def _bore(cad, solid, face, faces, size):
     """Recognize only a complete cylindrical wall meeting two planar annuli."""
     if face["kind"] != "Cylinder" or len(face["edges"]) != 4:
@@ -185,7 +229,7 @@ def _fill(cad, part, faces, holes, budget):
 
 
 @contextmanager
-def repair_cad(*, path, feature_size, unit=1e-3, sew_tolerance=None, fill_bores=False, max_volume_fraction=1e-4):
+def repair_cad(*, path, feature_size, unit=1e-3, sew_tolerance=None, fill_bores=False, max_volume_fraction=1e-4, collapse_tolerance=None):
     """Diagnose a local STEP or BREP file in a temporary CAD session.
 
     Lengths are SI. Set sew_tolerance to enable sewing. Set fill_bores=True
@@ -202,6 +246,11 @@ def repair_cad(*, path, feature_size, unit=1e-3, sew_tolerance=None, fill_bores=
         raise ValueError("Use positive finite lengths, a Boolean fill_bores and a volume fraction up to 0.01.")
     if suffix != ".brep" and unit != 1e-3:
         raise ValueError("STEP requires unit=1e-3.")
+    if collapse_tolerance is not None:
+        if isinstance(collapse_tolerance, bool) or not isinstance(collapse_tolerance, Real) or not 0 < collapse_tolerance <= feature_size:
+            raise ValueError("Use a positive collapse tolerance no larger than feature_size.")
+        if fill_bores or sew_tolerance is not None:
+            raise ValueError("Run short-edge collapse separately from sewing and bore filling.")
     with CAD(unit=float(unit)) as cad:
         try:
             if suffix != ".brep":
@@ -214,7 +263,10 @@ def repair_cad(*, path, feature_size, unit=1e-3, sew_tolerance=None, fill_bores=
             before = _snapshot(cad) if cad.model.getEntities(3) or sew_tolerance is None else ()
             sewn = _sew(cad, original, before, sew_tolerance) if sew_tolerance is not None else ()
             after = sewn or before
-            faces = _faces(cad) if sewn else original
+            collapsed = ()
+            if collapse_tolerance is not None:
+                after, collapsed = _collapse(cad, original, before, collapse_tolerance, max_volume_fraction)
+            faces = _faces(cad) if sewn or collapsed else original
             issues = tuple(_diagnose(original, feature_size))
             if fill_bores and len(after) != 1:
                 raise ValueError("Defeaturing requires one solid. Separate assemblies to protect interfaces.")
@@ -228,4 +280,4 @@ def repair_cad(*, path, feature_size, unit=1e-3, sew_tolerance=None, fill_bores=
             residual = tuple(_diagnose(final_faces, feature_size)) + (() if fill_bores else candidates)
         except Exception as error:
             raise ValueError(f"CAD repair rejected: {error}") from error
-        yield RepairResult(cad, tuple(p["tag"] for p in after), before, after, original, sewn, issues + candidates, holes if fill_bores else (), residual)
+        yield RepairResult(cad, tuple(p["tag"] for p in after), before, after, original, sewn, issues + candidates, holes if fill_bores else (), residual, collapsed)

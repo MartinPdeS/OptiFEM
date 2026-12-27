@@ -187,3 +187,23 @@ def test_resew_closed_solid(tmp_path):
         assert len(report.before) == len(report.sewn) == len(report.after) == 1
         assert report.after[0]["volume_m3"] == pytest.approx(report.before[0]["volume_m3"], abs=1e-18)
         assert any(issue["issue"] == "small_bore" for issue in report.residual)
+
+
+def test_collapse_guard(tmp_path):
+    path = tmp_path / "slab.brep"
+    _write(path, lambda o: o.addBox(0, 0, 0, 1, 1, 0.005))
+    data = path.read_bytes()
+    with repair_cad(path=path, feature_size=1e-5, collapse_tolerance=1e-9) as r:
+        assert r.before == r.after
+        assert not r.collapsed_edges
+    with pytest.raises(ValueError, match="too close"), repair_cad(path=path, feature_size=1e-5, collapse_tolerance=6e-6):
+        pytest.fail()
+    assert path.read_bytes() == data
+
+
+@pytest.mark.parametrize("opts", [{"collapse_tolerance": -1}, {"collapse_tolerance": 1e-4}, {"collapse_tolerance": True}, {"collapse_tolerance": 1e-9, "fill_bores": True}, {"collapse_tolerance": 1e-9, "sew_tolerance": 1e-9}])
+def test_bad_collapse(tmp_path, opts):
+    path = tmp_path / "body.step"
+    _write(path, lambda o: o.addBox(0, 0, 0, 1, 1, 1))
+    with pytest.raises(ValueError, match="collapse"), repair_cad(path=path, feature_size=1e-5, **opts):
+        pytest.fail()
