@@ -80,9 +80,10 @@ def _links(mesh, expected):
 class FitRejected(ValueError):
     """Geometry misses a tolerance. Only numerical summaries are retained."""
 
-    def __init__(self, message, history):
+    def __init__(self, message, history, quality_retries=()):
         super().__init__(message)
         self.history = tuple(history)
+        self.quality_retries = tuple(quality_retries)
 
 
 def _surface(cad, tag, node_ids, coordinates):
@@ -216,6 +217,35 @@ def checked_cad_mesh(*, cad, regions, spacing, contacts=(), volume_rtol=0.01, fa
 
 
 @dataclass(frozen=True)
+class QualityRetry:
+    """Rejected mesh and proposed spherical size fields in SI units."""
+
+    pass_number: int
+    minimum_ratio: float
+    failed_cells: int
+    centers_m: tuple[tuple[float, float, float], ...]
+    radii_m: tuple[float, ...]
+    sizes_m: tuple[float, ...]
+
+
+def _quality_retry(space, target, spacing, number):
+    quality = space.cell_quality
+    bad = np.flatnonzero(quality < target)
+    # Bound field count per pass. Sort by ratio, then original cell index.
+    worst = bad[np.argsort(quality[bad], kind="stable")[:16]]
+    xyz = space.points[space.cells[worst]]
+    diameter = np.linalg.norm(xyz[:, :, None] - xyz[:, None, :], axis=3).max(axis=(1, 2))
+    return QualityRetry(
+        number,
+        float(quality[worst[0]]),
+        len(bad),
+        tuple(tuple(map(float, c)) for c in xyz.mean(axis=1)),
+        tuple(map(float, 1.25 * diameter)),
+        tuple(map(float, np.minimum(spacing * 0.5, diameter * 0.25))),
+    )
+
+
+@dataclass(frozen=True)
 class ImportedFit:
     """Final verified mesh and part diagnostics for each attempted curvature."""
 
@@ -223,14 +253,15 @@ class ImportedFit:
     history: tuple[dict[str, PartCheck], ...]
     curvature: int
     curvature_history: tuple[int, ...] = ()
+    quality_retries: tuple[QualityRetry, ...] = ()
 
 
-def _size_trims(model, spacing, intervals):
+def _size_fields(model, spacing, intervals, retries):
     """Refine planar patches with curved trimming wires in a fresh single-solid model."""
     cad = model.cad
     fields = cad.model.mesh.field
     limits = []
-    for face in model.after[0]["faces"]:
+    for face in model.after[0]["faces"] if intervals is not None else ():
         if face["kind"] != "Plane":
             continue
         tag = face["tag"]
@@ -248,13 +279,25 @@ def _size_trims(model, spacing, intervals):
         fields.setNumber(field, "IncludeBoundary", 1)
         fields.setNumbers(field, "SurfacesList", [tag])
         limits.append(field)
+    for retry in retries:
+        for center, radius, size in zip(retry.centers_m, retry.radii_m, retry.sizes_m, strict=True):
+            if size / cad.unit < 1e-7:
+                raise ValueError(f"Local quality target below CAD tolerance near {center} m. Check units.")
+            field = fields.add("Ball")
+            for axis, value in zip("XYZ", center, strict=True):
+                fields.setNumber(field, axis + "Center", value / cad.unit)
+            fields.setNumber(field, "Radius", radius / cad.unit)
+            fields.setNumber(field, "Thickness", radius / cad.unit)
+            fields.setNumber(field, "VIn", size / cad.unit)
+            fields.setNumber(field, "VOut", spacing / cad.unit)
+            limits.append(field)
     if limits:
         minimum = fields.add("Min")
         fields.setNumbers(minimum, "FieldsList", limits)
         fields.setAsBackgroundMesh(minimum)
 
 
-def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volume_rtol=0.01, face_rtol=0.01, max_deviation=None, curvature=16, max_passes=3, max_cells=1000000, minimum_ratio=0.0, gap_intervals=None, intersections=False, retry="double", trim_intervals=None):
+def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volume_rtol=0.01, face_rtol=0.01, max_deviation=None, curvature=16, max_passes=3, max_cells=1000000, minimum_ratio=0.0, gap_intervals=None, intersections=False, retry="double", trim_intervals=None, repair_quality=False):
     """Reimport and raise curvature resolution only after a geometry miss.
 
     Assign names in checked_import tag order. Reopening the exact same
@@ -270,6 +313,7 @@ def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volum
     if retry not in ("double", "measured"):
         raise ValueError("Use retry='double' or retry='measured'.")
     resolutions = []
+    repairs = []
     names = tuple(part_names)
     if not names or len(set(names)) != len(names):
         raise ValueError("Provide unique part names in import order.")
@@ -277,6 +321,8 @@ def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volum
         raise ValueError("Use 1 to 10 passes and at least four curvature segments.")
     if isinstance(spacing, bool) or not isinstance(spacing, Real) or not 0 < spacing < np.inf:
         raise ValueError("Provide positive finite spacing in metres.")
+    if type(repair_quality) is not bool or (repair_quality and (len(names) != 1 or isinstance(minimum_ratio, bool) or not isinstance(minimum_ratio, Real) or not 0 < minimum_ratio <= 1)):
+        raise ValueError("Use repair_quality=True with one solid and a minimum_ratio in (0, 1].")
     if trim_intervals is not None and (len(names) != 1 or type(trim_intervals) is not int or trim_intervals < 1):
         raise ValueError("Use a positive integer trim_intervals with one solid. Fragmentation can renumber faces.")
     bonds = tuple(tuple(pair) for pair in contacts)
@@ -295,17 +341,28 @@ def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volum
                     original = model.after
                 elif model.after != original:
                     raise ValueError("Import changed part signatures. Check component identities.")
-                if trim_intervals is not None:
-                    _size_trims(model, spacing, trim_intervals)
+                if trim_intervals is not None or repairs:
+                    _size_fields(model, spacing, trim_intervals, repairs)
                 regions = {name: [tag] for name, tag in zip(names, model.tags, strict=True)}
                 try:
                     result = checked_cad_mesh(
-                        cad=model.cad, regions=regions, spacing=spacing / unit, contacts=bonds, volume_rtol=volume_rtol, face_rtol=face_rtol, max_deviation=max_deviation, curvature=curvature, max_cells=max_cells, minimum_ratio=minimum_ratio, gap_intervals=gap_intervals, intersections=intersections
+                        cad=model.cad,
+                        regions=regions,
+                        spacing=spacing / unit,
+                        contacts=bonds,
+                        volume_rtol=volume_rtol,
+                        face_rtol=face_rtol,
+                        max_deviation=max_deviation,
+                        curvature=curvature,
+                        max_cells=max_cells,
+                        minimum_ratio=0.0 if repair_quality else minimum_ratio,
+                        gap_intervals=gap_intervals,
+                        intersections=intersections,
                     )
                 except FitRejected as error:
                     history.extend(error.history)
                     if i + 1 == max_passes:
-                        raise FitRejected(f"CAD fit exhausted {max_passes} passes. {error}", history) from error
+                        raise FitRejected(f"CAD fit exhausted {max_passes} passes. {error}", history, repairs) from error
                     if retry == "double":
                         curvature *= 2
                     else:
@@ -314,4 +371,12 @@ def fit_imported_cad(*, path, spacing, part_names, contacts=(), unit=1e-3, volum
                         worst = max(value / float(limit) for part in history[-1].values() for value, limit in ((part.relative_error, volume_rtol), (part.worst_face_area_error, face_rtol), (part.sampled_deviation, max_deviation)) if limit is not None)
                         curvature = ceil(curvature * min(2.0, max(1.25, sqrt(1.1 * worst))))
                 else:
-                    return ImportedFit(result, (*history, result.parts), curvature, tuple(resolutions))
+                    history.append(result.parts)
+                    if result.minimum_ratio >= minimum_ratio:
+                        return ImportedFit(result, tuple(history), curvature, tuple(resolutions), tuple(repairs))
+                    # Only geometry-verified meshes can propose a new size field.
+                    step = _quality_retry(result.space, minimum_ratio, spacing, i + 1)
+                    repairs.append(step)
+                    del result
+                    if i + 1 == max_passes:
+                        raise FitRejected(f"CAD fit exhausted {max_passes} passes. {step.failed_cells} cells below {minimum_ratio:g}. Worst mean ratio {step.minimum_ratio:g} near {step.centers_m[0]} m.", history, repairs)

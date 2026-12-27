@@ -148,3 +148,37 @@ def test_trimmed_plane_spacing(tmp_path):
             fit_imported_cad(**opts, trim_intervals=intervals)
     with pytest.raises(ValueError, match="one solid"):
         fit_imported_cad(**(opts | {"part_names": ["a", "b"]}), trim_intervals=3)
+
+
+def test_local_quality_repair(tmp_path):
+    from OptiFEM.cad_verification import FitRejected, fit_imported_cad
+
+    path = tmp_path / "foil.step"
+    with CAD(unit=1e-3) as cad:
+        cad.occ.addBox(0, 0, 0, 1, 1, 0.005)
+        cad.export_step(path=path)
+    raw = path.read_bytes()
+    options = dict(path=path, part_names=["foil"], spacing=1e-3)
+    initial = fit_imported_cad(**options).result
+    target = initial.minimum_ratio * 1.01
+    with pytest.raises(ValueError, match="Minimum mean ratio"):
+        fit_imported_cad(**options, minimum_ratio=target)
+    repair = dict(options, minimum_ratio=target, repair_quality=True)
+    with pytest.raises(FitRejected, match="Worst mean ratio") as caught:
+        fit_imported_cad(**repair, max_passes=1)
+    failure = caught.value.quality_retries[0]
+    assert failure.minimum_ratio == pytest.approx(initial.minimum_ratio)
+    assert failure.failed_cells == np.count_nonzero(initial.space.cell_quality < target)
+    assert 0 < len(failure.sizes_m) <= 16
+    assert np.all(np.asarray(failure.centers_m)[:, 2] <= 5e-6)
+    with pytest.raises(ValueError, match="Generated"):
+        fit_imported_cad(**repair, max_cells=len(initial.space.cells))
+    fit = fit_imported_cad(**repair, max_passes=4)
+    assert fit.result.minimum_ratio >= target
+    assert fit.quality_retries[0] == failure
+    assert len(fit.history) == len(fit.curvature_history) == len(fit.quality_retries) + 1
+    assert fit.result.parts["foil"].mesh_volume == pytest.approx(5e-12, abs=1e-20)
+    assert path.read_bytes() == raw
+    for changes in (dict(repair_quality=1), dict(minimum_ratio=0), dict(minimum_ratio=np.nan), dict(part_names=["x", "y"])):
+        with pytest.raises(ValueError, match="repair_quality"):
+            fit_imported_cad(**(repair | changes))

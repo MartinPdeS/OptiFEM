@@ -32,8 +32,8 @@ file, opens a new model each pass and checks that part signatures stay
 the same. It doubles the curvature setting only after missing an area,
 volume or deviation tolerance. It never requests sewing or deletes small
 features. A FitRejected exception includes the measured history after
-exhausting passes. Contact, topology, quality and count failures stop
-the run immediately.
+exhausting passes. Contact, topology and count failures stop
+the run immediately. Quality failures also stop unless local repair is enabled.
 
 To control the cost of retries, use ``retry="measured"``. This option
 estimates the next curvature count from the worst measured error divided
@@ -120,3 +120,46 @@ reduced this to 0.39% in 11,800 tetrahedra. This is a joint change to
 curvature and local spacing. Always check element quality separately.
 Pass ``minimum_ratio`` to reject a low tetrahedron mean ratio even if
 the geometry error meets its tolerance.
+
+Repairing low mean ratios
+-------------------------
+
+To retry a single solid that has a few very thin tetrahedra, specify both
+a threshold and a pass budget. Here 0.01 is a diagnostic floor for a
+specific study. Choose the actual threshold using your physics and
+convergence requirements.
+
+.. code-block:: python
+
+   from OptiFEM.cad_verification import FitRejected, fit_imported_cad
+
+   try:
+       fit = fit_imported_cad(
+           path="component.step", part_names=["body"], spacing=0.25e-3,
+           minimum_ratio=0.01, repair_quality=True, max_passes=4,
+           max_cells=500000, retry="measured",
+       )
+   except FitRejected as error:
+       for attempt in error.quality_retries:
+           print(attempt.pass_number, attempt.failed_cells, attempt.centers_m[0])
+       raise
+   print(fit.result.minimum_ratio, fit.quality_retries)
+
+Only a mesh passing the geometry checks can propose local refinements.
+Each attempt selects up to 16 tetrahedra in increasing mean ratio order.
+Ties use the original cell index. A spherical size field is centred at
+each selected centroid. Its radius and outer transition thickness each
+equal 1.25 times the longest edge. Its size target is the smaller of one
+quarter of that edge and half the global spacing. Earlier fields and
+optional trimmed-face fields remain active. The engine requests the
+smallest applicable size and regenerates from the same file snapshot.
+
+All attempts share one pass budget, including geometric retries.
+The engine rechecks geometry and element quality on every candidate.
+An exhausted quality budget raises FitRejected with the failed count
+and worst location in metres. The final proposed fields on that exception
+have not been applied. Counts, topology and CAD failures can also raise
+ValueError before another retry. The cell limit is checked after Gmsh
+generation. A local size change can produce new slivers elsewhere and
+increase solution error. Check the physical quantity of interest on
+independently refined grids.

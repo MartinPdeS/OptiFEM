@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Retry low-quality single-solid tetrahedral meshes with local sizing and report rejected cell locations.
+
 - Rebind named CAD selections, plan multi-wavelength optical grids and solve steady scalar diffusion on mixed swept cells.
 - Reduce tetrahedral boundary storage and correct raw microring winding.
 
