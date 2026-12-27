@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Verify STEP and BREP solids, declared assembly contacts, mesh boundaries and per-face geometry. Retry imports that miss curved geometry tolerances.
 - Check and refine measured material chords along straight probes in planar and volume meshes.
 - Plan conforming thermal splits under cell and node budgets and automate steady thermal convergence checks.
 - Add adaptive scalar fiber solves, graded waveguide layers, labelled tetrahedral sweeps, conduction residual refinement and constraint checks for mesh optimization.

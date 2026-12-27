@@ -12,6 +12,8 @@ ordering when attaching values to points or cells.
    getting_started
    meshes
    mesh_checks
+   cad_import
+   cad_verification
    fitted_spheres
    fitted_fiber
    adaptive_fiber

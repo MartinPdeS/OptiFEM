@@ -123,6 +123,28 @@ temperature tolerances and cell and node limits, use
 ``OptiFEM.constrained_quality.optimize_constrained`` checks exterior
 and material facets before accepting mesh smoothing and flips.
 
+Check imported CAD assemblies
+-----------------------------
+
+Inspect STEP and BREP solids with ``OptiFEM.cad_import.checked_import``.
+The optional Gmsh workflow checks loose entities and overlaps before
+meshing. Give each solid a unique part name and declare intended bonded
+interfaces. Set physical tolerances for curved surfaces.
+
+.. code-block:: python
+
+   from OptiFEM.cad_verification import fit_imported_cad
+
+   fit = fit_imported_cad(
+       path="sleeve.step", part_names=["sleeve"], spacing=0.45e-3,
+       volume_rtol=0.01, face_rtol=0.01, max_deviation=5e-6,
+       curvature=12, max_passes=3,
+   )
+   print(fit.result.parts)
+
+Sampled deviations at triangle centres and edge midpoints do not
+bound the error everywhere. Verify the physical solution separately.
+
 Verify a linear mesh before solving
 -----------------------------------
 

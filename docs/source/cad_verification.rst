@@ -1,0 +1,92 @@
+Verifying CAD before a solve
+============================
+
+Use this opt-in path for assemblies of disjoint or face-bonded solids.
+Each part needs a unique name and one solid. Start with
+:doc:`cad_import` to identify parts by their dimensions and centres.
+External names can repeat. Recheck the order when a supplier changes
+a file. A reversed assignment can exchange materials even on a valid mesh.
+
+File workflow
+-------------
+
+.. code-block:: python
+
+   from OptiFEM.cad_verification import fit_imported_cad
+
+   fit = fit_imported_cad(
+       path="sleeve.step", part_names=["sleeve"],
+       spacing=0.45e-3, volume_rtol=0.01, face_rtol=0.01,
+       max_deviation=5e-6, curvature=12, max_passes=3,
+       max_cells=100000,
+   )
+   for step in fit.history:
+       print(step["sleeve"])
+   space = fit.result.space
+   print(fit.result.minimum_ratio)
+
+Specify spacing and deviation in metres for the file workflow.
+BREP also requires the correct scale in metres per coordinate unit.
+STEP readers convert to millimetres. The function snapshots the input
+file, opens a new model each pass and checks that part signatures stay
+the same. It doubles the curvature setting only after missing an area,
+volume or deviation tolerance. It never requests sewing or deletes small
+features. A FitRejected exception includes the measured history after
+exhausting passes. Contact, topology, quality and count failures stop
+the run immediately.
+
+The surface check compares every CAD face area to the sum of its
+triangulated areas. It projects the three edge midpoints and centroid
+of every triangle onto its owning CAD surface. Distances are sampled,
+one-sided and relative to the supporting surface. They cannot bound the
+whole trimmed face, resolve every narrow feature or certify wall thickness.
+The default volume and per-face area limits for file fitting are both 1%.
+Set max_deviation explicitly for features with a known geometric tolerance.
+
+Assembly workflow
+-----------------
+
+.. code-block:: python
+
+   from OptiFEM import CAD
+   from OptiFEM.cad_verification import checked_cad_mesh
+
+   with CAD(unit=1e-3) as cad:
+       lead = cad.occ.addBox(0, 0, 0, 1, 1, 1)
+       pad = cad.occ.addBox(1, 0, 0, 1, 1, 1)
+       result = checked_cad_mesh(
+           cad=cad, regions={"lead": [lead], "pad": [pad]},
+           spacing=0.4, contacts=[("lead", "pad")],
+           face_rtol=0.01, minimum_ratio=0.1,
+       )
+   print(result.contact_areas)  # square metres
+
+Here spacing and local sizes use CAD model units, as in CAD.mesh.
+Deviation is still in metres. Call the function once on a fresh context.
+Fragmentation changes the live model. Contact pairs mean shared
+finite-area interfaces with common nodes. They do not impose electrical
+or thermal contact resistance. No contact is expected by default.
+Verify the returned area against the drawing when partial contact matters.
+
+The checker rejects positive-volume overlap, a missing part, a change
+in part volume from fragmentation, missing surface elements, inverted or
+duplicate tetrahedra, unexpected bonds and unconnected point or edge
+junctions. At a shared vertex, interfaces through that vertex must link
+the participating parts. A four-way bonded junction can therefore pass.
+Named overlapping constructions with intentional material precedence
+still use the existing CAD.mesh path. Resolve overlaps explicitly before
+using this stricter path.
+
+Scope and costs
+---------------
+
+* Linear tetrahedra only. For a trusted conforming solid the default checks
+  local incidence and orientation. Set intersections=True for additional
+  exact nonlocal mesh checks on small models. These can be expensive.
+* The cell limit is applied after Gmsh generation and before native space
+  creation. It cannot bound temporary CAD or meshing memory. Use trusted
+  inputs, realistic spacing and resource limits for large jobs.
+* If OpenCASCADE rounds a gap into contact, the declared contact list
+  can catch a new bond. It cannot recover sub-tolerance geometry.
+* Passing these checks says nothing about a particular solver error.
+  Verify convergence of the intended observable independently.

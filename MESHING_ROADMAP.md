@@ -311,3 +311,41 @@ mappings and non-sweepable industrial CAD on independent models. Compare
 wall time on dedicated hardware. No licensed COMSOL measurements were
 available for this milestone. The commercial comparison protocol is still
 pending validation on original exports.
+
+## CAD robustness milestone
+
+The checked workflow is opt-in. The original CAD.mesh overlap precedence
+and default Studio project paths are unchanged. Rebuild the engine and
+install the optional CAD extra. No pinned upstream snapshots were edited.
+
+* cad_import.py validates STEP/STP and BREP solid closure, loose entities,
+  edge incidence and overlaps. Optional sewing requires unique geometric
+  matches and intact part, face and edge measurements. It is conservative
+  and does not reconstruct open shells.
+* cad_verification.py checks part volumes, CAD face triangulations and
+  declared material bonds. In baseline linear meshes, edge contact shared
+  five nodes, a corner shared one and a nominal 1e-8 model-unit gap became
+  a 31-node bond. The strict path rejects all three when no bond is
+  declared. A four-way face-linked junction and exact two-block current
+  checks passed. Components receive distinct names.
+* Geometric misses can trigger fresh imports at doubled curvature settings.
+  The 0.1 mm sleeve had 0.2494% volume error at 406 tetrahedra and still
+  deviated by 32.946 µm at a sampled point. After two retries the maximum
+  sampled deviation was 2.916 µm at 3,070 tetrahedra. DC power error was
+  0.2499%. Volume error increased on the intermediate pass.
+* Studio b4344a5 inspects a trusted STEP file in a time-limited subprocess.
+  It leaves the active project untouched. It does not import editable CAD,
+  transfer physics or apply geometry repair.
+* [Exchange and contact studies](https://github.com/MartinPdeS/OptiFEM-Benchmarks/tree/codex/mesh-study/results/cad-import)
+  cover 18 baseline and six automatically checked DC solves. All 120
+  transformed block decisions matched expectations. These examples use
+  OpenCASCADE on both sides. They are not independent vendor qualification.
+
+Next, replay unmodified vendor assemblies with reference dimensions and
+known connectivity. Track persistent part and face identities across
+revisions, check both sides of trimmed surfaces and test thin walls at
+multiple locations. Extend to non-manifold diagnostics, high-order CAD
+validation and bounded-memory generation. Direct commercial comparison
+remains open. The sampled error metric does not guarantee a maximum over
+every point, and the post-generation element limit cannot bound Gmsh's
+peak memory. No general CAD reliability score is inferred.
