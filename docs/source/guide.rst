@@ -16,6 +16,7 @@ ordering when attaching values to points or cells.
    cad_verification
    cad_selections
    hybrid
+   hybrid_quadratic
    optical_sizing
    fitted_spheres
    fitted_fiber

@@ -484,3 +484,49 @@ the full squared error with exact simplex moments. Next, combine local
 quality checks with a user-selected observable tolerance, extend the
 fields to bonded assemblies with verified feature identities, and
 validate on unseen supplier drawings before assigning reliability scores.
+
+## Assembly and quadratic field milestone
+
+Scientific-CAD 9c2198a provides a post-fragment sizing callback in
+scientific_cad/model.py. The engine includes the matching pinned source.
+It computes local trim targets on final surfaces and combines them with
+gap, region and quality fields. OptiFEM/cad_verification.py also rebinds
+saved JSON part and exterior boundary signatures on every fitted import.
+Previously the fit path required names in file order and limited local
+fields to a single solid. The final interface still has to match the
+declared contact pairs. Split or interior terminals fail closed.
+
+A reordered 1 µm foil bonded to a 200 µm pad retained 1 mm² contact and
+9.90099 mW power after one quality retry. In a separate partial circular
+bond test the contact area error decreased from 2.5505% to 0.5069%.
+The minimum mean ratio went from 0.207 to 0.139. Refinement of a thin
+bond can also exhaust the pass budget. Qualify shape and physical output
+independently. See results/assembly-order in OptiFEM-Benchmarks.
+
+OptiFEM/hybrid_quadratic.py enriches the mapped scalar diffusion field
+with shared nodes for Quad9, Hex27, Prism18, Tet10 and Pyramid14.
+Pyramids use rational functions. On 12 radial intervals and 48 sectors,
+annular conductance error went from 0.17435% to 0.00743%, with 624 and
+2,400 field nodes respectively. Geometry remains polygonal. The method
+does not extend vector wave spaces or arbitrary imported mixed meshes.
+The backend study in results/hybrid-backends verified linear mixed
+diffusion on CPU in three precision profiles. CUDA and Metal remain
+unmeasured and the quadratic path is currently CPU double precision.
+
+Studio 04143bc adds a separate checked STEP mesh workflow in Assembly.tsx,
+StepMesh.tsx, server.py and assembly.py. It accepts bonded curved solids,
+supports rotation and inspection, and exports tetrahedra in SI units
+with physical names. The structured editor still accepts only recognized
+boxes as editable STEP solids. Material properties and boundary conditions
+must be supplied separately for an exported mesh. The flange example
+was reopened and solved outside Studio. Thermal resistance was 678124,
+676392 and 675779 K/W on 6,488, 15,976 and 34,474 tetrahedra using
+demonstration material constants and a 10 K imposed temperature difference.
+
+Reproduce with make check and make docs in the engine, Scientific-CAD
+and Studio, make frontend and the STEP browser tests in Studio, and
+python -m tools.assembly_order plus make check in Benchmarks.
+Next priorities are solver-ready CAD projects in Studio with durable
+material and terminal bindings, curved higher-order mixed geometry,
+held-out assemblies from independent suppliers and matched GPU and
+commercial runs. No commercial score follows from these examples.

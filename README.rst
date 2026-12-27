@@ -92,8 +92,10 @@ Use ``OptiFEM.optical_sizing`` to size a common rectangular grid and
 check scalar modes across wavelengths. For steady conduction,
 ``OptiFEM.hybrid`` provides quadrilateral and swept meshes with graded
 wall layers and conforming transitions from hexes to prisms.
+Use ``OptiFEM.hybrid_quadratic`` to enrich the scalar field.
 Save named part and face selections with ``OptiFEM.cad_selections``
-when reimporting unchanged STEP geometry.
+when reimporting unchanged STEP geometry. Pass the selections to
+``fit_imported_cad`` to recover terminals after assembly remeshing.
 
 Control geometric error on curved interfaces
 --------------------------------------------

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Rebind named terminals during STEP assembly fitting, combine local sizing with gap controls and solve quadratic mixed-cell diffusion.
+
 - Retry low-quality single-solid tetrahedral meshes with local sizing and report rejected cell locations.
 
 - Rebind named CAD selections, plan multi-wavelength optical grids and solve steady scalar diffusion on mixed swept cells.
