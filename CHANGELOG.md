@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Check simplex winding, shared facets, quadratic triangle folds and STL intersections.
+- Add scalar geometric predicates, independent linear mesh checks, shape metrics and named physical selections.
+
 ## [0.35.0] - 2026-12-26
 
 - Accept per-wavelength port power targets with independent gradients and checkpoint recovery.

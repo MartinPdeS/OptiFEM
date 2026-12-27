@@ -11,6 +11,8 @@ ordering when attaching values to points or cells.
 
    getting_started
    meshes
+   mesh_checks
+   predicates
    resolution
    adaptation
    weak_forms

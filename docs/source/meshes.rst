@@ -74,8 +74,8 @@ Resolve thin features explicitly. A sign-change test can miss a solid
 contained within one cell or multiple crossings of the same edge.
 Boolean operations use signed distance combinations and create a
 single replacement material. STL imports require consistent orientation,
-matching edges and no self-intersections. The importer checks edge incidence
-but does not detect self-intersections. For complex CAD meshes,
+matching edges and no self-intersections. The importer checks incidence, vertex rings
+and triangle intersections before fitting. For complex CAD meshes,
 ``from_gmsh`` accepts a uniform mesh of either four-node or ten-node
 tetrahedra. Physical volume tags carry the material names.
 

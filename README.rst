@@ -85,6 +85,26 @@ Documentation
 Use the `OptiFEM documentation <https://martinpdes.github.io/OptiFEM/docs/latest/>`__ to work through
 examples and look up the inputs and return values of individual functions.
 
+Verify a linear mesh before solving
+-----------------------------------
+
+Use the independent geometry checks on small linear meshes. Supply the
+expected area in square metres or volume in cubic metres. The global
+intersection test can be expensive on dense grids.
+
+.. code-block:: python
+
+   from OptiFEM import rectangle_mesh
+   from OptiFEM.mesh_checks import validate_mesh, quality_metrics
+
+   grid = rectangle_mesh(size=(2e-6, 1e-6), shape=(8, 4))
+   data = dict(points=grid.points, cells=grid.cells)
+   print(validate_mesh(**data, expected_measure=2e-12))
+   print(quality_metrics(**data)["min_angle_deg"].min())
+
+Persist named planar supports with ``OptiFEM.selections.Selection``.
+The meshing guide describes remeshing checks and their limitations.
+
 From hydrodynamic focusing to turbulent mean flow
 -------------------------------------------------
 
