@@ -651,7 +651,10 @@ Space Sample::mesh(Position base, int workers, int optimize, int budget, std::ve
                                             "'. Check overlap precedence and refine the interface.");
     }
     auto [x, c] = work.arrays();
-    Space space(std::move(x), std::move(c));
+    // The final arrays own the coordinates and connectivity from here.
+    std::vector<Point>().swap(points);
+    std::vector<Tet>().swap(cells);
+    Space space(std::move(x), std::move(c), workers);
     if (memberships)
         *memberships = std::move(labels);
     else

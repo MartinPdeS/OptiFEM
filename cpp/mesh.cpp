@@ -29,6 +29,11 @@ Space::Space(Points coordinates, Cells connectivity, int workers)
     }
     if (std::find(used.begin(), used.end(), false) != used.end())
         throw std::invalid_argument("Every point must belong to a cell");
+    // Release temporary face incidence before allocating the two dense
+    // element caches on large linear tetrahedral meshes.
+    const bool linear_tets = dim == 3 && width == 4;
+    if (linear_tets)
+        build_boundary();
     labels_.setZero(n);
     measures_.resize(n);
     stiffness_.resize(n, width * (width + 1) / 2);
@@ -37,7 +42,8 @@ Space::Space(Points coordinates, Cells connectivity, int workers)
         quadratic_elements(workers);
     else
         affine_elements(workers);
-    build_boundary();
+    if (!linear_tets)
+        build_boundary();
 }
 
 Space::Space(Points coordinates, Cells connectivity, Eigen::VectorXi labels, std::vector<std::string> names)
@@ -63,6 +69,36 @@ void Space::build_boundary() {
     const bool tetra10 = dim == 3 && order() == 2;
     std::map<Edge, int> edge_nodes;
     int exterior = 0;
+    // Bucket each linear tetrahedral face by its least vertex. Three
+    // faces start at the least vertex of the cell and one at the second.
+    // The compact buckets keep both owners until the manifold check.
+    const bool compact = dim == 3 && !tetra10;
+    std::vector<int> offsets;
+    std::vector<std::array<int, 3>> records;
+    if (compact) {
+        offsets.resize(points_.rows() + 1);
+        for (int t = 0; t < cells_.rows(); ++t) {
+            int a = cells_(t, 0), b = cells_(t, 1);
+            if (a > b)
+                std::swap(a, b);
+            for (int i = 2; i < 4; ++i) {
+                int v = cells_(t, i);
+                if (v < b) {
+                    b = std::max(a, v);
+                    a = std::min(a, v);
+                }
+            }
+            offsets[a] += 3;
+            ++offsets[b];
+        }
+        int start = 0;
+        for (auto &entry : offsets) {
+            const int count = entry;
+            entry = start;
+            start += count;
+        }
+        records.resize(start);
+    }
     for (Eigen::Index t = 0; t < cells_.rows(); ++t) {
         if (tetra10) {
             for (int i = 0; i < 6; ++i) {
@@ -101,6 +137,10 @@ void Space::build_boundary() {
                     std::swap(key[k], key[k - 1]);
                     side = -side;
                 }
+            if (compact) {
+                records[offsets[key[0]]++] = {key[1], key[2], side * (int(t) + 1)};
+                continue;
+            }
             auto &face = faces[key];
             if (face.count == 1 && face.side == side)
                 throw std::invalid_argument("Duplicate or overlapping cell " + std::to_string(t) +
@@ -116,6 +156,31 @@ void Space::build_boundary() {
                 if (face.count == 2 && mid != face.mid)
                     throw std::invalid_argument("Inconsistent quadratic edge connectivity");
                 face.mid = mid;
+            }
+        }
+    }
+    if (compact) {
+        int begin = 0;
+        for (int a = 0; a < points_.rows(); ++a) {
+            const int end = offsets[a];
+            std::sort(records.begin() + begin, records.begin() + end);
+            while (begin < end) {
+                const auto &r = records[begin++];
+                auto same = [&]() {
+                    return begin < end && records[begin][0] == r[0] && records[begin][1] == r[1];
+                };
+                if (!same()) {
+                    faces.emplace_hint(faces.end(), std::array<int, 3>{a, r[0], r[1]}, Face{1, 0, -1});
+                    ++exterior;
+                    continue;
+                }
+                const int next = records[begin++][2];
+                if (same())
+                    throw std::invalid_argument("A facet belongs to more than two cells");
+                if ((next < 0) == (r[2] < 0))
+                    throw std::invalid_argument("Duplicate or overlapping cell " +
+                        std::to_string(std::max(std::abs(next), std::abs(r[2])) - 1) +
+                        " across facet starting at node " + std::to_string(a));
             }
         }
     }
