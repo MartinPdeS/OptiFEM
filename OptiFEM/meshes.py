@@ -359,7 +359,13 @@ class Sample:
             )
         if vertices.ndim != 2 or vertices.shape[1] != 3:
             raise ValueError("Invalid STL vertices")
-        self._sample.add_surface(name, vertices * scale + _geometry(values=offset, name="offset"))
+        from .mesh_checks import validate_surface
+
+        world = vertices * scale + _geometry(values=offset, name="offset")
+        if len(world) % 3:
+            raise ValueError("Incomplete STL triangle.")
+        validate_surface(triangles=world.reshape(-1, 3, 3))
+        self._sample.add_surface(name, world)
 
     def combine(self, *, name: str, first: str, second: str, operation: str) -> None:
         """Replace two inclusions with a new region before setting refinement.
