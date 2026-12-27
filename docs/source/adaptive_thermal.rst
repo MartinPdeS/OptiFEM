@@ -77,10 +77,11 @@ Limits and failures
 -------------------
 
 ``max_iterations`` counts solves, including the first. ``max_cells``
-and ``max_nodes`` limit accepted meshes. A trial mesh can exceed these
-limits. The marker may reduce its selection to meet the cell limit.
-If the resulting node count is too large, the loop stops. These limits
-do not cap solver memory, transient allocations or wall time.
+and ``max_nodes`` limit mesh sizes. The marker predicts conformity
+splits and counts new midpoints before allocating the next mesh.
+It may reduce the number of marked cells to meet either limit.
+If no conforming split fits, the loop stops. These limits do not
+cap solver memory, temporary work arrays or wall time.
 
 Only status ``converged`` indicates that the stopping test passed.
 Other outcomes are ``target_not_reached``, ``budget_reached``,

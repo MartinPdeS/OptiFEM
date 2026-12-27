@@ -68,9 +68,21 @@ def test_no_extra_work(monkeypatch):
     assert run(max_iterations=1).status == "target_not_reached"
 
 
+def test_refinement_failure_preserves_field(monkeypatch):
+    def fail(**kw):
+        raise RuntimeError("mesh generation failed")
+
+    monkeypatch.setattr(thermal, "_refine_scores", fail)
+    result = run()
+    assert result.status == "refinement_failed"
+    assert len(result.history) == 1 and len(result.field.values) == 9
+    np.testing.assert_array_equal(result.source, np.full(8, 10.0))
+
+
 def test_limits_and_stagnation():
     result = run(max_nodes=10, fraction=1)
-    assert result.status == "budget_reached" and len(result.field.values) <= 10
+    assert result.status == "budget_reached" and len(result.field.values) == 10
+    assert result.history[0].budget_limited and result.history[0].marked > 0
     assert run(max_cells=9).status == "budget_reached"
     assert run(source=0).status == "stagnated"
     assert run(source=-100).status == "solver_failed"

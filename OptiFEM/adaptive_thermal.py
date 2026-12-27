@@ -119,11 +119,11 @@ def solve_thermal_adaptive(
 
         temperature = mean if quantity == "mean" else peak
         change = abs(temperature - getattr(history[-1], quantity)) if history else None
-        error = abs(temperature - reference) if reference is not None else None
+        discrepancy = abs(temperature - reference) if reference is not None else None
         tolerance = float(atol) + float(rtol) * temperature
         if not isfinite(tolerance):
             raise ValueError("Temperature tolerance overflow. Check atol and rtol.")
-        acceptable = change is not None and change <= tolerance and (error is None or error <= tolerance)
+        acceptable = change is not None and change <= tolerance and (discrepancy is None or discrepancy <= tolerance)
         final = iteration + 1 == max_iterations
         exhausted = len(mesh.cells) >= max_cells or len(mesh.points) >= max_nodes
         try:
@@ -132,19 +132,25 @@ def solve_thermal_adaptive(
             if not isfinite(indicator):
                 raise ValueError("Nonfinite residual norm. Check conductivity and loads.")
             passes = history[-1].consecutive_passes + 1 if acceptable and indicator <= indicator_ratio * history[0].indicator else 0
-            # Reuse the same indicators as refine_thermal. Allocate a trial
-            # mesh only when another solve is needed and the budgets permit.
-            step = None
-            if not final and not exhausted and passes < consecutive:
-                step = _refine_scores(mesh=mesh, scores=scores, fraction=fraction, max_cells=max_cells)
         except (ValueError, ArithmeticError, RuntimeError, np.linalg.LinAlgError) as error:
             return finish("refinement_failed", str(error))
 
         field, last_source = solution, f
-        node_limit = step is not None and len(step.space.points) > max_nodes
-        limited = bool((exhausted and not final and passes < consecutive) or (step is not None and (step.budget_limited or node_limit)))
-        marked = len(step.marked) if step is not None and not node_limit else 0
-        history.append(ThermalIteration(len(mesh.cells), len(mesh.points), mean, peak, change, error, indicator, heat, removed, solution.residual, passes, marked, limited))
+        # The marker predicts conformity splits before constructing a mesh.
+        # Retain this completed solve even if construction fails.
+        marked = 0
+        limited = bool(exhausted and not final and passes < consecutive)
+        failure = None
+        if not final and not exhausted and passes < consecutive:
+            try:
+                step = _refine_scores(mesh=mesh, scores=scores, fraction=fraction, max_cells=max_cells, max_nodes=max_nodes)
+                marked = len(step.marked)
+                limited = step.budget_limited
+            except (ValueError, ArithmeticError, RuntimeError) as error:
+                failure = str(error)
+        history.append(ThermalIteration(len(mesh.cells), len(mesh.points), mean, peak, change, discrepancy, indicator, heat, removed, solution.residual, passes, marked, limited))
+        if failure is not None:
+            return finish("refinement_failed", failure)
         if passes >= consecutive:
             return finish("converged", "Temperature and residual reduction checks passed.")
         if final:
