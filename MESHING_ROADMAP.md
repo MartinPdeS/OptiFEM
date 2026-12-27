@@ -456,3 +456,31 @@ becomes available.
 5. Profile full solve memory and throughput on multiple platforms and
    real GPU devices. Current measurements are CPU only. Obtain matched
    commercial reference studies before making any parity claim.
+
+## Local quality repair follow-up
+
+OptiFEM/cad_verification.py adds an opt-in single-solid quality retry.
+Supply repair_quality=True, a strictly positive minimum_ratio and an
+explicit total pass limit to fit_imported_cad. Each failed quality check
+records the count and up to 16 local size fields in SI units. The next
+mesh uses the original STEP or BREP snapshot with the accumulated fields.
+Geometry, topology, size and shape checks still apply. The previous
+immediate rejection behavior remains the default. Exhaustion raises
+FitRejected with a location and history. The size cap still applies
+after generation, so bound worker memory for untrusted workloads.
+
+The four poorest measured FreeCAD fits had 145 tetrahedra below a
+diagnostic mean ratio of 0.01. The opt-in workflow remeshed all four
+within three passes and left zero below that floor. Total cells rose
+from 106,785 to 149,247. The minimum mean ratio across the four final
+meshes was 0.01204. Linear voltage and power checks passed. Integrated
+quadratic voltage error improved on two parts and rose 0.46% and 1.69%
+on the other two. A physics error estimator is still necessary.
+
+Run tests/test_cad_verification.py and the paired procedure in the
+benchmark repository at results/quality-repair/README.md. The new
+tools/quality_repair.py reproduces the selected inputs and evaluates
+the full squared error with exact simplex moments. Next, combine local
+quality checks with a user-selected observable tolerance, extend the
+fields to bonded assemblies with verified feature identities, and
+validate on unseen supplier drawings before assigning reliability scores.
