@@ -86,7 +86,7 @@ def test_surface_validation(tmp_path):
 
     v = np.vstack([np.zeros(3), np.eye(3)])
     tet = v[[[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]]]
-    assert validate_surface(triangles=tet) == dict(vertices=4, edges=6, faces=4, shells=1)
+    assert validate_surface(triangles=tet) == dict(vertices=4, edges=6, faces=4, shells=1, reversed_shell_seeds=[])
     assert validate_surface(triangles=np.vstack([tet, tet + 2]))["shells"] == 2
     for other, error in [(tet + 0.15, "Self-intersection"), (tet, "Duplicate"), (-tet, "Non-manifold")]:
         with pytest.raises(ValueError, match=error):
@@ -141,3 +141,23 @@ def test_projection_filter(d):
             a, b = set(c[i]), set(c[j])
             if len(a & b) < d and _conflict(a, b, exact):
                 assert (i, j) in unresolved
+
+
+def test_explicit_reorientation():
+    from OptiFEM.mesh_checks import orient_surface, validate_surface
+
+    v = np.vstack([np.zeros(3), np.eye(3)])
+    tet = v[[[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]]]
+    nested = np.vstack([tet, 0.1 + tet * 0.2])
+    assert validate_surface(triangles=nested)["reversed_shell_seeds"] == [4]
+    nested[2] = nested[2, ::-1]
+    original = nested.copy()
+    fixed, report = orient_surface(triangles=nested)
+    np.testing.assert_array_equal(original, nested)
+    np.testing.assert_array_equal(fixed[:4], tet)
+    np.testing.assert_array_equal(fixed[4:], nested[4:, ::-1])
+    assert [r["face"] for r in report["changes"]] == [2, 4, 5, 6, 7]
+    assert not report["after"]["reversed_shell_seeds"]
+    assert not orient_surface(triangles=fixed)[1]["changes"]
+    with pytest.raises(ValueError, match="Open"):
+        orient_surface(triangles=nested[:-1])

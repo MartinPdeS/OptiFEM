@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from itertools import combinations
-from .predicates import _integers, _normal, _dot, _sub, triangles_intersect
+from .predicates import _integers, _normal, _dot, _sub, classify_solid, triangles_intersect
 import numpy as np
 
 
@@ -271,6 +271,19 @@ def validate_surface(*, triangles):
     Vertices at identical binary64 coordinates are identified as in STL.
     Separate closed shells are allowed. No welding or orientation repair.
     """
+    return _surface(triangles, repair=False)
+
+
+def orient_surface(*, triangles):
+    """Return a consistently wound copy and a face-by-face repair report.
+
+    Use even-odd nesting for disjoint closed shells. Refuse ambiguous
+    geometry rather than changing vertices or deleting triangles.
+    """
+    return _surface(triangles, repair=True)
+
+
+def _surface(triangles, repair):
     t = np.asarray(triangles)
     if t.ndim != 3 or t.shape[1:] != (3, 3) or len(t) < 4 or t.dtype.kind not in "iuf" or not np.isfinite(t).all():
         raise ValueError("Expected at least four finite 3D triangles.")
@@ -295,11 +308,13 @@ def validate_surface(*, triangles):
             owners[min(a, b), max(a, b)].append((i, a < b))
             incident[a].add(i)
     neighbors = defaultdict(set)
+    parity = {}
     for edge, group in owners.items():
         if len(group) != 2:
             raise ValueError(f"Open or non-manifold surface edge {edge} on faces {[i for i, _ in group]}.")
         (i, left), (j, right) = group
-        if left == right:
+        parity[i, j] = parity[j, i] = bool(left == right)
+        if left == right and not repair:
             raise ValueError(f"Inconsistent surface orientation between faces {i} and {j}.")
         neighbors[i].add(j)
         neighbors[j].add(i)
@@ -316,10 +331,25 @@ def validate_surface(*, triangles):
         if ring:
             raise ValueError(f"Non-manifold surface vertex {node}. Separate touching shells.")
     remaining = set(range(len(t)))
-    shells = 0
+    components = []
+    flips = {}
     while remaining:
-        visit(remaining)
-        shells += 1
+        seed = remaining.pop()
+        flips[seed] = False
+        pending = [seed]
+        component = []
+        while pending:
+            i = pending.pop()
+            component.append(i)
+            for j in neighbors[i]:
+                flip = flips[i] ^ parity[i, j]
+                if j in remaining:
+                    remaining.remove(j)
+                    flips[j] = flip
+                    pending.append(j)
+                elif flips[j] != flip:
+                    raise ValueError(f"Non-orientable surface near faces {i} and {j}.")
+        components.append(sorted(component))
     for i, j in _candidates(t.min(axis=1), t.max(axis=1)):
         a, b = set(faces[i]), set(faces[j])
         shared = a & b
@@ -338,4 +368,29 @@ def validate_surface(*, triangles):
                 conflict = len(shared) == 1 and _conflict(a, b, exact)
         if conflict:
             raise ValueError(f"Self-intersection between surface faces {i} and {j}.")
-    return dict(vertices=len(points), edges=len(owners), faces=len(t), shells=shells)
+    # For embedded shells one vertex determines containment. First make
+    # each component internally consistent so parity queries are defined.
+    oriented = t.copy() if repair else t
+    reverse = [i for i in range(len(t)) if flips[i]]
+    if reverse:
+        oriented[reverse] = oriented[reverse, ::-1]
+    bounds = [(t[group].min(axis=(0, 1)), t[group].max(axis=(0, 1))) for group in components]
+    inward = []
+    for group in components:
+        probe = t[group[0], 0]
+        depth = sum(classify_solid(probe, oriented[other]) > 0 for other, (low, high) in zip(components, bounds) if other is not group and np.all(probe >= low) and np.all(probe <= high))
+        # Sum exact scalar triple products in common integer units.
+        signed = sum((-1 if flips[i] else 1) * _dot(exact[faces[i, 0]], normals[i]) for i in group)
+        if not signed:
+            raise ValueError(f"Zero enclosed volume at surface face {group[0]}.")
+        if (signed < 0) != bool(depth % 2):
+            inward.append(group[0])
+            if repair:
+                oriented[group] = oriented[group, ::-1]
+                for i in group:
+                    flips[i] = not flips[i]
+    summary = dict(vertices=len(points), edges=len(owners), faces=len(t), shells=len(components), reversed_shell_seeds=inward)
+    if not repair:
+        return summary
+    changes = [dict(face=i, original=t[i].tolist(), replacement=oriented[i].tolist()) for i in range(len(t)) if flips[i]]
+    return oriented, dict(before=summary, changes=changes, after=validate_surface(triangles=oriented))

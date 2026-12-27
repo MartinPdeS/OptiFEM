@@ -46,9 +46,22 @@ metres and returns counts of vertices, edges, faces and connected shells.
 It checks exact vertex matches, face degeneracy, duplicates, directed edge
 incidence, connected vertex rings and triangle intersections. STL import
 runs this check before fitting. Separate closed shells are allowed.
-Check nesting and outward orientation independently. Reversing all faces
-of a shell preserves local consistency. No automatic welding or deletion
-occurs. For scalar geometry queries see :doc:`predicates`.
+The returned ``reversed_shell_seeds`` lists one face per shell that
+disagrees with even-odd nesting. The outer shell points outwards, a cavity
+points inwards, and nested islands point outwards again. STL fitting uses
+absolute solid angle and allows a global reversal. Mixed winding relative
+to nesting raises an error. Verify that even-odd filling represents your
+physical model.
+
+To explicitly repair winding, call
+``fixed, report = orient_surface(triangles=triangles)`` from the same
+module. Review ``report["changes"]`` for each face index and its old and
+new vertex order. The returned array is independent of the input.
+The method propagates edge orientation, signs each shell by exact enclosed
+volume and rechecks the full result in ``report["after"]``.
+Open, non-orientable, duplicate or intersecting surfaces require manual
+review. No automatic welding or deletion occurs.
+For scalar geometry queries see :doc:`predicates`.
 
 Linear metrics
 --------------
@@ -59,7 +72,7 @@ matrix. Let W = J B⁻¹. Lengths are in metres.
 
 * ``jacobian`` is det J. ``signed_measure`` divides it by d factorial
   to obtain m² or m³. Other metrics ignore orientation.
-* ``scaled_jacobian`` divides |det J| by the largest product of incident
+* ``scaled_jacobian`` divides abs(det J) by the largest product of incident
   edge lengths at any corner. Regular values are √3/2 and 1/√2.
 * ``mean_ratio`` is d × abs(det W)^(2/d) divided by the squared Frobenius
   norm of W. ``condition`` divides the largest singular value of W by

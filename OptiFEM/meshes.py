@@ -364,7 +364,11 @@ class Sample:
         world = vertices * scale + _geometry(values=offset, name="offset")
         if len(world) % 3:
             raise ValueError("Incomplete STL triangle.")
-        validate_surface(triangles=world.reshape(-1, 3, 3))
+        report = validate_surface(triangles=world.reshape(-1, 3, 3))
+        # Solid-angle membership ignores a global sign. Mixed shell signs
+        # can fill an intended cavity, so require explicit review instead.
+        if 0 < len(report["reversed_shell_seeds"]) < report["shells"]:
+            raise ValueError("Inconsistent shell winding. Review nesting and orient the STL surfaces.")
         self._sample.add_surface(name, world)
 
     def combine(self, *, name: str, first: str, second: str, operation: str) -> None:
