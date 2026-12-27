@@ -226,3 +226,15 @@ degrees of freedom and total cost. No direct COMSOL results are available.
 Complex CAD assemblies, thin boundary layers, mixed elements and global
 intersection guarantees remain open. Prioritize reducing the regeneration
 cost before enabling automatic fitting by default.
+
+### Comparable budget follow-up
+
+Benchmark revision 6b647c9 brackets the fitted result with ordinary
+grids at n = 34 and 35. At similar node and tetrahedron counts the
+ordinary grids had lower gradient error (0.641% and 0.597%) and higher
+fifth percentile quality (0.756 versus 0.452). Their volume errors
+exceeded 0.5%. Median generation took 0.636 and 0.316 seconds compared
+with 3.333 seconds for fitting, over three runs per setting. Timings
+varied on this shared host. Reproduce with `python -m tools.sphere_budget`.
+Keep the fit opt-in. Test field-driven background sizing alongside surface
+tolerances, and report both errors and total generation cost for each trial.
