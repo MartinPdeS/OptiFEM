@@ -57,7 +57,7 @@ def test_circumcenter_distance(dimension):
         for x, expected in [(0.5, 1), (nextafter(1, 0), 1), (1, 0), (nextafter(1, inf), -1)]:
             assert predicate(*perm, (x,) * dimension) == expected
     for p in np.random.default_rng(42).uniform(-1, 2, size=(100, dimension)):
-        difference = dimension / 4 - sum((Fraction(float(x)) - Fraction(1, 2)) ** 2 for x in p)
+        difference = Fraction(dimension, 4) - sum((Fraction(float(x)) - Fraction(1, 2)) ** 2 for x in p)
         assert predicate(*vertices, p) == (difference > 0) - (difference < 0)
 
 

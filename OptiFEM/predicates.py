@@ -34,7 +34,8 @@ def _sub(a, b):
 
 
 def _dot(a, b):
-    return sum(x * y for x, y in zip(a, b))
+    result = a[0] * b[0] + a[1] * b[1]
+    return result if len(a) == 2 else result + a[2] * b[2]
 
 
 def _cross(a, b):
@@ -54,7 +55,11 @@ def _evaluate(rows, lifted):
         return _det(*rows)
     # Expand the final squared-distance column. The sign convention uses
     # the positively oriented reference simplex in both dimensions.
-    return sum((-1) ** i * _dot(row, row) * _det(*rows[:i], *rows[i + 1 :]) for i, row in enumerate(rows))
+    value = 0
+    for i, row in enumerate(rows):
+        term = _dot(row, row) * _det(*rows[:i], *rows[i + 1 :])
+        value += -term if i % 2 else term
+    return value
 
 
 def _sign(value):
