@@ -347,3 +347,14 @@ def test_multimode_launch():
     magnetic = device.magnetic(values=values, wavelength=1)
     density = np.cross(electric, magnetic.conj()).real[:, 2] / 2
     assert density @ mesh.measures / 0.6 == pytest.approx(2, rel=0.1)
+
+
+def test_periodic_ring_winding():
+    ring = fem.Microring()
+    for sectors in (8, 17, 64):
+        mesh = ring.thermal_mesh(sectors=sectors, radial=4, vertical=12)
+        vertices = mesh.points[mesh.cells]
+        det = np.linalg.det(vertices[:, 1:] - vertices[:, :1])
+        assert np.all(det > 0)
+        expected = sectors * np.sin(2 * np.pi / sectors) * ring.radius * ring.width * (ring.buried + ring.height)
+        assert det.sum() / 6 == pytest.approx(expected, rel=1e-12, abs=0)
