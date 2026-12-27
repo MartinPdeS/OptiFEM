@@ -23,6 +23,8 @@ ordering when attaching values to points or cells.
    hybrid
    hybrid_quadratic
    metric_blocks
+   prism_layers
+   spatial_metric
    optical_sizing
    fitted_spheres
    fitted_fiber

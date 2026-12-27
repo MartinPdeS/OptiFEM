@@ -306,36 +306,96 @@ class TetrahedralMesh:
             scores = np.einsum("nei,nij,nej->ne", delta, tensors, delta)
         longest = np.argmax(scores, axis=1)
         endpoints = np.unique(candidates[np.arange(len(longest)), longest], axis=0)
+        return self._split(endpoints, max_cells)
+
+    def _split(self, endpoints, max_cells):
+        """Look up original edges once. Children inherit unsplit edges only."""
         cells = self.cells.copy()
         parent = np.arange(len(cells))
         if not len(endpoints):
             return type(self)(points=self.points.copy(), cells=cells, labels=self.labels.copy(), names=self.names), parent, endpoints
         midpoints = self.points[endpoints].mean(axis=1)
-        base = len(self.points) + len(midpoints)
-        keys = endpoints[:, 0] * base + endpoints[:, 1]
-        # Every face sees its marked edges in the same global order,
-        # including faces where a neighboring cell selected a different edge.
-        for _ in range(6):
-            edge_id = np.full(len(cells), len(keys))
-            for left, right in local:
-                start, stop = np.sort(cells[:, [left, right]], axis=1).T
-                code = start * base + stop
-                index = np.minimum(np.searchsorted(keys, code), len(keys) - 1)
-                np.minimum(edge_id, index, out=edge_id, where=keys[index] == code)
-            rows = np.flatnonzero(edge_id < len(keys))
-            if not len(rows):
+        n = len(self.points)
+        if n > 3037000499:
+            raise ValueError("Too many nodes for signed 64-bit edge keys.")
+        keys = endpoints[:, 0] * n + endpoints[:, 1]
+        local = np.array(list(combinations(range(4), 2)))
+        incident = (local[None, :, :] == np.arange(4)[:, None, None]).any(axis=2)
+        sentinel = len(keys)
+        pending = np.full((len(cells), 6), sentinel, dtype=np.int32 if sentinel <= 2147483647 else np.int64)
+        for start in range(0, len(cells), 32768):
+            chunk = cells[start : start + 32768]
+            for k, (left, right) in enumerate(local):
+                a, b = chunk[:, left], chunk[:, right]
+                code = np.minimum(a, b) * n + np.maximum(a, b)
+                index = np.minimum(np.searchsorted(keys, code), sentinel - 1)
+                pending[start : start + len(chunk), k] = np.where(keys[index] == code, index, sentinel)
+        rows = np.arange(len(cells))
+        while len(rows):
+            # Sorted endpoint IDs give every shared face the same split order.
+            chosen = pending.min(axis=1)
+            live = chosen < sentinel
+            if not live.any():
                 break
+            rows = rows[live]
             if max_cells is not None and len(cells) + len(rows) > max_cells:
                 raise ValueError("Conforming refinement exceeds the cell budget.")
-            chosen = edge_id[rows]
+            chosen = chosen[live]
             first, second = endpoints[chosen].T
             children = cells[rows]
-            cells[rows, np.argmax(children == first[:, None], axis=1)] = len(self.points) + chosen
-            children[np.arange(len(rows)), np.argmax(children == second[:, None], axis=1)] = len(self.points) + chosen
+            a = np.argmax(children == first[:, None], axis=1)
+            b = np.argmax(children == second[:, None], axis=1)
+            cells[rows, a] = n + chosen
+            children[np.arange(len(rows)), b] = n + chosen
+            offset = len(cells)
             cells = np.vstack((cells, children))
             parent = np.concatenate((parent, parent[rows]))
+            # New midpoint edges cannot have been marked in this round.
+            rest = pending[live]
+            multiple = np.count_nonzero(rest != sentinel, axis=1) > 1
+            if not multiple.any():
+                break
+            old = rest[multiple]
+            remaining = np.vstack((np.where(incident[a[multiple]], sentinel, old), np.where(incident[b[multiple]], sentinel, old)))
+            rows = np.concatenate((rows[multiple], offset + np.flatnonzero(multiple)))
+            pending = remaining
         mesh = type(self)(points=np.vstack((self.points, midpoints)), cells=cells, labels=self.labels[parent], names=self.names)
         return mesh, parent, endpoints
+
+    def _oversized(self, tensors, parent, field=None):
+        """Select one longest overlength edge per cell with bounded temporaries."""
+        edges = []
+        for start in range(0, len(parent), 16384):
+            group = self.cells[start : start + 16384]
+            region = parent[start : start + len(group)]
+            best = np.full(len(group), 1.0 + 1e-12)
+            selected = np.empty((len(group), 2), dtype=np.int64)
+            if field is None:
+                metric = tensors[region]
+            for i, j in combinations(range(4), 2):
+                a, b = self.points[group[:, i]], self.points[group[:, j]]
+                if field is not None:
+                    metric = np.asarray(field(a * 0.5 + b * 0.5, self.labels[start : start + len(group)].copy()))
+                    if metric.shape not in ((3, 3), (len(group), 3, 3)) or metric.dtype.kind not in "iuf":
+                        raise ValueError("Expected one (3,3) tensor or one per query.")
+                    metric = np.broadcast_to(metric, (len(group), 3, 3))
+                    if not np.isfinite(metric).all() or not np.allclose(metric, metric.transpose(0, 2, 1), atol=0, rtol=1e-12) or np.any(np.linalg.eigvalsh(metric) <= 0):
+                        raise ValueError("Expected symmetric positive definite field tensors.")
+                delta = a - b
+                scores = np.einsum("ni,nij,nj->n", delta, metric, delta)
+                if not np.isfinite(scores).all():
+                    raise ValueError("Nonfinite metric edge length.")
+                improve = scores > best
+                selected[improve, 0] = group[improve, i]
+                selected[improve, 1] = group[improve, j]
+                best[improve] = scores[improve]
+            edges.append(selected[best > 1.0 + 1e-12])
+        pairs = np.sort(np.vstack(edges), axis=1)
+        n = len(self.points)
+        if n > 3037000499:
+            raise ValueError("Too many nodes for signed 64-bit edge keys.")
+        keys = np.unique(pairs[:, 0] * n + pairs[:, 1])
+        return np.column_stack((keys // n, keys % n))
 
     def adapt(self, *, metric, max_cells, rounds=4):
         """Refine edges longer than one in a piecewise constant sizing field.
@@ -363,16 +423,54 @@ class TetrahedralMesh:
         current = self
         parent = np.arange(len(self.cells))
         for _ in range(rounds):
-            oversized = np.zeros(len(parent), dtype=bool)
-            for i in range(4):
-                for j in range(i):
-                    delta = current.points[current.cells[:, i]] - current.points[current.cells[:, j]]
-                    oversized |= np.einsum("ni,nij,nj->n", delta, tensors[parent], delta) > 1 + 1e-12
-            if not oversized.any():
+            endpoints = current._oversized(tensors, parent)
+            if not len(endpoints):
                 break
-            current, previous, _ = current.refine(marked=np.flatnonzero(oversized), metric=tensors[parent[oversized]], max_cells=max_cells)
+            current, previous, _ = current._split(endpoints, max_cells)
             parent = parent[previous]
         return current, parent
+
+    def adapt_field(self, *, field, max_cells, rounds=12, nodal=None, minimum_ratio=0.0):
+        """Refine a conforming linear tetrahedral mesh against a spatial metric.
+
+        Call field(midpoints_m, labels) with (N,3) coordinates in metres and
+        N region indices. Return a symmetric positive definite (3,3) matrix
+        or (N,3,3) matrices in inverse square metres. On interfaces either
+        side can request a split. The field must be deterministic and pointwise.
+
+        Return (mesh, original_parent, interpolated_nodal). Nodal P1 data may
+        have trailing component axes or be None. The final edge midpoint
+        scores are rechecked. This does not bound unsampled field variation,
+        project curved boundaries or certify global input conformity.
+        """
+        if self.cells.shape[1] != 4 or not callable(field) or type(max_cells) is not int or max_cells < len(self.cells) or type(rounds) is not int or not 1 <= rounds <= 32:
+            raise ValueError("Check linear connectivity, field callback, cell budget and rounds.")
+        if isinstance(minimum_ratio, bool) or not isinstance(minimum_ratio, (float, int, np.floating)) or not 0 <= minimum_ratio <= 1:
+            raise ValueError("Expected a mean ratio floor in [0,1].")
+        values = None
+        if nodal is not None:
+            data = np.asarray(nodal)
+            if data.shape[:1] != (len(self.points),) or data.dtype.kind not in "iufc" or not np.isfinite(data).all():
+                raise ValueError("Expected finite nodal values per vertex.")
+            values = data.astype(np.result_type(data.dtype, np.float64))
+        current = self
+        parent = np.arange(len(self.cells))
+        for step in range(rounds + 1):
+            report = current.audit()
+            if report["negative"] or report["degenerate"] or not np.isfinite(report["volume_m3"]) or not report["minimum_ratio"] > 0:
+                raise ValueError("Spatial adaptation requires resolved, positively oriented tetrahedra.")
+            edges = current._oversized(None, parent, field)
+            if not len(edges):
+                if report["minimum_ratio"] < minimum_ratio:
+                    raise ValueError("Adapted mesh misses the minimum mean ratio.")
+                return current, parent, values
+            if step == rounds:
+                raise ValueError("Metric edge target unresolved after the allowed rounds.")
+            current, previous, _ = current._split(edges, max_cells)
+            parent = parent[previous]
+            if values is not None:
+                added = 0.5 * values[edges[:, 0]] + 0.5 * values[edges[:, 1]]
+                values = np.concatenate((values, added))
 
     def coarsen(self, *, nodes):
         """Remove independent interior vertices with four tetrahedral neighbors.

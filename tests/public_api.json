@@ -228,6 +228,7 @@
   "TEMNetwork.scattering": "read-only",
   "TetrahedralMesh": "class (*, points, cells, labels=None, names=Ellipsis)",
   "TetrahedralMesh.adapt": "(self, *, metric, max_cells, rounds=4)",
+  "TetrahedralMesh.adapt_field": "(self, *, field, max_cells, rounds=12, nodal=None, minimum_ratio=0.0)",
   "TetrahedralMesh.audit": "(self, *, threshold=0.1, batch=32768)",
   "TetrahedralMesh.coarsen": "(self, *, nodes)",
   "TetrahedralMesh.extrude": "(*, points, triangles, heights, labels=None, names=Ellipsis)",

@@ -621,3 +621,20 @@ topology. Strict linear CAD checks provide conditional one-sided distance
 bounds and force nonlocal intersection checks. Neither feature certifies
 general high-order meshes. The next comparison needs a fixed total budget,
 one frozen policy, unseen product families and declared interface intent.
+
+## Gap audit after profile recovery
+
+| Capability reviewed | Existing implementation | Work in this cycle | Open limitation |
+|---|---|---|---|
+| Unstructured anisotropy | Scientific-Mesh already supports piecewise constant tensor refinement in TetrahedralMesh.adapt | adapt_field samples both incident materials on each round. OptiFEM.spatial_metric adds Hessian sizing, field transfer and parent-volume checks | Refinement only. A sampled Hessian can miss interior variation. |
+| Boundary layers | wall_layers and metric_blocks provide normal offsets and graded blocks | OptiFEM.prism_layers checks prism orientation, stack collisions and triangle obstacles | Uniform layer count. No automatic corner termination or local shortening. |
+| Curved hex geometry | curved_blocks sweeps a common lattice along station planes | Verified existing scope and left the algorithm unchanged | General CAD block decomposition and closed sweeps remain open. |
+| CAD repair and verification | OptiFEM.cad_repair and cad_verification support guarded repairs and strict one-sided bounds | Studio exposes numerical sizing and strict verification with persistent controls | Per-face Python callbacks, automatic quality repair, mesh adaptation and prism extrusion remain engine-only. |
+| Production reliability | IC02 used several retrospective trials | IC04 freezes one policy before fitting 24 new files. 15/21 admitted models passed | Four timeouts and two assembly failures. Neither assembly passed. |
+| Cost and accuracy | Existing generation studies measure a fitted sphere | Paired unstructured tensor refinement and a harmonic conduction comparison | CPU measurements on a shared host. No licensed commercial solver run. |
+
+The geometry kernel snapshot in OptiFEM now pins Scientific-Mesh 3619d02.
+Scientific-CAD remains unchanged. The separate [mechanical holdout](https://github.com/MartinPdeS/OptiFEM-Benchmarks/blob/codex/cad-meshing-integration/results/mechanical-holdout/README.md)
+and [scaling and field study](https://github.com/MartinPdeS/OptiFEM-Benchmarks/blob/codex/cad-meshing-integration/results/mesh-scaling/README.md)
+record the workload, exclusions and raw outcomes. Freeze fresh inputs for
+any future qualification. Use current failures for development only.
