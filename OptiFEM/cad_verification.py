@@ -1,0 +1,172 @@
+"""Checked meshing of disjoint and face-bonded OCC assemblies."""
+
+from collections import defaultdict
+from dataclasses import dataclass
+from math import isfinite
+from numbers import Integral, Real
+
+import numpy as np
+
+from .mesh_checks import _facets, validate_mesh
+from .space import FunctionSpace
+
+
+@dataclass(frozen=True)
+class PartCheck:
+    """Volumes in cubic metres. The surface count includes bonded faces."""
+
+    cad_volume: float
+    mesh_volume: float
+    relative_error: float
+    tetrahedra: int
+    surface_triangles: int
+
+
+@dataclass(frozen=True)
+class CheckedAssembly:
+    """Accepted native space and checks, independent of the live CAD model."""
+
+    space: FunctionSpace
+    parts: dict[str, PartCheck]
+    contact_areas: dict[tuple[str, str], float]
+    minimum_ratio: float
+
+
+def _links(mesh, expected):
+    # At every shared vertex, all parts must be connected by common facets
+    # incident there. A legitimate four-part junction can include diagonal
+    # pairs that meet only at an edge, provided the face links join them.
+    faces, _, _, counts, pairs = _facets(mesh.cells)
+    labels = mesh.cell_labels
+    owners = labels[pairs]
+    change = owners[:, 0] != owners[:, 1]
+    interface = faces[counts == 2][change]
+    owners = owners[change]
+    xyz = mesh.points[interface]
+    area = np.linalg.norm(np.cross(xyz[:, 1] - xyz[:, 0], xyz[:, 2] - xyz[:, 0]), axis=1) / 2
+    names = mesh.region_names
+    actual = defaultdict(float)
+    edges = defaultdict(list)
+    for face, (a, b), size in zip(interface, owners, area, strict=True):
+        key = tuple(sorted((names[a], names[b])))
+        actual[key] += float(size)
+        for node in face:
+            edges[node].append((a, b))
+    # Enumerate shared vertices independently of the face contacts.
+    membership = np.unique(np.column_stack((mesh.cells.ravel(), np.repeat(labels, 4))), axis=0)
+    shared = np.flatnonzero(membership[1:, 0] == membership[:-1, 0])
+    for index in shared:
+        node, a = membership[index]
+        b = membership[index + 1, 1]
+        visited = {a}
+        pending = [a]
+        while pending:
+            current = pending.pop()
+            for u, v in edges.get(node, ()):
+                if current in (u, v):
+                    other = v if current == u else u
+                    if other not in visited:
+                        visited.add(other)
+                        pending.append(other)
+        if b not in visited:
+            raise ValueError(f"Point or edge contact at node {node} between {names[a]} and {names[b]}. Separate the parts or provide a finite bonded face.")
+    if set(actual) != expected:
+        raise ValueError(f"Bonded faces differ from the requested assembly. Unexpected {sorted(set(actual) - expected)}, missing {sorted(expected - set(actual))}. Check clearance and CAD units.")
+    return dict(actual)
+
+
+def _surface(cad, tag):
+    # Compare each CAD surface element with the boundary of the volume
+    # elements in the original Gmsh node numbering, including void walls.
+    model = cad.model
+    types, _, blocks = model.mesh.getElements(3, tag)
+    if list(types) != [4] or not len(blocks[0]):
+        raise ValueError(f"Solid {tag} has no complete linear tetrahedron block.")
+    cells = np.asarray(blocks[0]).reshape(-1, 4)
+    faces, _, _, counts, _ = _facets(cells)
+    boundary = faces[counts == 1]
+    triangles = []
+    for _, face in model.getBoundary([(3, tag)], oriented=False):
+        kinds, _, nodes = model.mesh.getElements(2, face)
+        if list(kinds) != [2] or not len(nodes[0]):
+            raise ValueError(f"Missing surface triangles on CAD face {face} of solid {tag}.")
+        triangles.append(np.asarray(nodes[0]).reshape(-1, 3))
+    if not triangles:
+        raise ValueError(f"Solid {tag} has no boundary.")
+    surface = np.sort(np.vstack(triangles), axis=1)
+    if not np.array_equal(boundary, surface[np.lexsort(surface.T)]):
+        raise ValueError(f"Boundary of solid {tag} does not match the CAD surface triangulation.")
+    return len(boundary)
+
+
+def checked_cad_mesh(*, cad, regions, spacing, contacts=(), volume_rtol=0.01, minimum_ratio=0.0, max_cells=1000000, curvature=24, sizes=None, gap_intervals=None, workers=1, intersections=False):
+    """Mesh one solid per named part, requiring exactly the declared face bonds.
+
+    Call in a fresh CAD context after construction or import. Spacing and
+    local sizes use model units. All volume and contact reports use SI.
+    The cell limit is checked after Gmsh generation and before native assembly.
+    Exact nonlocal cell checks are expensive and optional on trusted geometry.
+    """
+    if not regions or any(not isinstance(n, str) or not n.strip() or n == "background" or "\x00" in n for n in regions):
+        raise ValueError("Provide unique nonempty part names distinct from background.")
+    tags = {}
+    for name, group in regions.items():
+        if len(group) != 1 or isinstance(group[0], bool) or not isinstance(group[0], Integral):
+            raise ValueError(f"Assign one solid to {name}. Give disconnected parts separate names.")
+        tags[name] = int(group[0])
+    bonds = set()
+    for pair in contacts:
+        if isinstance(pair, str) or len(pair) != 2 or not set(pair) <= tags.keys() or len(set(pair)) != 2:
+            raise ValueError("Declare face contacts as pairs of distinct part names.")
+        bonds.add(tuple(sorted(pair)))
+    if isinstance(max_cells, bool) or not isinstance(max_cells, Integral) or max_cells < 1 or type(intersections) is not bool:
+        raise ValueError("Check max_cells and intersections.")
+    if any(isinstance(v, bool) or not isinstance(v, Real) or not isfinite(v) for v in (volume_rtol, minimum_ratio, spacing)) or not 0 < volume_rtol < 1 or not 0 <= minimum_ratio <= 1 or spacing <= 0:
+        raise ValueError("Check volume_rtol, minimum_ratio and spacing.")
+    cad.occ.synchronize()
+    if len(set(tags.values())) != len(tags) or set(tags.values()) != {v for _, v in cad.model.getEntities(3)} or cad.model.getPhysicalGroups(3):
+        raise ValueError("Assign each solid exactly once in a fresh context without physical volume groups.")
+    reference = {n: cad.occ.getMass(3, v) * cad.unit**3 for n, v in tags.items()}
+    if not all(0 < v < np.inf for v in reference.values()):
+        raise ValueError("CAD has a nonpositive or nonfinite solid volume.")
+    overlap = cad.interferences(groups=[[v] for v in tags.values()])
+    if overlap:
+        i, j, vol = overlap[0]
+        raise ValueError(f"Positive overlap between {list(tags)[i]} and {list(tags)[j]} ({vol * cad.unit**3:g} m³). Cut the solids before meshing.")
+    cad.generate(regions=regions, spacing=spacing, curvature=curvature, sizes=sizes, gap_intervals=gap_intervals, workers=workers)
+    count = len(cad.model.mesh.getElementsByType(4)[0])
+    if not 0 < count <= max_cells:
+        raise ValueError(f"Generated {count} tetrahedra, expected 1 to {max_cells}. Check spacing and gap sizing.")
+    surface = {}
+    for dim, group in cad.model.getPhysicalGroups(3):
+        name = cad.model.getPhysicalName(dim, group)
+        solids = cad.model.getEntitiesForPhysicalGroup(dim, group)
+        if name not in tags or name in surface or len(solids) != 1:
+            raise ValueError(f"Unexpected or fragmented CAD part {name}.")
+        tag = int(solids[0])
+        mass = cad.occ.getMass(3, tag) * cad.unit**3
+        if not np.isclose(mass, reference[name], rtol=1e-7, atol=0):
+            raise ValueError(f"CAD fragmentation changed the volume of {name}. Check tolerances or overlaps.")
+        surface[name] = _surface(cad, tag)
+    if surface.keys() != tags.keys():
+        raise ValueError("CAD part labels changed during fragmentation.")
+    from .meshes import from_gmsh
+
+    mesh = from_gmsh(model=cad.model, scale=cad.unit)
+    if len(mesh.cells) != count or np.any(mesh.cell_labels == 0):
+        raise ValueError("Unassigned or missing tetrahedra.")
+    validate_mesh(points=mesh.points, cells=mesh.cells, require_positive=True, intersections=intersections)
+    areas = _links(mesh, bonds)
+    quality = mesh.quality_report()["minimum"]
+    if not np.isfinite(quality) or quality < minimum_ratio:
+        raise ValueError(f"Minimum mean ratio {quality:g} below {minimum_ratio:g}. Inspect slivers or local sizing.")
+    checks = {}
+    volumes = np.bincount(mesh.cell_labels, weights=mesh.measures)
+    counts = np.bincount(mesh.cell_labels)
+    for name, volume in reference.items():
+        i = mesh.region_names.index(name)
+        error = abs(volumes[i] / volume - 1)
+        if not np.isfinite(error) or error > volume_rtol:
+            raise ValueError(f"Volume error for {name} is {error:.4%}, above {volume_rtol:.4%}. Increase curvature resolution or reduce local spacing.")
+        checks[name] = PartCheck(volume, float(volumes[i]), float(error), int(counts[i]), surface[name])
+    return CheckedAssembly(mesh, checks, areas, float(quality))
