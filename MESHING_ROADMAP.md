@@ -47,3 +47,140 @@ the first validation work.
 * validation/mesh_physics.py and validation/interface_quality.py complement
   the separate benchmark repository's engineering studies. Its historical
   profiles use other protocols and are unsuitable as paired baselines.
+
+## Foundation delivery
+
+### Completed in this iteration
+
+* Native generation now emits positive connectivity for Cartesian boxes,
+  fitted samples and adaptive exports. Mixed orientation in valid supplied
+  cells remains supported. Local facet parity detects repeats and neighbors
+  on the same side. P2 triangles test the quadratic determinant over the
+  full cell using Bernstein coefficients and edge and interior extrema.
+* Named sample materials that vanish entirely now stop generation.
+  Background may be fully occupied. Boolean membership masks remain
+  separate from final label assignments.
+* OptiFEM.predicates provides scalar filtered orientation and sphere signs,
+  exact barycentric ratios, intersections and closed-shell classification.
+  OptiFEM.mesh_checks provides strict linear validation and per-cell quality
+  arrays, plus closed-surface checks used on STL import. Explicit winding
+  repair returns a separate copy and per-face changes.
+* OptiFEM.selections resolves regions, material interfaces, Cartesian faces,
+  edges and vertices by physical support. Translated periodic pairs check
+  transverse nodes, facets and adjacent labels. Selections survive a JSON
+  round trip and changes in node numbering. Partial ports, arbitrary CAD
+  faces and non-translational periodic transformations need other rules.
+* Studio adds identity checks for fitted solid contacts, per-contact facet
+  counts, navigation and quality percentiles in the existing inspectors.
+  Changes to raw mesh connectivity can invalidate old mesh-specific picks
+  and bisection histories. Review and reselect these on the new mesh.
+* The independent meshing-v1 study includes all measurement samples,
+  a screening checklist, refinement histories and machine metadata. It
+  tests a manufactured screened diffusion field with identical coefficients
+  across the interface. It does not test material contrast.
+
+### Numerical evidence
+
+From OptiFEM-Benchmarks/results/meshing-v1, finest background grids,
+three solves at each of four resolutions per case, Python 3.12.14,
+NumPy 2.5.5, GCC 14.2.0 on Linux x86-64. The baseline was e863072.
+Candidate f950ee4 and subsequent 2e7081f had identical recorded scientific
+metrics. Flipping the local winding changes the strict orientation result
+without changing the physical field to the reported precision.
+
+| Domain | Cells | Nonpositive before | After | Relative nodal RMS before | After |
+|---|---:|---:|---:|---:|---:|
+| Square | 8,192 | 0 | 0 | 0.0198% | 0.0198% |
+| Cube | 10,368 | 5,184 | 0 | 0.6460% | 0.6460% |
+| Fitted sphere in cube | 32,989 | 16,499 | 0 | 0.5486% | 0.5486% |
+
+18 of 20 gates passed before, 20 of 20 after. The M03 volume error
+oscillated between 1.087% and 1.848% with background spacing because
+discrete bisections changed the attained interface grid. At fixed 1/12 m
+background spacing, decreasing the interface target from 0.060 to 0.013 m
+reduced this error to 0.0685% at 256,572 cells. Minimum mean ratio was
+0.1855. The latter is a geometry experiment only.
+
+Strict intersection validation was profiled before and after the projection
+filter (4c8e069 → 1bfbb8f). Eight interleaved measurements after two warmups
+gave median CPU time 364.78 → 70.15 ms for 2,048 triangles and
+2,863.29 → 244.85 ms for 750 tetrahedra. The earlier public engine lacked
+this check. Mesh generation itself showed overlapping timing ranges.
+No commercial comparison or general speedup is established.
+
+### Reproduce
+
+Use the repository development dependencies in separate environments if
+the Ruff versions conflict. Rebuild the extension after C++ changes.
+The benchmark repository documents the exact two-checkout timing commands.
+
+~~~sh
+python -m pip install -e '.[dev,documentation]'
+python -m pytest tests/test_predicates.py tests/test_mesh_checks.py tests/test_selections.py tests/test_sample.py
+make native
+make check PYTHON=python
+make docs PYTHON=python
+cd ../OptiFEM-Benchmarks
+python -m optifem_benchmarks.meshing --compiler g++ --output build/meshing.json
+python -m tools.sphere_convergence > build/sphere-convergence.csv
+python -m pytest tests/test_meshing.py
+cd ../OptiFEM-Studio
+make frontend PYTHON=python
+make check PYTHON=python
+make browser PYTHON=python
+make docs PYTHON=python
+~~~
+
+### Remaining validation and implementation
+
+1. **Foundation limits.** The opt-in global scan is for small linear
+   verification grids. Candidate pairs can grow quadratically. Test larger
+   unstructured meshes before scaling it up. Surface repair changes winding
+   only. Extend robust decisions to ambiguous cuts and seed assignment
+   upstream. Detect partial feature loss, verify CAD distances, map
+   arbitrary ports and add large-model cancellation and recovery checks.
+   Recheck supported Python versions, platforms and optional CAD backends.
+2. **Generation.** Start with the M03 nonmonotone case. Measure realized
+   interface lengths and geometry error separately from field error. Guard
+   constraints during planar refinement and examine hard 3D recovery cases
+   before selecting a constrained tetrahedralization algorithm. Add narrow
+   channels and translated thin-film cases with known analytical volume.
+3. **Studio.** Persist a dependency-aware operation tree, support more
+   selection types, expose worst-cell navigation and histogram filtering,
+   and verify stale results, cancellation and memory estimates on large
+   models. Preserve existing study design and execution boundaries.
+4. **Adaptivity.** Couple physics sizing to verified observable histories.
+   Add mode and scattering reference comparisons with explicit failure
+   states, including the unresolved PyMieSim discrepancy.
+5. **Element families.** Extend mapped and swept subdivision, anisotropy
+   and wall layers. Require full integration and solver validation before
+   exposing native quadrilaterals, prisms or hexahedra.
+6. **Release readiness.** Test cross-platform scaling, memory ceilings,
+   recovery, independent optical and multiphysics cases, published
+   comparison reports and licensed COMSOL models when available.
+   No claim of production equivalence is supported.
+
+## Verification record
+
+The published [benchmark report](https://github.com/MartinPdeS/OptiFEM-Benchmarks/blob/codex/mesh-study/results/meshing-v1/STATUS.md)
+and [protocol](https://github.com/MartinPdeS/OptiFEM-Benchmarks/blob/codex/mesh-study/results/meshing-v1/README.md)
+include measurements and reproduction commands. For the supplemental C++
+profile, fitting plus labeling the 32,989-cell sphere took a median 2.29 ms
+on the baseline and 4.09 ms on the candidate. The measurements ran
+sequentially on a shared machine and include scheduling delays. Profiling
+used disposable instrumented builds after the original baseline was saved.
+
+| Acceptance item | Evidence and scope |
+|---|---|
+| Positive orientation | Passed on all 12 M01–M03 levels. Imported valid mixed winding is accepted unless strict positive orientation is requested. |
+| Duplicate and nonconforming cells | Native local checks and independent small-mesh tests passed. No global proof for large or curved meshes. |
+| Material retention | Entire missing named regions stop sample generation. The thin-film and transfer tests passed. Individual missing components remain possible. |
+| Boundary conditions | Named support, contact identity and translated periodic regressions passed. Other assignment types need dedicated validation. |
+| Curved Jacobians | Quadratic triangle corner, edge and interior fold tests passed. Use strict Bernstein checks for quadratic tetrahedra. |
+| Surface repair | Closed shell and nested cavity tests passed. Repairs are opt-in. Non-manifold inputs require review. |
+| Reproducibility | Scientific values identical across all paired candidate rerun rows. Timing and memory varied. |
+| Serialization | Engine selection JSON, Studio archives and contact migration covered by tests. Existing mesh-bound picks can require reassignment. |
+| Cancellation and recovery | Existing Studio worker tests passed. Cancellation within every native kernel remains open. |
+| Quality and accuracy | Finest M03 minimum 0.2025, p5 0.6485 and median 0.8. The 0.1% geometry goal was reached only with extra local refinement. |
+| Performance | Validation CPU improvement measured on two grids. No claim for general-generation speed or million-cell scaling. |
+| Compatibility | Cloud Linux x86-64, Python 3.12.14. Python 3.13–3.14, other OS/architectures and licensed commercial reference runs untested here. |
