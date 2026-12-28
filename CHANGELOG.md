@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Solve electroquasistatic AC conduction with dielectric heating. Transfer pressure and viscous shear from a fluid wall to a matching elastic solid with thermal strain.
+- Add cellwise Brinkman resistance to incompressible flow, plus volume forces and nodal forces in static elasticity.
+
 ## [0.37.0] - 2026-12-28
 
 - Add WALE for transient 3D flow, developed turbulent channel heat transfer and wall shear diagnostics.

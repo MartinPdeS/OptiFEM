@@ -192,7 +192,7 @@ class FlowClosure:
 
 
 def laminar_flow(
-    *, mesh, viscosity, density, boundary_velocity, outlet=None, previous=None, dt=None, force=0, temperature=None, expansion=0, gravity=None, reference=293.15, relaxation=0.8, tolerance=1e-8, iterations=100, streamline=False, closure=None, nodal_force=None, previous_points=None
+    *, mesh, viscosity, density, boundary_velocity, outlet=None, previous=None, dt=None, force=0, temperature=None, expansion=0, gravity=None, reference=293.15, relaxation=0.8, tolerance=1e-8, iterations=100, streamline=False, closure=None, nodal_force=None, previous_points=None, porous_drag=0
 ) -> FlowResult:
     """Solve steady or backward Euler incompressible flow with linear pressure stabilization.
 
@@ -227,6 +227,10 @@ def laminar_flow(
     closure : FlowClosure, optional
         Use symmetric viscous stress and update viscosity inside each Picard iteration.
         Smagorinsky requires transient tetrahedra. No wall damping is assumed.
+    porous_drag : array_like, optional
+        Nonnegative isotropic Brinkman resistance in Pa s/m² (molecular
+        viscosity divided by permeability), scalar or one value per cell.
+        Zero gives free flow. The porous matrix is stationary.
     previous_points : array_like, optional
         Previous mesh coordinates (nodes, dimension) in metres, with unchanged
         connectivity. Uses backward Euler ALE with relative convection. Supply
@@ -300,6 +304,9 @@ def laminar_flow(
     gradients = forms.gradients
     width = dim + 1
     stiffness = gradients @ gradients.transpose(0, 2, 1)
+    drag = np.broadcast_to(_real(values=porous_drag, name="porous_drag"), volume.shape)
+    if np.any(drag < 0):
+        raise ValueError("Brinkman resistance must be nonnegative")
     tau = (volume ** (2 / dim) / (6 * viscosity))[:, None, None]
     weights = volume[:, None, None]
     divergence = np.broadcast_to(gradients.transpose(0, 2, 1).reshape(len(volume), 1, -1), (len(volume), width, dim * width)) * weights / width
@@ -318,6 +325,11 @@ def laminar_flow(
         if forces.shape != mesh.points.shape:
             raise ValueError("Supply a force vector at each node.")
         rhs[v] += forces
+    # Add consistent drag only after assembling the previous-step inertial load.
+    reaction = inertia
+    if np.any(drag):
+        reaction = inertia + drag[:, None, None]
+        mass = weights * (np.eye(width) + 1) * (reaction / (width * (width + 1)))
     # All scalar components share the same nodal adjacency. Collapse
     # element duplicates once, before forming the mixed block matrix.
     n_nodes = len(velocity)
@@ -364,14 +376,14 @@ def laminar_flow(
         if streamline:
             # SUPG test perturbation times the complete P1 momentum residual.
             # The element-interior viscous Laplacian vanishes for affine fields.
-            inverse_time = np.sqrt((1 / tau[:, 0, 0]) ** 2 + np.sum(abs(advection), axis=1) ** 2 + (2 * inertia) ** 2)
+            inverse_time = np.sqrt((1 / tau[:, 0, 0]) ** 2 + np.sum(abs(advection), axis=1) ** 2 + (2 * inertia + drag) ** 2)
             test = volume[:, None] * advection / inverse_time[:, None]
-            local_momentum += test[:, :, None] * (advection[:, None, :] + inertia / width)
+            local_momentum += test[:, :, None] * (advection[:, None, :] + reaction / width)
             coupling = [pressure_gradient[k] + accumulate(test[:, :, None] * gradients[:, None, :, k]) for k in range(dim)]
             load = rhs.copy()
             np.add.at(load, v[mesh.cells], test[:, :, None] * body[:, None, :])
         momentum = accumulate(local_momentum)
-        continuity = [accumulate(divergence[:, :, k, :] + (weights * tau * gradients[:, :, k, None]) * (advection[:, None, :] + inertia / width)) for k in range(dim)]
+        continuity = [accumulate(divergence[:, :, k, :] + (weights * tau * gradients[:, :, k, None]) * (advection[:, None, :] + reaction / width)) for k in range(dim)]
         entries = np.concatenate([momentum] * dim + coupling + continuity + [pressure_stabilization] + extra)
         matrix = SparseMatrix.from_coo(size=mixed.size, rows=rows, columns=columns, values=entries)
         solved = ConstrainedSystem(matrix=matrix, dofs=dofs, values=fixed).solve(rhs=load).values

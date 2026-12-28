@@ -83,7 +83,7 @@ class ElasticSolid:
         self.matrix = self.fields.assemble(blocks={("u", "u"): local * space.measures[:, None, None]})
         self.system = ConstrainedSystem(matrix=self.matrix, dofs=self.fixed)
 
-    def solve(self, *, temperature_change=0.0, expansion=0.0, tractions=None, imposed_strain=None) -> ElasticResult:
+    def solve(self, *, temperature_change=0.0, expansion=0.0, tractions=None, imposed_strain=None, body_force=None, nodal_force=None) -> ElasticResult:
         """Solve static equilibrium with thermal strain and surface loading.
 
         Parameters
@@ -94,6 +94,10 @@ class ElasticSolid:
             Exterior plane names mapped to constant three-component tractions in Pa.
         imposed_strain : array_like, optional
             Additional symmetric stress-free strain (3,3) or (T,3,3).
+        body_force : array_like, optional
+            Uniform (3,) or cellwise (T,3) force density in N/m³.
+        nodal_force : array_like, optional
+            Assembled forces in N at each node, shape (N,3), including constrained nodes.
 
         Returns
         -------
@@ -112,6 +116,16 @@ class ElasticSolid:
             raise ValueError("Nonfinite initial strain")
         local = np.einsum("tnj,tij->tin", self.gradients, self._stress(strain=free)).reshape(len(mesh.cells), 12) * mesh.measures[:, None]
         rhs = self.fields.assemble_load(blocks={"u": local})
+        if body_force is not None:
+            force = _real(values=body_force, name="body_force")
+            if force.shape not in ((3,), (len(mesh.cells), 3)):
+                raise ValueError("Expected a uniform or cellwise body force vector")
+            np.add.at(rhs, self.indices[mesh.cells], (force * mesh.measures[:, None])[:, None, :] / 4)
+        if nodal_force is not None:
+            force = _real(values=nodal_force, name="nodal_force")
+            if force.shape != mesh.points.shape:
+                raise ValueError("Expected one force vector per node")
+            rhs[self.indices] += force
         for face, traction in (tractions or {}).items():
             facets = mesh.face_indices(name=face)
             if not len(facets) or np.shape(traction) != (3,) or not np.all(np.isfinite(traction)):
