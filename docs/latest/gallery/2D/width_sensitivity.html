@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Check a fabrication derivative &#8212; OptiFEM 0.38.0 documentation</title>
+    <title>Check a fabrication derivative &#8212; OptiFEM 0.39.0 documentation</title>
   
   
   
@@ -25,9 +25,9 @@
     </style>
   </noscript>
   
-  <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+  
+  <link href="../../_static/styles/theme.css?digest=366ec14ee10bffa6bf17" rel=stylesheet>
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=366ec14ee10bffa6bf17" rel=stylesheet>
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
     <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery.css?v=c83e6b79" />
@@ -39,22 +39,22 @@
     <link rel="stylesheet" type="text/css" href="../../_static/martinpdes_brand.css?v=050412cf" />
     <link rel="stylesheet" type="text/css" href="../../_static/gallery.css?v=b95f6980" />
   
-  <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
-  <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+  
+  <script defer src="../../_static/scripts/fontawesome.js?digest=366ec14ee10bffa6bf17"></script>
+  
+  <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
+<link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=0d62d47f"></script>
+    <script src="../../_static/documentation_options.js?v=69ad043b"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'gallery/2D/width_sensitivity';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.38.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.38.0" />
+  <meta name="docsearch:version" content="0.39.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -114,7 +114,8 @@
   
   
   
-  <dialog id="pst-search-dialog">
+  
+  <dialog id="pst-search-dialog" tabindex="-1">
     
 <form class="bd-search d-flex align-items-center"
       action="../../search.html"
@@ -129,7 +130,7 @@
          autocorrect="off"
          autocapitalize="off"
          spellcheck="false"/>
-  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+  <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
 </form>
   </dialog>
 
@@ -218,10 +219,10 @@
         <div class="navbar-item navbar-persistent--container">
           
 
-<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
- <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+ <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
 </button>
         </div>
       
@@ -234,15 +235,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-2"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-2"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-2">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
       
@@ -305,10 +306,10 @@
   
     <div class="navbar-persistent--mobile">
 
-<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
  <i class="fa-solid fa-magnifying-glass"></i>
  <span class="search-button__default-text">Search</span>
- <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+ <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
 </button>
     </div>
   
@@ -391,15 +392,15 @@
     data-bs-toggle="dropdown"
     aria-haspopup="listbox"
     aria-controls="pst-version-switcher-list-3"
-    aria-label="Version switcher list"
+    aria-label="Documentation version: Choose version"
   >
-    Choose version  <!-- this text may get changed later by javascript -->
+    Choose version  <!-- this text may get changed later by JavaScript -->
     <span class="caret"></span>
   </button>
   <div id="pst-version-switcher-list-3"
     class="version-switcher__menu dropdown-menu list-group-flush py-0"
     role="listbox" aria-labelledby="pst-version-switcher-button-3">
-    <!-- dropdown will be populated by javascript on page load -->
+    <!-- dropdown will be populated by JavaScript on page load -->
   </div>
 </div></div>
         
@@ -684,7 +685,7 @@ Zoom in and select Nodes to inspect individual mesh points.</p>
 <div class="highlight-Python notranslate"><div class="highlight"><pre><span class="n">mesh_view</span> <span class="o">=</span> <a class="sphx-glr-backref-module-OptiFEM-plotting sphx-glr-backref-type-py-function reference internal" href="../../reference.html#OptiFEM.plotting.grid_figure" title="OptiFEM.plotting.grid_figure"><span class="n">grid_figure</span></a><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="n">solve</span><span class="p">(</span><span class="n">width</span><span class="o">=</span><span class="n">widths</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="p">)</span><span class="o">.</span><span class="n">space</span><span class="p">)</span><span class="w">
 </span><span class="n">mesh_view</span><span class="w">
 </span></pre></div></div>
-<iframe src="../../_static/interactive/gallery/2D/width_sensitivity-2.html" title="144 triangles  ·  91 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.639 seconds)</p>
+<iframe src="../../_static/interactive/gallery/2D/width_sensitivity-2.html" title="144 triangles  ·  91 nodes" width="100%" height="540" loading="lazy" allowfullscreen style="border:0"></iframe><p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.521 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-gallery-2d-width-sensitivity-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../../_downloads/390813172fd4c76fe793ebc190c42f00/width_sensitivity.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">width_sensitivity.ipynb</span></code></a></p>
@@ -740,9 +741,9 @@ Zoom in and select Nodes to inspect individual mesh points.</p>
     </div>
   </div>
   
-  <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+  
+  <script defer src="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
