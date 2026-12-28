@@ -57,7 +57,7 @@ triangles on the entrance face and inspect the quality of the full volume.
  .. code-block:: none
 
     Absorber volume error = 0.46%
-    {'cells': 54886, 'minimum': 0.020631435859327765, 'percentile_1': 0.359605060727059, 'median': 0.7559526299369248, 'poor': 54}
+    {'cells': 54886, 'minimum': 0.02063143585932777, 'percentile_1': 0.359605060727059, 'median': 0.7559526299369248, 'poor': 54}
 
 
 
@@ -127,7 +127,7 @@ Choose Cutaway to expose the faces of the interior tetrahedra.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.438 seconds)
+   **Total running time of the script:** (0 minutes 0.423 seconds)
 
 
 .. _sphx_glr_download_gallery_3D_local_mesh.py:

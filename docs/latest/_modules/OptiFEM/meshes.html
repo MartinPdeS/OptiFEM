@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.meshes &#8212; OptiFEM 0.35.0 documentation</title>
+    <title>OptiFEM.meshes &#8212; OptiFEM 0.36.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b17fcdc8"></script>
+    <script src="../../_static/documentation_options.js?v=1c2fbd04"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.35.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.36.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.35.0" />
+  <meta name="docsearch:version" content="0.36.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -917,7 +917,17 @@
             <span class="p">)</span>
         <span class="k">if</span> <span class="n">vertices</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">vertices</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Invalid STL vertices"</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_sample</span><span class="o">.</span><span class="n">add_surface</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">vertices</span> <span class="o">*</span> <span class="n">scale</span> <span class="o">+</span> <span class="n">_geometry</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">offset</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"offset"</span><span class="p">))</span></div>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.mesh_checks</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_surface</span>
+
+        <span class="n">world</span> <span class="o">=</span> <span class="n">vertices</span> <span class="o">*</span> <span class="n">scale</span> <span class="o">+</span> <span class="n">_geometry</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">offset</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"offset"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">world</span><span class="p">)</span> <span class="o">%</span> <span class="mi">3</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Incomplete STL triangle."</span><span class="p">)</span>
+        <span class="n">report</span> <span class="o">=</span> <span class="n">validate_surface</span><span class="p">(</span><span class="n">triangles</span><span class="o">=</span><span class="n">world</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+        <span class="c1"># Solid-angle membership ignores a global sign. Mixed shell signs</span>
+        <span class="c1"># can fill an intended cavity, so require explicit review instead.</span>
+        <span class="k">if</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">report</span><span class="p">[</span><span class="s2">"reversed_shell_seeds"</span><span class="p">])</span> <span class="o">&lt;</span> <span class="n">report</span><span class="p">[</span><span class="s2">"shells"</span><span class="p">]:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Inconsistent shell winding. Review nesting and orient the STL surfaces."</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sample</span><span class="o">.</span><span class="n">add_surface</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">world</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="Sample.combine">
@@ -990,7 +1000,7 @@
 
 <div class="viewcode-block" id="Sample.mesh">
 <a class="viewcode-back" href="../../reference.html#OptiFEM.Sample.mesh">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">mesh</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">resolution</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">workers</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">optimize</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FunctionSpace</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">mesh</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">resolution</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">workers</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">optimize</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">max_cells</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FunctionSpace</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Generate a conforming tetrahedral mesh in C++.</span>
 
 <span class="sd">        Parameters</span>
@@ -1003,6 +1013,9 @@
 <span class="sd">            Number of smoothing and local flip passes after fitting.</span>
 <span class="sd">        order : {1, 2}</span>
 <span class="sd">            Add straight edge midpoints after fitting for quadratic fields.</span>
+<span class="sd">        max_cells : int, optional</span>
+<span class="sd">            Cap tetrahedra during generation. If required splits exceed the</span>
+<span class="sd">            limit, raise OverflowError. This does not bound bytes or degrees of freedom.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1017,7 +1030,14 @@
             <span class="n">spacing</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="n">spacing</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">spacing</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"resolution must be scalar or a vector of length three"</span><span class="p">)</span>
-        <span class="n">space</span> <span class="o">=</span> <span class="n">FunctionSpace</span><span class="o">.</span><span class="n">_from_native</span><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_sample</span><span class="o">.</span><span class="n">mesh</span><span class="p">(</span><span class="n">spacing</span><span class="p">,</span> <span class="n">workers</span><span class="p">,</span> <span class="n">optimize</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">max_cells</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">max_cells</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">max_cells</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">))</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="n">max_cells</span> <span class="o">&lt;=</span> <span class="mi">2</span><span class="o">**</span><span class="mi">31</span> <span class="o">-</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"max_cells must be a positive 32-bit integer."</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">space</span> <span class="o">=</span> <span class="n">FunctionSpace</span><span class="o">.</span><span class="n">_from_native</span><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_sample</span><span class="o">.</span><span class="n">mesh</span><span class="p">(</span><span class="n">spacing</span><span class="p">,</span> <span class="n">workers</span><span class="p">,</span> <span class="n">optimize</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">max_cells</span> <span class="ow">or</span> <span class="mi">0</span><span class="p">)))</span>
+        <span class="k">except</span> <span class="ne">OverflowError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">max_cells</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span>
+            <span class="k">raise</span> <span class="ne">OverflowError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Mesh generation stopped with max_cells=</span><span class="si">{</span><span class="n">max_cells</span><span class="si">}</span><span class="s2">. </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
         <span class="k">return</span> <span class="n">space</span> <span class="k">if</span> <span class="n">order</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">space</span><span class="o">.</span><span class="n">quadratic</span><span class="p">()</span></div>
 </div>
 

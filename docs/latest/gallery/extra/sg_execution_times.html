@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Computation times &#8212; OptiFEM 0.35.0 documentation</title>
+    <title>Computation times &#8212; OptiFEM 0.36.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b17fcdc8"></script>
+    <script src="../../_static/documentation_options.js?v=1c2fbd04"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.35.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.36.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -67,7 +67,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.35.0" />
+  <meta name="docsearch:version" content="0.36.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -473,6 +473,30 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../../guide.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../getting_started.html">Getting started</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../meshes.html">Layered samples</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../mesh_checks.html">Checking mesh geometry and assignments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cad_import.html">Checked STEP and BREP import</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cad_repair.html">Inspect and repair CAD geometry</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cad_integration.html">Assembly checks and curved elements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cad_bounds.html">Strict checks for linear CAD meshes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../curved_blocks.html">Sweeping blocks along a curved path</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cad_verification.html">Verifying CAD before a solve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cad_conduction.html">Thermal resistance of a bonded assembly</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../cad_selections.html">Reusing CAD selections after reimport</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../hybrid.html">Mapped and swept scalar meshes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../hybrid_quadratic.html">Quadratic diffusion on mixed cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../metric_blocks.html">Anisotropic block sweeps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../prism_layers.html">Prism layers on triangular surfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../spatial_metric.html">Spatially varying tetrahedral metrics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../optical_sizing.html">Optical sizing across a wavelength sweep</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../fitted_spheres.html">Fitting separated spheres to a tolerance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../fitted_fiber.html">Fitting circular fiber boundaries</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../adaptive_fiber.html">Converging the scalar LP01 index</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../ring_adaptation.html">Refining a closed annular resonance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../layer_mesh.html">Grading a rectangular waveguide mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../thermal_refinement.html">From a waveguide section to a steady heat solve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../probe_refinement.html">Checking spacing across a narrow gap</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../adaptive_thermal.html">Adaptive steady conduction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../predicates.html">Robust geometric queries</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../resolution.html">Where to refine a mesh</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../adaptation.html">Adaptive optical solves</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../weak_forms.html">Build a coupled weak form</a></li>
@@ -659,7 +683,7 @@
   
   <section id="computation-times">
 <span id="sphx-glr-gallery-extra-sg-execution-times"></span><h1>Computation times<a class="headerlink" href="#computation-times" title="Link to this heading">#</a></h1>
-<p><strong>00:02.050</strong> total execution time for 16 files <strong>from gallery/extra</strong>:</p>
+<p><strong>00:02.038</strong> total execution time for 16 files <strong>from gallery/extra</strong>:</p>
 <div class="docutils container">
 <style scoped>
 <link href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet" />
@@ -681,27 +705,27 @@ $(document).ready( function () {
 </thead>
 <tbody>
 <tr class="row-even"><td><p><a class="reference internal" href="sorting_speed.html#sphx-glr-gallery-extra-sorting-speed-py"><span class="std std-ref">Choose a flow speed for acoustic sorting</span></a> (<code class="docutils literal notranslate"><span class="pre">sorting_speed.py</span></code>)</p></td>
-<td><p>00:00.612</p></td>
+<td><p>00:00.634</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="parallel_assembly.html#sphx-glr-gallery-extra-parallel-assembly-py"><span class="std std-ref">Time parallel stiffness assembly</span></a> (<code class="docutils literal notranslate"><span class="pre">parallel_assembly.py</span></code>)</p></td>
-<td><p>00:00.406</p></td>
+<td><p>00:00.395</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="preconditioned_diffusion.html#sphx-glr-gallery-extra-preconditioned-diffusion-py"><span class="std std-ref">Compare preconditioners for diffusion</span></a> (<code class="docutils literal notranslate"><span class="pre">preconditioned_diffusion.py</span></code>)</p></td>
-<td><p>00:00.305</p></td>
+<td><p>00:00.293</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="quadratic_tetrahedra.html#sphx-glr-gallery-extra-quadratic-tetrahedra-py"><span class="std std-ref">Compare linear and quadratic tetrahedra</span></a> (<code class="docutils literal notranslate"><span class="pre">quadratic_tetrahedra.py</span></code>)</p></td>
-<td><p>00:00.280</p></td>
+<td><p>00:00.268</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="sparsity.html#sphx-glr-gallery-extra-sparsity-py"><span class="std std-ref">See which nodes share a matrix entry</span></a> (<code class="docutils literal notranslate"><span class="pre">sparsity.py</span></code>)</p></td>
-<td><p>00:00.134</p></td>
+<td><p>00:00.137</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="maxwell_restarts.html#sphx-glr-gallery-extra-maxwell-restarts-py"><span class="std std-ref">Compare two paths to the same transmitted field</span></a> (<code class="docutils literal notranslate"><span class="pre">maxwell_restarts.py</span></code>)</p></td>
-<td><p>00:00.065</p></td>
+<td><p>00:00.067</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="repeated_systems.html#sphx-glr-gallery-extra-repeated-systems-py"><span class="std std-ref">Reuse a mesh while changing absorption</span></a> (<code class="docutils literal notranslate"><span class="pre">repeated_systems.py</span></code>)</p></td>
@@ -717,7 +741,7 @@ $(document).ready( function () {
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="alignment_budget.html#sphx-glr-gallery-extra-alignment-budget-py"><span class="std std-ref">Find a fiber alignment tolerance</span></a> (<code class="docutils literal notranslate"><span class="pre">alignment_budget.py</span></code>)</p></td>
-<td><p>00:00.022</p></td>
+<td><p>00:00.021</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="mirror_sag.html#sphx-glr-gallery-extra-mirror-sag-py"><span class="std std-ref">Bend a micromirror with voltage</span></a> (<code class="docutils literal notranslate"><span class="pre">mirror_sag.py</span></code>)</p></td>
@@ -729,11 +753,11 @@ $(document).ready( function () {
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="defect_light.html#sphx-glr-gallery-extra-defect-light-py"><span class="std std-ref">Localize light inside a Bragg nanocavity</span></a> (<code class="docutils literal notranslate"><span class="pre">defect_light.py</span></code>)</p></td>
-<td><p>00:00.017</p></td>
+<td><p>00:00.016</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="coupled_newton.html#sphx-glr-gallery-extra-coupled-newton-py"><span class="std std-ref">Compare nonlinear heater iterations</span></a> (<code class="docutils literal notranslate"><span class="pre">coupled_newton.py</span></code>)</p></td>
-<td><p>00:00.015</p></td>
+<td><p>00:00.014</p></td>
 <td><p>0.0</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="metal_dispersion.html#sphx-glr-gallery-extra-metal-dispersion-py"><span class="std std-ref">Resolve a damped optical resonance</span></a> (<code class="docutils literal notranslate"><span class="pre">metal_dispersion.py</span></code>)</p></td>

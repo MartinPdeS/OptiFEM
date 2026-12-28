@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.multiphysics &#8212; OptiFEM 0.35.0 documentation</title>
+    <title>OptiFEM.multiphysics &#8212; OptiFEM 0.36.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=b17fcdc8"></script>
+    <script src="../../_static/documentation_options.js?v=1c2fbd04"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.35.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.36.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.35.0" />
+  <meta name="docsearch:version" content="0.36.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -903,7 +903,8 @@
 <span class="sd">            from the previous field. Reassemble loads and check all matrix</span>
 <span class="sd">            inputs on every solve. Disable to release the retained state.</span>
 <span class="sd">        preconditioner : str</span>
-<span class="sd">            CPU CG accepts jacobi, incomplete_cholesky, amg or none. Auto</span>
+<span class="sd">            CPU CG accepts jacobi, incomplete_cholesky, amg, schwarz (two-level,</span>
+<span class="sd">            assembled float64 only) or none. Auto</span>
 <span class="sd">            selects multigrid for CPU float64 systems with 10000+ nodes.</span>
 
 <span class="sd">        matrix_free : bool</span>
@@ -920,6 +921,8 @@
 <span class="sd">            Nodal solution and reaction diagnostics in SI units.</span>
 <span class="sd">        """</span>
         <span class="n">selected</span> <span class="o">=</span> <span class="s2">"cpu"</span>
+        <span class="k">if</span> <span class="n">preconditioner</span> <span class="o">==</span> <span class="s2">"schwarz"</span> <span class="ow">and</span> <span class="p">(</span><span class="n">backend</span> <span class="o">!=</span> <span class="s2">"cpu"</span> <span class="ow">or</span> <span class="n">precision</span> <span class="o">!=</span> <span class="s2">"float64"</span> <span class="ow">or</span> <span class="n">matrix_free</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Schwarz requires assembled CPU float64 CG"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">previous</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">previous</span><span class="p">,</span> <span class="n">StaticField</span><span class="p">)</span> <span class="ow">or</span> <span class="n">previous</span><span class="o">.</span><span class="n">kind</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">kind</span> <span class="ow">or</span> <span class="p">(</span><span class="n">backend</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">matrix_free</span><span class="p">):</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Provide a matching previous field and select a CG backend."</span><span class="p">)</span>
@@ -966,6 +969,26 @@
                     <span class="n">matrix</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="o">.</span><span class="n">matrix_free</span><span class="p">(</span><span class="n">diffusion</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">coefficient</span><span class="p">,</span> <span class="n">boundary</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_robin</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">workers</span><span class="p">)</span>
                     <span class="n">matrix</span><span class="o">.</span><span class="n">_fixed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fixed</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">bool</span><span class="p">)</span>
                     <span class="n">solver</span> <span class="o">=</span> <span class="n">LinearSolver</span><span class="p">(</span><span class="n">matrix</span><span class="o">=</span><span class="n">matrix</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">"cg"</span><span class="p">,</span> <span class="n">preconditioner</span><span class="o">=</span><span class="n">preconditioner</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-10</span><span class="p">)</span>
+                <span class="k">elif</span> <span class="n">preconditioner</span> <span class="o">==</span> <span class="s2">"schwarz"</span><span class="p">:</span>
+                    <span class="kn">from</span><span class="w"> </span><span class="nn">.schwarz</span><span class="w"> </span><span class="kn">import</span> <span class="n">SchwarzSolver</span>
+
+                    <span class="c1"># Bisect the longest axis until each subdomain is small.</span>
+                    <span class="c1"># Median splits keep stretched and graded meshes balanced.</span>
+                    <span class="n">points</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="o">.</span><span class="n">points</span>
+                    <span class="n">groups</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">points</span><span class="p">))]</span>
+                    <span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="n">groups</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">&gt;</span> <span class="mi">512</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">points</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+                        <span class="n">children</span> <span class="o">=</span> <span class="p">[]</span>
+                        <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">:</span>
+                            <span class="n">coords</span> <span class="o">=</span> <span class="n">points</span><span class="p">[</span><span class="n">group</span><span class="p">]</span>
+                            <span class="n">axis</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ptp</span><span class="p">(</span><span class="n">coords</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+                            <span class="n">mid</span> <span class="o">=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="mi">2</span>
+                            <span class="n">order</span> <span class="o">=</span> <span class="n">group</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argpartition</span><span class="p">(</span><span class="n">coords</span><span class="p">[:,</span> <span class="n">axis</span><span class="p">],</span> <span class="n">mid</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)]</span>
+                            <span class="n">children</span><span class="o">.</span><span class="n">extend</span><span class="p">((</span><span class="n">order</span><span class="p">[:</span><span class="n">mid</span><span class="p">],</span> <span class="n">order</span><span class="p">[</span><span class="n">mid</span><span class="p">:]))</span>
+                        <span class="n">groups</span> <span class="o">=</span> <span class="n">children</span>
+                    <span class="n">labels</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">points</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">tag</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">groups</span><span class="p">):</span>
+                        <span class="n">labels</span><span class="p">[</span><span class="n">group</span><span class="p">]</span> <span class="o">=</span> <span class="n">tag</span>
+                    <span class="n">solver</span> <span class="o">=</span> <span class="n">SchwarzSolver</span><span class="p">(</span><span class="n">matrix</span><span class="o">=</span><span class="n">SparseMatrix</span><span class="p">(</span><span class="n">operator</span><span class="o">=</span><span class="n">operator</span><span class="p">),</span> <span class="n">partitions</span><span class="o">=</span><span class="n">labels</span><span class="p">,</span> <span class="n">coarse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
                     <span class="n">matrix</span> <span class="o">=</span> <span class="n">SparseMatrix</span><span class="p">(</span><span class="n">operator</span><span class="o">=</span><span class="n">operator</span><span class="p">)</span>
                     <span class="n">solver</span> <span class="o">=</span> <span class="n">matrix</span><span class="o">.</span><span class="n">factorize</span><span class="p">()</span> <span class="k">if</span> <span class="n">backend</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">matrix</span><span class="o">.</span><span class="n">factorize</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="s2">"cg"</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="n">precision</span><span class="p">,</span> <span class="n">preconditioner</span><span class="o">=</span><span class="n">preconditioner</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">workers</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-5</span> <span class="k">if</span> <span class="n">precision</span> <span class="o">==</span> <span class="s2">"float32"</span> <span class="k">else</span> <span class="mf">1e-12</span><span class="p">)</span>
@@ -973,13 +996,16 @@
                     <span class="bp">self</span><span class="o">.</span><span class="n">_prepared</span> <span class="o">=</span> <span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">solver</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">backend</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">solver</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">rhs</span><span class="o">=</span><span class="n">rhs</span><span class="p">)</span>
-            <span class="n">selected</span> <span class="o">=</span> <span class="n">solver</span><span class="o">.</span><span class="n">backend</span>
+            <span class="n">selected</span> <span class="o">=</span> <span class="s2">"cpu"</span> <span class="k">if</span> <span class="n">preconditioner</span> <span class="o">==</span> <span class="s2">"schwarz"</span> <span class="k">else</span> <span class="n">solver</span><span class="o">.</span><span class="n">backend</span>
             <span class="n">initial</span> <span class="o">=</span> <span class="kc">None</span>
             <span class="k">if</span> <span class="n">previous</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="n">guess</span> <span class="o">=</span> <span class="n">previous</span><span class="o">.</span><span class="n">values</span> <span class="k">if</span> <span class="n">previous</span><span class="o">.</span><span class="n">space</span> <span class="ow">is</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span> <span class="k">else</span> <span class="n">FieldTransfer</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="n">previous</span><span class="o">.</span><span class="n">space</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="p">)</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">previous</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
                 <span class="n">initial</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fixed</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">guess</span><span class="p">)</span>
             <span class="k">elif</span> <span class="n">reuse</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_previous</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_previous</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">is</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="p">:</span>
                 <span class="n">initial</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_fixed</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_previous</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">preconditioner</span> <span class="o">==</span> <span class="s2">"schwarz"</span><span class="p">:</span>
+                <span class="n">values</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">solver</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">rhs</span><span class="o">=</span><span class="n">rhs</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="n">initial</span><span class="p">,</span> <span class="n">rtol</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">)</span>
+                <span class="k">return</span> <span class="n">values</span>
             <span class="k">return</span> <span class="n">solver</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">rhs</span><span class="o">=</span><span class="n">rhs</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="n">initial</span><span class="p">)</span>
 
         <span class="n">values</span><span class="p">,</span> <span class="n">balance</span><span class="p">,</span> <span class="n">gradient</span><span class="p">,</span> <span class="n">average</span><span class="p">,</span> <span class="n">squared</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="o">.</span><span class="n">_space</span><span class="o">.</span><span class="n">steady</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">coefficient</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">source</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_inward</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_robin</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_fixed</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_values</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">workers</span><span class="p">,</span> <span class="n">solve_constrained</span> <span class="k">if</span> <span class="n">backend</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">reuse</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span> <span class="n">matrix_free</span> <span class="ow">or</span> <span class="n">cached</span><span class="p">)</span>

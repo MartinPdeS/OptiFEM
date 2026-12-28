@@ -100,7 +100,7 @@ The tolerance controls the linear algebra error on this fixed mesh.
 
     none   iterations (171, 171)   largest relative residual 8.10e-11
     jacobi   iterations (142, 142)   largest relative residual 9.49e-11
-    incomplete_cholesky   iterations (51, 51)   largest relative residual 7.87e-11
+    incomplete_cholesky   iterations (51, 50)   largest relative residual 7.99e-11
 
 
 
@@ -200,7 +200,7 @@ Rotate the box or choose Cutaway to expose whole tetrahedron faces.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.305 seconds)
+   **Total running time of the script:** (0 minutes 0.293 seconds)
 
 
 .. _sphx_glr_download_gallery_extra_preconditioned_diffusion.py:

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>API &#8212; OptiFEM 0.35.0 documentation</title>
+    <title>API &#8212; OptiFEM 0.36.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=b17fcdc8"></script>
+    <script src="_static/documentation_options.js?v=1c2fbd04"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.35.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.36.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.35.0" />
+  <meta name="docsearch:version" content="0.36.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -486,6 +486,30 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="guide.html">User guide</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="getting_started.html">Getting started</a></li>
 <li class="toctree-l2"><a class="reference internal" href="meshes.html">Layered samples</a></li>
+<li class="toctree-l2"><a class="reference internal" href="mesh_checks.html">Checking mesh geometry and assignments</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad_import.html">Checked STEP and BREP import</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad_repair.html">Inspect and repair CAD geometry</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad_integration.html">Assembly checks and curved elements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad_bounds.html">Strict checks for linear CAD meshes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="curved_blocks.html">Sweeping blocks along a curved path</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad_verification.html">Verifying CAD before a solve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad_conduction.html">Thermal resistance of a bonded assembly</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cad_selections.html">Reusing CAD selections after reimport</a></li>
+<li class="toctree-l2"><a class="reference internal" href="hybrid.html">Mapped and swept scalar meshes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="hybrid_quadratic.html">Quadratic diffusion on mixed cells</a></li>
+<li class="toctree-l2"><a class="reference internal" href="metric_blocks.html">Anisotropic block sweeps</a></li>
+<li class="toctree-l2"><a class="reference internal" href="prism_layers.html">Prism layers on triangular surfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="spatial_metric.html">Spatially varying tetrahedral metrics</a></li>
+<li class="toctree-l2"><a class="reference internal" href="optical_sizing.html">Optical sizing across a wavelength sweep</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitted_spheres.html">Fitting separated spheres to a tolerance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fitted_fiber.html">Fitting circular fiber boundaries</a></li>
+<li class="toctree-l2"><a class="reference internal" href="adaptive_fiber.html">Converging the scalar LP01 index</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ring_adaptation.html">Refining a closed annular resonance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="layer_mesh.html">Grading a rectangular waveguide mesh</a></li>
+<li class="toctree-l2"><a class="reference internal" href="thermal_refinement.html">From a waveguide section to a steady heat solve</a></li>
+<li class="toctree-l2"><a class="reference internal" href="probe_refinement.html">Checking spacing across a narrow gap</a></li>
+<li class="toctree-l2"><a class="reference internal" href="adaptive_thermal.html">Adaptive steady conduction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="predicates.html">Robust geometric queries</a></li>
 <li class="toctree-l2"><a class="reference internal" href="resolution.html">Where to refine a mesh</a></li>
 <li class="toctree-l2"><a class="reference internal" href="adaptation.html">Adaptive optical solves</a></li>
 <li class="toctree-l2"><a class="reference internal" href="weak_forms.html">Build a coupled weak form</a></li>
@@ -1478,7 +1502,7 @@ spacing in meters. Neighboring cells also split for conformity.</p></td>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.Sample.mesh">
-<span class="sig-name descname"><span class="pre">mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">resolution</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">optimize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/meshes.html#Sample.mesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.Sample.mesh" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">resolution</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">optimize</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_cells</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/meshes.html#Sample.mesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.Sample.mesh" title="Link to this definition">#</a></dt>
 <dd><p>Generate a conforming tetrahedral mesh in C++.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1500,6 +1524,10 @@ spacing in meters. Neighboring cells also split for conformity.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>order</strong> (<em>{1</em><em>, </em><em>2}</em>)</p></td>
 <td><p>Add straight edge midpoints after fitting for quadratic fields.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>max_cells</strong> (<em>int</em><em>, </em><em>optional</em>)</p></td>
+<td><p>Cap tetrahedra during generation. If required splits exceed the
+limit, raise OverflowError. This does not bound bytes or degrees of freedom.</p></td>
 </tr>
 </tbody>
 </table>
@@ -5946,7 +5974,10 @@ take (components,) or (T, components). Omitted fields get zero.</p>
 its offset plus its multiplier times the master’s value.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>method</strong> (<em>str</em>)</p></td>
-<td><p>Sparse factorization or iterative method.</p></td>
+<td><p>Sparse factorization or iterative method. For a real SPD system
+select “schwarz” with full-space integer partitions, overlap,
+coarse (default True), rtol and limit. Histories for the most
+recent successful load batch are stored in histories.</p></td>
 </tr>
 <tr class="row-even"><td><p><strong>**options</strong></p></td>
 <td><p>Additional SparseMatrix.factorize options, including preconditioner.
@@ -7118,7 +7149,8 @@ from the previous field. Reassemble loads and check all matrix
 inputs on every solve. Disable to release the retained state.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>preconditioner</strong> (<em>str</em>)</p></td>
-<td><p>CPU CG accepts jacobi, incomplete_cholesky, amg or none. Auto
+<td><p>CPU CG accepts jacobi, incomplete_cholesky, amg, schwarz (two-level,
+assembled float64 only) or none. Auto
 selects multigrid for CPU float64 systems with 10000+ nodes.</p></td>
 </tr>
 <tr class="row-even"><td><p><strong>matrix_free</strong> (<em>bool</em>)</p></td>

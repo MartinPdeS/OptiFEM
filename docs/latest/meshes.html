@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Layered samples &#8212; OptiFEM 0.35.0 documentation</title>
+    <title>Layered samples &#8212; OptiFEM 0.36.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=b17fcdc8"></script>
+    <script src="_static/documentation_options.js?v=1c2fbd04"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.35.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.36.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -65,12 +65,12 @@
     <link rel="icon" href="_static/mesh.svg"/>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="Where to refine a mesh" href="resolution.html" />
+    <link rel="next" title="Checking mesh geometry and assignments" href="mesh_checks.html" />
     <link rel="prev" title="Getting started" href="getting_started.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.35.0" />
+  <meta name="docsearch:version" content="0.36.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -485,6 +485,30 @@
 <ul class="current nav bd-sidenav">
 <li class="toctree-l1"><a class="reference internal" href="getting_started.html">Getting started</a></li>
 <li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Layered samples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mesh_checks.html">Checking mesh geometry and assignments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad_import.html">Checked STEP and BREP import</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad_repair.html">Inspect and repair CAD geometry</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad_integration.html">Assembly checks and curved elements</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad_bounds.html">Strict checks for linear CAD meshes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="curved_blocks.html">Sweeping blocks along a curved path</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad_verification.html">Verifying CAD before a solve</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad_conduction.html">Thermal resistance of a bonded assembly</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad_selections.html">Reusing CAD selections after reimport</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hybrid.html">Mapped and swept scalar meshes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hybrid_quadratic.html">Quadratic diffusion on mixed cells</a></li>
+<li class="toctree-l1"><a class="reference internal" href="metric_blocks.html">Anisotropic block sweeps</a></li>
+<li class="toctree-l1"><a class="reference internal" href="prism_layers.html">Prism layers on triangular surfaces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="spatial_metric.html">Spatially varying tetrahedral metrics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="optical_sizing.html">Optical sizing across a wavelength sweep</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fitted_spheres.html">Fitting separated spheres to a tolerance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fitted_fiber.html">Fitting circular fiber boundaries</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive_fiber.html">Converging the scalar LP01 index</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ring_adaptation.html">Refining a closed annular resonance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="layer_mesh.html">Grading a rectangular waveguide mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="thermal_refinement.html">From a waveguide section to a steady heat solve</a></li>
+<li class="toctree-l1"><a class="reference internal" href="probe_refinement.html">Checking spacing across a narrow gap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive_thermal.html">Adaptive steady conduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="predicates.html">Robust geometric queries</a></li>
 <li class="toctree-l1"><a class="reference internal" href="resolution.html">Where to refine a mesh</a></li>
 <li class="toctree-l1"><a class="reference internal" href="adaptation.html">Adaptive optical solves</a></li>
 <li class="toctree-l1"><a class="reference internal" href="weak_forms.html">Build a coupled weak form</a></li>
@@ -590,6 +614,9 @@ rotated solids, Boolean combinations, implicit functions and STL
 surfaces are fitted by projecting nearby nodes and cutting edges at
 sign changes. Intersections are shared by all incident cells.</p>
 <p>Label zero is background. Later regions take precedence in overlaps.
+If a named material loses every cell, meshing stops with the region name.
+Check overlap order and resolution. A model may fill the whole background.
+Check individual components separately when a material has several parts.
 For example, provide absorption coefficients in <code class="docutils literal notranslate"><span class="pre">space.region_names</span></code>
 order and index them with <code class="docutils literal notranslate"><span class="pre">space.cell_labels</span></code> before solving.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Generate the layered MomentRT sample with all input lengths in meters."""</span>
@@ -661,8 +688,8 @@ convergence separately from the shape error.</p>
 contained within one cell or multiple crossings of the same edge.
 Boolean operations use signed distance combinations and create a
 single replacement material. STL imports require consistent orientation,
-matching edges and no self-intersections. The importer checks edge incidence
-but does not detect self-intersections. For complex CAD meshes,
+matching edges and no self-intersections. The importer checks incidence, vertex rings
+and triangle intersections before fitting. For complex CAD meshes,
 <code class="docutils literal notranslate"><span class="pre">from_gmsh</span></code> accepts a uniform mesh of either four-node or ten-node
 tetrahedra. Physical volume tags carry the material names.</p>
 </section>
