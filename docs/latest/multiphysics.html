@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Steady multiphysics &#8212; OptiFEM 0.36.0 documentation</title>
+    <title>Steady multiphysics &#8212; OptiFEM 0.37.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=1c2fbd04"></script>
+    <script src="_static/documentation_options.js?v=78e06d40"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.36.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.37.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.36.0" />
+  <meta name="docsearch:version" content="0.37.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -789,11 +789,17 @@ geometry and coefficient contrast.</p>
 uses twice the symmetric strain rate times the local viscosity.
 The Carreau scale is a relaxation time in seconds. The algebraic
 <code class="docutils literal notranslate"><span class="pre">mixing_length</span></code> closure takes a length in metres. For transient
-tetrahedra, <code class="docutils literal notranslate"><span class="pre">smagorinsky</span></code> takes a dimensionless constant and uses the
+tetrahedra, <code class="docutils literal notranslate"><span class="pre">smagorinsky</span></code> and <code class="docutils literal notranslate"><span class="pre">wale</span></code> take dimensionless constants and use the
 cube root of the cell volume as its filter width. These are local
 models without transport equations or wall functions. Check wall
 resolution, time steps and sensitivity to the supplied coefficients.
-Manufactured shear verifies stress evaluation only.</p>
+Manufactured shear verifies stress evaluation only. The wall-adapting
+local eddy viscosity model (WALE) uses the traceless symmetric part of
+the square of the velocity gradient. For simple shear this term vanishes.
+To compare both models, run the same transient problem with
+<code class="docutils literal notranslate"><span class="pre">closure=fem.FlowClosure(model=&quot;wale&quot;,</span> <span class="pre">scale=0.5)</span></code> and
+<code class="docutils literal notranslate"><span class="pre">closure=fem.FlowClosure(model=&quot;smagorinsky&quot;,</span> <span class="pre">scale=0.15)</span></code>.
+Inspect <code class="docutils literal notranslate"><span class="pre">effective_viscosity</span></code> on the returned flow state.</p>
 <p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">examples/sliding_lid.py</span></code> to couple a tangential lid to
 a shear-thinning cavity. The fluid reaction enters a single structural
 mode implicitly. The perimeter stays fixed and the wall cannot move
@@ -842,6 +848,52 @@ uses a separate wall-normal transport grid. Double <code class="docutils literal
 check the bulk velocity independently of the display grid. The tests
 compare with channel DNS at friction Reynolds numbers near 543 and
 1001. This comparison covers mean flow only.</p>
+</section>
+<section id="turbulent-channel-heating">
+<h2>Turbulent channel heating<a class="headerlink" href="#turbulent-channel-heating" title="Link to this heading">#</a></h2>
+<p>With equal heat flux into both walls, the bulk temperature rise is
+twice the flux times channel length divided by density, specific heat,
+bulk speed and full height. The wall profile integrates the transverse
+energy balance using molecular plus eddy conductivity. The velocity-weighted
+inlet mean fixes the temperature offset. For example, cool a 10 mm gap
+over a 40 mm length and check power per metre of span.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">rectangle_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">0.04</span><span class="p">,</span> <span class="mf">0.01</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="mi">100</span><span class="p">))</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">turbulent_channel</span><span class="p">(</span>
+    <span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s2">"sst"</span><span class="p">,</span> <span class="n">friction_reynolds</span><span class="o">=</span><span class="mi">550</span><span class="p">,</span>
+    <span class="n">viscosity</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span> <span class="n">density</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">heat_capacity</span><span class="o">=</span><span class="mi">4180</span><span class="p">,</span>
+    <span class="n">conductivity</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span> <span class="n">turbulent_prandtl</span><span class="o">=</span><span class="mf">0.85</span><span class="p">,</span>
+    <span class="n">wall_flux</span><span class="o">=-</span><span class="mi">40000</span><span class="p">,</span> <span class="n">inlet_bulk</span><span class="o">=</span><span class="mi">340</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">extracted</span> <span class="o">=</span> <span class="mi">1000</span> <span class="o">*</span> <span class="mi">4180</span> <span class="o">*</span> <span class="n">result</span><span class="p">[</span><span class="s2">"bulk"</span><span class="p">]</span> <span class="o">*</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="p">(</span><span class="mi">340</span> <span class="o">-</span> <span class="n">result</span><span class="p">[</span><span class="s2">"outlet_bulk"</span><span class="p">])</span>
+<span class="n">np</span><span class="o">.</span><span class="n">testing</span><span class="o">.</span><span class="n">assert_allclose</span><span class="p">(</span><span class="n">extracted</span><span class="p">,</span> <span class="mi">3200</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"outlet_wall"</span><span class="p">],</span> <span class="n">result</span><span class="p">[</span><span class="s2">"nusselt"</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>The Nusselt number uses twice the full gap as hydraulic diameter.
+Both the thermal and momentum profiles assume developed flow. This
+energy check does not validate the eddy diffusivity against experiments.</p>
+</section>
+<section id="thermal-transitions">
+<h2>Thermal transitions<a class="headerlink" href="#thermal-transitions" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">OptiFEM.materials.thermal_transition</span></code> returns the liquid fraction,
+conductivity multiplier and additional volumetric heat capacity for
+a step from <code class="docutils literal notranslate"><span class="pre">previous</span></code> to <code class="docutils literal notranslate"><span class="pre">temperature</span></code> in kelvin. Use the same
+previous accepted temperature throughout a nonlinear iteration.
+<code class="docutils literal notranslate"><span class="pre">time</span></code> and <code class="docutils literal notranslate"><span class="pre">relaxation_time</span></code> are seconds. For a 6 K interval
+centred on 298 K, a complete crossing stores 8 MJ/m³ in this example.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">OptiFEM.materials</span><span class="w"> </span><span class="kn">import</span> <span class="n">thermal_transition</span>
+
+<span class="n">fraction</span><span class="p">,</span> <span class="n">factor</span><span class="p">,</span> <span class="n">extra</span> <span class="o">=</span> <span class="n">thermal_transition</span><span class="p">(</span>
+    <span class="n">previous</span><span class="o">=</span><span class="mi">294</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mi">302</span><span class="p">,</span> <span class="n">time</span><span class="o">=</span><span class="mf">100e-9</span><span class="p">,</span>
+    <span class="n">midpoint</span><span class="o">=</span><span class="mi">298</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">latent_heat</span><span class="o">=</span><span class="mf">8e6</span><span class="p">,</span> <span class="n">hot_ratio</span><span class="o">=</span><span class="mf">1.6</span><span class="p">,</span>
+    <span class="n">relaxation_time</span><span class="o">=</span><span class="mf">60e-9</span><span class="p">,</span> <span class="n">relaxed_ratio</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">fraction</span><span class="p">,</span> <span class="n">factor</span><span class="p">,</span> <span class="n">extra</span> <span class="o">*</span> <span class="p">(</span><span class="mi">302</span> <span class="o">-</span> <span class="mi">294</span><span class="p">))</span>
+</pre></div>
+</div>
 </section>
 <section id="coupled-fluid-models">
 <h2>Coupled fluid models<a class="headerlink" href="#coupled-fluid-models" title="Link to this heading">#</a></h2>
@@ -930,6 +982,8 @@ need local refinement. Neither force includes particle feedback.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#repeated-loads-on-one-mesh">Repeated loads on one mesh</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#variable-viscosity-and-moving-walls">Variable viscosity and moving walls</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#fluid-and-particle-experiments">Fluid and particle experiments</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#turbulent-channel-heating">Turbulent channel heating</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#thermal-transitions">Thermal transitions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#coupled-fluid-models">Coupled fluid models</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#optical-acquisition">Optical acquisition</a></li>
 </ul>

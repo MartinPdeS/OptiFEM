@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:08.957** total execution time for 21 files **from gallery/3D**:
+**00:08.778** total execution time for 21 files **from gallery/3D**:
 
 .. container::
 
@@ -32,47 +32,47 @@ Computation times
    * - Example
      - Time
      - Mem (MB)
-   * - :ref:`sphx_glr_gallery_3D_thermal_feedback.py` (``thermal_feedback.py``)
-     - 00:01.598
-     - 0.0
    * - :ref:`sphx_glr_gallery_3D_film_spectrum.py` (``film_spectrum.py``)
-     - 00:01.439
+     - 00:01.453
+     - 0.0
+   * - :ref:`sphx_glr_gallery_3D_thermal_feedback.py` (``thermal_feedback.py``)
+     - 00:01.414
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_ring_heater.py` (``ring_heater.py``)
-     - 00:01.251
+     - 00:01.268
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_bragg_scan.py` (``bragg_scan.py``)
-     - 00:00.892
+     - 00:00.888
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_absorber_shadow.py` (``absorber_shadow.py``)
-     - 00:00.693
+     - 00:00.680
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_adaptive_source.py` (``adaptive_source.py``)
-     - 00:00.677
+     - 00:00.671
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_resonant_film.py` (``resonant_film.py``)
-     - 00:00.507
+     - 00:00.508
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_polarized_cube.py` (``polarized_cube.py``)
-     - 00:00.480
+     - 00:00.475
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_local_mesh.py` (``local_mesh.py``)
-     - 00:00.423
+     - 00:00.420
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_field_benchmarks.py` (``field_benchmarks.py``)
-     - 00:00.278
+     - 00:00.283
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_moving_film.py` (``moving_film.py``)
      - 00:00.146
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_source_scan.py` (``source_scan.py``)
-     - 00:00.127
+     - 00:00.128
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_guided_volume.py` (``guided_volume.py``)
-     - 00:00.125
+     - 00:00.124
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_heated_ring.py` (``heated_ring.py``)
-     - 00:00.091
+     - 00:00.090
      - 0.0
    * - :ref:`sphx_glr_gallery_3D_thermal_slab.py` (``thermal_slab.py``)
      - 00:00.075

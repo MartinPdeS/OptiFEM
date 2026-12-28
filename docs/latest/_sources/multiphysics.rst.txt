@@ -195,11 +195,17 @@ Pass a ``FlowClosure`` to ``laminar_flow`` or ``flow_cell``. The stress
 uses twice the symmetric strain rate times the local viscosity.
 The Carreau scale is a relaxation time in seconds. The algebraic
 ``mixing_length`` closure takes a length in metres. For transient
-tetrahedra, ``smagorinsky`` takes a dimensionless constant and uses the
+tetrahedra, ``smagorinsky`` and ``wale`` take dimensionless constants and use the
 cube root of the cell volume as its filter width. These are local
 models without transport equations or wall functions. Check wall
 resolution, time steps and sensitivity to the supplied coefficients.
-Manufactured shear verifies stress evaluation only.
+Manufactured shear verifies stress evaluation only. The wall-adapting
+local eddy viscosity model (WALE) uses the traceless symmetric part of
+the square of the velocity gradient. For simple shear this term vanishes.
+To compare both models, run the same transient problem with
+``closure=fem.FlowClosure(model="wale", scale=0.5)`` and
+``closure=fem.FlowClosure(model="smagorinsky", scale=0.15)``.
+Inspect ``effective_viscosity`` on the returned flow state.
 
 Run ``python examples/sliding_lid.py`` to couple a tangential lid to
 a shear-thinning cavity. The fluid reaction enters a single structural
@@ -252,6 +258,57 @@ uses a separate wall-normal transport grid. Double ``intervals`` to
 check the bulk velocity independently of the display grid. The tests
 compare with channel DNS at friction Reynolds numbers near 543 and
 1001. This comparison covers mean flow only.
+
+Turbulent channel heating
+-------------------------
+
+With equal heat flux into both walls, the bulk temperature rise is
+twice the flux times channel length divided by density, specific heat,
+bulk speed and full height. The wall profile integrates the transverse
+energy balance using molecular plus eddy conductivity. The velocity-weighted
+inlet mean fixes the temperature offset. For example, cool a 10 mm gap
+over a 40 mm length and check power per metre of span.
+
+.. code-block:: python
+
+    import numpy as np
+    import OptiFEM as fem
+
+    mesh = fem.rectangle_mesh(size=(0.04, 0.01), shape=(40, 100))
+    result = fem.turbulent_channel(
+        mesh=mesh, model="sst", friction_reynolds=550,
+        viscosity=0.001, density=1000, heat_capacity=4180,
+        conductivity=0.6, turbulent_prandtl=0.85,
+        wall_flux=-40000, inlet_bulk=340,
+    )
+    extracted = 1000 * 4180 * result["bulk"] * 0.01 * (340 - result["outlet_bulk"])
+    np.testing.assert_allclose(extracted, 3200)
+    print(result["outlet_wall"], result["nusselt"])
+
+The Nusselt number uses twice the full gap as hydraulic diameter.
+Both the thermal and momentum profiles assume developed flow. This
+energy check does not validate the eddy diffusivity against experiments.
+
+Thermal transitions
+-------------------
+
+``OptiFEM.materials.thermal_transition`` returns the liquid fraction,
+conductivity multiplier and additional volumetric heat capacity for
+a step from ``previous`` to ``temperature`` in kelvin. Use the same
+previous accepted temperature throughout a nonlinear iteration.
+``time`` and ``relaxation_time`` are seconds. For a 6 K interval
+centred on 298 K, a complete crossing stores 8 MJ/m³ in this example.
+
+.. code-block:: python
+
+    from OptiFEM.materials import thermal_transition
+
+    fraction, factor, extra = thermal_transition(
+        previous=294, temperature=302, time=100e-9,
+        midpoint=298, width=6, latent_heat=8e6, hot_ratio=1.6,
+        relaxation_time=60e-9, relaxed_ratio=0.8,
+    )
+    print(fraction, factor, extra * (302 - 294))
 
 Coupled fluid models
 --------------------

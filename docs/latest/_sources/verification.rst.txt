@@ -394,6 +394,44 @@ if extrapolation leaves the physical range. For laminar flow,
 ``streamline=True`` adds momentum stabilization to the pressure-stabilized
 formulation. Check mesh sensitivity at your actual flow speed.
 
+Feedback across scales
+----------------------
+
+For large feedback loops choose ``method="newton_krylov"``. Each inner
+iteration uses two response evaluations to approximate a Jacobian action.
+Responses must be deterministic and valid at perturbed states. The solver
+keeps up to 24 Krylov directions plus one work direction and backtracks
+when the scaled defect fails to decrease. There is no dense global Jacobian.
+
+For example, if the only outputs are temperature in K and displacement
+in m, use ``atol={"temperature": 0.001, "displacement": 1e-10}`` and
+``rtol=1e-7``. Each field must satisfy its own absolute plus relative
+threshold. Both controls accept a scalar or a complete field mapping.
+Check conservation and discretization error separately.
+
+Repeated load benchmark
+-----------------------
+
+Run ``python validation/schwarz_scaling.py`` with one BLAS and OpenMP
+thread. Each configuration runs in a fresh process. Compare assembly,
+factor setup, three warm solve times and peak process memory. The final
+four-load batch uses two independent loads and two combinations. Pass
+load columns to ``SchwarzSolver.solve(rhs=loads)`` to reuse up to six
+solution directions, or supply matching initial columns to skip recycling.
+Check each column's true relative residual and manufactured solution error.
+
+CAD interfaces
+--------------
+
+Use ``cad.clearances(regions=regions, cutoff=distance)`` before fragmentation.
+Distances and closest points use CAD units. Zero distance alone cannot
+establish a bonded face. Pass ``gap_intervals=3, local_gaps=True`` to
+``checked_cad_mesh`` to concentrate sizing near opposing surfaces.
+Inspect the generated mesh to confirm actual resolution. For an existing
+linear tetrahedral mesh, ``mesh.refine_interfaces(targets={(0, 1): 2e-6},
+max_cells=75000, rounds=8)`` targets shared edges of regions 0 and 1
+in metres. This preserves the existing planar approximation.
+
 Independent network checks
 --------------------------
 

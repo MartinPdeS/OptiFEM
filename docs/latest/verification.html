@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Numerical verification &#8212; OptiFEM 0.36.0 documentation</title>
+    <title>Numerical verification &#8212; OptiFEM 0.37.0 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=1c2fbd04"></script>
+    <script src="_static/documentation_options.js?v=78e06d40"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.36.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.37.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.36.0" />
+  <meta name="docsearch:version" content="0.37.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -1573,6 +1573,40 @@ if extrapolation leaves the physical range. For laminar flow,
 <code class="docutils literal notranslate"><span class="pre">streamline=True</span></code> adds momentum stabilization to the pressure-stabilized
 formulation. Check mesh sensitivity at your actual flow speed.</p>
 </section>
+<section id="feedback-across-scales">
+<h2>Feedback across scales<a class="headerlink" href="#feedback-across-scales" title="Link to this heading">#</a></h2>
+<p>For large feedback loops choose <code class="docutils literal notranslate"><span class="pre">method=&quot;newton_krylov&quot;</span></code>. Each inner
+iteration uses two response evaluations to approximate a Jacobian action.
+Responses must be deterministic and valid at perturbed states. The solver
+keeps up to 24 Krylov directions plus one work direction and backtracks
+when the scaled defect fails to decrease. There is no dense global Jacobian.</p>
+<p>For example, if the only outputs are temperature in K and displacement
+in m, use <code class="docutils literal notranslate"><span class="pre">atol={&quot;temperature&quot;:</span> <span class="pre">0.001,</span> <span class="pre">&quot;displacement&quot;:</span> <span class="pre">1e-10}</span></code> and
+<code class="docutils literal notranslate"><span class="pre">rtol=1e-7</span></code>. Each field must satisfy its own absolute plus relative
+threshold. Both controls accept a scalar or a complete field mapping.
+Check conservation and discretization error separately.</p>
+</section>
+<section id="repeated-load-benchmark">
+<h2>Repeated load benchmark<a class="headerlink" href="#repeated-load-benchmark" title="Link to this heading">#</a></h2>
+<p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/schwarz_scaling.py</span></code> with one BLAS and OpenMP
+thread. Each configuration runs in a fresh process. Compare assembly,
+factor setup, three warm solve times and peak process memory. The final
+four-load batch uses two independent loads and two combinations. Pass
+load columns to <code class="docutils literal notranslate"><span class="pre">SchwarzSolver.solve(rhs=loads)</span></code> to reuse up to six
+solution directions, or supply matching initial columns to skip recycling.
+Check each column’s true relative residual and manufactured solution error.</p>
+</section>
+<section id="cad-interfaces">
+<h2>CAD interfaces<a class="headerlink" href="#cad-interfaces" title="Link to this heading">#</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">cad.clearances(regions=regions,</span> <span class="pre">cutoff=distance)</span></code> before fragmentation.
+Distances and closest points use CAD units. Zero distance alone cannot
+establish a bonded face. Pass <code class="docutils literal notranslate"><span class="pre">gap_intervals=3,</span> <span class="pre">local_gaps=True</span></code> to
+<code class="docutils literal notranslate"><span class="pre">checked_cad_mesh</span></code> to concentrate sizing near opposing surfaces.
+Inspect the generated mesh to confirm actual resolution. For an existing
+linear tetrahedral mesh, <code class="docutils literal notranslate"><span class="pre">mesh.refine_interfaces(targets={(0,</span> <span class="pre">1):</span> <span class="pre">2e-6},</span>
+<span class="pre">max_cells=75000,</span> <span class="pre">rounds=8)</span></code> targets shared edges of regions 0 and 1
+in metres. This preserves the existing planar approximation.</p>
+</section>
 <section id="independent-network-checks">
 <h2>Independent network checks<a class="headerlink" href="#independent-network-checks" title="Link to this heading">#</a></h2>
 <p>Run <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">validation/port_network.py</span></code> to reproduce a JSON report for
@@ -1696,6 +1730,9 @@ is particularly sensitive to interpolation of the source mean.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#stopping-on-a-sensor-reading">Stopping on a sensor reading</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#verifying-a-free-space-scatterer">Verifying a free-space scatterer</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#choosing-a-refinement-budget">Choosing a refinement budget</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#feedback-across-scales">Feedback across scales</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#repeated-load-benchmark">Repeated load benchmark</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#cad-interfaces">CAD interfaces</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#independent-network-checks">Independent network checks</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#scalar-extrapolation">Scalar extrapolation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#manufactured-boundary-problems">Manufactured boundary problems</a></li>
