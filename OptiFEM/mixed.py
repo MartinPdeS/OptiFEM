@@ -184,7 +184,10 @@ class ConstrainedSystem:
         Scalar or (K,) dimensionless multipliers. Each tied value equals
         its offset plus its multiplier times the master's value.
     method : str
-        Sparse factorization or iterative method.
+        Sparse factorization or iterative method. For a real SPD system
+        select "schwarz" with full-space integer partitions, overlap,
+        coarse (default True), rtol and limit. Histories for the most
+        recent successful load batch are stored in histories.
     **options
         Additional SparseMatrix.factorize options, including preconditioner.
         Explicit block widths refer to the full fields before constraints.
@@ -224,6 +227,8 @@ class ConstrainedSystem:
         self._indices = mapping[self._active]
         self._shift = matrix @ self._offset
         self._solver = None
+        self._stopping = None
+        self.histories = ()
         blocks = options.get("blocks", 1)
         if options.get("preconditioner") in ("block_jacobi", "block_lower") and not isinstance(blocks, (int, np.integer)):
             widths = _block_widths(blocks=blocks, size=size)
@@ -243,7 +248,17 @@ class ConstrainedSystem:
                 rows, columns = rows[keep], columns[keep]
                 entries = self._scale[rows].conj() * data[keep] * self._scale[columns]
                 reduced = SparseMatrix.from_coo(size=len(self._free), rows=mapping[rows], columns=mapping[columns], values=entries)
-            self._solver = reduced.factorize(method=method, **options)
+            if method == "schwarz":
+                from .schwarz import SchwarzSolver
+
+                labels = np.asarray(options.pop("partitions", None))
+                if labels.shape != (size,) or labels.dtype.kind not in "iu" or np.any(labels < 0):
+                    raise ValueError("Provide nonnegative partition labels on the full space")
+                self._stopping = {k: options.pop(k) for k in ("rtol", "limit") if k in options}
+                options.setdefault("coarse", True)
+                self._solver = SchwarzSolver(matrix=reduced, partitions=np.unique(labels[self._free], return_inverse=True)[1], **options)
+            else:
+                self._solver = reduced.factorize(method=method, **options)
 
     def _project(self, *, columns: np.ndarray) -> np.ndarray:
         """Apply the adjoint of the free-to-full map to load columns."""
@@ -271,7 +286,12 @@ class ConstrainedSystem:
         reduced = self._project(columns=columns - self._shift[:, None])
         values = np.broadcast_to(self._offset[:, None], columns.shape).astype(np.result_type(reduced, self._matrix.dtype, self._offset))
         if self._solver is not None:
-            solution = self._solver.solve(rhs=reduced)
+            if self._stopping is not None:
+                solutions = [self._solver.solve(rhs=column, **self._stopping) for column in reduced.T]
+                solution = np.column_stack([pair[0] for pair in solutions])
+                self.histories = tuple(pair[1] for pair in solutions)
+            else:
+                solution = self._solver.solve(rhs=reduced)
             values[self._active] += self._scale[self._active, None] * solution[self._indices]
         residual = self._matrix @ values - columns
         norms = np.linalg.norm(reduced, axis=0)

@@ -163,3 +163,82 @@ def verify_observables(*, levels, solve, targets, spacings=None) -> dict:
     if spacings is not None:
         estimates = {name: refinement_estimate(spacings=spacings, values=[r[name]["value"] for r in history]) for name in targets}
     return dict(passed=not missed, unresolved=missed, levels=levels, history=history, estimates=estimates)
+
+
+@dataclass(frozen=True)
+class CoupledDerivative:
+    """Total design gradient, steady dual fields and scaled dual defects."""
+
+    gradient: np.ndarray
+    dual: dict
+    history: tuple
+
+
+def coupled_adjoint(*, system, state, objectives, direct, pullbacks, method="anderson", rtol=1e-9, atol=1e-12, iterations=100, relaxation=1.0):
+    """Differentiate the simultaneous real steady equations of connect_physics.
+
+    Supply a converged steady state at the same parameters as the callbacks.
+    Each pullback(local_fields, output_dual) returns a mapping of local port
+    names (including optional "state") to cotangents, and a vector of explicit
+    design derivatives of that response contracted with output_dual. Omitted
+    ports have zero derivative. objectives maps global fields to dJ/du.
+    The steady blocks must not depend on previous fields. Transient and
+    complex adjoints are unsupported. No global Jacobian is formed.
+    """
+    from .core.arrays import _real
+
+    names = system.responses.keys()
+    if state.fields.keys() != names or pullbacks.keys() != names or objectives.keys() - names or not all(isinstance(b, _BoundBlock) for b in system.responses.values()):
+        raise ValueError("Provide connected physics blocks, matching fields and one pullback per block")
+    gradient = _real(values=direct, name="direct").copy()
+    if gradient.ndim != 1 or not gradient.size:
+        raise ValueError("Provide a nonempty direct derivative vector")
+    fields = {k: _real(values=v, name=k).view() for k, v in state.fields.items()}
+    for value in fields.values():
+        value.flags.writeable = False
+    sources = {}
+    local = {}
+    for key, block in system.responses.items():
+        inputs = system._inputs(fields=fields, key=key)
+        local[key] = MappingProxyType({port: inputs[source] for port, source in block.bindings.items()})
+        sources[key] = _real(values=objectives.get(key, np.zeros_like(fields[key])), name=key)
+        if sources[key].shape != fields[key].shape:
+            raise ValueError("Objective derivative shape mismatch")
+
+    # Evaluate all transposed blocks once per simultaneous iteration.
+    # Cache only while all responses see the same dual array objects.
+    cached = {}
+    outputs = {}
+
+    def reverse(duals, key):
+        if not cached or any(cached[k] is not duals[k] for k in names):
+            cached.update(duals)
+            outputs.update({k: v.copy() for k, v in sources.items()})
+            for receiver, block in system.responses.items():
+                ports, _ = pullbacks[receiver](local[receiver], duals[receiver])
+                for port, load in ports.items():
+                    v = _real(values=load, name=port)
+                    if port not in block.bindings or v.shape != local[receiver][port].shape:
+                        raise ValueError(f"Invalid pullback for {receiver}.{port}")
+                    producer = block.bindings[port]
+                    transfer = system.transfers.get(receiver, {}).get(producer)
+                    if transfer is not None:
+                        if (producer, receiver) in system.conservative:
+                            shape = (-1,) + (1,) * (v.ndim - 1)
+                            v = transfer.apply(values=v / transfer._source_mass.reshape(shape)) * transfer._target_mass.reshape(shape)
+                        else:
+                            v = transfer.transpose(loads=v)
+                    outputs[producer] += v
+        return outputs[key]
+
+    if method not in ("anderson", "segregated"):
+        raise ValueError("Choose anderson or segregated adjoint iteration")
+    responses = {k: (lambda f, old, t, dt, key=k: reverse(f, key)) for k in names}
+    dual = CoupledSystem(responses=responses).solve(initial={k: np.zeros_like(v) for k, v in fields.items()}, method=method, rtol=rtol, atol=atol, iterations=iterations, relaxation=relaxation)
+    for k in names:
+        _, contribution = pullbacks[k](local[k], dual.fields[k])
+        derivative = _real(values=contribution, name=k)
+        if derivative.shape != gradient.shape:
+            raise ValueError("Design derivative shape mismatch")
+        gradient += derivative
+    return CoupledDerivative(gradient, dual.fields, dual.history)

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add two-level Schwarz CG to steady transport and constrained solves, differentiate connected steady physics across meshes and support filtered material designs with prescribed volume.
+
 - Audit assembly contacts and toroidal seams, repair bounded defects, retry failed generation, verify curved tetrahedra and grade hexahedral blocks from directional metrics.
 
 - Check collapsed B-spline trims, solve planar-terminal assembly conduction, transfer optical heating and track closed scalar annulus resonances.

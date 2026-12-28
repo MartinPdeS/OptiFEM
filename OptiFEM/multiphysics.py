@@ -348,7 +348,8 @@ class SteadySolver:
             from the previous field. Reassemble loads and check all matrix
             inputs on every solve. Disable to release the retained state.
         preconditioner : str
-            CPU CG accepts jacobi, incomplete_cholesky, amg or none. Auto
+            CPU CG accepts jacobi, incomplete_cholesky, amg, schwarz (two-level,
+            assembled float64 only) or none. Auto
             selects multigrid for CPU float64 systems with 10000+ nodes.
 
         matrix_free : bool
@@ -365,6 +366,8 @@ class SteadySolver:
             Nodal solution and reaction diagnostics in SI units.
         """
         selected = "cpu"
+        if preconditioner == "schwarz" and (backend != "cpu" or precision != "float64" or matrix_free):
+            raise ValueError("Schwarz requires assembled CPU float64 CG")
         if previous is not None:
             if not isinstance(previous, StaticField) or previous.kind != self.kind or (backend is None and not matrix_free):
                 raise ValueError("Provide a matching previous field and select a CG backend.")
@@ -411,6 +414,26 @@ class SteadySolver:
                     matrix = self.space.matrix_free(diffusion=self.coefficient, boundary=self._robin, workers=self.workers)
                     matrix._fixed = self._fixed.astype(bool)
                     solver = LinearSolver(matrix=matrix, method="cg", preconditioner=preconditioner, rtol=1e-10)
+                elif preconditioner == "schwarz":
+                    from .schwarz import SchwarzSolver
+
+                    # Bisect the longest axis until each subdomain is small.
+                    # Median splits keep stretched and graded meshes balanced.
+                    points = self.space.points
+                    groups = [np.arange(len(points))]
+                    while len(groups[0]) > 512 or len(groups) == 1 and len(points) > 1:
+                        children = []
+                        for group in groups:
+                            coords = points[group]
+                            axis = np.argmax(np.ptp(coords, axis=0))
+                            mid = (len(group) + 1) // 2
+                            order = group[np.argpartition(coords[:, axis], mid - 1)]
+                            children.extend((order[:mid], order[mid:]))
+                        groups = children
+                    labels = np.empty(len(points), dtype=int)
+                    for tag, group in enumerate(groups):
+                        labels[group] = tag
+                    solver = SchwarzSolver(matrix=SparseMatrix(operator=operator), partitions=labels, coarse=True)
                 else:
                     matrix = SparseMatrix(operator=operator)
                     solver = matrix.factorize() if backend is None else matrix.factorize(method="cg", backend=backend, precision=precision, preconditioner=preconditioner, workers=self.workers, rtol=1e-5 if precision == "float32" else 1e-12)
@@ -418,13 +441,16 @@ class SteadySolver:
                     self._prepared = (key, solver)
             if backend is None:
                 return solver.solve(rhs=rhs)
-            selected = solver.backend
+            selected = "cpu" if preconditioner == "schwarz" else solver.backend
             initial = None
             if previous is not None:
                 guess = previous.values if previous.space is self.space else FieldTransfer(source=previous.space, target=self.space).apply(values=previous.values)
                 initial = np.where(self._fixed, 0, guess)
             elif reuse and self._previous is not None and self._previous[0] is self.space:
                 initial = np.where(self._fixed, 0, self._previous[1])
+            if preconditioner == "schwarz":
+                values, _ = solver.solve(rhs=rhs, initial=initial, rtol=1e-12)
+                return values
             return solver.solve(rhs=rhs, initial=initial)
 
         values, balance, gradient, average, squared = self.space._space.steady(self.coefficient, self.source, self._inward, self._robin, self._fixed, self._values, self.workers, solve_constrained if backend is not None or reuse else None, matrix_free or cached)
