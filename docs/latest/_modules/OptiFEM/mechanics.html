@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.mechanics &#8212; OptiFEM 0.37.0 documentation</title>
+    <title>OptiFEM.mechanics &#8212; OptiFEM 0.38.0 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=78e06d40"></script>
+    <script src="../../_static/documentation_options.js?v=0d62d47f"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.37.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.38.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.37.0" />
+  <meta name="docsearch:version" content="0.38.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -602,7 +602,7 @@
 
 <div class="viewcode-block" id="ElasticSolid.solve">
 <a class="viewcode-back" href="../../verification.html#OptiFEM.ElasticSolid.solve">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">temperature_change</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">expansion</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">tractions</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">imposed_strain</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ElasticResult</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">temperature_change</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">expansion</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">tractions</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">imposed_strain</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">body_force</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">nodal_force</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ElasticResult</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Solve static equilibrium with thermal strain and surface loading.</span>
 
 <span class="sd">        Parameters</span>
@@ -613,6 +613,10 @@
 <span class="sd">            Exterior plane names mapped to constant three-component tractions in Pa.</span>
 <span class="sd">        imposed_strain : array_like, optional</span>
 <span class="sd">            Additional symmetric stress-free strain (3,3) or (T,3,3).</span>
+<span class="sd">        body_force : array_like, optional</span>
+<span class="sd">            Uniform (3,) or cellwise (T,3) force density in N/m³.</span>
+<span class="sd">        nodal_force : array_like, optional</span>
+<span class="sd">            Assembled forces in N at each node, shape (N,3), including constrained nodes.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -631,6 +635,16 @@
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Nonfinite initial strain"</span><span class="p">)</span>
         <span class="n">local</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s2">"tnj,tij-&gt;tin"</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">gradients</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_stress</span><span class="p">(</span><span class="n">strain</span><span class="o">=</span><span class="n">free</span><span class="p">))</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">cells</span><span class="p">),</span> <span class="mi">12</span><span class="p">)</span> <span class="o">*</span> <span class="n">mesh</span><span class="o">.</span><span class="n">measures</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
         <span class="n">rhs</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fields</span><span class="o">.</span><span class="n">assemble_load</span><span class="p">(</span><span class="n">blocks</span><span class="o">=</span><span class="p">{</span><span class="s2">"u"</span><span class="p">:</span> <span class="n">local</span><span class="p">})</span>
+        <span class="k">if</span> <span class="n">body_force</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">force</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">body_force</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"body_force"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">force</span><span class="o">.</span><span class="n">shape</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">((</span><span class="mi">3</span><span class="p">,),</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">cells</span><span class="p">),</span> <span class="mi">3</span><span class="p">)):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected a uniform or cellwise body force vector"</span><span class="p">)</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">add</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">rhs</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">indices</span><span class="p">[</span><span class="n">mesh</span><span class="o">.</span><span class="n">cells</span><span class="p">],</span> <span class="p">(</span><span class="n">force</span> <span class="o">*</span> <span class="n">mesh</span><span class="o">.</span><span class="n">measures</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">])[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">nodal_force</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">force</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">nodal_force</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"nodal_force"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">force</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">points</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected one force vector per node"</span><span class="p">)</span>
+            <span class="n">rhs</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">indices</span><span class="p">]</span> <span class="o">+=</span> <span class="n">force</span>
         <span class="k">for</span> <span class="n">face</span><span class="p">,</span> <span class="n">traction</span> <span class="ow">in</span> <span class="p">(</span><span class="n">tractions</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">facets</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">face_indices</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">face</span><span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">facets</span><span class="p">)</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">shape</span><span class="p">(</span><span class="n">traction</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">traction</span><span class="p">)):</span>
