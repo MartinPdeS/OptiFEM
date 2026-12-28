@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-28
+
 - Add two-level Schwarz CG to steady transport and constrained solves, differentiate connected steady physics across meshes and support filtered material designs with prescribed volume.
 
 - Audit assembly contacts and toroidal seams, repair bounded defects, retry failed generation, verify curved tetrahedra and grade hexahedral blocks from directional metrics.
@@ -300,7 +302,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.35.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.36.0...HEAD
+[0.36.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.36.0
 [0.35.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.35.0
 [0.34.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.34.0
 [0.33.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.33.0
