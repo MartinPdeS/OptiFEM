@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-28
+
 - Add transient flow step doubling, enclosed natural convection, prestressed beam frequencies and filtered elastic and thermal compliance design with directional derivative checks.
 
 - Solve full-vector scattering between multiple planar apertures selected by boundary facet IDs. Each port has its own transverse frame and propagating mode count.
@@ -321,7 +323,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.0
 [0.38.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.38.0
 [0.37.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.37.0
 [0.36.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.36.0
