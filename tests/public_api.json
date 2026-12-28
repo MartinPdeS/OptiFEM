@@ -124,7 +124,7 @@
   "MaxwellGeometry.update": "(self, *, mesh)",
   "MaxwellSolver": "class (*, space, order=1, symmetry_x=None, symmetry_y=None, rotation=None)",
   "MaxwellSolver.solve": "(self, *, wavelength, target_index, refractive_index=None, permittivity=None, count=1, bend_radius=None, bend_angle=0, pml_thickness=0, pml_strength=2, rtol=1e-08, max_iterations=80, eigensolver='subspace', subspace_size=None, assembly_workers=1, iteration_callback=None, _recycle=None)",
-  "MaxwellVolume": "class (*, mesh, permittivity=1.0, wavevector=None, jacobian=None, port_axis=None)",
+  "MaxwellVolume": "class (*, mesh, permittivity=1.0, wavevector=None, jacobian=None, port_axis=None, port_faces=None)",
   "MaxwellVolume.apply": "(self, *, values, wavelength)",
   "MaxwellVolume.dipole": "(self, *, wavelength, position, moment)",
   "MaxwellVolume.drive": "(self, *, wavelength, current)",

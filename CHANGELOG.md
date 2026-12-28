@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- Add transient flow step doubling, enclosed natural convection, prestressed beam frequencies and filtered elastic and thermal compliance design with directional derivative checks.
+
+- Solve full-vector scattering between multiple planar apertures selected by boundary facet IDs. Each port has its own transverse frame and propagating mode count.
+- Drive tetrahedral flows with a moving lid or inlet and outlet, and report volume fluxes. Compute clamp and rigid stop reactions for finite-strain traction tests.
+
 ## [0.38.0] - 2026-12-28
 
 - Solve electroquasistatic AC conduction with dielectric heating. Transfer pressure and viscous shear from a fluid wall to a matching elastic solid with thermal strain.
