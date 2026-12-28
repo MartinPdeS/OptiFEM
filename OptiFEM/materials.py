@@ -149,3 +149,27 @@ class AnisotropicMaterial:
         axis = axis / np.linalg.norm(axis)
         ordinary, extraordinary = _numeric(values=[ordinary_index, extraordinary_index], name="indices") ** 2
         return cls(permittivity=ordinary * np.eye(3) + (extraordinary - ordinary) * np.outer(axis, axis))
+
+
+def thermal_transition(*, temperature, previous, time, midpoint, width, latent_heat, hot_ratio, relaxation_time, relaxed_ratio):
+    """Evaluate cellwise phase change and conductivity relaxation in SI.
+
+    The equilibrium liquid fraction follows a cubic smoothstep across
+    midpoint ± width/2 (K). The extra volumetric heat capacity is the
+    enthalpy secant for latent_heat (J/m³). The dimensionless conductivity
+    multiplier combines liquid/solid conductivity contrast with independent
+    exponential relaxation from unity toward relaxed_ratio over time (s).
+    Relaxation time zero disables ageing. No hysteresis is assumed.
+    """
+    t, old, center, span, latent, ratio, tau, final = np.broadcast_arrays(*[_real(values=v, name="thermal property") for v in (temperature, previous, midpoint, width, latent_heat, hot_ratio, relaxation_time, relaxed_ratio)])
+    if not 0 <= time < np.inf or np.any((t < 0) | (old < 0) | (center < 0) | (span <= 0) | (latent < 0) | (ratio <= 0) | (tau < 0) | (final <= 0) | ((tau == 0) & (final != 1))):
+        raise ValueError("Check transition range, latent heat, conductivity ratios and relaxation time")
+    a = np.clip((t - center) / span + 0.5, 0, 1)
+    b = np.clip((old - center) / span + 0.5, 0, 1)
+    phase = a**2 * (3 - 2 * a)
+    # Factor the difference of the two cubics to avoid cancellation.
+    slope = np.divide(a - b, t - old, out=np.array(1.0 / span), where=t != old)
+    extra = latent * slope * np.maximum(0, 3 * (a + b) - 2 * (a * a + a * b + b * b))
+    age = -np.expm1(-time / np.where(tau > 0, tau, 1))
+    multiplier = ((1 - phase) + ratio * phase) * ((1 - age) + age * final)
+    return phase, multiplier, extra

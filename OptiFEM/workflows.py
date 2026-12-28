@@ -231,8 +231,8 @@ def coupled_adjoint(*, system, state, objectives, direct, pullbacks, method="and
                     outputs[producer] += v
         return outputs[key]
 
-    if method not in ("anderson", "segregated"):
-        raise ValueError("Choose anderson or segregated adjoint iteration")
+    if method not in ("anderson", "segregated", "newton_krylov"):
+        raise ValueError("Choose anderson, newton_krylov or segregated adjoint iteration")
     responses = {k: (lambda f, old, t, dt, key=k: reverse(f, key)) for k in names}
     dual = CoupledSystem(responses=responses).solve(initial={k: np.zeros_like(v) for k, v in fields.items()}, method=method, rtol=rtol, atol=atol, iterations=iterations, relaxation=relaxation)
     for k in names:

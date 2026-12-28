@@ -27,7 +27,9 @@ else:
     coarse = bool(int(sys.argv[2]))
     mesh = fem.rectangle_mesh(size=(1, 1), shape=(n, n))
     x, y = mesh.points.T
+    start = perf_counter()
     matrix = mesh.stiffness() + mesh.mass()
+    assembly = perf_counter() - start
     exact = np.sin(5 * x) + y
     load = matrix @ exact
     labels = np.minimum((x * 8).astype(int), 7) + np.minimum((y * 8).astype(int), 7) * 8
@@ -47,4 +49,34 @@ else:
         import resource
 
         peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == "darwin" else 1024)
-    print(json.dumps(dict(platform=platform.platform(), engine=fem.__version__, intervals=n, nodes=len(x), coarse=coarse, setup_s=setup, iterations=len(history) - 1, median_s=float(np.median(times)), peak_process_bytes=peak, residual=history[-1], error=error)))
+    # Same operator, two independent loads and two linear combinations.
+    targets = np.column_stack((exact, x * y, exact + x * y, 2 * exact - x * y))
+    loads = np.column_stack([matrix @ target for target in targets.T])
+    start = perf_counter()
+    batch, histories = solver.solve(rhs=loads, rtol=1e-9)
+    batch_seconds = perf_counter() - start
+    batch_error = float(np.max(abs(batch - targets)))
+    if any(h[-1] > 1e-9 for h in histories) or not batch_error <= 1e-7:
+        raise RuntimeError("Recycled loads failed")
+    print(
+        json.dumps(
+            dict(
+                assembly_s=assembly,
+                solve_samples_s=times,
+                batch_s=batch_seconds,
+                batch_iterations=[len(h) - 1 for h in histories],
+                batch_error=batch_error,
+                platform=platform.platform(),
+                engine=fem.__version__,
+                intervals=n,
+                nodes=len(x),
+                coarse=coarse,
+                setup_s=setup,
+                iterations=len(history) - 1,
+                median_s=float(np.median(times)),
+                peak_process_bytes=peak,
+                residual=history[-1],
+                error=error,
+            )
+        )
+    )

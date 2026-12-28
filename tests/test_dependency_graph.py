@@ -5,7 +5,7 @@ import pytest
 import OptiFEM as fem
 
 
-@pytest.mark.parametrize("method", ["newton", "segregated"])
+@pytest.mark.parametrize("method", ["newton", "segregated", "newton_krylov", "anderson"])
 def test_feedback(method):
     """Check a reversed declaration against the linear feedback fixed point."""
     outputs = {"signal": lambda fields, *_: fields["temperature"] + fields["bias"], "temperature": lambda fields, *_: fields["power"] * 2, "power": lambda fields, *_: 1 + 0.1 * fields["temperature"], "bias": lambda fields, *_: 3}
@@ -13,7 +13,11 @@ def test_feedback(method):
     inputs = dict(signal={"temperature": "K", "bias": "V"}, temperature={"power": "W"}, power={"temperature": "K"}, bias={})
     system = fem.CoupledSystem(responses=outputs, dependencies=inputs, units=units, workers=2)
     assert system.stages == (("temperature", "bias"), ("power",), ("signal",))
-    result = system.solve(initial=dict.fromkeys(outputs, 0.0), method=method)
+    initial = dict.fromkeys(outputs, 0.0)
+    for invalid in ({"temperature": 0.01}, dict.fromkeys(outputs, True), dict.fromkeys(outputs, np.nan)):
+        with pytest.raises(ValueError, match="tolerances"):
+            system.solve(initial=initial, method=method, atol=invalid)
+    result = system.solve(initial=initial, method=method, atol=dict.fromkeys(outputs, 1e-10) | {"temperature": 1e-8}, rtol=dict.fromkeys(outputs, 1e-8))
     assert result.fields["signal"] == pytest.approx(5.5)
     inputs["power"]["temperature"] = "degC"
     with pytest.raises(ValueError, match="unit"):

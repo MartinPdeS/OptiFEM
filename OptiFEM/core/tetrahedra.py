@@ -443,7 +443,83 @@ class TetrahedralMesh:
         scores are rechecked. This does not bound unsampled field variation,
         project curved boundaries or certify global input conformity.
         """
-        if self.cells.shape[1] != 4 or not callable(field) or type(max_cells) is not int or max_cells < len(self.cells) or type(rounds) is not int or not 1 <= rounds <= 32:
+        if not callable(field):
+            raise ValueError("Check linear connectivity, field callback, cell budget and rounds.")
+        return self._adapt_edges(lambda mesh, parent: mesh._oversized(None, parent, field), max_cells, rounds, nodal, minimum_ratio)
+
+    def interfaces(self):
+        """Return material boundaries keyed by sorted integer region labels.
+
+        Each record includes triangle node indices, adjacent tetrahedra
+        ordered like the label pair, area_m2 and longest_edge_m. Triangles
+        are unoriented. Only shared linear faces count, never nearby surfaces.
+        """
+        if self.cells.shape[1] != 4:
+            raise ValueError("Interface extraction requires linear tetrahedra.")
+        faces = np.sort(self.cells[:, [[1, 2, 3], [0, 2, 3], [0, 1, 3], [0, 1, 2]]].reshape(-1, 3), axis=1)
+        order = np.lexsort(faces.T)
+        sorted_faces = faces[order]
+        same = np.all(sorted_faces[1:] == sorted_faces[:-1], axis=1)
+        if np.any(same[1:] & same[:-1]):
+            raise ValueError("Nonmanifold face in interface mesh.")
+        rows = np.flatnonzero(same)
+        owners = np.column_stack((order[rows] // 4, order[rows + 1] // 4))
+        labels = self.labels[owners]
+        active = labels[:, 0] != labels[:, 1]
+        triangles = sorted_faces[rows[active]]
+        cells = owners[active]
+        labels = labels[active]
+        reverse = labels[:, 0] > labels[:, 1]
+        cells[reverse] = cells[reverse, ::-1]
+        labels.sort(axis=1)
+        result = {}
+        if not len(labels):
+            return result
+        indices = np.lexsort(labels.T)
+        changes = np.flatnonzero(np.any(np.diff(labels[indices], axis=0), axis=1)) + 1
+        for group in np.split(indices, changes):
+            pair = tuple(map(int, labels[group[0]]))
+            nodes = triangles[group]
+            a, b, c = self.points[nodes].transpose(1, 0, 2)
+            area = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2
+            longest = max(np.linalg.norm(d, axis=1).max() for d in (b - a, c - a, c - b))
+            result[pair] = dict(triangles=nodes, cells=cells[group], area_m2=float(area.sum()), longest_edge_m=float(longest))
+        return result
+
+    def refine_interfaces(self, *, targets, max_cells, rounds=12, nodal=None, minimum_ratio=0.0):
+        """Limit edge length in metres on selected bonded material interfaces.
+
+        Map sorted pairs of integer labels to positive lengths. Split the
+        longest excess edge of each triangle, including its whole tetrahedral
+        star. Return the new mesh, original cell IDs and interpolated P1 data.
+        Exterior and other faces sharing these edges may also be refined.
+        """
+        if not isinstance(targets, dict) or not targets:
+            raise ValueError("Supply at least one interface target.")
+        for pair, size in targets.items():
+            if not isinstance(pair, tuple) or len(pair) != 2 or any(isinstance(i, bool) or not isinstance(i, (int, np.integer)) for i in pair) or not 0 <= pair[0] < pair[1] < len(self.names) or isinstance(size, bool) or not isinstance(size, (int, float, np.floating)) or not 0 < size < np.inf:
+                raise ValueError("Use ascending material indices and a finite positive target length.")
+        if not self.topology()["valid"]:
+            raise ValueError("Resolve invalid topology before interface refinement.")
+
+        def select(mesh, parent):
+            records = mesh.interfaces()
+            selected = []
+            for pair, size in targets.items():
+                if pair not in records:
+                    raise ValueError(f"No shared interface for {pair}.")
+                triangles = records[pair]["triangles"]
+                for start in range(0, len(triangles), 32768):
+                    pairs = triangles[start : start + 32768, [[0, 1], [1, 2], [0, 2]]]
+                    lengths = np.linalg.norm(mesh.points[pairs[:, :, 0]] - mesh.points[pairs[:, :, 1]], axis=2)
+                    rows = np.flatnonzero(lengths.max(axis=1) > size * (1 + 1e-12))
+                    selected.append(pairs[rows, lengths[rows].argmax(axis=1)])
+            return np.unique(np.vstack(selected), axis=0)
+
+        return self._adapt_edges(select, max_cells, rounds, nodal, minimum_ratio)
+
+    def _adapt_edges(self, select, max_cells, rounds, nodal, minimum_ratio):
+        if self.cells.shape[1] != 4 or type(max_cells) is not int or max_cells < len(self.cells) or type(rounds) is not int or not 1 <= rounds <= 32:
             raise ValueError("Check linear connectivity, field callback, cell budget and rounds.")
         if isinstance(minimum_ratio, bool) or not isinstance(minimum_ratio, (float, int, np.floating)) or not 0 <= minimum_ratio <= 1:
             raise ValueError("Expected a mean ratio floor in [0,1].")
@@ -459,7 +535,7 @@ class TetrahedralMesh:
             report = current.audit()
             if report["negative"] or report["degenerate"] or not np.isfinite(report["volume_m3"]) or not report["minimum_ratio"] > 0:
                 raise ValueError("Spatial adaptation requires resolved, positively oriented tetrahedra.")
-            edges = current._oversized(None, parent, field)
+            edges = select(current, parent)
             if not len(edges):
                 if report["minimum_ratio"] < minimum_ratio:
                     raise ValueError("Adapted mesh misses the minimum mean ratio.")

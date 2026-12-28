@@ -225,11 +225,18 @@ def extrude_channel(*, section, depth, layers=4, grading=1.0) -> FunctionSpace:
     return FunctionSpace(points=points, cells=cells)
 
 
-def turbulent_channel(*, mesh, friction_reynolds, viscosity, density, model="cess", intervals=160) -> dict[str, object]:
+def turbulent_channel(*, mesh, friction_reynolds, viscosity, density, model="cess", intervals=160, wall_flux=None, heat_capacity=4180.0, conductivity=0.6, turbulent_prandtl=0.85, inlet_bulk=293.15) -> dict[str, object]:
     """Solve the fully developed plane-channel mean momentum balance.
 
     Parameters
     ----------
+    wall_flux : float, optional
+        Equal inward heat flux on both walls in W/m². Enables a thermally
+        developed passive scalar with no axial diffusion or viscous heating.
+    heat_capacity, conductivity : float
+        Specific heat in J/(kg K) and thermal conductivity in W/(m K).
+    turbulent_prandtl, inlet_bulk : float
+        Eddy Prandtl number and inlet mixing-cup temperature in kelvin.
     model : str
         "cess" or "sst". SST solves the steady Menter SST-2003m transport
         equations across the half-gap in wall units, without inlet development.
@@ -296,6 +303,25 @@ def turbulent_channel(*, mesh, friction_reynolds, viscosity, density, model="ces
         raise ValueError("Choose cess or sst.")
     distance = np.minimum(y - y.min(), y.max() - y) / half
     speed = np.interp(distance, eta, profile)
+    diagnostics.update(wall_units=friction_reynolds * distance, reynolds_shear=shear * (1 - distance) * np.interp(distance, eta, ratio / (1 + ratio)), friction_factor=8 * (friction_speed / bulk) ** 2)
+    if wall_flux is not None:
+        if not np.isfinite(wall_flux) or not all(0 < v < np.inf for v in (heat_capacity, conductivity, turbulent_prandtl, inlet_bulk)):
+            raise ValueError("Check heat flux, temperature, conductivity, heat capacity and turbulent Prandtl number")
+        # From wall to centre, integrated advection reduces heat flux
+        # from q to zero. Normalize the offset by the mixing-cup mean.
+        widths = np.diff(eta)
+        fraction = 1 - np.r_[0, np.cumsum((profile[1:] + profile[:-1]) * widths / (2 * bulk))]
+        effective = conductivity + viscosity * heat_capacity * ratio / turbulent_prandtl
+        gradient = half * fraction / effective
+        resistance = np.r_[0, np.cumsum((gradient[1:] + gradient[:-1]) * widths / 2)]
+        weighted = profile * resistance
+        mean = np.sum((weighted[1:] + weighted[:-1]) * widths) / (2 * bulk)
+        rise = wall_flux * length / (half * density * heat_capacity * bulk)
+        offset = wall_flux * (mean - resistance)
+        if inlet_bulk + min(0, rise) + offset.min() <= 0 or not np.isfinite(rise + offset.max()):
+            raise ValueError("Check wall flux and inlet temperature for nonphysical temperatures")
+        temperature = inlet_bulk + rise * (x - x.min()) / length + np.interp(distance, eta, offset)
+        diagnostics.update(temperature=temperature, outlet_bulk=inlet_bulk + rise, outlet_wall=inlet_bulk + rise + wall_flux * mean, nusselt=4 * half / (conductivity * mean), heat_flux=wall_flux * np.interp(distance, eta, fraction))
     pressure = shear * (x.max() - x) / half
     fluxes = []
     for side in ("x_min", "x_max"):

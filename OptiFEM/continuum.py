@@ -142,9 +142,9 @@ class FlowClosure:
     Parameters
     ----------
     model : str
-        newtonian, carreau, mixing_length (algebraic RANS), or smagorinsky (LES).
+        newtonian, carreau, mixing_length (algebraic RANS), smagorinsky or wale (3D LES).
     scale : float
-        Carreau relaxation time (s), mixing length (m), or dimensionless Smagorinsky constant.
+        Carreau relaxation time (s), mixing length (m), or dimensionless LES constant.
     exponent : float
         Carreau power index in (0, 1].
     eddy : array_like, optional
@@ -159,7 +159,7 @@ class FlowClosure:
     plateau: float = 0.0
     eddy: object = None
 
-    def viscosity(self, *, strain, molecular, density, width):
+    def viscosity(self, *, strain, molecular, density, width, gradient=None):
         """Return dynamic viscosity in Pa s for equivalent strain rates in inverse seconds."""
         if self.model == "sst":
             eddy = _real(values=self.eddy, name="eddy viscosity")
@@ -174,6 +174,17 @@ class FlowClosure:
             if not 0 < self.exponent <= 1 or not 0 <= self.plateau <= molecular:
                 raise ValueError("Check Carreau exponent and viscosity plateau.")
             return self.plateau + (molecular - self.plateau) * (1 + (self.scale * strain) ** 2) ** ((self.exponent - 1) / 2)
+        if self.model == "wale":
+            # Nicoud & Ducros (1999), doi:10.1023/A:1009995426001.
+            g = _real(values=gradient, name="velocity gradient")
+            if g.shape != (*np.shape(strain), 3, 3):
+                raise ValueError("WALE requires a 3D velocity gradient per cell.")
+            square = g @ g
+            deviator = (square + square.swapaxes(-1, -2)) / 2 - np.trace(square, axis1=-2, axis2=-1)[..., None, None] * np.eye(3) / 3
+            norm2 = np.sum(deviator**2, axis=(-2, -1))
+            denom = (strain**2 / 2) ** 2.5 + norm2**1.25
+            frequency = np.divide(norm2**1.5, denom, out=np.zeros_like(norm2), where=denom > 0)
+            return molecular + density * (self.scale * width) ** 2 * frequency
         if self.model not in ("mixing_length", "smagorinsky"):
             raise ValueError("Unknown stress closure.")
         length = self.scale * width if self.model == "smagorinsky" else self.scale
@@ -233,7 +244,7 @@ def laminar_flow(
         raise ValueError("Check fluid properties and iteration controls")
     forms = AffineElements(space=mesh)
     dim = forms.dimension
-    if closure is not None and (not isinstance(closure, FlowClosure) or (closure.model == "smagorinsky" and (dim != 3 or dt is None))):
+    if closure is not None and (not isinstance(closure, FlowClosure) or (closure.model in ("smagorinsky", "wale") and (dim != 3 or dt is None))):
         raise ValueError("Choose a flow closure. LES requires transient 3D flow.")
     mixed = MixedSpace(space=mesh, fields={"v": dim, "p": 1})
     v, p = mixed.dofs(field="v"), mixed.dofs(field="p").ravel()
@@ -339,7 +350,7 @@ def laminar_flow(
         if closure is not None:
             gradient = forms.gradient(values=velocity)
             strain = np.linalg.norm(gradient + gradient.swapaxes(1, 2), axis=(1, 2)) / np.sqrt(2)
-            effective = closure.viscosity(strain=strain, molecular=viscosity, density=density, width=volume ** (1 / dim))
+            effective = closure.viscosity(gradient=gradient, strain=strain, molecular=viscosity, density=density, width=volume ** (1 / dim))
             if not np.all(np.isfinite(effective) & (effective > 0)):
                 raise ValueError("Invalid effective viscosity.")
             # Keep the stabilization time based on molecular viscosity.

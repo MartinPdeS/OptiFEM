@@ -159,6 +159,7 @@ def checked_cad_mesh(
     curvature=24,
     sizes=None,
     gap_intervals=None,
+    local_gaps=False,
     workers=1,
     intersections=False,
     strict=False,
@@ -174,7 +175,8 @@ def checked_cad_mesh(
     """Mesh one solid per named part, requiring exactly the declared face bonds.
 
     Call in a fresh CAD context after construction or import. Spacing and
-    local sizes use model units. All volume and contact reports use SI.
+    local sizes use model units. Use local_gaps with gap_intervals to
+    concentrate sizing near opposing faces. All volume and contact reports use SI.
     The cell limit is checked after Gmsh generation and before native assembly.
     Exact nonlocal cell checks are expensive and optional on trusted geometry.
     Strict mode forces intersections and a conditional, one-sided bound on
@@ -235,7 +237,7 @@ def checked_cad_mesh(
 
     with boolean_guard(cad, tags, boolean_tolerance_m):
         try:
-            cad.generate(regions=regions, spacing=spacing, curvature=curvature, sizes=sizes, gap_intervals=gap_intervals, workers=workers, size_fields=sizing if face_size is not None or rim_ratio or profile_intervals or trim_intervals or _quality_retries else None)
+            cad.generate(regions=regions, spacing=spacing, curvature=curvature, sizes=sizes, gap_intervals=gap_intervals, local_gaps=local_gaps, workers=workers, size_fields=sizing if face_size is not None or rim_ratio or profile_intervals or trim_intervals or _quality_retries else None)
         except Exception as exc:
             # Gmsh's Python wrapper raises a plain Exception. Preserve our
             # own typed input, topology, memory and budget failures.
@@ -464,6 +466,7 @@ def fit_imported_cad(
     max_cells=1000000,
     minimum_ratio=0.0,
     gap_intervals=None,
+    local_gaps=False,
     intersections=False,
     strict=False,
     witness_error_m=None,
@@ -555,6 +558,7 @@ def fit_imported_cad(
                         max_cells=max_cells,
                         minimum_ratio=0.0 if repair_quality else minimum_ratio,
                         gap_intervals=gap_intervals,
+                        local_gaps=local_gaps,
                         intersections=intersections,
                         strict=strict,
                         witness_error_m=witness_error_m,

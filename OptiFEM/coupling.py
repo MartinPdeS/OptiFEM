@@ -1,5 +1,6 @@
 """Named fixed-point fields, nonlinear feedback and simplex transfer."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
@@ -228,14 +229,19 @@ class CoupledSystem:
         method : str
             'segregated' for sequential updates or 'newton' for a dense
             finite-difference Jacobian of up to 256 real unknowns.
+            'newton_krylov' applies the coupled Jacobian by directional
+            differences with a 24-vector GMRES space and backtracking.
+            Responses must be deterministic and differentiable on the
+            probe neighborhood. No dense Jacobian or SciPy is required.
             'anderson' accelerates simultaneous fixed-point updates with
             up to five differences and per-field tolerance scaling.
-        rtol, atol : float
+        rtol, atol : float or mapping
+            Scalars apply to all fields. Mappings must name every field.
             Relative and absolute infinity-norm tolerances per field.
         relaxation : float
             Damping in (0, 1].
         iterations : int
-            Maximum residual evaluations excluding Jacobian probes.
+            Maximum accepted-state checks, including the initial state.
         time, dt : float
             End time and optional step length in seconds.
 
@@ -244,9 +250,14 @@ class CoupledSystem:
         CoupledState
             Each normalized field defect must reach one or less.
         """
-        if initial.keys() != self.responses.keys() or method not in ("newton", "segregated", "anderson"):
-            raise ValueError("Match initial fields and choose newton, anderson or segregated")
-        if not (0 < relaxation <= 1 and 0 < rtol < 1 and np.isfinite(atol) and atol > 0 and type(iterations) is int and iterations > 0 and np.isfinite(time) and (dt is None or 0 < dt < np.inf)):
+        if initial.keys() != self.responses.keys() or method not in ("newton", "segregated", "anderson", "newton_krylov"):
+            raise ValueError("Match initial fields and choose newton, newton_krylov, anderson or segregated")
+        absolute = dict(atol) if isinstance(atol, Mapping) else dict.fromkeys(initial, atol)
+        relative = dict(rtol) if isinstance(rtol, Mapping) else dict.fromkeys(initial, rtol)
+        for limits, bound in ((absolute, np.inf), (relative, 1)):
+            if limits.keys() != initial.keys() or any(isinstance(v, bool) or not isinstance(v, (float, int, np.floating, np.integer)) or not 0 < v < bound for v in limits.values()):
+                raise ValueError("Supply finite positive tolerances for every field with relative tolerances below one")
+        if not (0 < relaxation <= 1 and type(iterations) is int and iterations > 0 and np.isfinite(time) and (dt is None or 0 < dt < np.inf)):
             raise ValueError("Invalid coupled solve controls")
         frozen = {key: _numeric(values=initial[key], name=key).copy() for key in self.responses}
         for array in frozen.values():
@@ -259,7 +270,7 @@ class CoupledSystem:
         previous = {key: self._inputs(fields=frozen, key=key) for key in frozen}
         vector = np.concatenate([a.ravel().view(float) for a in frozen.values()])
         if method == "newton" and len(vector) > 256:
-            raise ValueError("Use segregated iteration for more than 256 unknowns")
+            raise ValueError("Use segregated iteration or newton_krylov for more than 256 unknowns")
         offsets = np.cumsum([0] + [a.nbytes // 8 for a in frozen.values()])
         history = []
 
@@ -282,7 +293,7 @@ class CoupledSystem:
                     if old.shape != target.shape:
                         raise ValueError(f"Shape changed for {key}")
                     delta = target - old
-                    errors[key] = float(np.max(abs(delta)) / (atol + rtol * max(np.max(abs(target)), np.max(abs(old)))))
+                    errors[key] = float(np.max(abs(delta)) / (absolute[key] + relative[key] * max(np.max(abs(target)), np.max(abs(old)))))
                     updates[key] = delta.ravel().view(float)
                     if method == "segregated":
                         fields[key] = np.asarray(old + relaxation * delta)
@@ -294,11 +305,60 @@ class CoupledSystem:
         parallel = self.workers > 1 and any(len(stage) > 1 for stage in self.stages)
         with ThreadPoolExecutor(max_workers=self.workers) if parallel else nullcontext() as pool:
             for _ in range(iterations):
-                residual, errors = evaluate(vector)
+                # A successful line search already evaluated this state.
+                if method != "newton_krylov" or not history:
+                    residual, errors = evaluate(vector)
                 history.append(errors)
                 if max(errors.values()) <= 1:
                     result = {key: vector[offsets[i] : offsets[i + 1]].view(a.dtype).reshape(a.shape).copy() for i, (key, a) in enumerate(frozen.items())}
                     return CoupledState(result, time, tuple(history))
+                if method == "newton_krylov":
+                    # Scale input and residual together for each physics block.
+                    # Include the target so zero initial fields can acquire scale.
+                    scale = np.empty_like(vector)
+                    for key, start, end in zip(frozen, offsets[:-1], offsets[1:]):
+                        scale[start:end] = max(absolute[key] / relative[key], np.max(abs(vector[start:end])), np.max(abs(residual[start:end])))
+                    scaled = residual / scale
+                    beta = np.linalg.norm(scaled)
+                    if not np.isfinite(beta) or not beta:
+                        raise ConvergenceError("Nonfinite or unresolved coupled defect")
+                    # Solve -D^-1 J D y = D^-1 F using reorthogonalized Arnoldi.
+                    # Rebuild at every nonlinear step instead of storing an N² matrix.
+                    depth = min(24, vector.size)
+                    basis = np.empty((depth + 1, vector.size))
+                    basis[0] = scaled / beta
+                    h = np.zeros((depth + 1, depth))
+                    rhs = np.zeros(depth + 1)
+                    rhs[0] = beta
+                    for j in range(depth):
+                        epsilon = np.cbrt(np.finfo(float).eps) / np.max(abs(basis[j]))
+                        step = epsilon * scale * basis[j]
+                        w = (evaluate(vector - step)[0] - evaluate(vector + step)[0]) / (2 * epsilon * scale)
+                        q = basis[: j + 1]
+                        for _pass in range(2):
+                            coefficients = q @ w
+                            h[: j + 1, j] += coefficients
+                            w -= coefficients @ q
+                        h[j + 1, j] = np.linalg.norm(w)
+                        small = h[: j + 2, : j + 1]
+                        y = np.linalg.lstsq(small, rhs[: j + 2], rcond=1e-12)[0]
+                        if np.linalg.norm(small @ y - rhs[: j + 2]) <= 0.01 * beta or h[j + 1, j] < 1e-13:
+                            break
+                        basis[j + 1] = w / h[j + 1, j]
+                    correction = scale * (y @ q)
+                    del basis, q
+                    damping = relaxation
+                    for _trial in range(12):
+                        candidate = vector + damping * correction
+                        defect, candidate_errors = evaluate(candidate)
+                        if np.linalg.norm(defect / scale) < (1 - 1e-4 * damping) * beta:
+                            vector = candidate
+                            residual, errors = defect, candidate_errors
+                            break
+                        damping *= 0.5
+                    else:
+                        raise ConvergenceError(f"Newton-Krylov stalled: {errors}")
+                    continue
                 if method == "newton":
                     jacobian = np.empty((len(vector), len(vector)))
                     for column, value in enumerate(vector):
@@ -319,8 +379,8 @@ class CoupledSystem:
                     if len(defects) > 1:
                         # Scale real and imaginary parts together within each block.
                         weights = np.empty_like(vector)
-                        for start, end in zip(offsets[:-1], offsets[1:]):
-                            weights[start:end] = 1 / (atol + rtol * np.max(abs(vector[start:end])))
+                        for key, start, end in zip(frozen, offsets[:-1], offsets[1:]):
+                            weights[start:end] = 1 / (absolute[key] + relative[key] * np.max(abs(vector[start:end])))
                         differences = np.diff(defects, axis=0).T
                         factors = np.linalg.lstsq(weights[:, None] * differences, weights * residual, rcond=1e-10)[0]
                         proposal = vector + relaxation * residual - (np.diff(iterates, axis=0).T + relaxation * differences) @ factors

@@ -287,9 +287,7 @@ class ConstrainedSystem:
         values = np.broadcast_to(self._offset[:, None], columns.shape).astype(np.result_type(reduced, self._matrix.dtype, self._offset))
         if self._solver is not None:
             if self._stopping is not None:
-                solutions = [self._solver.solve(rhs=column, **self._stopping) for column in reduced.T]
-                solution = np.column_stack([pair[0] for pair in solutions])
-                self.histories = tuple(pair[1] for pair in solutions)
+                solution, self.histories = self._solver.solve(rhs=reduced, **self._stopping)
             else:
                 solution = self._solver.solve(rhs=reduced)
             values[self._active] += self._scale[self._active, None] * solution[self._indices]

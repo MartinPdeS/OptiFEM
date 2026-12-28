@@ -49,7 +49,7 @@ def test_weighted_projection():
             assert back(2 * rho) @ direction == pytest.approx((a @ a - b @ b) / (2 * h), rel=1e-6, abs=1e-9)
 
 
-@pytest.mark.parametrize("method", ["anderson", "segregated"])
+@pytest.mark.parametrize("method", ["anderson", "segregated", "newton_krylov"])
 def test_feedback(method):
     meshes = {"source": fem.rectangle_mesh(size=(1, 1), shape=(5, 4)), "heat": fem.rectangle_mesh(size=(1, 1), shape=(3, 3))}
     seed = 1 + meshes["source"].points[:, 0]
@@ -123,3 +123,63 @@ def test_continuation():
     assert stages[-1][1].objectives[-1] < 0.9 * stages[0][1].objectives[0]
     with pytest.raises(ValueError):
         kernel.minimize(evaluate=objective, fill=0.4, stages=(2, 1))
+
+
+def test_recycled_columns():
+    mesh = fem.rectangle_mesh(size=(1, 1), shape=(36, 31))
+    x, y = mesh.points.T
+    a = mesh.stiffness() + mesh.mass()
+    solver = fem.SchwarzSolver(matrix=a, partitions=np.minimum((x * 6).astype(int), 5), coarse=True)
+    first, second = np.sin(7 * x) + y, x * y
+    exact = np.column_stack([first, second, first, 3 * first - second, x * 0])
+    rhs = a @ exact
+    solution, history = solver.solve(rhs=rhs, rtol=1e-9)
+    np.testing.assert_allclose(solution, exact, atol=1e-7, rtol=0)
+    assert len(history[2]) <= 2 and len(history[3]) < len(history[0])
+    assert history[4] == (0.0,)
+    for j in range(4):
+        assert np.linalg.norm((a @ solution[:, j]) - rhs[:, j]) <= 1e-9 * np.linalg.norm(rhs[:, j])
+    assert all(len(h) == 1 for h in solver.solve(rhs=rhs, initial=exact)[1])
+    with pytest.raises(ValueError):
+        solver.solve(rhs=rhs, initial=x)
+
+
+def test_large_coupled_feedback():
+    # Fixed-point iteration diverges. Power (W) and temperature rise (K)
+    # differ by six orders of magnitude. The linear solution is exact.
+    x = np.linspace(0.1, 1, 4096)
+    system = fem.CoupledSystem(responses={"power": lambda f, *_: 1e-6 * (x - 2 * f["heat"]), "heat": lambda f, *_: 1e6 * f["power"]})
+    initial = {"power": x * 1e-7, "heat": np.zeros_like(x)}
+    with pytest.raises(ValueError, match="256"):
+        system.solve(initial=initial, method="newton")
+    state = system.solve(initial=initial, method="newton_krylov", rtol=1e-9, atol=1e-15, iterations=6)
+    np.testing.assert_allclose(state.fields["heat"], x / 3, rtol=1e-8)
+    np.testing.assert_allclose(state.fields["power"], x / 3e6, rtol=1e-8)
+    assert max(state.history[-1].values()) <= 1
+    assert np.all(initial["heat"] == 0)
+
+
+def test_krylov_time_and_breakdown():
+    system = fem.CoupledSystem(responses={"u": lambda f, old, time, dt: old["u"] - dt * f["u"]})
+    initial = np.linspace(1, 2, 300)
+    result = system.solve(initial={"u": initial}, method="newton_krylov", dt=0.25, time=0.25)
+    np.testing.assert_allclose(result.fields["u"], initial / 1.25, atol=1e-9)
+    singular = fem.CoupledSystem(responses={"x": lambda f, *_: f["x"] + 1})
+    with pytest.raises(RuntimeError, match="stalled"):
+        singular.solve(initial={"x": 0.0}, method="newton_krylov")
+
+
+def test_complex_nonlinear_feedback():
+    """Conjugation requires a real-linear derivative of the complex field."""
+    exact = np.linspace(0.1, 0.9, 300) + 0.4j
+    drive = exact + 0.2 * exact.conj() ** 2
+    probes = []
+
+    def response(fields, *_):
+        probes.append(fields["wave"].copy())
+        return drive - 0.2 * fields["wave"].conj() ** 2
+
+    system = fem.CoupledSystem(responses={"wave": response})
+    state = system.solve(initial={"wave": np.zeros_like(exact)}, method="newton_krylov", atol={"wave": 1e-11}, rtol=1e-10)
+    np.testing.assert_allclose(state.fields["wave"], exact, atol=2e-10, rtol=0)
+    assert all(not np.array_equal(a, b) for a, b in zip(probes, probes[1:]))

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Add WALE for transient 3D flow, developed turbulent channel heat transfer and wall shear diagnostics.
+- Evaluate latent heat secants, phase-dependent conductivity and exponential relaxation.
+
+- Reuse Schwarz factors and solution directions for related loads and avoid redundant local residual evaluations.
+- Add matrix-free Newton–Krylov feedback and per-field convergence tolerances to coupled systems.
+- Measure CAD clearances, size opposing faces locally and refine labelled tetrahedral interfaces with field transfer.
+
 ## [0.36.0] - 2026-12-28
 
 - Add two-level Schwarz CG to steady transport and constrained solves, differentiate connected steady physics across meshes and support filtered material designs with prescribed volume.

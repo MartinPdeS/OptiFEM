@@ -114,3 +114,30 @@ def test_streamline_shear(dimension):
     flow = fem.laminar_flow(mesh=mesh, density=2, viscosity=0.1, boundary_velocity=target[nodes], force=[0.7, 0, 0][:dimension], streamline=True, tolerance=1e-11)
     np.testing.assert_allclose(flow.velocity, target, atol=1e-9)
     np.testing.assert_allclose(flow.pressure, 0.3 * (mesh.points[:, 0] - mesh.points[0, 0]), atol=1e-9)
+
+
+@pytest.mark.parametrize("model", ["cess", "sst"])
+def test_wall_heating(model):
+    mesh = fem.rectangle_mesh(size=(0.2, 0.02), shape=(5, 80))
+    args = dict(mesh=mesh, model=model, friction_reynolds=550, viscosity=0.001, density=1000, heat_capacity=4180, inlet_bulk=300)
+    hot = fem.turbulent_channel(**args, wall_flux=10000)
+    cold = fem.turbulent_channel(**args, wall_flux=-10000)
+    assert (hot["outlet_bulk"] - 300) * 4180 * 1000 * hot["bulk"] * 0.02 == pytest.approx(4000)
+    np.testing.assert_allclose(hot["temperature"] + cold["temperature"], 600)
+    assert hot["outlet_wall"] > hot["outlet_bulk"] > 300
+    assert hot["nusselt"] == pytest.approx(10000 * 0.04 / (0.6 * (hot["outlet_wall"] - hot["outlet_bulk"])))
+    assert hot["heat_flux"].min() == pytest.approx(0, abs=1e-8)
+    assert hot["heat_flux"].max() == pytest.approx(10000)
+    with pytest.raises(ValueError):
+        fem.turbulent_channel(**args, wall_flux=1, turbulent_prandtl=0)
+
+
+def test_transition_enthalpy():
+    from OptiFEM.materials import thermal_transition
+
+    args = dict(midpoint=300, width=10, latent_heat=2e8, hot_ratio=2, relaxation_time=3, relaxed_ratio=0.5, time=3)
+    for t in (np.linspace(290, 310, 4), np.linspace(310, 290, 13), np.linspace(290, 310, 80)):
+        phase, factor, extra = thermal_transition(temperature=t[1:], previous=t[:-1], **args)
+        assert np.dot(extra, np.diff(t)) == pytest.approx(np.sign(t[-1] - t[0]) * 2e8)
+        np.testing.assert_allclose(factor, (1 + phase) * (0.5 + 0.5 / np.e))
+    assert thermal_transition(temperature=300, previous=300, **args)[2] == pytest.approx(3e7)

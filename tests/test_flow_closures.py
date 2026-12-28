@@ -5,7 +5,7 @@ import pytest
 import OptiFEM as fem
 
 
-@pytest.mark.parametrize("model", ["carreau", "mixing_length", "smagorinsky"])
+@pytest.mark.parametrize("model", ["carreau", "mixing_length", "smagorinsky", "wale"])
 def test_shear_stress(model):
     for n in (2, 3, 4):
         mesh = fem.box_mesh(size=(1, 1, 1), shape=(n, n, n))
@@ -13,7 +13,7 @@ def test_shear_stress(model):
         velocity[:, 0] = 2 * mesh.points[:, 1]
         closure = fem.FlowClosure(model=model, scale=0.1, plateau=0.2)
         flow = fem.laminar_flow(mesh=mesh, previous=velocity, dt=0.01, density=1, viscosity=1, boundary_velocity=velocity[np.unique(mesh.boundary_facets)], closure=closure)
-        expected = {"carreau": 0.2 + 0.8 * 1.04 ** (-0.25), "mixing_length": 1.02, "smagorinsky": 1 + 0.02 * mesh.measures ** (2 / 3)}[model]
+        expected = {"wale": 1.0, "carreau": 0.2 + 0.8 * 1.04 ** (-0.25), "mixing_length": 1.02, "smagorinsky": 1 + 0.02 * mesh.measures ** (2 / 3)}[model]
         np.testing.assert_allclose(flow.velocity, velocity, atol=1e-10)
         np.testing.assert_allclose(flow.effective_viscosity, expected, rtol=1e-10)
         np.testing.assert_allclose(flow.reactions[mesh.points[:, 1] == 1, 0].sum(), 2 * np.mean(expected), rtol=1e-8)
@@ -160,3 +160,11 @@ def test_two_modes():
     response = fem.modal_wall_step(mesh=mesh, modes=modes, previous=np.zeros_like(mesh.points), mass=np.eye(2), stiffness=np.eye(2) * 10, damping=np.eye(2), displacement=[0, 0], speed=[0, 0], drive=[1, 0.5], dt=0.01, density=1, viscosity=0.1)
     np.testing.assert_allclose(101.1 * response["speed"], np.array([1, 0.5]) + response["force"], atol=2e-6)
     assert response["residual"] < 1e-6
+
+
+def test_wale_rotation():
+    """Solid rotation has zero symmetric strain and a nonzero squared-gradient deviator."""
+    law = fem.FlowClosure(model="wale", scale=0.5)
+    gradient = np.array([np.zeros((3, 3)), [[0, -2, 0], [2, 0, 0], [0, 0, 0]]])
+    result = law.viscosity(gradient=gradient, strain=np.zeros(2), molecular=0.01, density=2, width=0.1)
+    np.testing.assert_allclose(result, [0.01, 0.01 + 2 * (0.5 * 0.1) ** 2 * (32 / 3) ** 0.25])
