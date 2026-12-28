@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-28
+
 - Add WALE for transient 3D flow, developed turbulent channel heat transfer and wall shear diagnostics.
 - Evaluate latent heat secants, phase-dependent conductivity and exponential relaxation.
 
@@ -309,7 +311,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.36.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.37.0...HEAD
+[0.37.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.37.0
 [0.36.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.36.0
 [0.35.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.35.0
 [0.34.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.34.0
