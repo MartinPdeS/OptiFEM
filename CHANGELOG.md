@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.39.3] - 2026-12-29
+
 - Stream true relative residuals from Schwarz solves through an optional callback, including recycled columns and zero loads.
 
 ## [0.39.2] - 2026-12-29
@@ -337,7 +339,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.2...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.3...HEAD
+[0.39.3]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.3
 [0.39.2]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.2
 [0.39.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.1
 [0.39.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.0
