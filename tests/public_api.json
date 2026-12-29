@@ -119,7 +119,7 @@
   "ElasticSolid": "class (*, space, young, poisson, clamp, method='direct', workers=1, rtol=1e-09)",
   "ElasticSolid.actuator": "(self, *, electric_field, piezoelectric)",
   "ElasticSolid.buckling": "(self, *, stress, count=1)",
-  "ElasticSolid.finite_strain": "(self, *, forces, wall=None, steps=4, iterations=30)",
+  "ElasticSolid.finite_strain": "(self, *, forces, wall=None, steps=4, iterations=30, continuation='auto', history=None, linear_solver='direct', stability=False)",
   "ElasticSolid.harmonic": "(self, *, forces, frequency, density, loss=0.0)",
   "ElasticSolid.modes": "(self, *, density, count=3, tolerance=1e-07, iterations=100)",
   "ElasticSolid.solve": "(self, *, temperature_change=0.0, expansion=0.0, tractions=None, imposed_strain=None, body_force=None, nodal_force=None)",

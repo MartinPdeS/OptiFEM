@@ -8,8 +8,8 @@ from .mechanics import ElasticSolid
 
 
 def plane_load(mesh, face):
-    """Return outward Cartesian normal and consistent P1 boundary weights in m²."""
-    if mesh.cells.shape[1] != 4 or face not in [a + s for a in "xyz" for s in ("_min", "_max")]:
+    """Return outward Cartesian normal and consistent boundary weights in m²."""
+    if mesh.points.shape[1] != 3 or face not in [a + s for a in "xyz" for s in ("_min", "_max")]:
         raise ValueError("Choose a bounding plane on a tetrahedral mesh.")
     normal = np.eye(3)["xyz".index(face[0])] * (1 if face.endswith("max") else -1)
     mask = np.zeros(len(mesh.boundary_facets))
@@ -94,10 +94,12 @@ def flow_volume(*, mesh, inlet, outlet, speed, density, viscosity, model="newton
     return solution, float(-area @ solution.velocity @ normal), float(exit_area @ solution.velocity @ exit_normal)
 
 
-def loaded_solid(*, mesh, young, poisson, clamp, face, traction, steps, stop=None):
+def loaded_solid(*, mesh, young, poisson, clamp, face, traction, steps, stop=None, continuation="auto", history=None, linear_solver="direct", stability=False, indicators=None):
     """Apply outward dead traction (Pa) to a compressible neo-Hookean solid.
 
     stop is optional (plane name, initial clearance in m, penalty in Pa/m).
+    Pass a dictionary for indicators to receive per-cell squared traction
+    jumps for mesh marking. Stress is averaged over quadrature points.
     Returns the solid response, nodal penalty pressure in Pa, integrated
     stop force in N, peak penetration in m and clamp reaction vector in N.
     """
@@ -107,7 +109,7 @@ def loaded_solid(*, mesh, young, poisson, clamp, face, traction, steps, stop=Non
     if face == clamp or not np.isfinite(traction):
         raise ValueError("Use finite traction and distinct loaded and fixed faces.")
     normal, area = plane_load(mesh, face)
-    solid = ElasticSolid(space=mesh, young=young, poisson=poisson, clamp=clamp)
+    solid = ElasticSolid(space=mesh, young=young, poisson=poisson, clamp=clamp, method="nonlinear")
     wall = None
     if stop is not None:
         plane, gap, penalty = stop
@@ -116,7 +118,11 @@ def loaded_solid(*, mesh, young, poisson, clamp, face, traction, steps, stop=Non
         direction, _ = plane_load(mesh, plane)
         offset = np.max(mesh.points @ direction) + gap
         wall = (direction, offset, penalty)
-    response = solid.finite_strain(forces=area[:, None] * normal * traction, wall=wall, steps=steps)
+    response = solid.finite_strain(forces=area[:, None] * normal * traction, wall=wall, steps=steps, continuation=continuation, history=history, linear_solver=linear_solver, stability=stability)
+    if indicators is not None:
+        from .mechanics import _traction_jumps
+
+        indicators["traction"] = _traction_jumps(solid, response.displacement)
     pressure = np.zeros(len(area))
     penetration = 0.0
     if wall is not None:

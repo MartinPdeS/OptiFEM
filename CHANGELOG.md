@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Solve finite-strain solids with linear or quadratic tetrahedra, adaptive load increments and pseudo-arclength continuation. Record Newton residuals, damping and peak displacement along the load path.
+- Use SciPy for Schwarz-preconditioned GMRES with a linear coarse space for quadratic displacement fields, or monitor the smallest constrained tangent stiffness eigenvalue at each equilibrium.
+- Compute traction jumps across interior faces to guide local mesh refinement.
+
 ## [0.39.1] - 2026-12-29
 
 - Add open and lossy Maxwell ports, reciprocal and adjoint modes, adaptive eigenmode expansion and hollow-core fiber loss checks.
