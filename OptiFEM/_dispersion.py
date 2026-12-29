@@ -2,7 +2,7 @@
 
 import numpy as np
 from numpy.typing import ArrayLike
-from .core.arrays import _numeric, _real
+from .core.arrays import _magnitude, _numeric, _real
 
 
 def dispersion(*, wavelengths: ArrayLike, effective_indices: ArrayLike) -> tuple[np.ndarray, np.ndarray]:
@@ -21,8 +21,8 @@ def dispersion(*, wavelengths: ArrayLike, effective_indices: ArrayLike) -> tuple
         Group velocity in m/s and second frequency derivative in s²/m.
         Local polynomials use up to five samples. Endpoints are one-sided. Check wavelength-grid convergence.
     """
-    grid = _real(values=wavelengths, name="wavelengths")
-    indices = _numeric(values=effective_indices, name="effective_indices")
+    grid = _real(values=_magnitude(wavelengths, "m"), name="wavelengths")
+    indices = _numeric(values=_magnitude(effective_indices, "dimensionless"), name="effective_indices")
     if grid.ndim != 1 or grid.size < 3 or grid.min() <= 0 or np.any(np.diff(grid) <= 0) or indices.ndim not in (1, 2) or indices.shape[0] != len(grid):
         raise ValueError("Expected increasing positive wavelengths and matching modes")
     omega = 2 * np.pi * 299792458 / grid
@@ -65,8 +65,8 @@ def group_index(*, wavelengths: ArrayLike, effective_indices: ArrayLike) -> np.n
 
 def _spectral_derivative(*, wavelengths: ArrayLike, effective_indices: ArrayLike, slope: bool) -> np.ndarray:
     """Differentiate the local real-index polynomial in scaled wavelength coordinates."""
-    grid = _real(values=wavelengths, name="wavelengths")
-    indices = _numeric(values=effective_indices, name="effective_indices").real
+    grid = _real(values=_magnitude(wavelengths, "m"), name="wavelengths")
+    indices = _numeric(values=_magnitude(effective_indices, "dimensionless"), name="effective_indices").real
     minimum = 4 if slope else 3
     if grid.ndim != 1 or len(grid) < minimum or grid[0] <= 0 or np.any(np.diff(grid) <= 0) or indices.ndim not in (1, 2) or len(indices) != len(grid) or not indices.size:
         raise ValueError(f"Expected at least {minimum} increasing positive wavelengths and matching indices")

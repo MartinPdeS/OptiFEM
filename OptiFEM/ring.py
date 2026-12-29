@@ -3,7 +3,7 @@
 from dataclasses import dataclass, asdict
 import numpy as np
 from .space import FunctionSpace
-from .core.arrays import _real
+from .core.arrays import _magnitude, _real
 from .multiphysics import ThermalSolver
 
 
@@ -44,6 +44,12 @@ class Microring:
     expansion: float = 2.6e-6
 
     def __post_init__(self):
+        for key in ("radius", "width", "height", "gap", "buried", "reference", "decay"):
+            object.__setattr__(self, key, _magnitude(getattr(self, key), "m"))
+        for key in ("thermo_optic", "expansion"):
+            object.__setattr__(self, key, _magnitude(getattr(self, key), "1/K"))
+        for key in ("index", "group", "coupling"):
+            object.__setattr__(self, key, _magnitude(getattr(self, key), "dimensionless"))
         if (
             not all(np.isfinite(value) for value in asdict(self).values())
             or min(self.width, self.height, self.gap, self.buried, self.index, self.group, self.reference, self.loss, self.decay) <= 0
@@ -83,6 +89,8 @@ class Microring:
         Array arguments broadcast. The bus and ring carry one mode each.
         Only the round-trip phase changes with uniform heating.
         """
+        wavelengths = _magnitude(wavelengths, "m")
+        gap = _magnitude(gap, "m")
         return self.add_drop(wavelengths=wavelengths, rise=rise, gap=gap, drop_coupling=0)[0]
 
     @property
@@ -108,11 +116,14 @@ class Microring:
             Broadcast through and drop phasors for unit input. Each ideal
             coupler contributes a positive imaginary cross amplitude.
         """
+        wavelengths = _magnitude(wavelengths, "m")
+        gap = _magnitude(gap, "m")
+        drop_coupling = _magnitude(drop_coupling, "dimensionless")
         power = _real(values=drop_coupling, name="drop_coupling")
         if np.any((power < 0) | (power > 1)):
             raise ValueError("Drop coupling must be a power fraction.")
         wavelength = _real(values=wavelengths, name="wavelengths")
-        delta = _real(values=rise, name="rise")
+        delta = _real(values=_magnitude(rise, "K", difference=True), name="rise")
         spacing = _real(values=self.gap if gap is None else gap, name="gap")
         if np.any(wavelength <= 0) or np.any(spacing <= 0):
             raise ValueError("Use positive wavelengths and gaps")
@@ -150,6 +161,11 @@ class Microring:
             The bottom is isothermal and sidewalls are insulated.
             The linewidth is the half-depth width relative to unity.
         """
+        power = _magnitude(power, "W")
+        oxide = _magnitude(oxide, "W/(m*K)")
+        core = _magnitude(core, "W/(m*K)")
+        tolerance = _magnitude(tolerance, "m")
+        gap_bounds = _magnitude(gap_bounds, "m")
         low, high = gap_bounds
         if not (0 <= power < np.inf and 0 < oxide < np.inf and 0 < core < np.inf and 0 <= tolerance < low < high < np.inf and type(refine) is bool):
             raise ValueError("Check power, conductivities and fabrication limits")

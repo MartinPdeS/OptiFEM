@@ -8,7 +8,7 @@ from .core.planar import fill_planar
 from numpy.typing import ArrayLike
 from . import _native
 from .space import FunctionSpace
-from .core.arrays import _real
+from .core.arrays import _magnitude, _real
 
 
 def box_mesh(*, size: ArrayLike, shape: tuple[int, int, int], order: int = 1, grading: ArrayLike = (1, 1, 1)) -> FunctionSpace:
@@ -31,7 +31,7 @@ def box_mesh(*, size: ArrayLike, shape: tuple[int, int, int], order: int = 1, gr
     FunctionSpace
         Six tetrahedra per Cartesian voxel in C node order.
     """
-    lengths = _real(values=size, name="size")
+    lengths = _real(values=_magnitude(size, "m"), name="size")
     counts = np.asarray(shape)
     if lengths.shape != (3,) or np.any(lengths <= 0):
         raise ValueError("size requires three positive lengths")
@@ -71,16 +71,17 @@ def fiber_mesh(*, core_radius: float, outer_radius: float, resolution: int = 12,
     """
     if isinstance(order, bool) or order not in (1, 2):
         raise ValueError("order must be 1 or 2")
-    radii = _real(values=[core_radius, outer_radius], name="radii")
-    if radii.shape != (2,) or not 0 < core_radius < outer_radius:
+    radii = _real(values=_magnitude([core_radius, outer_radius], "m"), name="radii")
+    if radii.shape != (2,) or not 0 < radii[0] < radii[1]:
         raise ValueError("Require 0 < core_radius < outer_radius")
     if isinstance(resolution, bool) or not isinstance(resolution, (int, np.integer)) or resolution < 2:
         raise ValueError("resolution must be an integer >= 2")
-    return FunctionSpace._from_native(space=_native.Space.fiber(core_radius, outer_radius, resolution, order))
+    return FunctionSpace._from_native(space=_native.Space.fiber(*radii, resolution, order))
 
 
 def _geometry(*, values: ArrayLike, name: str, shape: tuple[int, ...] = (3,)) -> np.ndarray:
     """Validate a scalar length or Cartesian vector in meters."""
+    values = _magnitude(values, "dimensionless" if name == "rotation" else "m")
     result = _real(values=values, name=name)
     if result.shape != shape:
         raise ValueError(f"{name} must have shape {shape}")
@@ -104,7 +105,10 @@ class Sample:
     """
 
     def __init__(self, *, size: ArrayLike, origin: ArrayLike = (0, 0, 0)) -> None:
-        self._sample = _native.Sample(_geometry(values=size, name="size"), _geometry(values=origin, name="origin"))
+        self._sample = _native.Sample(
+            _geometry(values=size, name="size"),
+            _geometry(values=origin, name="origin"),
+        )
 
     @classmethod
     def from_packing(cls, *, packing, chord_fraction=None):
@@ -152,6 +156,7 @@ class Sample:
         growth : float
             Successive thickness ratio, at least one.
         """
+        first = _magnitude(first, "m")
         if isinstance(count, bool) or not isinstance(count, (int, np.integer)):
             raise ValueError("Layer count must be an integer")
         self._sample.boundary_layers(face, _length(value=first), int(count), growth)
@@ -170,6 +175,7 @@ class Sample:
             Target spherical sagitta in metres, zero to disable. This is
             a sizing heuristic before fitting, not a geometric error bound.
         """
+        chord_error = _magnitude(chord_error, "m")
         if isinstance(intervals, bool) or not isinstance(intervals, (int, np.integer)):
             raise ValueError("Intervals must be an integer")
         self._sample.feature_sizing(int(intervals), chord_error)
@@ -187,6 +193,8 @@ class Sample:
             Positive x, y, z spacing limits in meters. Horizontal cuts span
             the box, while depth spacing is confined to this layer.
         """
+        thickness = _magnitude(thickness, "m")
+        resolution = _magnitude(resolution, "m")
         if resolution is not None:
             spacing = _geometry(values=resolution, name="resolution")
             if np.any(spacing <= 0):
@@ -207,6 +215,7 @@ class Sample:
             Positive x, y and z limits in meters. Grid planes extend across
             the domain. Use refine_region for localized isotropic refinement.
         """
+        resolution = _magnitude(resolution, "m")
         self._sample.set_spacing(name, _geometry(values=resolution, name="resolution"))
 
     def add_box(self, *, name: str, origin: ArrayLike, size: ArrayLike) -> None:
@@ -237,6 +246,8 @@ class Sample:
             Converts the corresponding circular chord to an interface spacing.
             This is a refinement target, not a bound on surface error.
         """
+        radius = _magnitude(radius, "m")
+        chord_error = _magnitude(chord_error, "m")
         radius = _geometry(values=radius, name="radius", shape=()).item()
         if chord_error is not None:
             chord_error = _length(value=chord_error)
@@ -281,6 +292,8 @@ class Sample:
         rotation : array_like, shape (3, 3), optional
             Proper rotation of the local z axis into world coordinates.
         """
+        radius = _magnitude(radius, "m")
+        height = _magnitude(height, "m")
         radius = _length(value=radius)
         self._sample.add_solid(
             name,
@@ -396,6 +409,8 @@ class Sample:
             Target spacing and width of the linear transition to global
             spacing in meters. Neighboring cells also split for conformity.
         """
+        resolution = _magnitude(resolution, "m")
+        transition = _magnitude(transition, "m")
         self._sample.refine_region(name, _length(value=resolution), _length(value=transition))
 
     def refine_interface(self, *, name: str, resolution: float, distance: float = 0, transition: float = 0) -> None:
@@ -408,6 +423,9 @@ class Sample:
         resolution, distance, transition : float
             Target spacing, band half-width and outer transition in meters.
         """
+        resolution = _magnitude(resolution, "m")
+        distance = _magnitude(distance, "m")
+        transition = _magnitude(transition, "m")
         self._sample.refine_interface(name, _length(value=resolution), _length(value=distance), _length(value=transition))
 
     def refine_point(self, *, position: ArrayLike, resolution: float, radius: float = 0, transition: float = 0) -> None:
@@ -420,6 +438,9 @@ class Sample:
         resolution, radius, transition : float
             Target spacing, ball radius and outer transition in meters.
         """
+        resolution = _magnitude(resolution, "m")
+        radius = _magnitude(radius, "m")
+        transition = _magnitude(transition, "m")
         self._sample.refine_point(
             _geometry(values=position, name="position"),
             _length(value=resolution),
@@ -450,6 +471,7 @@ class Sample:
             Independent labeled mesh. Interfaces are piecewise planar.
             Features smaller than the local spacing may be missed.
         """
+        resolution = _magnitude(resolution, "m")
         if isinstance(order, bool) or order not in (1, 2):
             raise ValueError("order must be 1 or 2")
         spacing = _real(values=resolution, name="resolution")
@@ -475,6 +497,7 @@ def _rotation(*, rotation: ArrayLike | None) -> np.ndarray:
 
 def _length(*, value: float) -> float:
     """Convert a finite scalar length in meters."""
+    value = _magnitude(value, "m")
     return _geometry(values=value, name="length", shape=()).item()
 
 
@@ -555,7 +578,7 @@ def rectangle_mesh(*, size: ArrayLike, shape: tuple[int, int], workers: int = 1)
     FunctionSpace
         First-order triangular mesh.
     """
-    lengths = _real(values=size, name="size")
+    lengths = _real(values=_magnitude(size, "m"), name="size")
     counts = np.asarray(shape)
     if lengths.shape != (2,) or np.any(lengths <= 0) or counts.shape != (2,) or counts.dtype.kind not in "iu" or np.any(counts < 1):
         raise ValueError("Expected two positive lengths and two subdivision counts")
@@ -594,6 +617,12 @@ def inclusion_mesh(*, size, centers, radii, spacing, targets, max_triangles=2000
         touching or overlapping bounding rectangles and boundary contact
         so the caller can use a Boolean mesher instead.
     """
+    size = _magnitude(size, "m")
+    centers = _magnitude(centers, "m")
+    radii = _magnitude(radii, "m")
+    spacing = _magnitude(spacing, "m")
+    targets = _magnitude(targets, "m")
+    seeds = _magnitude(seeds, "m")
     if type(curved) is not bool:
         raise ValueError("Choose curved geometry on or off.")
     lengths = _real(values=size, name="size")
@@ -663,6 +692,8 @@ def curve_inclusions(*, space, centers, radii) -> FunctionSpace:
         Six-node triangles in the original cell order. Only material interfaces
         move. Unmatched endpoints or invalid mapped elements raise ValueError.
     """
+    centers = _magnitude(centers, "m")
+    radii = _magnitude(radii, "m")
     origins = _real(values=centers, name="centers")
     axes = _real(values=radii, name="radii")
     if space.order != 1 or space.points.shape[1] != 2 or origins.ndim != 2 or origins.shape[1] != 2 or not len(origins) or axes.shape != origins.shape or np.any(axes <= 0) or not np.array_equal(np.unique(space.cell_labels), np.arange(len(axes) + 1)):

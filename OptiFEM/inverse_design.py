@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 from .photonics import PlanarMaxwell
 from .space import SparseMatrix
-from .core.arrays import _real
+from .core.arrays import _magnitude, _real
 
 
 @dataclass(frozen=True)
@@ -52,6 +52,11 @@ class PortOptimizer:
     """
 
     def __init__(self, *, mesh, design, background, material, wavelengths, targets, incident=0, radius=0.0, variations=(0.0,), aggregation="mean"):
+        wavelengths = _magnitude(wavelengths, "m")
+        radius = _magnitude(radius, "m")
+        material = _magnitude(material, "dimensionless")
+        background = _magnitude(background, "dimensionless")
+        variations = _magnitude(variations, "dimensionless")
         mask = np.asarray(design)
         self.mesh = mesh
         self.background = np.broadcast_to(_real(values=background, name="background"), (len(mesh.cells),)).copy()

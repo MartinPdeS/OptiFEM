@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 import numpy as np
+from .core.arrays import _magnitude
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,7 @@ class BlochBands3D:
             or (*permittivity.shape, 3) on the voxel grid
             for exp(-i omega t). Static Gamma modes have no defined E.
         """
+        positions = _magnitude(positions, "m")
         if not (0 <= index < len(self.frequency) and 0 <= band < self.frequency.shape[1]):
             raise ValueError("Choose a valid wavevector and band.")
         frequency = self.frequency[index, band]
@@ -105,6 +107,9 @@ def solve_bloch_3d(*, periods, permittivity, wavevectors, bands: int = 6, cutoff
         Modes sorted independently at each k. A path gap alone cannot
         establish a complete gap over the Brillouin zone.
     """
+    periods = _magnitude(periods, "m")
+    wavevectors = _magnitude(wavevectors, "dimensionless")
+    permittivity = _magnitude(permittivity, "dimensionless")
     if np.iscomplexobj(permittivity) or np.iscomplexobj(periods) or np.iscomplexobj(wavevectors):
         raise ValueError("Only real lattice data and lossless media are supported.")
     lengths = np.asarray(periods, float)

@@ -5,7 +5,7 @@ import numpy as np
 from .forms import AffineElements
 from .mixed import MixedSpace, ConstrainedSystem
 from .space import FunctionSpace, SparseMatrix
-from .core.arrays import _real, _numeric, _workers
+from .core.arrays import _magnitude, _real, _numeric, _workers
 from ._native import ConvergenceError
 
 
@@ -41,6 +41,8 @@ class ElasticSolid:
     """
 
     def __init__(self, *, space: FunctionSpace, young, poisson, clamp: str, method: str = "direct", workers: int = 1, rtol: float = 1e-9):
+        young = _magnitude(young, "Pa")
+        poisson = _magnitude(poisson, "dimensionless")
         if space.cells.shape[1] != 4 or space.points.shape[1] != 3:
             raise ValueError("Expected linear tetrahedra")
         self.space = space
@@ -104,6 +106,11 @@ class ElasticSolid:
         ElasticResult
             SI fields on the original mesh.
         """
+        temperature_change = _magnitude(temperature_change, "K", difference=True)
+        expansion = _magnitude(expansion, "1/K")
+        imposed_strain = _magnitude(imposed_strain, "dimensionless")
+        body_force = _magnitude(body_force, "N/m**3")
+        nodal_force = _magnitude(nodal_force, "N")
         mesh = self.space
         change, alpha = (np.broadcast_to(np.asarray(x, float), (len(mesh.cells),)) for x in (temperature_change, expansion))
         free = (alpha * change)[:, None, None] * np.eye(3)
@@ -127,6 +134,7 @@ class ElasticSolid:
                 raise ValueError("Expected one force vector per node")
             rhs[self.indices] += force
         for face, traction in (tractions or {}).items():
+            traction = _magnitude(traction, "Pa")
             facets = mesh.face_indices(name=face)
             if not len(facets) or np.shape(traction) != (3,) or not np.all(np.isfinite(traction)):
                 raise ValueError("Expected a surface and a finite traction vector")
@@ -192,6 +200,8 @@ class ElasticSolid:
         ElasticResult
             Elastic response with prescribed field and no electrical feedback.
         """
+        electric_field = _magnitude(electric_field, "V/m")
+        piezoelectric = _magnitude(piezoelectric, "m/V")
         field = _real(values=electric_field, name="electric_field")
         tensor = _real(values=piezoelectric, name="piezoelectric")
         count = len(self.space.cells)
@@ -220,6 +230,7 @@ class ElasticSolid:
         tuple
             Frequencies (Hz) and mass-normalized displacement shapes (N,3,count).
         """
+        density = _magnitude(density, "kg/m**3")
         if self.method != "direct":
             raise ValueError("Modes require the direct method")
         n = self.indices.size
@@ -261,6 +272,10 @@ class ElasticSolid:
             Frequency in Hz, mass density in kg/m³ and dimensionless
             structural loss factor. Requires the direct formulation.
         """
+        forces = _magnitude(forces, "N")
+        frequency = _magnitude(frequency, "Hz")
+        density = _magnitude(density, "kg/m**3")
+        loss = _magnitude(loss, "dimensionless")
         force = _numeric(values=forces, name="forces")
         if self.method != "direct" or force.shape != self.space.points.shape or not (0 <= frequency < np.inf and 0 < density < np.inf and 0 <= loss < np.inf):
             raise ValueError("Check load, loss, frequency, density and choose direct elasticity")
@@ -287,6 +302,7 @@ class ElasticSolid:
             Critical factors and displacement shapes (N,3,count) of a
             small direct model. Follower loads are excluded.
         """
+        stress = _magnitude(stress, "Pa")
         sigma = _real(values=stress, name="stress")
         if self.method != "direct" or self.indices.size > 2000 or sigma.shape != (len(self.space.cells), 3, 3) or not np.allclose(sigma, sigma.transpose(0, 2, 1)) or type(count) is not int or count < 1:
             raise ValueError("Use direct elasticity with up to 2000 unknowns and symmetric cell stresses")
@@ -321,6 +337,7 @@ class ElasticSolid:
             Displacement, Cauchy stress, von Mises stress and support
             reactions. Use moderate compressibility to avoid P1 locking.
         """
+        forces = _magnitude(forces, "N")
         force = _real(values=forces, name="forces")
         mesh = self.space
         if force.shape != mesh.points.shape or type(steps) is not int or steps < 1 or type(iterations) is not int or iterations < 1:
@@ -328,6 +345,8 @@ class ElasticSolid:
         areas = mesh.integral_weights(boundary=True)
         if wall is not None:
             normal, offset, penalty = wall
+            offset = _magnitude(offset, "m")
+            penalty = _magnitude(penalty, "Pa/m")
             normal = _real(values=normal, name="normal")
             if normal.shape != (3,) or not np.isclose(normal @ normal, 1) or not np.isfinite(offset) or not 0 < penalty < np.inf or np.max(mesh.points @ normal) > offset:
                 raise ValueError("Check contact data and initial clearance")

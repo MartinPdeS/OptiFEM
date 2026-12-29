@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add open and lossy Maxwell ports, reciprocal and adjoint modes, adaptive eigenmode expansion and hollow-core fiber loss checks.
+- Add reusable sparse solver plans, binary result storage, field comparisons and observable sensitivities.
+- Extend physical unit checks and verify public result fields and the HDF5 layout.
+
 ## [0.39.0] - 2026-12-28
 
 - Add transient flow step doubling, enclosed natural convection, prestressed beam frequencies and filtered elastic and thermal compliance design with directional derivative checks.

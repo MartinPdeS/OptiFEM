@@ -8,7 +8,7 @@ from .mechanics import ElasticSolid, ElasticResult
 from .multiphysics import StaticField, ThermalSolver
 from .scattering import FreeSpaceResult, solve_scattering_3d
 from .space import FunctionSpace
-from .core.arrays import _real, _numeric
+from .core.arrays import _magnitude, _real, _numeric
 
 
 @dataclass(frozen=True)
@@ -67,6 +67,18 @@ def solve_photothermal(
         Cell mask maps physical cells to the full mesh. Defects are maximum
         absolute index and fractional conductivity updates per iteration.
     """
+    wavelength = _magnitude(wavelength, "m")
+    index = _magnitude(index, "dimensionless")
+    pml_depth = _magnitude(pml_depth, "m")
+    conductivity = _magnitude(conductivity, "W/(m*K)")
+    irradiance = _magnitude(irradiance, "W/m**2")
+    bath = _magnitude(bath, "K")
+    thermo_optic = _magnitude(thermo_optic, "1/K")
+    expansion = _magnitude(expansion, "1/K")
+    strain_optic = _magnitude(strain_optic, "dimensionless")
+    young = _magnitude(young, "Pa")
+    poisson = _magnitude(poisson, "dimensionless")
+    thermal_slope = _magnitude(thermal_slope, "1/K")
     if not (0 <= irradiance < np.inf and 0 < bath < np.inf and 0 < tolerance < 1):
         raise ValueError("Check irradiance, bath temperature and coupling tolerance")
     size = len(mesh.cells)

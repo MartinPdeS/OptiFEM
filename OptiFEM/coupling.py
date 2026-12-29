@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from types import MappingProxyType
 import numpy as np
-from .core.arrays import _numeric
+from .core.arrays import _magnitude, _numeric
 from ._native import ConvergenceError
 
 
@@ -139,7 +139,9 @@ class CoupledSystem:
         just those inputs and the receiving field itself. Cycles retain
         declaration order within each strongly connected component.
     units : mapping, optional
-        Output unit string per field. Exact matching, no implicit conversions.
+        Output unit string per field. Dependency labels must match exactly.
+        Pint initial fields and response outputs convert to these units.
+        Callbacks receive and results store numeric magnitudes.
     conservative : sequence of (str, str)
         Directed (producer, receiver) links for volumetric density transfer.
         All producer nodes must lie in the receiver mesh.
@@ -156,6 +158,7 @@ class CoupledSystem:
             raise ValueError("Provide a positive worker count")
         self.workers = workers
         self.dependencies = None
+        self.units = dict(units or {})
         self.stages = tuple((key,) for key in responses)
         if dependencies is not None:
             if set(dependencies) != set(responses) or set(units or {}) != set(responses) or not all(isinstance(v, str) and v for v in units.values()):
@@ -259,7 +262,7 @@ class CoupledSystem:
                 raise ValueError("Supply finite positive tolerances for every field with relative tolerances below one")
         if not (0 < relaxation <= 1 and type(iterations) is int and iterations > 0 and np.isfinite(time) and (dt is None or 0 < dt < np.inf)):
             raise ValueError("Invalid coupled solve controls")
-        frozen = {key: _numeric(values=initial[key], name=key).copy() for key in self.responses}
+        frozen = {key: _numeric(values=_magnitude(initial[key], self.units.get(key)), name=key).copy() for key in self.responses}
         for array in frozen.values():
             if not array.size:
                 raise ValueError("Empty field")
@@ -284,7 +287,12 @@ class CoupledSystem:
 
             def response(key):
                 """Evaluate one block against a fixed stage snapshot."""
-                return _numeric(values=self.responses[key](self._inputs(fields=fields, key=key), previous[key], time, dt), name=key, allow_complex=np.iscomplexobj(fields[key]))
+                value = self.responses[key](self._inputs(fields=fields, key=key), previous[key], time, dt)
+                return _numeric(
+                    values=_magnitude(value, self.units.get(key)),
+                    name=key,
+                    allow_complex=np.iscomplexobj(fields[key]),
+                )
 
             for stage in self.stages:
                 targets = list(pool.map(response, stage)) if pool is not None and len(stage) > 1 else [response(key) for key in stage]

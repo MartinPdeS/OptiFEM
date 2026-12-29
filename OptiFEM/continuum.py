@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 import numpy as np
 from .space import SparseMatrix
-from .core.arrays import _real
+from .core.arrays import _magnitude, _real
 from .forms import AffineElements
 from .mixed import MixedSpace, ConstrainedSystem
 from .evolution import PDEProblem
@@ -38,6 +38,14 @@ class EnthalpyHeat:
     """
 
     def __init__(self, *, mesh, conductivity, capacity, slope=0.0, reference=293.15, latent=0.0, melting=273.15, width=1.0, emissivity=0.0, links=()):
+        conductivity = _magnitude(conductivity, "W/(m*K)")
+        capacity = _magnitude(capacity, "J/(m**3*K)")
+        slope = _magnitude(slope, "1/K")
+        reference = _magnitude(reference, "K")
+        latent = _magnitude(latent, "J/m**3")
+        melting = _magnitude(melting, "K")
+        width = _magnitude(width, "K", difference=True)
+        emissivity = _magnitude(emissivity, "dimensionless")
         if mesh.order != 1 or not np.isfinite([capacity, slope, reference, latent, melting, width]).all() or min(capacity, reference, melting, width) <= 0 or latent < 0 or np.any(_real(values=conductivity, name="conductivity") <= 0):
             raise ValueError("Check positive thermal properties and use P1 cells")
         eps = _real(values=emissivity, name="emissivity")
@@ -55,6 +63,8 @@ class EnthalpyHeat:
         self.stiffness = mesh.stiffness(coefficient=conductivity)
         self.nodes = np.arange(len(mesh.points))
         if len(links):
+            unit = "W/K" if mesh.points.shape[1] == 3 else "W/(m*K)"
+            links = [(i, j, _magnitude(g, unit)) for i, j, g in links]
             ends = _real(values=links, name="links")
             if ends.ndim != 2 or ends.shape[1] != 3 or np.any(ends[:, :2] % 1) or np.any(ends[:, :2] < 0) or np.any(ends[:, :2] >= len(self.nodes)) or np.any(ends[:, 0] == ends[:, 1]) or np.any(ends[:, 2] <= 0):
                 raise ValueError("Supply distinct contact nodes and positive conductance")
@@ -64,6 +74,7 @@ class EnthalpyHeat:
 
     def enthalpy(self, *, temperature):
         """Return volumetric enthalpy (J/m³) up to a common additive constant."""
+        temperature = _magnitude(temperature, "K")
         T = _real(values=temperature, name="temperature")
         d = T - self.reference
         return self.capacity * (d + 0.5 * self.slope * d * d) + 0.5 * self.latent * (1 + np.tanh((T - self.melting) / self.width))
@@ -89,6 +100,11 @@ class EnthalpyHeat:
         PDEState
             Nodal kelvin values and residuals.
         """
+        initial = _magnitude(initial, "K")
+        source = _magnitude(source, "W/m**3")
+        step = _magnitude(step, "s")
+        temperature = _magnitude(temperature, "K")
+        velocity = _magnitude(velocity, "m/s")
         T = np.broadcast_to(_real(values=initial, name="initial"), self.nodes.shape)
         if np.min(T) <= 0 or np.any(_real(values=temperature, name="temperature") <= 0) or (step is not None and not 0 < step < np.inf):
             raise ValueError("Use positive absolute temperatures and step")
@@ -244,6 +260,19 @@ def laminar_flow(
         Pressure pinned at node zero for closed domains. Use low cell Reynolds numbers.
         The pressure stabilization includes the convective residual.
     """
+    viscosity = _magnitude(viscosity, "Pa*s")
+    density = _magnitude(density, "kg/m**3")
+    boundary_velocity = _magnitude(boundary_velocity, "m/s")
+    previous = _magnitude(previous, "m/s")
+    dt = _magnitude(dt, "s")
+    force = _magnitude(force, "N/m**3")
+    temperature = _magnitude(temperature, "K")
+    expansion = _magnitude(expansion, "1/K")
+    gravity = _magnitude(gravity, "m/s**2")
+    reference = _magnitude(reference, "K")
+    previous_points = _magnitude(previous_points, "m")
+    nodal_force = _magnitude(nodal_force, "N" if mesh.points.shape[1] == 3 else "N/m")
+    porous_drag = _magnitude(porous_drag, "Pa*s/m**2")
     if not (0 < viscosity < np.inf and 0 < density < np.inf and 0 < relaxation <= 1 and 0 < tolerance < 1 and type(iterations) is int and iterations > 0):
         raise ValueError("Check fluid properties and iteration controls")
     forms = AffineElements(space=mesh)

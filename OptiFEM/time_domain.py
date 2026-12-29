@@ -1,7 +1,7 @@
 """Periodic 3D electromagnetic Yee grid with time-domain sources."""
 
 import numpy as np
-from .core.arrays import _real
+from .core.arrays import _magnitude, _real
 
 
 def yee_pulse(*, spacing, permittivity, steps, electric=None, current=None, waveform=None, probes=(), stride=1, courant=0.9) -> dict[str, object]:
@@ -39,6 +39,11 @@ def yee_pulse(*, spacing, permittivity, steps, electric=None, current=None, wave
         Magnetic samples lag electric samples by half a step. Boundaries
         wrap in each axis, so outgoing pulses eventually reenter.
     """
+    spacing = _magnitude(spacing, "m")
+    permittivity = _magnitude(permittivity, "dimensionless")
+    electric = _magnitude(electric, "V/m")
+    current = _magnitude(current, "A/m**2")
+    waveform = _magnitude(waveform, "dimensionless")
     epsilon = _real(values=permittivity, name="permittivity")
     if epsilon.ndim == 3:
         epsilon = epsilon[..., None]

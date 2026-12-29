@@ -2,6 +2,7 @@ include README.rst readme.yml
 recursive-include cpp *.cpp
 recursive-include examples *.py
 recursive-include tests *.py
+include tests/public_api.json
 recursive-include validation *.py
 include CMakeLists.txt .clang-format
 recursive-include cpp *.hpp

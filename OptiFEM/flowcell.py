@@ -2,7 +2,7 @@
 
 import numpy as np
 from .continuum import laminar_flow
-from .core.arrays import _real
+from .core.arrays import _magnitude, _real
 from .forms import AffineElements
 from .coupling import _locate
 from .space import FunctionSpace
@@ -55,6 +55,17 @@ def trace_particles(*, mesh, velocity, seeds, duration, steps, diameter=None, vi
         Paths stop at the first exterior edge. A stop time of infinity
         indicates a tracer still in the fluid. The wall absorbs particle centers. Coupling is one-way.
     """
+    velocity = _magnitude(velocity, "m/s")
+    seeds = _magnitude(seeds, "m")
+    duration = _magnitude(duration, "s")
+    diameter = _magnitude(diameter, "m")
+    viscosity = _magnitude(viscosity, "Pa*s")
+    particle_density = _magnitude(particle_density, "kg/m**3")
+    fluid_density = _magnitude(fluid_density, "kg/m**3")
+    gravity = _magnitude(gravity, "m/s**2")
+    temperature = _magnitude(temperature, "K")
+    initial_velocity = _magnitude(initial_velocity, "m/s")
+    force_density = _magnitude(force_density, "N/m**3")
     cells = mesh.cells
     points = mesh.points
     field = _real(values=velocity, name="velocity")
@@ -175,7 +186,7 @@ def trace_particles(*, mesh, velocity, seeds, duration, steps, diameter=None, vi
                 equilibrium += force_density[ids] * (volume[active] / drag[active])[:, None]
             if force is not None:
                 applied = force(time=n * dt, positions=start, indices=active)
-                equilibrium += _real(values=applied, name="particle force") / drag[active, None]
+                equilibrium += _real(values=_magnitude(applied, "N"), name="particle force") / drag[active, None]
             # Exact drag response for the frozen midpoint fluid sample.
             change = (equilibrium - velocities[active]) * relaxation[active, None]
             travel = dt * equilibrium - tau[active, None] * change
@@ -208,6 +219,7 @@ def extrude_channel(*, section, depth, layers=4, grading=1.0) -> FunctionSpace:
         Three tetrahedra per triangle per interval. Holes stay open
         through the full depth. Node indices are layer-major.
     """
+    depth = _magnitude(depth, "m")
     if section.points.shape[1] != 2 or section.cells.shape[1] != 3 or type(layers) is not int or layers < 2 or layers % 2 or not 1 <= grading <= 3 or not 0 < depth < np.inf:
         raise ValueError("Check section, depth, even layer count and wall grading")
     count = len(section.points)
@@ -266,6 +278,13 @@ def turbulent_channel(*, mesh, friction_reynolds, viscosity, density, model="ces
     The Cess closure uses equation 3.1 of "Optimisation and modelling of eddy
     viscosity in the resolvent analysis of turbulent channel flows", JFM.
     """
+    friction_reynolds = _magnitude(friction_reynolds, "dimensionless")
+    viscosity = _magnitude(viscosity, "Pa*s")
+    density = _magnitude(density, "kg/m**3")
+    wall_flux = _magnitude(wall_flux, "W/m**2")
+    heat_capacity = _magnitude(heat_capacity, "J/(kg*K)")
+    conductivity = _magnitude(conductivity, "W/(m*K)")
+    inlet_bulk = _magnitude(inlet_bulk, "K")
     if not 180 <= friction_reynolds <= 5200 or not 0 < viscosity < np.inf or not 0 < density < np.inf:
         raise ValueError("Use friction Reynolds number 180–5200 and positive fluid properties")
     if mesh.points.shape[1] != 2 or mesh.cells.shape[1] != 3:
@@ -362,6 +381,13 @@ def flow_cell(*, mesh, speed, viscosity, density, steps=0, duration=None, wall_t
         scalar frames (K or fraction), pressure drop (Pa) and relative flux defect.
         Constant fluid properties. No feedback from the scalar to momentum.
     """
+    speed = _magnitude(speed, "m/s")
+    viscosity = _magnitude(viscosity, "Pa*s")
+    density = _magnitude(density, "kg/m**3")
+    duration = _magnitude(duration, "s")
+    wall_temperature = _magnitude(wall_temperature, "K")
+    inlet_temperature = _magnitude(inlet_temperature, "K")
+    diffusivity = _magnitude(diffusivity, "m**2/s")
     dim = mesh.points.shape[1]
     if dim not in (2, 3) or mesh.cells.shape[1] != dim + 1:
         raise ValueError("Provide linear fluid elements")
@@ -455,10 +481,15 @@ def focused_flow(*, mesh, sample_rate, sheath_rates, viscosity=1e-3, density=100
         average end pressures and nodal imposed velocity. Each inlet uses
         a product of parabolas normalized by the actual facet quadrature.
     """
+    viscosity = _magnitude(viscosity, "Pa*s")
+    density = _magnitude(density, "kg/m**3")
     points = mesh.points
     dim = points.shape[1]
     if dim not in (2, 3) or mesh.cells.shape[1] != dim + 1:
         raise ValueError("Use linear triangles or tetrahedra")
+    rate_unit = "m**3/s" if mesh.points.shape[1] == 3 else "m**2/s"
+    sample_rate = _magnitude(sample_rate, rate_unit)
+    sheath_rates = _magnitude(sheath_rates, rate_unit)
     rates = _real(values=[sample_rate, *sheath_rates], name="rates")
     if rates.shape != (3,) or rates[0] <= 0 or np.any(rates < 0) or not 0 < ports[0] < ports[1] < 1:
         raise ValueError("Check sample and sheath rates and port extent")
@@ -509,6 +540,7 @@ def crossing_events(*, paths, plane, axis=0) -> dict[str, object]:
         Particle indices, interpolated arrival times (s), positions (m)
         and segment velocities (m/s), sorted by arrival.
     """
+    plane = _magnitude(plane, "m")
     xyz = paths["positions"]
     if not np.isfinite(plane) or not 0 <= axis < xyz.shape[-1]:
         raise ValueError("Invalid detector plane")

@@ -3,7 +3,7 @@
 import numpy as np
 from .space import FunctionSpace
 from .continuum import laminar_flow, FlowClosure
-from .core.arrays import _real
+from .core.arrays import _magnitude, _real
 from ._native import ConvergenceError
 
 
@@ -37,6 +37,15 @@ def droplet_step(*, phase, velocity, size, dt, density, viscosity, tension, thic
         Check convergence in space, time and interface thickness. Periodic
         cells only. No wetting law. Use modest contrasts and resolve the interface.
     """
+    phase = _magnitude(phase, "dimensionless")
+    velocity = _magnitude(velocity, "m/s")
+    size = _magnitude(size, "m")
+    dt = _magnitude(dt, "s")
+    density = _magnitude(density, "kg/m**3")
+    viscosity = _magnitude(viscosity, "Pa*s")
+    tension = _magnitude(tension, "N/m")
+    thickness = _magnitude(thickness, "m")
+    mobility = _magnitude(mobility, "m**2/(Pa*s)")
     phi = _real(values=phase, name="phase")
     speed = _real(values=velocity, name="velocity")
     lengths = _real(values=size, name="size")
@@ -169,6 +178,17 @@ def membrane_step(*, mesh, previous, displacement, speed, dt, density, viscosity
         per free vertex and relative force residual. The perimeter is fixed.
         Small slopes, lumped mass, linear membrane, dense structural solve.
     """
+    previous = _magnitude(previous, "m/s")
+    displacement = _magnitude(displacement, "m")
+    speed = _magnitude(speed, "m/s")
+    dt = _magnitude(dt, "s")
+    density = _magnitude(density, "kg/m**3")
+    viscosity = _magnitude(viscosity, "Pa*s")
+    areal_mass = _magnitude(areal_mass, "kg/m**2")
+    tension = _magnitude(tension, "N/m")
+    pressure = _magnitude(pressure, "Pa")
+    damping = _magnitude(damping, "Pa*s/m")
+    boundary_velocity = _magnitude(boundary_velocity, "m/s")
     if mesh.points.shape[1] != 3 or mesh.order != 1 or not all(0 < v < np.inf for v in (dt, areal_mass, tension)) or not 0 <= damping < np.inf:
         raise ValueError("Use a linear 3D duct and physical membrane properties.")
     faces = mesh.boundary_facets

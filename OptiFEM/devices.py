@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 import numpy as np
-from .core.arrays import _real, _numeric
+from .core.arrays import _magnitude, _real, _numeric
 from .tracking import _assignment
 from .resonator import MaxwellVolume
 from .optimization import DesignResult, optimize_design
@@ -25,10 +25,40 @@ class CompactCircuit:
 
     def evaluate(self, *, frequency):
         """Evaluate dimensionless S on real frequencies in Hz within the fitted band."""
+        frequency = _magnitude(frequency, "Hz")
         f = _real(values=frequency, name="frequency")
         if np.any((f < self.band[0]) | (f > self.band[1])):
             raise ValueError("Stay inside the measured frequency band.")
         return self.direct + np.einsum("...p,pij->...ij", 1 / (f[..., None] - self.poles), self.residues)
+
+    def transient(self, *, time, incident, carrier, initial=None):
+        """Propagate complex port envelopes with exp(-2πi carrier t).
+
+        Each incident row (sqrt W) is held over [time[i], time[i+1]).
+        Return outgoing samples at those instants and the final pole-by-input
+        state for continuation at the same instant and carrier. Use seconds
+        and Hz, keeping occupied sidebands inside the fitted frequency band.
+        The initial state defaults to rest. No periodic wraparound is used.
+        """
+        t = _real(values=_magnitude(time, "s"), name="time")
+        f = _real(values=_magnitude(carrier, "Hz"), name="carrier")
+        a = _numeric(values=_magnitude(incident, "W**0.5"), name="incident")
+        if t.ndim != 1 or not t.size or np.any(np.diff(t) <= 0) or a.shape != (len(t), len(self.direct)):
+            raise ValueError("Supply increasing sample times and one row of incident waves per time")
+        if f.ndim or not self.band[0] <= f <= self.band[1] or np.any(self.poles.imag >= 0):
+            raise ValueError("Require an in-band carrier and decaying poles")
+        shape = (len(self.poles), a.shape[1])
+        state = np.zeros(shape, complex) if initial is None else _numeric(values=initial, name="initial").astype(complex)
+        if state.shape != shape:
+            raise ValueError("Expected one state per pole and input")
+        rate = -2j * np.pi * (self.poles - f)
+        out = (a @ self.direct.T).astype(complex)
+        for i in range(len(t)):
+            if i:
+                step = rate * (t[i] - t[i - 1])
+                state = np.exp(step)[:, None] * state - 2j * np.pi * (np.expm1(step) / rate)[:, None] * a[i - 1]
+            out[i] += np.einsum("pij,pj->i", self.residues, state)
+        return out, state
 
 
 def fit_circuit(*, frequency, scattering, count) -> CompactCircuit:
@@ -49,6 +79,8 @@ def fit_circuit(*, frequency, scattering, count) -> CompactCircuit:
         Joint rational least squares fit. Reject unstable, unresolved or out-of-band
         poles. Check held-out frequencies and passivity before circuit use.
     """
+    frequency = _magnitude(frequency, "Hz")
+    scattering = _magnitude(scattering, "dimensionless")
     f = _real(values=frequency, name="frequency")
     s = _numeric(values=scattering, name="scattering")
     if type(count) is not int or count < 1 or f.ndim != 1 or len(f) < 2 * count + 2 or np.any(f <= 0) or len(np.unique(f)) != len(f):
@@ -108,6 +140,8 @@ def port_sweep(*, mesh, wavelengths, permittivity, axis=2, minimum_overlap=0.7, 
         Power-wave S matrices ordered as at the first wavelength. Reject mode
         count changes. Degenerate subspaces require a separately chosen basis.
     """
+    wavelengths = _magnitude(wavelengths, "m")
+    permittivity = _magnitude(permittivity, "dimensionless")
     values = _real(values=wavelengths, name="wavelength")
     if values.ndim != 1 or not values.size or np.any(values <= 0) or not (np.all(np.diff(values) > 0) or np.all(np.diff(values) < 0)) or not 0 < minimum_overlap <= 1:
         raise ValueError("Use positive monotone wavelengths and a valid overlap limit.")
@@ -198,6 +232,7 @@ def optimize_volume_port(*, mesh, wavelengths, background, regions, initial, bou
         Worst sampled loss is one minus mean port power. The reciprocal
         derivative includes all vector components and internal reflections.
     """
+    wavelengths = _magnitude(wavelengths, "m")
     ids = np.asarray(regions)
     start = _real(values=initial, name="initial")
     band = _real(values=wavelengths, name="wavelengths")

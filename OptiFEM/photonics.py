@@ -3,9 +3,9 @@
 from dataclasses import dataclass
 import numpy as np
 from .forms import AffineElements
-from .core.arrays import _numeric, _real
+from .core.arrays import _magnitude, _numeric, _real
 from .waveguide import Waveguide, WaveguideMesh, ConvergenceStudy, parameter_sweep
-from .maxwell import MaxwellSolver, solve_vector_modes, VectorModes, group_index, dispersion, sweep_vector_modes
+from .maxwell import MaxwellSolver, solve_backward_modes, solve_vector_modes, VectorModes, group_index, dispersion, sweep_vector_modes
 
 __all__ = [
     "ConvergenceStudy",
@@ -21,6 +21,7 @@ __all__ = [
     "drude_lorentz",
     "group_index",
     "parameter_sweep",
+    "solve_backward_modes",
     "solve_vector_modes",
     "sweep_vector_modes",
 ]
@@ -72,6 +73,8 @@ class GuidedPorts:
         Assume unchanged lossless leads and exp(-i omega t). Negative offsets
         remove propagation phase without changing channel power.
         """
+        left = _magnitude(left, "m")
+        right = _magnitude(right, "m")
         if not np.isfinite([left, right]).all() or np.ndim(left) or np.ndim(right):
             raise ValueError("Expected finite scalar offsets in metres.")
         offsets = np.where(np.arange(len(self.beta)) < self.left_count, left, right)
@@ -96,6 +99,7 @@ class PlanarMaxwell:
     """
 
     def __init__(self, *, mesh, permittivity=1, polarization="Ez"):
+        permittivity = _magnitude(permittivity, "dimensionless")
         if mesh.points.shape[1] != 2 or mesh.order != 1 or len(mesh.points) > 1600 or polarization not in ("Ez", "Hz"):
             raise ValueError("Choose Ez or Hz on a P1 triangular mesh with at most 1600 nodes")
         self.mesh = mesh
@@ -137,6 +141,7 @@ class PlanarMaxwell:
             Peak-normalized modes in ascending real frequency. Infinite
             Q denotes no material decay. PEC Hz excludes the static mode.
         """
+        wavevector = _magnitude(wavevector, "1/m")
         points = self.mesh.points
         indices = np.arange(len(points))
         phase = np.ones(len(points))
@@ -220,6 +225,7 @@ class PlanarMaxwell:
             mode carries one W/m of time-averaged power per unit z.
             Evanescent channels enter the radiation operator only.
         """
+        wavelength = _magnitude(wavelength, "m")
         if self._epsilon is None or not 0 < wavelength < np.inf:
             raise ValueError("Choose Ez and a positive vacuum wavelength")
         mesh = self.mesh
@@ -278,6 +284,7 @@ class PlanarMaxwell:
 
     def bands(self, *, wavevectors, count=4):
         """Return sorted frequencies in Hz (samples, count) for (samples, 2) rad/m."""
+        wavevectors = _magnitude(wavevectors, "1/m")
         path = _real(values=wavevectors, name="wavevectors")
         if path.ndim != 2 or path.shape[1] != 2 or not len(path):
             raise ValueError("Provide a nonempty wavevector path")
@@ -303,6 +310,7 @@ def drude_lorentz(*, wavelength, background=1, plasma=0, damping=0, oscillators=
     ndarray
         Complex relative permittivity at each wavelength.
     """
+    wavelength = _magnitude(wavelength, "m")
     wavelength = _real(values=wavelength, name="wavelength")
     if np.any(wavelength <= 0) or not (0 < background < np.inf and 0 <= plasma < np.inf and 0 <= damping < np.inf):
         raise ValueError("Invalid Drude parameters")

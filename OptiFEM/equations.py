@@ -2,6 +2,7 @@
 
 import ast
 import numpy as np
+from .core.arrays import _magnitude
 from .evolution import PDEProblem
 from .space import SparseMatrix
 
@@ -30,6 +31,7 @@ def reaction_diffusion(*, mesh, diffusivity, reaction, rates=None, fields=None, 
     PDEProblem
         Natural zero flux elsewhere. Fixed fields are copied at assembly.
     """
+    diffusivity = _magnitude(diffusivity, "m**2/s")
     if mesh.order != 1 or not np.isfinite(diffusivity).all() or np.any(np.asarray(diffusivity) <= 0):
         raise ValueError("Use linear elements and positive diffusivity.")
     return reaction_system(mesh=mesh, operator=mesh.stiffness(coefficient=diffusivity), mass=mesh.mass(), reactions={"u": reaction}, rates=rates, fields=fields, dofs=dofs, values=values, **options)
@@ -52,7 +54,7 @@ def _compile(*, mesh, reaction, unknowns, rates, fields):
     units.update({key: (1, 0) for key in data})
     for mapping, shape, unit in [(rates or {}, (), (0, -1)), (fields or {}, (count,), dimensionless)]:
         for name, value in mapping.items():
-            array = np.asarray(value)
+            array = np.asarray(_magnitude(value, "1/s" if unit == (0, -1) else "dimensionless"))
             if not isinstance(name, str) or not name.isidentifier() or name in units or array.shape != shape or array.dtype.kind not in "iuf" or not np.isfinite(array).all():
                 raise ValueError("Check coefficient names, shapes and values.")
             units[name] = unit

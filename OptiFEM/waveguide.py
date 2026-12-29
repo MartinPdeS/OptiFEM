@@ -16,7 +16,7 @@ from .maxwell import MaxwellSolver, VectorModes, solve_vector_modes, sweep_vecto
 from . import _native
 from .space import FunctionSpace
 from .meshes import curve_inclusions, inclusion_mesh
-from .core.arrays import _coefficient, _real, _workers
+from .core.arrays import _magnitude, _coefficient, _real, _workers
 
 
 def _material(*, value) -> Material | AnisotropicMaterial | MultiphysicsMaterial:
@@ -41,6 +41,7 @@ class WaveguideMesh:
 
     def refractive_index(self, *, wavelength: float, temperature=None) -> np.ndarray:
         """Return cell indices at a vacuum wavelength in m and optional temperature in K."""
+        wavelength = _magnitude(wavelength, "m")
         if any(isinstance(getattr(model, "optical", model), AnisotropicMaterial) for model in self.models):
             raise ValueError("Tensor materials have no scalar index")
         base = np.array([model(wavelength=wavelength) for model in self.models])[self.labels]
@@ -50,6 +51,7 @@ class WaveguideMesh:
 
     def _index_shift(self, *, temperature):
         """Apply each region's index derivative relative to its reference temperature."""
+        temperature = _magnitude(temperature, "K")
         if isinstance(temperature, StaticField):
             temperature.check_mesh(space=self.space)
             if temperature.kind != "thermal":
@@ -89,6 +91,8 @@ class WaveguideMesh:
             Apply temperature to indices first, then the Pockels perturbation
             to inverse permittivity. All tensor axes are Cartesian lab axes.
         """
+        wavelength = _magnitude(wavelength, "m")
+        electric_field = _magnitude(electric_field, "V/m")
         count = len(self.labels)
         shift = self._index_shift(temperature=temperature) if temperature is not None else np.zeros(count)
         if isinstance(electric_field, StaticField):
@@ -211,6 +215,7 @@ class Waveguide:
     radial_mesh = False
 
     def __init__(self, *, size: ArrayLike, background, resolution: int = 24):
+        size = _magnitude(size, "m")
         lengths = _real(values=size, name="size")
         if lengths.shape != (2,) or np.any(lengths <= 0):
             raise ValueError("Expected two positive lengths")
@@ -228,6 +233,9 @@ class Waveguide:
 
     def add_rectangle(self, *, name: str, width: float, height: float, material, position=(0, 0)):
         """Insert an axis-aligned rectangle with dimensions and center in meters."""
+        width = _magnitude(width, "m")
+        height = _magnitude(height, "m")
+        position = _magnitude(position, "m")
         center = _real(values=position, name="position").copy()
         half = _real(values=[width, height], name="dimensions") / 2
         if center.shape != (2,) or half.shape != (2,) or np.any(half <= 0):
@@ -236,10 +244,14 @@ class Waveguide:
 
     def add_circle(self, *, name: str, radius: float, material, position=(0, 0)):
         """Insert a disk with radius and center in meters."""
+        radius = _magnitude(radius, "m")
+        position = _magnitude(position, "m")
         self.add_ellipse(name=name, radii=(radius, radius), material=material, position=position)
 
     def add_ellipse(self, *, name: str, radii: ArrayLike, material, position=(0, 0)):
         """Insert an axis-aligned ellipse with semiaxes and center in meters."""
+        radii = _magnitude(radii, "m")
+        position = _magnitude(position, "m")
         center = _real(values=position, name="position").copy()
         axes = _real(values=radii, name="radii").copy()
         if center.shape != (2,) or axes.shape != (2,) or np.any(axes <= 0):
@@ -252,6 +264,7 @@ class Waveguide:
 
     def add_polygon(self, *, name: str, vertices: ArrayLike, material):
         """Insert a convex polygon with ordered vertices of shape (N,2) in meters."""
+        vertices = _magnitude(vertices, "m")
         corners = _real(values=vertices, name="vertices").copy()
         if corners.ndim != 2 or corners.shape[1] != 2 or len(corners) < 3:
             raise ValueError("Expected at least three planar vertices")
@@ -336,6 +349,7 @@ class Waveguide:
             Linear triangles with straight interface segments. Refine to resolve
             curvature and narrow gaps. Material overlaps follow insertion order.
         """
+        mesh_wavelength = _magnitude(mesh_wavelength, "m")
         level = self.resolution if resolution is None else resolution
         if isinstance(level, bool) or not isinstance(level, (int, np.integer)) or level < 2:
             raise ValueError("Expected at least two subdivisions")
@@ -530,6 +544,10 @@ class Waveguide:
         """
         if not steps.keys() <= {"wavelength", "bend_radius", "bend_angle", "pml_strength"} or not steps.keys() <= options.keys():
             raise ValueError("Provide nominal continuous solve parameters for all steps")
+        units = {"wavelength": "m", "bend_radius": "m", "bend_angle": "rad", "pml_strength": "dimensionless"}
+        steps = {key: _magnitude(value, units[key]) for key, value in steps.items()}
+        for key in steps:
+            options[key] = _magnitude(options[key], units[key])
         return sensitivity(solve=lambda **values: self.solve(**(options | values)), parameters={key: options[key] for key in steps}, steps=steps)
 
     def optimize_pml(self, *, wavelength: float, target_index: complex, **options) -> PMLResult:
@@ -543,6 +561,7 @@ class Waveguide:
         optimize_pml result. Manual pml_thickness occupies the inside of the box.
         Mirrors restrict all fields and integrals to the retained portion.
         """
+        wavelength = _magnitude(wavelength, "m")
         if pml is not None:
             if pml != "auto" or resolution is not None:
                 raise ValueError("Use pml='auto' with resolutions for automatic optimization")
@@ -555,6 +574,7 @@ class Waveguide:
 
     def sweep(self, *, wavelengths: ArrayLike, target_index: complex, workers: int = 1, **options) -> list[VectorModes]:
         """Track branches on one mesh over increasing vacuum wavelengths (m)."""
+        wavelengths = _magnitude(wavelengths, "m")
         grid = _real(values=wavelengths, name="wavelengths")
         if grid.ndim != 1 or not grid.size:
             raise ValueError("Expected a wavelength vector")
@@ -572,6 +592,9 @@ class Waveguide:
         The angle in radians points toward increasing radius. All cases share
         a mesh, the native Maxwell plan and the same vacuum wavelength in meters.
         """
+        radii = _magnitude(radii, "m")
+        wavelength = _magnitude(wavelength, "m")
+        bend_angle = _magnitude(bend_angle, "rad")
         grid = _real(values=radii, name="radii")
         if grid.ndim != 1 or not grid.size or np.any(grid <= 0):
             raise ValueError("Expected a nonempty vector of positive radii")

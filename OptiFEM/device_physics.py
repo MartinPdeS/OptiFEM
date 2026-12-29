@@ -1,6 +1,7 @@
 """Boundary-driven tetrahedral flow and finite-load tests in SI units."""
 
 import numpy as np
+from .core.arrays import _magnitude
 
 from .continuum import FlowClosure, laminar_flow
 from .mechanics import ElasticSolid
@@ -31,6 +32,11 @@ def flow_volume(*, mesh, inlet, outlet, speed, density, viscosity, model="newton
     accepted(time, defect, solution) is called only on accepted steps.
     Returns final fields and inlet/outlet integrated volume rates in m³/s.
     """
+    speed = _magnitude(speed, "m/s")
+    density = _magnitude(density, "kg/m**3")
+    viscosity = _magnitude(viscosity, "Pa*s")
+    duration = _magnitude(duration, "s")
+    drag = _magnitude(drag, "Pa*s/m**2")
     if inlet == outlet or not 0 < speed < np.inf or not 0 <= duration < np.inf or type(steps) is not int or steps < 1:
         raise ValueError("Check speed, duration, steps and distinct inlet and outlet.")
     if model not in ("newtonian", "mixing_length", "wale", "smagorinsky") or (not duration and steps != 1):
@@ -95,6 +101,9 @@ def loaded_solid(*, mesh, young, poisson, clamp, face, traction, steps, stop=Non
     Returns the solid response, nodal penalty pressure in Pa, integrated
     stop force in N, peak penetration in m and clamp reaction vector in N.
     """
+    young = _magnitude(young, "Pa")
+    poisson = _magnitude(poisson, "dimensionless")
+    traction = _magnitude(traction, "Pa")
     if face == clamp or not np.isfinite(traction):
         raise ValueError("Use finite traction and distinct loaded and fixed faces.")
     normal, area = plane_load(mesh, face)
@@ -125,6 +134,13 @@ def natural_convection(*, mesh, density, viscosity, conductivity, capacity, expa
     Use SI units including volumetric heat capacity in J/(m³ K). The other
     sides are adiabatic. Return flow, nodal kelvin and fixed-point residuals.
     """
+    density = _magnitude(density, "kg/m**3")
+    viscosity = _magnitude(viscosity, "Pa*s")
+    conductivity = _magnitude(conductivity, "W/(m*K)")
+    capacity = _magnitude(capacity, "J/(K*m**3)")
+    expansion = _magnitude(expansion, "1/K")
+    hot = _magnitude(hot, "K")
+    cold = _magnitude(cold, "K")
     from .continuum import EnthalpyHeat
     from ._native import ConvergenceError
 
@@ -161,6 +177,10 @@ def prestressed_solid(*, mesh, young, poisson, clamp, face, traction, density):
     positive buckling multiplier (None without compression), lowest loaded
     frequency (Hz) and unit-peak modal displacement. Small models only.
     """
+    young = _magnitude(young, "Pa")
+    poisson = _magnitude(poisson, "dimensionless")
+    traction = _magnitude(traction, "Pa")
+    density = _magnitude(density, "kg/m**3")
     if len(mesh.points) * 3 > 2000 or not 0 < density < np.inf or face == clamp:
         raise ValueError("Require positive density, distinct faces and at most 2000 displacement unknowns.")
     from .forms import AffineElements

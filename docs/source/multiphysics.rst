@@ -9,6 +9,45 @@ uses a two-dimensional cross section. All values use SI units.
 Start with :doc:`a resistor <gallery/2D/joule_heat>` or
 :doc:`a finite electrode <gallery/2D/patterned_electrode>`.
 
+Working with quantities
+-----------------------
+
+Install the optional ``OptiFEM[units]`` extra to pass Pint quantities
+at the solver interfaces. Plain magnitudes keep their documented SI
+meaning. The following slab has a temperature rise of 50 K.
+
+.. code-block:: python
+
+   import OptiFEM as fem
+   import pint
+
+   u = pint.UnitRegistry()
+   mesh = fem.rectangle_mesh(size=[1, 1] * u.cm, shape=(4, 4))
+   heat = fem.ThermalSolver(mesh=mesh, conductivity=2 * u.W / u.m / u.K)
+   heat.set_temperature(boundary="x_min", temperature=u.Quantity(20, "degC"))
+   heat.set_neumann(boundary="x_max", flux=1 * u.W / u.cm**2)
+   temperature = heat.solve().temperature
+   print(temperature.min(), temperature.max())  # K
+
+Thermal conductivity uses W/(m K), volumetric heat capacity J/(m³ K),
+and volumetric heating W/m³. An imposed heat flux uses W/m² even in
+a planar model. Use kelvin or delta degrees for temperature differences.
+Electrical conductivity uses S/m. Electrostatic permittivity is relative,
+while the planar magnetostatic solver expects absolute permeability in H/m.
+
+Other supported inputs include elastic moduli and tractions in Pa,
+nodal loads in N for solids, dynamic viscosity in Pa s, flow speeds in
+m/s, acoustic frequencies in Hz, carrier mobility in m²/(V s), and
+optical lengths in m. Use integrated nodal forces per depth in N/m
+for planar flow. Reduced Bloch coordinates are dimensionless.
+See :doc:`vector` for dimensioned nodal integration and :doc:`design`
+for numerical derivatives with units.
+
+Solver arrays generally contain SI magnitudes. Explicitly attach their
+documented units before subsequent quantity arithmetic. Low-level assembly
+and arbitrary callback arithmetic have no automatic dimensional inference.
+Keep logarithmic attenuation in the documented numeric dB/m convention.
+
 One mesh for the entire calculation
 -----------------------------------
 

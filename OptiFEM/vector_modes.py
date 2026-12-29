@@ -4,7 +4,31 @@ from dataclasses import dataclass, replace
 import numpy as np
 from numpy.typing import ArrayLike
 from .space import FunctionSpace
-from .core.arrays import _coefficient, _numeric, _real
+from .core.arrays import _magnitude, _coefficient, _numeric, _real
+
+
+@dataclass(frozen=True)
+class ModalDecomposition:
+    """Projection onto unit-power basis modes, one column per incident field.
+
+    Amplitudes have units sqrt(W), projected_power is in W and condition
+    is the spectral condition number of the normalized power Gram matrix.
+    """
+
+    amplitudes: np.ndarray
+    projected_power: np.ndarray
+    condition: float
+
+
+@dataclass(frozen=True)
+class ReciprocalProjection:
+    """Complex coefficients, relative field errors and equilibrated pairing diagnostics."""
+
+    coefficients: np.ndarray
+    electric_error: np.ndarray
+    magnetic_error: np.ndarray
+    condition: float
+    minimum_pairing: float
 
 
 @dataclass(frozen=True)
@@ -284,7 +308,7 @@ class VectorModes:
             Coefficient in 1/(W m). Uses electric intensity and neglects
             vectorial and material-dispersion corrections.
         """
-        coefficients = _coefficient(values=n2, count=len(self.space.cells), name="n2")
+        coefficients = _coefficient(values=_magnitude(n2, "m**2/W"), count=len(self.space.cells), name="n2")
         if region is not None:
             coefficients = coefficients * self._region(region=region)
         weights, electric, _ = self._integration_fields()
@@ -314,8 +338,8 @@ class VectorModes:
             normalized on the sampled aperture. Reflection and impedance
             mismatch are excluded.
         """
-        radius = _real(values=waist, name="waist")
-        origin = _real(values=center, name="center")
+        radius = _real(values=_magnitude(waist, "m"), name="waist")
+        origin = _real(values=_magnitude(center, "m"), name="center")
         if radius.ndim or radius <= 0 or origin.shape != (2,):
             raise ValueError("Expected a positive waist and a two-coordinate center")
         weights, electric, _ = self._integration_fields()
@@ -379,11 +403,13 @@ class VectorModes:
         VectorModes
             Rescaled copy. Requires forward power in every mode.
         """
-        requested = _real(values=power, name="power")
+        requested = _real(values=_magnitude(power, "W"), name="power")
         measured = self.physical_power
-        if requested.ndim or requested <= 0 or np.any(measured <= 0):
+        if requested.ndim or requested <= 0 or not np.isfinite(measured).all() or np.any(measured <= 0):
             raise ValueError("Normalization requires positive forward and requested power")
-        scale = np.sqrt(requested / measured)
+        scale = np.sqrt(requested) / np.sqrt(measured)
+        if not np.isfinite(scale).all() or np.any(scale == 0):
+            raise ValueError("Unrepresentable modal normalization")
         return self._transform(order=np.arange(len(scale)), scale=scale)
 
     def coupling(self, *, other: "VectorModes") -> np.ndarray:
@@ -415,6 +441,112 @@ class VectorModes:
             result += sign * (outgoing_e[:, x].conj().T @ (weights * incident_h[:, y]) + outgoing_h[:, y].conj().T @ (weights * incident_e[:, x]))
         return result
 
+    def decompose(self, *, other: "VectorModes", rcond: float = 1e-10) -> ModalDecomposition:
+        """Resolve forward fields in a possibly nonorthogonal forward basis.
+
+        Parameters
+        ----------
+        other : VectorModes
+            Incident phasors with the same mesh, wavelength, quadrature and
+            physical cells. Each column retains its original physical power.
+        rcond : float
+            Reject a Gram eigenvalue at or below this fraction of the largest.
+
+        Returns
+        -------
+        ModalDecomposition
+            Solve G a = b using the symmetric E/H power product outside
+            absorbing strips. Coefficients refer to unit-power basis fields.
+            Interference contributes to a† G a for nonorthogonal modes.
+            Interpret as a power partition only in a common positive-power
+            forward subspace. This does not solve interface reflection or
+            provide biorthogonal projections for lossy guides.
+        """
+        cutoff = _real(values=rcond, name="rcond")
+        if cutoff.ndim or not 0 < cutoff < 1 or not len(self.effective_indices) or not len(other.effective_indices):
+            raise ValueError("Require nonempty modes and 0 < rcond < 1")
+        gram = self.coupling(other=self)
+        gram = (gram + gram.conj().T) / 2
+        if not np.isfinite(gram).all():
+            raise ValueError("Non-finite modal power matrix")
+        spectrum = np.linalg.eigvalsh(gram)
+        if spectrum[0] <= cutoff * spectrum[-1]:
+            raise ValueError("Modal basis must be independent and positive in the power product")
+        projection = self.coupling(other=other) * np.sqrt(other.physical_power)
+        amplitudes = np.linalg.solve(gram, projection)
+        power = np.sum(amplitudes.conj() * projection, axis=0).real
+        if not np.isfinite(amplitudes).all() or not np.isfinite(power).all():
+            raise ValueError("Non-finite modal projection")
+        return ModalDecomposition(amplitudes, power, float(spectrum[-1] / spectrum[0]))
+
+    def decompose_lossy(self, *, other: "VectorModes", backward: "VectorModes | None" = None, mirror_z: bool = False, rcond: float = 1e-10) -> ReciprocalProjection:
+        """Resolve incident columns by unconjugated Lorentz reciprocity.
+
+        Supply backward test modes of the transposed guide at this frequency,
+        or explicitly select mirror_z for a reciprocal guide invariant under
+        axial reflection. The latter reverses transverse H and longitudinal E.
+        Supply matching physical integration cells and quadrature for every
+        field. Absorber cells are excluded.
+
+        Coefficients multiply the original right fields, with their original
+        scales and phases. They are not independent power fractions. The two
+        residuals are relative weighted L2 errors of reconstructed full fields.
+        A small residual only checks representation on the sampled domain.
+        """
+        cutoff = _real(values=rcond, name="rcond")
+        if cutoff.ndim or not 0 < cutoff < 1:
+            raise ValueError("Require 0 < rcond < 1")
+        if type(mirror_z) is not bool or mirror_z == (backward is not None):
+            raise ValueError("Specify backward modes or explicitly choose mirror_z")
+        left = self if mirror_z else backward
+        count = len(self.effective_indices)
+        if not count or len(left.effective_indices) != count or not len(other.effective_indices):
+            raise ValueError("Require one backward test per basis mode and at least one incident field")
+        weights, electric, magnetic = self._integration_fields()
+        for modes in (left, other):
+            if modes.space is not self.space or modes.wavelength != self.wavelength or not np.array_equal(modes.physical_weights, self.physical_weights):
+                raise ValueError("Match mesh, wavelength and physical domain")
+            if not np.array_equal(weights, modes._integration_fields()[0]):
+                raise ValueError("Match quadrature orders")
+        _, test_e, test_h = left._integration_fields()
+        _, source_e, source_h = other._integration_fields()
+        if mirror_z:
+            test_h = -test_h  # Only transverse test components enter the flux.
+
+        def norm(field):
+            return np.sqrt(weights @ np.sum(abs(field) ** 2, axis=1))
+
+        def scales(e, h):
+            a, b = norm(e[:, :2]), norm(h[:, :2])
+            if not np.all(np.isfinite([a, b])) or np.any(a <= 0) or np.any(b <= 0):
+                raise ValueError("Require finite nonzero transverse fields")
+            return np.sqrt(a) * np.sqrt(b)
+
+        trial_scale = scales(electric, magnetic)
+        test_scale = scales(test_e, test_h)
+
+        def pair(e, h):
+            # Integral of E_test x H_trial - E_trial x H_test, without conjugation.
+            return sum(sign * ((test_e[:, x] / test_scale).T @ (weights[:, None] * h[:, y]) - (test_h[:, y] / test_scale).T @ (weights[:, None] * e[:, x])) for x, y, sign in ((0, 1, 1), (1, 0, -1)))
+
+        matrix = pair(electric / trial_scale, magnetic / trial_scale)
+        rhs = pair(source_e, source_h)
+        if not np.isfinite(matrix).all() or not np.isfinite(rhs).all():
+            raise ValueError("Nonfinite reciprocity projection")
+        singular = np.linalg.svd(matrix, compute_uv=False)
+        if singular[-1] <= cutoff * max(1.0, singular[0]):
+            raise ValueError("Reciprocity matrix is singular or nearly self-orthogonal")
+        coefficients = np.linalg.solve(matrix, rhs) / trial_scale[:, None]
+        errors = []
+        for basis, source in ((electric, source_e), (magnetic, source_h)):
+            size = norm(source)
+            if np.any(size <= 0) or not np.isfinite(size).all():
+                raise ValueError("Require finite nonzero incident E and H fields")
+            errors.append(norm(basis @ coefficients - source) / size)
+        if not np.isfinite(errors).all() or not np.isfinite(coefficients).all():
+            raise ValueError("Nonfinite reconstructed fields")
+        return ReciprocalProjection(coefficients, *errors, float(singular[0] / singular[-1]), float(singular[-1]))
+
     def overlap(self, *, other: "VectorModes") -> np.ndarray:
         """Compare electric fields on a fixed mesh by normalized inner products.
 
@@ -435,5 +567,8 @@ class VectorModes:
         fields = []
         for modes in (self, other):
             data = (modes.electric * weight).reshape(-1, len(modes.effective_indices))
-            fields.append(data / np.linalg.norm(data, axis=0))
+            norm = np.linalg.norm(data, axis=0)
+            if not np.isfinite(norm).all() or np.any(norm == 0):
+                raise ValueError("Tracking requires finite nonzero electric fields")
+            fields.append(data / norm)
         return fields[0].conj().T @ fields[1]

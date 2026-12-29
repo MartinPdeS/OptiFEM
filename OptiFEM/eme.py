@@ -1,11 +1,12 @@
 """Bidirectional eigenmode expansion on a common transverse mesh."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
+from itertools import chain
 from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike
 from .maxwell import VectorModes
-from .core.arrays import _real
+from .core.arrays import _magnitude, _real
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -64,61 +65,134 @@ def eigenmode_expansion(*, sections: Sequence[VectorModes], lengths: ArrayLike) 
         radiation continua are omitted. Check mismatch and mode truncation
         even when the scattering matrix conserves power.
     """
-    lengths = _real(values=lengths, name="lengths")
-    if not sections or lengths.shape != (len(sections),) or np.any(lengths < 0):
-        raise ValueError("Provide one nonnegative length per section")
-    reference = sections[0]
-    wavelength = reference.wavelength
-    left_count = len(reference.effective_indices)
-    mismatch = []
-    reference_weights = previous_e = previous_h = None
-    for number, (section, length) in enumerate(zip(sections, lengths)):
-        if section._boundaries != reference._boundaries:
-            raise ValueError("EME requires matching symmetry classes")
-        if section.wavelength != wavelength or section.physical_cells is not None or not section._eme_compatible:
-            raise ValueError("EME requires a common wavelength and straight z-symmetric sections without PML")
-        indices = section.effective_indices
-        if np.any(indices.real <= 0) or np.any(abs(indices.imag) > 1e-9):
-            raise ValueError("Expected lossless forward propagating modes")
-        if section.space is not reference.space and (not np.array_equal(section.space.cells, reference.space.cells) or not np.array_equal(section.space.points, reference.space.points)):
-            raise ValueError("EME requires identical transverse meshes")
-        weights, electric, magnetic = section.normalized()._integration_fields()
-        if number and (not np.array_equal(weights, reference_weights) or not np.array_equal(reference._interpolation, section._interpolation)):
-            raise ValueError("EME requires identical quadrature")
-        # Tangential fields weighted for the half-power cross product.
-        scale = np.sqrt(weights[:, None, None] / 2)
-        e = (electric[:, :2] * scale).reshape(-1, len(indices))
-        h = (magnetic[:, [1, 0]] * np.array([1, -1])[None, :, None] * scale).reshape(-1, len(indices))
-        identity = np.eye(len(indices))
-        if not np.allclose(h.conj().T @ e, identity, atol=1e-5, rtol=0):
-            raise ValueError("Retained modes must be power orthogonal")
-        phase = np.diag(np.exp(2j * np.pi * indices.real * length / wavelength))
-        if number == 0:
-            reference_weights = weights
-            s11 = s22 = np.zeros_like(phase)
-            s21 = s12 = phase
-        else:
-            # Project E continuity on the left H basis, H continuity on
-            # the right E basis. Backward propagation reverses transverse H.
-            overlap = previous_h.conj().T @ e
-            adjoint = overlap.conj().T
-            left_identity = np.eye(overlap.shape[0])
-            system = np.block([[left_identity, -overlap], [adjoint, identity]])
-            drive = np.block([[-left_identity, overlap], [adjoint, identity]])
-            interface = np.linalg.solve(system, drive)
-            split = len(left_identity)
+    return EMEPlan(sections=sections).solve(lengths=lengths)
+
+
+class EMEPlan:
+    """Precompute interface scattering for repeated length sweeps.
+
+    Supply lossless sections on a common mesh as for eigenmode_expansion.
+    With evanescent=True internal bases can additionally contain decaying
+    modes normalized by reactive flux. Exterior ports must propagate.
+    Higher box modes can approximate radiation only in a finite domain.
+    No PML, material absorption, or continuous radiation spectrum is assumed.
+    """
+
+    def __init__(self, *, sections: Iterable[VectorModes], evanescent: bool = False):
+        iterator = iter(sections)
+        reference = next(iterator, None)
+        if reference is None:
+            raise ValueError("Provide at least one section")
+        reference_weights = previous_e = previous_h = left = None
+        self._indices = []
+        self._interfaces = []
+        self._wavelength = reference.wavelength
+        for number, section in enumerate(chain((reference,), iterator)):
+            if section._boundaries != reference._boundaries or section.wavelength != self._wavelength or section.physical_cells is not None or not section._eme_compatible:
+                raise ValueError("EME requires matching symmetry, wavelength and straight lossless z-symmetric sections without PML")
+            if section.space is not reference.space and (not np.array_equal(section.space.cells, reference.space.cells) or not np.array_equal(section.space.points, reference.space.points)):
+                raise ValueError("EME requires identical transverse meshes")
+            indices = section.effective_indices
+            propagating = (indices.real > 1e-10) & (abs(indices.imag) <= 1e-9)
+            decaying = (abs(indices.real) <= 1e-10) & (indices.imag > 1e-9)
+            if not len(indices) or not np.all(propagating | (decaying & evanescent & (number > 0))):
+                raise ValueError("Expected propagating ports and forward or explicitly enabled decaying internal modes")
+            self._indices.append(np.where(propagating, indices.real, 1j * indices.imag))
+            weights, electric, magnetic = section._integration_fields()
+            if number and (not np.array_equal(weights, reference_weights) or not np.array_equal(reference._interpolation, section._interpolation)):
+                raise ValueError("EME requires identical quadrature")
+            scale = np.sqrt(weights[:, None, None] / 2)
+            e = (electric[:, :2] * scale).reshape(-1, len(indices))
+            h = (magnetic[:, 1::-1] * scale * np.array([1, -1])[None, :, None]).reshape(-1, len(indices))
+            flux = h.conj().T @ e
+            norm = np.sqrt(abs(flux.diagonal()))
+            if not np.all(norm > 0):
+                raise ValueError("Zero modal flux")
+            e /= norm
+            h /= norm
+            gram = flux / norm[:, None] / norm
+            reactive = gram.diagonal().imag
+            expected = np.where(propagating, 1, 1j * np.sign(reactive))
+            if not np.allclose(gram, np.diag(expected), atol=1e-5, rtol=0):
+                raise ValueError("Retained modes must be forward and flux orthogonal")
+            if not number:
+                reference_weights = weights
+            else:
+                overlap = previous_h.conj().T @ e
+                adjoint = overlap.conj().T
+                right = np.diag(expected.conj())
+                system = np.block([[left, -overlap], [adjoint, right]])
+                drive = np.block([[-left, overlap], [adjoint, right]])
+                interface = np.linalg.solve(system, drive)
+                split = len(left)
+                incoming_left, incoming_right = np.split(np.eye(len(interface)), [split])
+                reflected, transmitted = np.split(interface, [split])
+                error = 0.0
+                for first, second, sign in ((previous_e, e, 1), (previous_h, h, -1)):
+                    sums = np.zeros((3, len(interface)))
+                    for start in range(0, len(first), 8192):
+                        block = slice(start, start + 8192)
+                        u = first[block] @ (incoming_left + sign * reflected)
+                        v = second[block] @ (transmitted + sign * incoming_right)
+                        for row, field in zip(sums, (u, v, u - v)):
+                            row += np.sum(abs(field) ** 2, axis=0)
+                    a, b, difference = np.sqrt(sums)
+                    error = max(error, float(np.max(difference / np.maximum(a + b, np.finfo(float).tiny))))
+                self._interfaces.append((interface, error))
+            left = np.diag(expected)
+            previous_e, previous_h = e, h
+
+        if np.any(self._indices[-1].imag):
+            raise ValueError("The final port must propagate")
+
+    def solve(self, *, lengths: ArrayLike) -> EMEResult:
+        """Cascade cached interfaces for nonnegative section lengths in metres."""
+        lengths = _real(values=_magnitude(lengths, "m"), name="lengths")
+        if lengths.shape != (len(self._indices),) or np.any(lengths < 0):
+            raise ValueError("Provide one nonnegative length per section")
+        left_count = len(self._indices[0])
+        mismatch = []
+        for number, (indices, length) in enumerate(zip(self._indices, lengths)):
+            phase = np.diag(np.exp(2j * np.pi * indices * length / self._wavelength))
+            if not number:
+                s11 = s22 = np.zeros_like(phase)
+                s21 = s12 = phase
+                continue
+            interface, error = self._interfaces[number - 1]
+            mismatch.append(error)
+            split = len(s22)
             r, t_back = interface[:split, :split], interface[:split, split:]
             t, r_back = interface[split:, :split], interface[split:, split:]
-            incoming_left, incoming_right = np.split(np.eye(len(interface)), [split])
-            reflected, transmitted = np.split(interface, [split])
-            errors = []
-            for first, second in ((previous_e @ (incoming_left + reflected), e @ (transmitted + incoming_right)), (previous_h @ (incoming_left - reflected), h @ (transmitted - incoming_right))):
-                norm = np.linalg.norm(first, axis=0) + np.linalg.norm(second, axis=0)
-                errors.append(np.max(np.linalg.norm(first - second, axis=0) / np.maximum(norm, np.finfo(float).tiny)))
-            mismatch.append(max(errors))
-            # Redheffer star product eliminates internal counterpropagating waves.
-            forward = np.linalg.solve(left_identity - s22 @ r, np.hstack((s21, s22 @ t_back)))
+            # Eliminate internal reflections without growing exponentials.
+            forward = np.linalg.solve(np.eye(split) - s22 @ r, np.hstack((s21, s22 @ t_back)))
             through, returning = np.split(forward, [left_count], axis=1)
             s11, s12, s21, s22 = (s11 + s12 @ r @ through, s12 @ (t_back + r @ returning) @ phase, phase @ t @ through, phase @ (r_back + t @ returning) @ phase)
-        previous_e, previous_h = e, h
-    return EMEResult(scattering=np.block([[s11, s12], [s21, s22]]), left_count=left_count, mismatch=np.array(mismatch))
+        return EMEResult(scattering=np.block([[s11, s12], [s21, s22]]), left_count=left_count, mismatch=np.array(mismatch))
+
+
+def adaptive_expansion(*, section_at, length: float, tolerance: float = 1e-3, max_sections: int = 64, evanescent: bool = False) -> tuple[EMEResult, dict]:
+    """Double the number of midpoint slices until complex port amplitudes settle.
+
+    section_at(z) returns VectorModes at axial position z in metres. End
+    bases stay fixed. Require two successive maximum absolute changes below
+    tolerance. Return the final result and convergence history. This checks
+    axial discretization only. Refine the transverse basis separately.
+    """
+    length = float(_real(values=_magnitude(length, "m"), name="length").item())
+    if not (length > 0 and 0 < tolerance < 1 and type(max_sections) is int and max_sections >= 4):
+        raise ValueError("Check length, tolerance and section budget")
+    first, last = section_at(0.0), section_at(length)
+    previous = None
+    changes = []
+    count = 1
+    while True:
+        step = length / count
+        plan = EMEPlan(sections=chain((first,), (section_at((i + 0.5) * step) for i in range(count)), (last,)), evanescent=evanescent)
+        result = plan.solve(lengths=[0, *([step] * count), 0])
+        if count > 1:
+            changes.append(float(np.max(abs(result.scattering - previous))))
+        converged = len(changes) >= 2 and max(changes[-2:]) <= tolerance
+        if converged or 2 * count > max_sections:
+            return result, dict(converged=converged, sections=count, changes=changes)
+        previous = result.scattering
+        count *= 2

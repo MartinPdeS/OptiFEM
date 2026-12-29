@@ -1,7 +1,7 @@
 """Single-mode nonlinear propagation in retarded time."""
 
 import numpy as np
-from .core.arrays import _numeric, _real
+from .core.arrays import _magnitude, _numeric, _real
 
 
 def propagate_envelope(*, pulse, interval, length, steps, dispersion, nonlinearity, gain=0.0, delayed=0.0, response=None) -> np.ndarray:
@@ -32,6 +32,13 @@ def propagate_envelope(*, pulse, interval, length, steps, dispersion, nonlineari
     ndarray
         Output field in sqrt(W). Widen the time window to check wraparound.
     """
+    pulse = _magnitude(pulse, "W**0.5")
+    interval = _magnitude(interval, "s")
+    length = _magnitude(length, "m")
+    dispersion = _magnitude(dispersion, "s**2/m")
+    nonlinearity = _magnitude(nonlinearity, "1/(W*m)")
+    gain = _magnitude(gain, "1/m")
+    delayed = _magnitude(delayed, "dimensionless")
     field = _numeric(values=pulse, name="pulse")
     parameters = _real(values=[interval, length, dispersion, nonlinearity, gain, delayed], name="coefficients")
     if parameters.shape != (6,) or field.ndim != 1 or len(field) < 2 or min(interval, length) <= 0 or type(steps) is not int or steps < 1 or not 0 <= delayed <= 1:

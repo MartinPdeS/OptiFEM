@@ -4,7 +4,7 @@ from copy import copy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 import numpy as np
-from .core.arrays import _real
+from .core.arrays import _magnitude, _real
 from .tracking import track_modes
 from .fullwave import sweep_maxwell_3d
 from .meshes import box_mesh
@@ -109,6 +109,8 @@ def verify_modes(
         Two consecutive mesh comparisons and every enabled boundary and order
         check must pass. These are sensitivity tests, not certified error bounds.
     """
+    wavelength = _magnitude(wavelength, "m")
+    target_index = _magnitude(target_index, "dimensionless")
     levels = tuple(resolutions) if resolutions is not None else (guide.resolution, int(np.ceil(1.5 * guide.resolution)), 2 * guide.resolution)
     if len(levels) < 3 or any(isinstance(n, bool) or not isinstance(n, (int, np.integer)) or n < 2 for n in levels) or np.any(np.diff(levels) <= 0):
         raise ValueError("Provide at least three increasing integer resolutions")
@@ -204,6 +206,8 @@ def verify_ports(*, size, wavelengths, shapes, material=None, tolerance=0.01, **
         Final port results, level history, warnings and passed flag.
         A small empirical change cannot prove continuum accuracy.
     """
+    size = _magnitude(size, "m")
+    wavelengths = _magnitude(wavelengths, "m")
     grids = np.asarray(list(shapes))
     if grids.ndim != 2 or grids.shape[1] != 3 or len(grids) < 3 or grids.dtype.kind not in "iu" or np.any(grids < 2) or np.any(grids[1:] <= grids[:-1]):
         raise ValueError("Provide at least three grids increasing along all axes.")
@@ -263,6 +267,11 @@ def verify_scattering(*, wavelength, material, size, spacing, pml_depth, toleran
         thicker layers and a larger physical domain. These are sensitivity
         tests, not certified error bounds. Geometry is sampled at cell centers.
     """
+    wavelength = _magnitude(wavelength, "m")
+    spacing = _magnitude(spacing, "m")
+    size = _magnitude(size, "m")
+    pml_depth = _magnitude(pml_depth, "m")
+    absolute = _magnitude(absolute, "m**2")
     from .space import FunctionSpace
     from .scattering import solve_scattering_3d
 

@@ -4,7 +4,7 @@ import numpy as np
 from .forms import AffineElements
 from .mixed import ConstrainedSystem
 from .space import FunctionSpace
-from .core.arrays import _real
+from .core.arrays import _magnitude, _real
 from ._native import ConvergenceError
 
 
@@ -30,6 +30,10 @@ def acoustic_pressure(*, space: FunctionSpace, frequency: float, speed: float, d
     ndarray
         Complex nodal pressure in Pa.
     """
+    frequency = _magnitude(frequency, "Hz")
+    speed = _magnitude(speed, "m/s")
+    pressure = _magnitude(pressure, "Pa")
+    loss = _magnitude(loss, "dimensionless")
     if not np.all(np.isfinite([frequency, speed, loss, pressure])) or frequency <= 0 or speed <= 0 or loss < 0:
         raise ValueError("Require finite pressure, positive frequency and speed, and nonnegative loss")
     nodes = np.unique(space.boundary_facets[space.face_indices(name=drive)])
@@ -59,6 +63,8 @@ def magnetostatic_2d(*, space: FunctionSpace, permeability, current_density, gro
     tuple
         Nodal axial potential (T m) and cell flux density (T) with shape (cells,2).
     """
+    permeability = _magnitude(permeability, "H/m")
+    current_density = _magnitude(current_density, "A/m**2")
     if space.points.shape[1] != 2 or space.cells.shape[1] != 3:
         raise ValueError("Expected linear triangles")
     mu = np.broadcast_to(_real(values=permeability, name="permeability"), (len(space.cells),))
@@ -101,6 +107,8 @@ def acoustic_resonance(*, space, speed, target, tolerance=1e-8, iterations=80) -
         magnitude, and relative residual. A repeated eigenspace can yield
         any linear combination. Check mesh convergence independently.
     """
+    speed = _magnitude(speed, "m/s")
+    target = _magnitude(target, "Hz")
     if not (0 < speed < np.inf and 0 < target < np.inf and 0 < tolerance < 1 and type(iterations) is int and iterations > 0):
         raise ValueError("Check shift, sound speed and iteration controls")
     stiffness = space.stiffness()

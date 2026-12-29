@@ -6,7 +6,7 @@ from .mixed import ConstrainedSystem
 from .forms import AffineElements
 from .space import FunctionSpace
 from .coupling import _locate
-from .core.arrays import _real
+from .core.arrays import _magnitude, _real
 from .interfaces import droplet_step, membrane_step
 from .continuum import FlowClosure, FlowResult, laminar_flow
 from .flowcell import turbulent_channel, extrude_channel, focused_flow, crossing_events, trace_particles, flow_cell
@@ -66,6 +66,18 @@ def suspension_step(*, mesh, previous, positions, velocities, diameter, particle
         no lubrication, wall collisions or finite-volume exclusion. Centers
         must remain inside the domain. Contact candidates come from adjacent diameter-wide bins.
     """
+    previous = _magnitude(previous, "m/s")
+    positions = _magnitude(positions, "m")
+    velocities = _magnitude(velocities, "m/s")
+    diameter = _magnitude(diameter, "m")
+    particle_density = _magnitude(particle_density, "kg/m**3")
+    stiffness = _magnitude(stiffness, "N/m")
+    dt = _magnitude(dt, "s")
+    viscosity = _magnitude(viscosity, "Pa*s")
+    density = _magnitude(density, "kg/m**3")
+    boundary_velocity = _magnitude(boundary_velocity, "m/s")
+    temperature = _magnitude(temperature, "K")
+    external_force = _magnitude(external_force, "N")
     centers = _real(values=positions, name="particle positions")
     speed = _real(values=velocities, name="particle velocity")
     fluid = _real(values=previous, name="previous flow")
@@ -141,6 +153,16 @@ def sliding_wall_step(*, mesh, previous, dt, viscosity, density, wall, direction
         Backward Euler displacement, velocity, fluid force and flow solution.
         Single tangential mode on fixed geometry, without normal motion.
     """
+    previous = _magnitude(previous, "m/s")
+    dt = _magnitude(dt, "s")
+    viscosity = _magnitude(viscosity, "Pa*s")
+    density = _magnitude(density, "kg/m**3")
+    mass = _magnitude(mass, "kg")
+    stiffness = _magnitude(stiffness, "N/m")
+    damping = _magnitude(damping, "N*s/m")
+    displacement = _magnitude(displacement, "m")
+    speed = _magnitude(speed, "m/s")
+    drive = _magnitude(drive, "N")
     tangent = _real(values=direction, name="wall direction")
     if mesh.points.shape[1] != 3 or wall not in ("x_min", "x_max", "y_min", "y_max", "z_min", "z_max") or tangent.shape != (3,) or not np.isclose(np.linalg.norm(tangent), 1) or abs(tangent["xyz".index(wall[0])]) > 1e-12:
         raise ValueError("Choose a planar wall and a unit tangent.")
@@ -191,6 +213,17 @@ def compliant_channel_step(*, mesh, previous, dt, viscosity, density, mode, mass
         Uses one prescribed elastic mode and linear mesh motion. Check remote
         surface clearance independently. Connectivity must stay unchanged.
     """
+    previous = _magnitude(previous, "m/s")
+    dt = _magnitude(dt, "s")
+    viscosity = _magnitude(viscosity, "Pa*s")
+    density = _magnitude(density, "kg/m**3")
+    mass = _magnitude(mass, "kg")
+    stiffness = _magnitude(stiffness, "N/m")
+    damping = _magnitude(damping, "N*s/m")
+    displacement = _magnitude(displacement, "m")
+    speed = _magnitude(speed, "m/s")
+    drive = _magnitude(drive, "N")
+    boundary_velocity = _magnitude(boundary_velocity, "m/s")
     shape = _real(values=mode, name="elastic mode")
     if mesh.points.shape[1] != 3 or mesh.order != 1 or shape.shape != mesh.points.shape:
         raise ValueError("Provide a 3D wall mode on the linear reference mesh.")
@@ -251,6 +284,15 @@ def particle_force(*, diameter, positions, acoustic_energy=0.0, contrast=0.0, wa
         Force (N, dimension) in newtons. Rayleigh and dipole approximations,
         ignoring streaming, interfaces and particle-induced field changes.
     """
+    diameter = _magnitude(diameter, "m")
+    positions = _magnitude(positions, "m")
+    acoustic_energy = _magnitude(acoustic_energy, "J/m**3")
+    contrast = _magnitude(contrast, "dimensionless")
+    wavelength = _magnitude(wavelength, "m")
+    origin = _magnitude(origin, "m")
+    field_gradient = _magnitude(field_gradient, "V**2/m**3")
+    permittivity = _magnitude(permittivity, "F/m")
+    factor = _magnitude(factor, "dimensionless")
     points = _real(values=positions, name="positions")
     if points.ndim != 2 or points.shape[1] not in (2, 3) or not np.isfinite([acoustic_energy, contrast, origin, permittivity, factor]).all() or acoustic_energy < 0:
         raise ValueError("Check positions and forcing parameters.")
@@ -292,6 +334,13 @@ def particle_force_density(*, mesh, pressure=None, density=1000, sound_speed=150
         Force density (cells, dimension) in N/m³. The dipole approximation
         omits streaming and field feedback. Refine near sharp electrodes.
     """
+    pressure = _magnitude(pressure, "Pa")
+    density = _magnitude(density, "kg/m**3")
+    sound_speed = _magnitude(sound_speed, "m/s")
+    compressibility_contrast = _magnitude(compressibility_contrast, "dimensionless")
+    voltage = _magnitude(voltage, "V")
+    permittivity = _magnitude(permittivity, "F/m")
+    factor = _magnitude(factor, "dimensionless")
     if pressure is None and voltage is None:
         raise ValueError("Provide a pressure or voltage field.")
     elements = AffineElements(space=mesh)
@@ -340,6 +389,13 @@ def sst_step(*, mesh, velocity, kinetic, omega, distance, density, viscosity, dt
         for laminar_flow. First-order segregated transport with streamline
         diffusion. Examine positivity and time-step convergence before use.
     """
+    velocity = _magnitude(velocity, "m/s")
+    kinetic = _magnitude(kinetic, "m**2/s**2")
+    omega = _magnitude(omega, "1/s")
+    distance = _magnitude(distance, "m")
+    density = _magnitude(density, "kg/m**3")
+    viscosity = _magnitude(viscosity, "Pa*s")
+    dt = _magnitude(dt, "s")
     fields = [_real(values=v, name="SST field") for v in (velocity, kinetic, omega, distance)]
     flow, energy, rate, wall = fields
     n = len(mesh.points)
@@ -405,6 +461,17 @@ def modal_wall_step(*, mesh, modes, previous, mass, stiffness, damping, displace
         Updated mesh, flow, coordinates, velocities, projected fluid forces
         and relative force imbalance. Uses fixed linear structural modes.
     """
+    previous = _magnitude(previous, "m/s")
+    dt = _magnitude(dt, "s")
+    viscosity = _magnitude(viscosity, "Pa*s")
+    density = _magnitude(density, "kg/m**3")
+    mass = _magnitude(mass, "kg")
+    stiffness = _magnitude(stiffness, "N/m")
+    damping = _magnitude(damping, "N*s/m")
+    displacement = _magnitude(displacement, "m")
+    speed = _magnitude(speed, "m/s")
+    drive = _magnitude(drive, "N")
+    boundary_velocity = _magnitude(boundary_velocity, "m/s")
     shapes = _real(values=modes, name="wall modes")
     if shapes.ndim != 3 or shapes.shape[1:] != mesh.points.shape or mesh.points.shape[1] != 3 or not len(shapes) or not 0 < dt < np.inf:
         raise ValueError("Use 3D mode extensions and a positive time step.")
