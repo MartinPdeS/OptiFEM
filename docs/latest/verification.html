@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Numerical verification &#8212; OptiFEM 0.39.1 documentation</title>
+    <title>Numerical verification &#8212; OptiFEM 0.39.2 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel=preload as=script href="_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="_static/documentation_options.js?v=c0ed705d"></script>
+    <script src="_static/documentation_options.js?v=e05ceab6"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.2';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.1" />
+  <meta name="docsearch:version" content="0.39.2" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -962,7 +962,8 @@ hardware and the latter excludes solver workspace.</p>
 <td><p>Exterior plane with zero displacement.</p></td>
 </tr>
 <tr class="row-even"><td><p><strong>method</strong> (<em>str</em>)</p></td>
-<td><p>“direct” for static or modal analysis, “cg” for matrix-free statics.</p></td>
+<td><p>“direct” for static or modal analysis, “cg” for matrix-free statics.
+Use “nonlinear” to skip the small-strain factorization and allow P2 tetrahedra.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>workers</strong> (<em>int</em>)</p></td>
 <td><p>Native threads for matrix-free element products.</p></td>
@@ -1162,7 +1163,7 @@ small direct model. Follower loads are excluded.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.ElasticSolid.finite_strain">
-<span class="sig-name descname"><span class="pre">finite_strain</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">forces</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wall</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">steps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/mechanics.html#ElasticSolid.finite_strain"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.ElasticSolid.finite_strain" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">finite_strain</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">forces</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wall</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">steps</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">iterations</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">30</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">continuation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">history</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">linear_solver</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'direct'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stability</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/mechanics.html#ElasticSolid.finite_strain"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.ElasticSolid.finite_strain" title="Link to this definition">#</a></dt>
 <dd><p>Compressible neo-Hookean equilibrium with optional plane contact.</p>
 <dl class="field-list">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1182,10 +1183,30 @@ must satisfy normal dot position &lt;= offset. The frictionless
 penalty permits finite penetration.</p></td>
 </tr>
 <tr class="row-even"><td><p><strong>steps</strong> (<em>int</em>)</p></td>
-<td><p>Load increments and Newton iterations per increment.</p></td>
+<td><p>Initial increment count and nominal Newton budget. Improving solves
+may use up to twice this budget. Failed steps are cut back.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>iterations</strong> (<em>int</em>)</p></td>
-<td><p>Load increments and Newton iterations per increment.</p></td>
+<td><p>Initial increment count and nominal Newton budget. Improving solves
+may use up to twice this budget. Failed steps are cut back.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>continuation</strong> (<em>{&quot;auto&quot;</em><em>, </em><em>&quot;load&quot;</em><em>, </em><em>&quot;arc&quot;}</em>)</p></td>
+<td><p>Automatic pseudo-arclength recovery, adaptive load control, or
+pseudo-arclength after the first equilibrium. Only a converged
+full-load state is returned. Equilibrium does not imply stability.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>history</strong> (<em>list</em><em>, </em><em>optional</em>)</p></td>
+<td><p>Append each attempt with load fraction, acceptance, damping and
+residual norms relative to the full free-node force norm.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>linear_solver</strong> (<em>{&quot;direct&quot;</em><em>, </em><em>&quot;gmres&quot;}</em>)</p></td>
+<td><p>Sparse LU or restarted GMRES with overlapping Schwarz subdomains.
+GMRES requires SciPy.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>stability</strong> (<em>bool</em>)</p></td>
+<td><p>Record the smallest constrained tangent eigenvalue (N/m) at
+each equilibrium. Requires history and SciPy. Compare signs
+on a fixed mesh. The magnitude depends on nodal scaling.</p></td>
 </tr>
 </tbody>
 </table>
