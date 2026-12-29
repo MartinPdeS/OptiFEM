@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.39.1] - 2026-12-29
+
 - Add open and lossy Maxwell ports, reciprocal and adjoint modes, adaptive eigenmode expansion and hollow-core fiber loss checks.
 - Add reusable sparse solver plans, binary result storage, field comparisons and observable sensitivities.
 - Extend physical unit checks and verify public result fields and the HDF5 layout.
@@ -327,7 +329,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.1...HEAD
+[0.39.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.1
 [0.39.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.0
 [0.38.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.38.0
 [0.37.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.37.0
