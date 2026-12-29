@@ -423,7 +423,7 @@
   ],
   "Scattering3D.port_power": "read-only",
   "SchwarzSolver": "class (*, matrix, partitions, overlap=1, comm=None, coarse=False)",
-  "SchwarzSolver.solve": "(self, *, rhs, rtol=1e-09, limit=500, initial=None)",
+  "SchwarzSolver.solve": "(self, *, rhs, rtol=1e-09, limit=500, initial=None, callback=None)",
   "SensitivityResult": "class (*, effective_indices, loss_db_per_m, effective_area, index_change, confidence, connectivity_changed)",
   "SensitivityResult.__fields__": [
     "effective_indices",

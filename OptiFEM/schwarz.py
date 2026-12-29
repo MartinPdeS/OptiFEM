@@ -79,7 +79,7 @@ class SchwarzSolver:
         load = np.bincount(self.labels, weights=residual)
         return self.coarse.solve(load[:, None], _EMPTY)[0][self.labels, 0]
 
-    def solve(self, *, rhs, rtol=1e-9, limit=500, initial=None):
+    def solve(self, *, rhs, rtol=1e-9, limit=500, initial=None, callback=None):
         """Return the solution and measured relative residual history.
 
         Parameters
@@ -93,6 +93,8 @@ class SchwarzSolver:
             Relative Euclidean residual threshold.
         limit : int
             Maximum number of iterations.
+        callback : callable, optional
+            Receive each relative residual in column order, including the initial value.
 
         Returns
         -------
@@ -111,7 +113,7 @@ class SchwarzSolver:
                 start = None if guess is None else guess[:, j]
                 if guess is None and basis:
                     start = sum((q @ b) * q for q, _ in basis)
-                solution, history = self.solve(rhs=b, initial=start, rtol=rtol, limit=limit)
+                solution, history = self.solve(rhs=b, initial=start, rtol=rtol, limit=limit, callback=callback)
                 result[:, j] = solution
                 histories.append(history)
                 if guess is not None or j == load.shape[1] - 1 or len(history) == 1:
@@ -134,6 +136,8 @@ class SchwarzSolver:
             raise ValueError("Check load, initial guess and stopping criteria")
         norm = np.linalg.norm(load)
         if not norm:
+            if callback is not None:
+                callback(0.0)
             return np.zeros_like(load), (0.0,)
         history = []
         direction = np.zeros_like(load)
@@ -141,6 +145,8 @@ class SchwarzSolver:
         for step in range(limit + 1):
             residual = load - self.matrix @ x
             history.append(float(np.linalg.norm(residual) / norm))
+            if callback is not None:
+                callback(history[-1])
             if history[-1] <= rtol:
                 return x, tuple(history)
             if step == limit:

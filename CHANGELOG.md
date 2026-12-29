@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Stream true relative residuals from Schwarz solves through an optional callback, including recycled columns and zero loads.
+
 ## [0.39.2] - 2026-12-29
 
 - Solve finite-strain solids with linear or quadratic tetrahedra, adaptive load increments and pseudo-arclength continuation. Record Newton residuals, damping and peak displacement along the load path.

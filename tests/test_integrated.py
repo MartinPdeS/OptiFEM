@@ -133,7 +133,9 @@ def test_recycled_columns():
     first, second = np.sin(7 * x) + y, x * y
     exact = np.column_stack([first, second, first, 3 * first - second, x * 0])
     rhs = a @ exact
-    solution, history = solver.solve(rhs=rhs, rtol=1e-9)
+    progress = []
+    solution, history = solver.solve(rhs=rhs, rtol=1e-9, callback=progress.append)
+    assert progress == [value for trace in history for value in trace]
     np.testing.assert_allclose(solution, exact, atol=1e-7, rtol=0)
     assert len(history[2]) <= 2 and len(history[3]) < len(history[0])
     assert history[4] == (0.0,)
