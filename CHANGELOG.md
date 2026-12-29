@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.39.2] - 2026-12-29
+
 - Solve finite-strain solids with linear or quadratic tetrahedra, adaptive load increments and pseudo-arclength continuation. Record Newton residuals, damping and peak displacement along the load path.
 - Use SciPy for Schwarz-preconditioned GMRES with a linear coarse space for quadratic displacement fields, or monitor the smallest constrained tangent stiffness eigenvalue at each equilibrium.
 - Compute traction jumps across interior faces to guide local mesh refinement.
@@ -333,7 +335,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.1...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.2...HEAD
+[0.39.2]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.2
 [0.39.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.1
 [0.39.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.0
 [0.38.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.38.0
