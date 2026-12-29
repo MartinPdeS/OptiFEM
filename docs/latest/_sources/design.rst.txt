@@ -108,6 +108,54 @@ to the nominal modes by electric field overlap. Inspect ``confidence``,
 small differences. Repeat the study at finer resolution. A high subspace
 confidence at a degeneracy cannot establish an individual mode derivative.
 
+Derivatives of named observables
+--------------------------------
+
+Use ``observable_sensitivity`` with a deterministic callback returning
+named scalar, complex or fixed-shape array measurements. This example
+uses the optional Pint dependency. A conductor with area 1 cm² and
+length 2 cm has conductance 0.02 S at the specified conductivity.
+
+.. code-block:: python
+
+   import OptiFEM as fem
+   import pint
+
+   u = pint.UnitRegistry()
+   mesh = fem.box_mesh(size=[2, 1, 1] * u.cm, shape=(4, 2, 2))
+
+   def measure(voltage, conductivity):
+       conductor = fem.CurrentSolver(mesh=mesh, conductivity=conductivity)
+       conductor.set_voltage(boundary="x_min", voltage=0)
+       conductor.set_voltage(boundary="x_max", voltage=voltage)
+       solution = conductor.solve()
+       return {"power": solution.dissipated_power * u.W}
+
+   study = fem.observable_sensitivity(
+       evaluate=measure,
+       parameters={"voltage": 2 * u.V, "conductivity": 4 * u.S / u.m},
+       steps={"voltage": 10 * u.mV, "conductivity": 0.1 * u.S / u.m},
+       bounds={"voltage": (2 * u.V, None)},
+   )
+   print(study.derivatives["voltage"]["power"].to("A"))
+   print(study.change["voltage"]["power"], study.scheme, study.evaluations)
+
+At 2 V the derivative of Joule power with respect to voltage is
+0.08 W/V. A lower bound at the nominal voltage selects forward
+differences. Conductivity uses centered differences. The calculation
+requires eight evaluations, including the shared nominal solve.
+
+Each derivative uses step h/2. The ``change`` entry reports its absolute
+difference from the estimate at h. Repeat with different steps and
+meshes to assess truncation and solver noise. A one-sided stencil needs
+room for two full steps. Choose positive perturbations in compatible
+units, using temperature differences for temperature steps.
+
+A callback must return consistent observables, dimensions and shapes.
+It owns mode tracking, interpolation onto common locations and any
+phase alignment. Use ``sensitivity`` for the tracked optical quantities
+described above. The general callback path uses finite differences.
+
 Automatic absorbing layers
 -----------------------------
 

@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.scattering &#8212; OptiFEM 0.39.0 documentation</title>
+    <title>OptiFEM.scattering &#8212; OptiFEM 0.39.1 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=69ad043b"></script>
+    <script src="../../_static/documentation_options.js?v=c0ed705d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.0" />
+  <meta name="docsearch:version" content="0.39.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -520,7 +520,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">itertools</span><span class="w"> </span><span class="kn">import</span> <span class="n">combinations</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.space</span><span class="w"> </span><span class="kn">import</span> <span class="n">FunctionSpace</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_workers</span><span class="p">,</span> <span class="n">_numeric</span><span class="p">,</span> <span class="n">_real</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_magnitude</span><span class="p">,</span> <span class="n">_workers</span><span class="p">,</span> <span class="n">_numeric</span><span class="p">,</span> <span class="n">_real</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._edge_system</span><span class="w"> </span><span class="kn">import</span> <span class="n">assemble_elements</span><span class="p">,</span> <span class="n">solve_edges</span>
 
 
@@ -599,6 +599,7 @@
 <span class="sd">            Torque in N m, positive by the right-hand rule. Increase</span>
 <span class="sd">            angular_order until the outgoing azimuthal spectrum is resolved.</span>
 <span class="sd">        """</span>
+        <span class="n">irradiance</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">irradiance</span><span class="p">,</span> <span class="s2">"W/m**2"</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">irradiance</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected finite nonnegative irradiance in W/m²."</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">angular_extinction</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">wavelength</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
@@ -635,6 +636,7 @@
 <span class="sd">            host. Check extinction against scattering plus absorption and</span>
 <span class="sd">            refine angular quadrature before interpreting small components.</span>
 <span class="sd">        """</span>
+        <span class="n">irradiance</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">irradiance</span><span class="p">,</span> <span class="s2">"W/m**2"</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">irradiance</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected finite nonnegative irradiance in W/m²."</span><span class="p">)</span>
         <span class="n">angular_power</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">weights</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">amplitude</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
@@ -666,6 +668,9 @@
 <span class="sd">    ndarray</span>
 <span class="sd">        Complex transverse amplitudes (M, 3) in metres multiplying exp(ikr)/r.</span>
 <span class="sd">    """</span>
+    <span class="n">locations</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">locations</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+    <span class="n">wavelength</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">wavelength</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+    <span class="n">background_index</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">background_index</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">)</span>
     <span class="n">sites</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">locations</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"locations"</span><span class="p">)</span>
     <span class="n">rays</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">directions</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"directions"</span><span class="p">)</span>
     <span class="n">source</span> <span class="o">=</span> <span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">moments</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"moments"</span><span class="p">)</span>
@@ -836,6 +841,10 @@
 <span class="sd">        Centroid fields, far field and independent energy diagnostics.</span>
 <span class="sd">        Refine mesh, shell and angular quadrature to check convergence.</span>
 <span class="sd">    """</span>
+    <span class="n">wavelength</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">wavelength</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+    <span class="n">permittivity</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">permittivity</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">)</span>
+    <span class="n">pml_depth</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">pml_depth</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+    <span class="n">background_index</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">background_index</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">)</span>
     <span class="n">workers</span> <span class="o">=</span> <span class="n">_workers</span><span class="p">(</span><span class="n">workers</span><span class="o">=</span><span class="n">workers</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">order</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">angular_order</span><span class="p">,</span> <span class="nb">int</span><span class="p">)</span> <span class="ow">or</span> <span class="n">angular_order</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Choose order 1 or 2 and at least two angular nodes."</span><span class="p">)</span>

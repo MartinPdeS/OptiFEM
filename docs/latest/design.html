@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Optical design studies &#8212; OptiFEM 0.39.0 documentation</title>
+    <title>Optical design studies &#8212; OptiFEM 0.39.1 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel=preload as=script href="_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="_static/documentation_options.js?v=69ad043b"></script>
+    <script src="_static/documentation_options.js?v=c0ed705d"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.0" />
+  <meta name="docsearch:version" content="0.39.1" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -701,6 +701,49 @@ to the nominal modes by electric field overlap. Inspect <code class="docutils li
 small differences. Repeat the study at finer resolution. A high subspace
 confidence at a degeneracy cannot establish an individual mode derivative.</p>
 </section>
+<section id="derivatives-of-named-observables">
+<h2>Derivatives of named observables<a class="headerlink" href="#derivatives-of-named-observables" title="Link to this heading">#</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">observable_sensitivity</span></code> with a deterministic callback returning
+named scalar, complex or fixed-shape array measurements. This example
+uses the optional Pint dependency. A conductor with area 1 cm² and
+length 2 cm has conductance 0.02 S at the specified conductivity.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pint</span>
+
+<span class="n">u</span> <span class="o">=</span> <span class="n">pint</span><span class="o">.</span><span class="n">UnitRegistry</span><span class="p">()</span>
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">box_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">cm</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">measure</span><span class="p">(</span><span class="n">voltage</span><span class="p">,</span> <span class="n">conductivity</span><span class="p">):</span>
+    <span class="n">conductor</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">CurrentSolver</span><span class="p">(</span><span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">conductivity</span><span class="o">=</span><span class="n">conductivity</span><span class="p">)</span>
+    <span class="n">conductor</span><span class="o">.</span><span class="n">set_voltage</span><span class="p">(</span><span class="n">boundary</span><span class="o">=</span><span class="s2">"x_min"</span><span class="p">,</span> <span class="n">voltage</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">conductor</span><span class="o">.</span><span class="n">set_voltage</span><span class="p">(</span><span class="n">boundary</span><span class="o">=</span><span class="s2">"x_max"</span><span class="p">,</span> <span class="n">voltage</span><span class="o">=</span><span class="n">voltage</span><span class="p">)</span>
+    <span class="n">solution</span> <span class="o">=</span> <span class="n">conductor</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"power"</span><span class="p">:</span> <span class="n">solution</span><span class="o">.</span><span class="n">dissipated_power</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">W</span><span class="p">}</span>
+
+<span class="n">study</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">observable_sensitivity</span><span class="p">(</span>
+    <span class="n">evaluate</span><span class="o">=</span><span class="n">measure</span><span class="p">,</span>
+    <span class="n">parameters</span><span class="o">=</span><span class="p">{</span><span class="s2">"voltage"</span><span class="p">:</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">V</span><span class="p">,</span> <span class="s2">"conductivity"</span><span class="p">:</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">S</span> <span class="o">/</span> <span class="n">u</span><span class="o">.</span><span class="n">m</span><span class="p">},</span>
+    <span class="n">steps</span><span class="o">=</span><span class="p">{</span><span class="s2">"voltage"</span><span class="p">:</span> <span class="mi">10</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">mV</span><span class="p">,</span> <span class="s2">"conductivity"</span><span class="p">:</span> <span class="mf">0.1</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">S</span> <span class="o">/</span> <span class="n">u</span><span class="o">.</span><span class="n">m</span><span class="p">},</span>
+    <span class="n">bounds</span><span class="o">=</span><span class="p">{</span><span class="s2">"voltage"</span><span class="p">:</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">V</span><span class="p">,</span> <span class="kc">None</span><span class="p">)},</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">study</span><span class="o">.</span><span class="n">derivatives</span><span class="p">[</span><span class="s2">"voltage"</span><span class="p">][</span><span class="s2">"power"</span><span class="p">]</span><span class="o">.</span><span class="n">to</span><span class="p">(</span><span class="s2">"A"</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">study</span><span class="o">.</span><span class="n">change</span><span class="p">[</span><span class="s2">"voltage"</span><span class="p">][</span><span class="s2">"power"</span><span class="p">],</span> <span class="n">study</span><span class="o">.</span><span class="n">scheme</span><span class="p">,</span> <span class="n">study</span><span class="o">.</span><span class="n">evaluations</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>At 2 V the derivative of Joule power with respect to voltage is
+0.08 W/V. A lower bound at the nominal voltage selects forward
+differences. Conductivity uses centered differences. The calculation
+requires eight evaluations, including the shared nominal solve.</p>
+<p>Each derivative uses step h/2. The <code class="docutils literal notranslate"><span class="pre">change</span></code> entry reports its absolute
+difference from the estimate at h. Repeat with different steps and
+meshes to assess truncation and solver noise. A one-sided stencil needs
+room for two full steps. Choose positive perturbations in compatible
+units, using temperature differences for temperature steps.</p>
+<p>A callback must return consistent observables, dimensions and shapes.
+It owns mode tracking, interpolation onto common locations and any
+phase alignment. Use <code class="docutils literal notranslate"><span class="pre">sensitivity</span></code> for the tracked optical quantities
+described above. The general callback path uses finite differences.</p>
+</section>
 <section id="automatic-absorbing-layers">
 <h2>Automatic absorbing layers<a class="headerlink" href="#automatic-absorbing-layers" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">slab</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">Waveguide</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">1.6e-6</span><span class="p">,</span> <span class="mf">100e-9</span><span class="p">),</span> <span class="n">background</span><span class="o">=</span><span class="mf">3.48</span><span class="p">)</span>
@@ -761,6 +804,7 @@ passing result and raise an exception if the search is inconclusive.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#crystal-axes-and-tensors">Crystal axes and tensors</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#symmetry-and-sweep-recycling">Symmetry and sweep recycling</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#design-derivatives">Design derivatives</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#derivatives-of-named-observables">Derivatives of named observables</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#automatic-absorbing-layers">Automatic absorbing layers</a></li>
 </ul>
   </nav></div>

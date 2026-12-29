@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>API &#8212; OptiFEM 0.39.0 documentation</title>
+    <title>API &#8212; OptiFEM 0.39.1 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel=preload as=script href="_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="_static/documentation_options.js?v=69ad043b"></script>
+    <script src="_static/documentation_options.js?v=c0ed705d"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.0" />
+  <meta name="docsearch:version" content="0.39.1" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -792,6 +792,14 @@
     <li class="nav-item"><a class="nav-link" href="#OptiFEM.sector_mesh">sector_mesh</a></li>
     
     <li class="nav-item"><a class="nav-link" href="#OptiFEM.eigenmode_expansion">eigenmode_expansion</a></li>
+    
+    <li class="nav-item"><a class="nav-link" href="#OptiFEM.EMEPlan">EMEPlan</a></li>
+    
+    <li class="nav-item"><a class="nav-link" href="#OptiFEM.adaptive_expansion">adaptive_expansion</a></li>
+    
+    <li class="nav-item"><a class="nav-link" href="#OptiFEM.nested_fiber_mesh">nested_fiber_mesh</a></li>
+    
+    <li class="nav-item"><a class="nav-link" href="#OptiFEM.qualify_nested_fiber">qualify_nested_fiber</a></li>
     
     <li class="nav-item"><a class="nav-link" href="#OptiFEM.EMEResult">EMEResult</a></li>
     
@@ -2145,6 +2153,20 @@ points only. Use a sufficiently fine starting mesh.</p>
 </dd>
 </dl>
 <p class="mpd-used-by"><strong>Examples  </strong><a class="reference internal" href="gallery/1D/harmonic_diffusion.html">Measure phase lag in a modulated slab</a> · <a class="reference internal" href="gallery/1D/layered_slab.html">Locate a change in scattering</a> · <a class="reference internal" href="gallery/1D/slab_balance.html">Verify diffusion against a slab solution</a> · <a class="reference internal" href="gallery/extra/repeated_systems.html">Reuse a mesh while changing absorption</a></p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.FunctionSpace.integrate_quantity">
+<span class="sig-name descname"><span class="pre">integrate_quantity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/space.html#FunctionSpace.integrate_quantity"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.FunctionSpace.integrate_quantity" title="Link to this definition">#</a></dt>
+<dd><p>Integrate a nodal Pint quantity over the domain or exterior boundary.</p>
+<p>Supply (N,) or (N, S) values. Returns a quantity in base units,
+including the physical measure. Convert absolute temperatures to
+kelvin or supply temperature differences before integration.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>boundary</strong> (<em>bool</em>)</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -5018,6 +5040,72 @@ orthogonal forward modes. Lossy modes may require adjoint fields.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.VectorModes.decompose">
+<span class="sig-name descname"><span class="pre">decompose</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">other</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rcond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/vector_modes.html#VectorModes.decompose"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.decompose" title="Link to this definition">#</a></dt>
+<dd><p>Resolve forward fields in a possibly nonorthogonal forward basis.</p>
+<dl class="field-list">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><div class="pst-scrollable-table-container"><table class="api-fields api-parameters table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>other</strong> (<a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.VectorModes"><em>VectorModes</em></a>)</p></td>
+<td><p>Incident phasors with the same mesh, wavelength, quadrature and
+physical cells. Each column retains its original physical power.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>rcond</strong> (<em>float</em>)</p></td>
+<td><p>Reject a Gram eigenvalue at or below this fraction of the largest.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Solve G a = b using the symmetric E/H power product outside
+absorbing strips. Coefficients refer to unit-power basis fields.
+Interference contributes to a† G a for nonorthogonal modes.
+Interpret as a power partition only in a common positive-power
+forward subspace. This does not solve interface reflection or
+provide biorthogonal projections for lossy guides.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ModalDecomposition</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.VectorModes.decompose_lossy">
+<span class="sig-name descname"><span class="pre">decompose_lossy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">other</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backward</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mirror_z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rcond</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1e-10</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/vector_modes.html#VectorModes.decompose_lossy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.decompose_lossy" title="Link to this definition">#</a></dt>
+<dd><p>Resolve incident columns by unconjugated Lorentz reciprocity.</p>
+<p>Supply backward test modes of the transposed guide at this frequency,
+or explicitly select mirror_z for a reciprocal guide invariant under
+axial reflection. The latter reverses transverse H and longitudinal E.
+Supply matching physical integration cells and quadrature for every
+field. Absorber cells are excluded.</p>
+<p>Coefficients multiply the original right fields, with their original
+scales and phases. They are not independent power fractions. The two
+residuals are relative weighted L2 errors of reconstructed full fields.
+A small residual only checks representation on the sampled domain.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>other</strong> (<a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.vector_modes.VectorModes"><em>VectorModes</em></a>)</p></li>
+<li><p><strong>backward</strong> (<a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.vector_modes.VectorModes"><em>VectorModes</em></a><em> | </em><em>None</em>)</p></li>
+<li><p><strong>mirror_z</strong> (<em>bool</em>)</p></li>
+<li><p><strong>rcond</strong> (<em>float</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><em>ReciprocalProjection</em></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.VectorModes.overlap">
 <span class="sig-name descname"><span class="pre">overlap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">other</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/vector_modes.html#VectorModes.overlap"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.VectorModes.overlap" title="Link to this definition">#</a></dt>
 <dd><p>Compare electric fields on a fixed mesh by normalized inner products.</p>
@@ -6822,6 +6910,123 @@ even when the scattering matrix conserves power.</p>
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="OptiFEM.EMEPlan">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">EMEPlan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">sections</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evanescent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/eme.html#EMEPlan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.EMEPlan" title="Link to this definition">#</a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Precompute interface scattering for repeated length sweeps.</p>
+<p>Supply lossless sections on a common mesh as for eigenmode_expansion.
+With evanescent=True internal bases can additionally contain decaying
+modes normalized by reactive flux. Exterior ports must propagate.
+Higher box modes can approximate radiation only in a finite domain.
+No PML, material absorption, or continuous radiation spectrum is assumed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>sections</strong> (<em>Iterable</em><em>[</em><a class="reference internal" href="#OptiFEM.VectorModes" title="OptiFEM.vector_modes.VectorModes"><em>VectorModes</em></a><em>]</em>)</p></li>
+<li><p><strong>evanescent</strong> (<em>bool</em>)</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="OptiFEM.EMEPlan.solve">
+<span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">lengths</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/eme.html#EMEPlan.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.EMEPlan.solve" title="Link to this definition">#</a></dt>
+<dd><p>Cascade cached interfaces for nonnegative section lengths in metres.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>lengths</strong> (<em>ArrayLike</em>)</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="#OptiFEM.EMEResult" title="OptiFEM.eme.EMEResult"><em>EMEResult</em></a></p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="OptiFEM.adaptive_expansion">
+<span class="sig-name descname"><span class="pre">adaptive_expansion</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">section_at</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tolerance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.001</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_sections</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">64</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evanescent</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/eme.html#adaptive_expansion"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.adaptive_expansion" title="Link to this definition">#</a></dt>
+<dd><p>Double the number of midpoint slices until complex port amplitudes settle.</p>
+<p>section_at(z) returns VectorModes at axial position z in metres. End
+bases stay fixed. Require two successive maximum absolute changes below
+tolerance. Return the final result and convergence history. This checks
+axial discretization only. Refine the transverse basis separately.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>length</strong> (<em>float</em>)</p></li>
+<li><p><strong>tolerance</strong> (<em>float</em>)</p></li>
+<li><p><strong>max_sections</strong> (<em>int</em>)</p></li>
+<li><p><strong>evanescent</strong> (<em>bool</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>tuple[<a class="reference internal" href="#OptiFEM.EMEResult" title="OptiFEM.eme.EMEResult"><em>EMEResult</em></a>, dict]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="OptiFEM.nested_fiber_mesh">
+<span class="sig-name descname"><span class="pre">nested_fiber_mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">core_radius</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.75e-05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tube_radius</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.2e-05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nested_radius</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.1e-05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wall</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">6e-07</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">spacing</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2e-06</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wall_layers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pml_thickness</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">6e-06</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/tube_fiber.html#nested_fiber_mesh"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.nested_fiber_mesh" title="Link to this definition">#</a></dt>
+<dd><p>Mesh one quadrant of a six-tube nested hollow fiber using OptiFEM[cad].</p>
+<p>All dimensions are in metres. Both tube walls have the same thickness.
+Each tube joins its parent with half a wall thickness of overlap.
+The silica jacket extends four wall thicknesses before the Cartesian
+PML. Return curved triangles and Boolean glass and core cell masks.
+Use electric and magnetic mirrors at the two lower coordinate limits.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>core_radius</strong> (<em>float</em>)</p></li>
+<li><p><strong>tube_radius</strong> (<em>float</em>)</p></li>
+<li><p><strong>nested_radius</strong> (<em>float</em>)</p></li>
+<li><p><strong>wall</strong> (<em>float</em>)</p></li>
+<li><p><strong>spacing</strong> (<em>float</em>)</p></li>
+<li><p><strong>wall_layers</strong> (<em>int</em>)</p></li>
+<li><p><strong>pml_thickness</strong> (<em>float</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>tuple[<a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.space.FunctionSpace"><em>FunctionSpace</em></a>, <em>ndarray</em>, <em>ndarray</em>]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="OptiFEM.qualify_nested_fiber">
+<span class="sig-name descname"><span class="pre">qualify_nested_fiber</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavelength</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2e-06</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">glass_index</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.44</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">core_radius</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.75e-05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tube_radius</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2.2e-05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nested_radius</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.1e-05</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wall</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">6e-07</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">spacing</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3e-06</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pml_thickness</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">6e-06</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pml_strength</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">count</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">3</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relative_tolerance</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/tube_fiber.html#qualify_nested_fiber"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.qualify_nested_fiber" title="Link to this definition">#</a></dt>
+<dd><p>Screen numerical stability of confinement loss in a nested six-tube fiber.</p>
+<p>Lengths are in metres. Glass is real and homogeneous. The fundamental
+candidate must be isolated by core intensity in the x-polarized sector.
+Change mesh resolution twice, then vary PML width, strength and solver
+tolerance separately. Report signed dB/km. A pass establishes stability
+under these perturbations only, without experimental or absolute calibration.
+Requires the cad extra. Increase order and mode count for independent checks.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>wavelength</strong> (<em>float</em>)</p></li>
+<li><p><strong>glass_index</strong> (<em>float</em>)</p></li>
+<li><p><strong>core_radius</strong> (<em>float</em>)</p></li>
+<li><p><strong>tube_radius</strong> (<em>float</em>)</p></li>
+<li><p><strong>nested_radius</strong> (<em>float</em>)</p></li>
+<li><p><strong>wall</strong> (<em>float</em>)</p></li>
+<li><p><strong>spacing</strong> (<em>float</em>)</p></li>
+<li><p><strong>pml_thickness</strong> (<em>float</em>)</p></li>
+<li><p><strong>pml_strength</strong> (<em>float</em>)</p></li>
+<li><p><strong>order</strong> (<em>int</em>)</p></li>
+<li><p><strong>count</strong> (<em>int</em>)</p></li>
+<li><p><strong>relative_tolerance</strong> (<em>float</em>)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="OptiFEM.EMEResult">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">EMEResult</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">scattering</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">left_count</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mismatch</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/eme.html#EMEResult"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.EMEResult" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
@@ -7562,7 +7767,9 @@ just those inputs and the receiving field itself. Cycles retain
 declaration order within each strongly connected component.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>units</strong> (<em>mapping</em><em>, </em><em>optional</em>)</p></td>
-<td><p>Output unit string per field. Exact matching, no implicit conversions.</p></td>
+<td><p>Output unit string per field. Dependency labels must match exactly.
+Pint initial fields and response outputs convert to these units.
+Callbacks receive and results store numeric magnitudes.</p></td>
 </tr>
 <tr class="row-even"><td><p><strong>conservative</strong> (<em>sequence</em><em> of </em><em>(</em><em>str</em><em>, </em><em>str</em><em>)</em>)</p></td>
 <td><p>Directed (producer, receiver) links for volumetric density transfer.
@@ -8346,6 +8553,7 @@ electric field, normalized to the incident field (m³).</p></td>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FunctionSpace.stiffness"><code class="docutils literal notranslate"><span class="pre">FunctionSpace.stiffness()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FunctionSpace.mass"><code class="docutils literal notranslate"><span class="pre">FunctionSpace.mass()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FunctionSpace.boundary_mass"><code class="docutils literal notranslate"><span class="pre">FunctionSpace.boundary_mass()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FunctionSpace.integrate_quantity"><code class="docutils literal notranslate"><span class="pre">FunctionSpace.integrate_quantity()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FunctionSpace.integral_weights"><code class="docutils literal notranslate"><span class="pre">FunctionSpace.integral_weights()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FunctionSpace.sample_grid"><code class="docutils literal notranslate"><span class="pre">FunctionSpace.sample_grid()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.FunctionSpace.cell_quality"><code class="docutils literal notranslate"><span class="pre">FunctionSpace.cell_quality</span></code></a></li>
@@ -8548,6 +8756,8 @@ electric field, normalized to the incident field (m³).</p></td>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.VectorModes.loss_db_per_m"><code class="docutils literal notranslate"><span class="pre">VectorModes.loss_db_per_m</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.VectorModes.normalized"><code class="docutils literal notranslate"><span class="pre">VectorModes.normalized()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.VectorModes.coupling"><code class="docutils literal notranslate"><span class="pre">VectorModes.coupling()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.VectorModes.decompose"><code class="docutils literal notranslate"><span class="pre">VectorModes.decompose()</span></code></a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.VectorModes.decompose_lossy"><code class="docutils literal notranslate"><span class="pre">VectorModes.decompose_lossy()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.VectorModes.overlap"><code class="docutils literal notranslate"><span class="pre">VectorModes.overlap()</span></code></a></li>
 </ul>
 </li>
@@ -8699,6 +8909,13 @@ electric field, normalized to the incident field (m³).</p></td>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.sector_mesh"><code class="docutils literal notranslate"><span class="pre">sector_mesh()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.eigenmode_expansion"><code class="docutils literal notranslate"><span class="pre">eigenmode_expansion()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.EMEPlan"><code class="docutils literal notranslate"><span class="pre">EMEPlan</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.EMEPlan.solve"><code class="docutils literal notranslate"><span class="pre">EMEPlan.solve()</span></code></a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.adaptive_expansion"><code class="docutils literal notranslate"><span class="pre">adaptive_expansion()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.nested_fiber_mesh"><code class="docutils literal notranslate"><span class="pre">nested_fiber_mesh()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.qualify_nested_fiber"><code class="docutils literal notranslate"><span class="pre">qualify_nested_fiber()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.EMEResult"><code class="docutils literal notranslate"><span class="pre">EMEResult</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.EMEResult.scattering"><code class="docutils literal notranslate"><span class="pre">EMEResult.scattering</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.EMEResult.left_count"><code class="docutils literal notranslate"><span class="pre">EMEResult.left_count</span></code></a></li>

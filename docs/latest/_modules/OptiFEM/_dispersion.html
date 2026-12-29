@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM._dispersion &#8212; OptiFEM 0.39.0 documentation</title>
+    <title>OptiFEM._dispersion &#8212; OptiFEM 0.39.1 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=69ad043b"></script>
+    <script src="../../_static/documentation_options.js?v=c0ed705d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.0" />
+  <meta name="docsearch:version" content="0.39.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -518,7 +518,7 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArrayLike</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_numeric</span><span class="p">,</span> <span class="n">_real</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_magnitude</span><span class="p">,</span> <span class="n">_numeric</span><span class="p">,</span> <span class="n">_real</span>
 
 
 <div class="viewcode-block" id="dispersion">
@@ -539,8 +539,8 @@
 <span class="sd">        Group velocity in m/s and second frequency derivative in s²/m.</span>
 <span class="sd">        Local polynomials use up to five samples. Endpoints are one-sided. Check wavelength-grid convergence.</span>
 <span class="sd">    """</span>
-    <span class="n">grid</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">wavelengths</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"wavelengths"</span><span class="p">)</span>
-    <span class="n">indices</span> <span class="o">=</span> <span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">effective_indices</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"effective_indices"</span><span class="p">)</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">_magnitude</span><span class="p">(</span><span class="n">wavelengths</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"wavelengths"</span><span class="p">)</span>
+    <span class="n">indices</span> <span class="o">=</span> <span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">_magnitude</span><span class="p">(</span><span class="n">effective_indices</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"effective_indices"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">grid</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">grid</span><span class="o">.</span><span class="n">size</span> <span class="o">&lt;</span> <span class="mi">3</span> <span class="ow">or</span> <span class="n">grid</span><span class="o">.</span><span class="n">min</span><span class="p">()</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="n">indices</span><span class="o">.</span><span class="n">ndim</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="ow">or</span> <span class="n">indices</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">grid</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected increasing positive wavelengths and matching modes"</span><span class="p">)</span>
     <span class="n">omega</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="mi">299792458</span> <span class="o">/</span> <span class="n">grid</span>
@@ -587,8 +587,8 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_spectral_derivative</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">wavelengths</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">effective_indices</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">slope</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Differentiate the local real-index polynomial in scaled wavelength coordinates."""</span>
-    <span class="n">grid</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">wavelengths</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"wavelengths"</span><span class="p">)</span>
-    <span class="n">indices</span> <span class="o">=</span> <span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">effective_indices</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"effective_indices"</span><span class="p">)</span><span class="o">.</span><span class="n">real</span>
+    <span class="n">grid</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">_magnitude</span><span class="p">(</span><span class="n">wavelengths</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"wavelengths"</span><span class="p">)</span>
+    <span class="n">indices</span> <span class="o">=</span> <span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">_magnitude</span><span class="p">(</span><span class="n">effective_indices</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"effective_indices"</span><span class="p">)</span><span class="o">.</span><span class="n">real</span>
     <span class="n">minimum</span> <span class="o">=</span> <span class="mi">4</span> <span class="k">if</span> <span class="n">slope</span> <span class="k">else</span> <span class="mi">3</span>
     <span class="k">if</span> <span class="n">grid</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">minimum</span> <span class="ow">or</span> <span class="n">grid</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="n">indices</span><span class="o">.</span><span class="n">ndim</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">indices</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">indices</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Expected at least </span><span class="si">{</span><span class="n">minimum</span><span class="si">}</span><span class="s2"> increasing positive wavelengths and matching indices"</span><span class="p">)</span>

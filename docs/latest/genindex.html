@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Index &#8212; OptiFEM 0.39.0 documentation</title>
+    <title>Index &#8212; OptiFEM 0.39.1 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel=preload as=script href="_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="_static/documentation_options.js?v=69ad043b"></script>
+    <script src="_static/documentation_options.js?v=c0ed705d"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.0" />
+  <meta name="docsearch:version" content="0.39.1" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -534,6 +534,8 @@
 </li>
       <li><a href="verification.html#OptiFEM.ElasticSolid.actuator">actuator() (ElasticSolid method)</a>
 </li>
+      <li><a href="reference.html#OptiFEM.adaptive_expansion">adaptive_expansion() (in module OptiFEM)</a>
+</li>
       <li><a href="reference.html#OptiFEM.AdaptiveResult">AdaptiveResult (class in OptiFEM)</a>
 </li>
       <li><a href="reference.html#OptiFEM.Sample.add_box">add_box() (Sample method)</a>
@@ -732,6 +734,10 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="evolution.html#OptiFEM.PDEState.damping">damping (PDEState attribute)</a>
 </li>
+      <li><a href="reference.html#OptiFEM.VectorModes.decompose">decompose() (VectorModes method)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.VectorModes.decompose_lossy">decompose_lossy() (VectorModes method)</a>
+</li>
       <li><a href="reference.html#OptiFEM.PhotothermalResult.defects">defects (PhotothermalResult attribute)</a>
 </li>
       <li><a href="reference.html#OptiFEM.PhotothermalResult.deformation">deformation (PhotothermalResult attribute)</a>
@@ -746,10 +752,10 @@
 </li>
       <li><a href="reference.html#OptiFEM.geometries.DirectionalCoupler">DirectionalCoupler (class in OptiFEM.geometries)</a>
 </li>
-      <li><a href="reference.html#OptiFEM.FreeSpaceResult.directions">directions (FreeSpaceResult attribute)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="reference.html#OptiFEM.FreeSpaceResult.directions">directions (FreeSpaceResult attribute)</a>
+</li>
       <li><a href="reference.html#OptiFEM.dispersion">dispersion() (in module OptiFEM)</a>
 </li>
       <li><a href="reference.html#OptiFEM.dispersion_slope">dispersion_slope() (in module OptiFEM)</a>
@@ -802,10 +808,10 @@
         <li><a href="reference.html#OptiFEM.VectorModes.electric">(VectorModes attribute)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference.html#OptiFEM.StaticField.electric_field">electric_field (StaticField property)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference.html#OptiFEM.MultiphysicsMaterial.electrical">electrical (MultiphysicsMaterial attribute)</a>
 </li>
       <li><a href="reference.html#OptiFEM.ElectricalProperties">ElectricalProperties (class in OptiFEM)</a>
@@ -815,6 +821,8 @@
       <li><a href="reference.html#OptiFEM.FunctionSpace.element_bytes">element_bytes (FunctionSpace property)</a>
 </li>
       <li><a href="reference.html#OptiFEM.ElementOperator">ElementOperator (class in OptiFEM)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.EMEPlan">EMEPlan (class in OptiFEM)</a>
 </li>
       <li><a href="reference.html#OptiFEM.EMEResult">EMEResult (class in OptiFEM)</a>
 </li>
@@ -945,6 +953,8 @@
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="evolution.html#OptiFEM.PDEProblem.integrate">integrate() (PDEProblem method)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.FunctionSpace.integrate_quantity">integrate_quantity() (FunctionSpace method)</a>
 </li>
       <li><a href="reference.html#OptiFEM.AffineElements.interface_mass">interface_mass() (AffineElements method)</a>
 </li>
@@ -1084,6 +1094,8 @@
 </li>
       <li><a href="reference.html#OptiFEM.WaveguideMesh.names">names (WaveguideMesh attribute)</a>
 </li>
+      <li><a href="reference.html#OptiFEM.nested_fiber_mesh">nested_fiber_mesh() (in module OptiFEM)</a>
+</li>
       <li><a href="reference.html#OptiFEM.SparseMatrix.nnz">nnz (SparseMatrix property)</a>
 </li>
   </ul></td>
@@ -1217,6 +1229,8 @@
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="reference.html#OptiFEM.FunctionSpace.quadratic">quadratic() (FunctionSpace method)</a>
+</li>
+      <li><a href="reference.html#OptiFEM.qualify_nested_fiber">qualify_nested_fiber() (in module OptiFEM)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
@@ -1416,6 +1430,8 @@
         <li><a href="verification.html#OptiFEM.ElasticSolid.solve">(ElasticSolid method)</a>
 </li>
         <li><a href="reference.html#OptiFEM.ElementOperator.solve">(ElementOperator method)</a>
+</li>
+        <li><a href="reference.html#OptiFEM.EMEPlan.solve">(EMEPlan method)</a>
 </li>
         <li><a href="reference.html#OptiFEM.LinearSolver.solve">(LinearSolver method)</a>
 </li>

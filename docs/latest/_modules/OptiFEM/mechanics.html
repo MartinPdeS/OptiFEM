@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.mechanics &#8212; OptiFEM 0.39.0 documentation</title>
+    <title>OptiFEM.mechanics &#8212; OptiFEM 0.39.1 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=69ad043b"></script>
+    <script src="../../_static/documentation_options.js?v=c0ed705d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.0" />
+  <meta name="docsearch:version" content="0.39.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -521,7 +521,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">.forms</span><span class="w"> </span><span class="kn">import</span> <span class="n">AffineElements</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.mixed</span><span class="w"> </span><span class="kn">import</span> <span class="n">MixedSpace</span><span class="p">,</span> <span class="n">ConstrainedSystem</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.space</span><span class="w"> </span><span class="kn">import</span> <span class="n">FunctionSpace</span><span class="p">,</span> <span class="n">SparseMatrix</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_real</span><span class="p">,</span> <span class="n">_numeric</span><span class="p">,</span> <span class="n">_workers</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_magnitude</span><span class="p">,</span> <span class="n">_real</span><span class="p">,</span> <span class="n">_numeric</span><span class="p">,</span> <span class="n">_workers</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._native</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConvergenceError</span>
 
 
@@ -559,6 +559,8 @@
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">space</span><span class="p">:</span> <span class="n">FunctionSpace</span><span class="p">,</span> <span class="n">young</span><span class="p">,</span> <span class="n">poisson</span><span class="p">,</span> <span class="n">clamp</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">method</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"direct"</span><span class="p">,</span> <span class="n">workers</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">rtol</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-9</span><span class="p">):</span>
+        <span class="n">young</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">young</span><span class="p">,</span> <span class="s2">"Pa"</span><span class="p">)</span>
+        <span class="n">poisson</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">poisson</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">space</span><span class="o">.</span><span class="n">cells</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">4</span> <span class="ow">or</span> <span class="n">space</span><span class="o">.</span><span class="n">points</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected linear tetrahedra"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">space</span> <span class="o">=</span> <span class="n">space</span>
@@ -624,6 +626,11 @@
 <span class="sd">        ElasticResult</span>
 <span class="sd">            SI fields on the original mesh.</span>
 <span class="sd">        """</span>
+        <span class="n">temperature_change</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">temperature_change</span><span class="p">,</span> <span class="s2">"K"</span><span class="p">,</span> <span class="n">difference</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="n">expansion</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">expansion</span><span class="p">,</span> <span class="s2">"1/K"</span><span class="p">)</span>
+        <span class="n">imposed_strain</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">imposed_strain</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">)</span>
+        <span class="n">body_force</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">body_force</span><span class="p">,</span> <span class="s2">"N/m**3"</span><span class="p">)</span>
+        <span class="n">nodal_force</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">nodal_force</span><span class="p">,</span> <span class="s2">"N"</span><span class="p">)</span>
         <span class="n">mesh</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span>
         <span class="n">change</span><span class="p">,</span> <span class="n">alpha</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">broadcast_to</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="nb">float</span><span class="p">),</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">cells</span><span class="p">),))</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="n">temperature_change</span><span class="p">,</span> <span class="n">expansion</span><span class="p">))</span>
         <span class="n">free</span> <span class="o">=</span> <span class="p">(</span><span class="n">alpha</span> <span class="o">*</span> <span class="n">change</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
@@ -647,6 +654,7 @@
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected one force vector per node"</span><span class="p">)</span>
             <span class="n">rhs</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">indices</span><span class="p">]</span> <span class="o">+=</span> <span class="n">force</span>
         <span class="k">for</span> <span class="n">face</span><span class="p">,</span> <span class="n">traction</span> <span class="ow">in</span> <span class="p">(</span><span class="n">tractions</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">traction</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">traction</span><span class="p">,</span> <span class="s2">"Pa"</span><span class="p">)</span>
             <span class="n">facets</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">face_indices</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">face</span><span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">facets</span><span class="p">)</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">shape</span><span class="p">(</span><span class="n">traction</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">traction</span><span class="p">)):</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected a surface and a finite traction vector"</span><span class="p">)</span>
@@ -715,6 +723,8 @@
 <span class="sd">        ElasticResult</span>
 <span class="sd">            Elastic response with prescribed field and no electrical feedback.</span>
 <span class="sd">        """</span>
+        <span class="n">electric_field</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">electric_field</span><span class="p">,</span> <span class="s2">"V/m"</span><span class="p">)</span>
+        <span class="n">piezoelectric</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">piezoelectric</span><span class="p">,</span> <span class="s2">"m/V"</span><span class="p">)</span>
         <span class="n">field</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">electric_field</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"electric_field"</span><span class="p">)</span>
         <span class="n">tensor</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">piezoelectric</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"piezoelectric"</span><span class="p">)</span>
         <span class="n">count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="o">.</span><span class="n">cells</span><span class="p">)</span>
@@ -746,6 +756,7 @@
 <span class="sd">        tuple</span>
 <span class="sd">            Frequencies (Hz) and mass-normalized displacement shapes (N,3,count).</span>
 <span class="sd">        """</span>
+        <span class="n">density</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">density</span><span class="p">,</span> <span class="s2">"kg/m**3"</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">method</span> <span class="o">!=</span> <span class="s2">"direct"</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Modes require the direct method"</span><span class="p">)</span>
         <span class="n">n</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">indices</span><span class="o">.</span><span class="n">size</span>
@@ -790,6 +801,10 @@
 <span class="sd">            Frequency in Hz, mass density in kg/m³ and dimensionless</span>
 <span class="sd">            structural loss factor. Requires the direct formulation.</span>
 <span class="sd">        """</span>
+        <span class="n">forces</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">forces</span><span class="p">,</span> <span class="s2">"N"</span><span class="p">)</span>
+        <span class="n">frequency</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">frequency</span><span class="p">,</span> <span class="s2">"Hz"</span><span class="p">)</span>
+        <span class="n">density</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">density</span><span class="p">,</span> <span class="s2">"kg/m**3"</span><span class="p">)</span>
+        <span class="n">loss</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">loss</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">)</span>
         <span class="n">force</span> <span class="o">=</span> <span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">forces</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"forces"</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">method</span> <span class="o">!=</span> <span class="s2">"direct"</span> <span class="ow">or</span> <span class="n">force</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="o">.</span><span class="n">points</span><span class="o">.</span><span class="n">shape</span> <span class="ow">or</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">frequency</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">density</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">loss</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Check load, loss, frequency, density and choose direct elasticity"</span><span class="p">)</span>
@@ -819,6 +834,7 @@
 <span class="sd">            Critical factors and displacement shapes (N,3,count) of a</span>
 <span class="sd">            small direct model. Follower loads are excluded.</span>
 <span class="sd">        """</span>
+        <span class="n">stress</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">stress</span><span class="p">,</span> <span class="s2">"Pa"</span><span class="p">)</span>
         <span class="n">sigma</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">stress</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"stress"</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">method</span> <span class="o">!=</span> <span class="s2">"direct"</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">indices</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;</span> <span class="mi">2000</span> <span class="ow">or</span> <span class="n">sigma</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="o">.</span><span class="n">cells</span><span class="p">),</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">sigma</span><span class="p">,</span> <span class="n">sigma</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span> <span class="ow">or</span> <span class="nb">type</span><span class="p">(</span><span class="n">count</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="n">count</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Use direct elasticity with up to 2000 unknowns and symmetric cell stresses"</span><span class="p">)</span>
@@ -856,6 +872,7 @@
 <span class="sd">            Displacement, Cauchy stress, von Mises stress and support</span>
 <span class="sd">            reactions. Use moderate compressibility to avoid P1 locking.</span>
 <span class="sd">        """</span>
+        <span class="n">forces</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">forces</span><span class="p">,</span> <span class="s2">"N"</span><span class="p">)</span>
         <span class="n">force</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">forces</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"forces"</span><span class="p">)</span>
         <span class="n">mesh</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span>
         <span class="k">if</span> <span class="n">force</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">points</span><span class="o">.</span><span class="n">shape</span> <span class="ow">or</span> <span class="nb">type</span><span class="p">(</span><span class="n">steps</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="n">steps</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="nb">type</span><span class="p">(</span><span class="n">iterations</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="n">iterations</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
@@ -863,6 +880,8 @@
         <span class="n">areas</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">integral_weights</span><span class="p">(</span><span class="n">boundary</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">wall</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">normal</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">penalty</span> <span class="o">=</span> <span class="n">wall</span>
+            <span class="n">offset</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">offset</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+            <span class="n">penalty</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">penalty</span><span class="p">,</span> <span class="s2">"Pa/m"</span><span class="p">)</span>
             <span class="n">normal</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">normal</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"normal"</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">normal</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">normal</span> <span class="o">@</span> <span class="n">normal</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">offset</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">penalty</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">points</span> <span class="o">@</span> <span class="n">normal</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">offset</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Check contact data and initial clearance"</span><span class="p">)</span>

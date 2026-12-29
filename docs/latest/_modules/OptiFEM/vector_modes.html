@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.vector_modes &#8212; OptiFEM 0.39.0 documentation</title>
+    <title>OptiFEM.vector_modes &#8212; OptiFEM 0.39.1 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=69ad043b"></script>
+    <script src="../../_static/documentation_options.js?v=c0ed705d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.0" />
+  <meta name="docsearch:version" content="0.39.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -520,7 +520,31 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArrayLike</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.space</span><span class="w"> </span><span class="kn">import</span> <span class="n">FunctionSpace</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_coefficient</span><span class="p">,</span> <span class="n">_numeric</span><span class="p">,</span> <span class="n">_real</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_magnitude</span><span class="p">,</span> <span class="n">_coefficient</span><span class="p">,</span> <span class="n">_numeric</span><span class="p">,</span> <span class="n">_real</span>
+
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ModalDecomposition</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Projection onto unit-power basis modes, one column per incident field.</span>
+
+<span class="sd">    Amplitudes have units sqrt(W), projected_power is in W and condition</span>
+<span class="sd">    is the spectral condition number of the normalized power Gram matrix.</span>
+<span class="sd">    """</span>
+
+    <span class="n">amplitudes</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">projected_power</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">condition</span><span class="p">:</span> <span class="nb">float</span>
+
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ReciprocalProjection</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Complex coefficients, relative field errors and equilibrated pairing diagnostics."""</span>
+
+    <span class="n">coefficients</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">electric_error</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">magnetic_error</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">condition</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">minimum_pairing</span><span class="p">:</span> <span class="nb">float</span>
 
 
 <div class="viewcode-block" id="VectorModes">
@@ -816,7 +840,7 @@
 <span class="sd">            Coefficient in 1/(W m). Uses electric intensity and neglects</span>
 <span class="sd">            vectorial and material-dispersion corrections.</span>
 <span class="sd">        """</span>
-        <span class="n">coefficients</span> <span class="o">=</span> <span class="n">_coefficient</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">n2</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="o">.</span><span class="n">cells</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"n2"</span><span class="p">)</span>
+        <span class="n">coefficients</span> <span class="o">=</span> <span class="n">_coefficient</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">_magnitude</span><span class="p">(</span><span class="n">n2</span><span class="p">,</span> <span class="s2">"m**2/W"</span><span class="p">),</span> <span class="n">count</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">space</span><span class="o">.</span><span class="n">cells</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"n2"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">region</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">coefficients</span> <span class="o">=</span> <span class="n">coefficients</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">_region</span><span class="p">(</span><span class="n">region</span><span class="o">=</span><span class="n">region</span><span class="p">)</span>
         <span class="n">weights</span><span class="p">,</span> <span class="n">electric</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_integration_fields</span><span class="p">()</span>
@@ -849,8 +873,8 @@
 <span class="sd">            normalized on the sampled aperture. Reflection and impedance</span>
 <span class="sd">            mismatch are excluded.</span>
 <span class="sd">        """</span>
-        <span class="n">radius</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">waist</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"waist"</span><span class="p">)</span>
-        <span class="n">origin</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">center</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"center"</span><span class="p">)</span>
+        <span class="n">radius</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">_magnitude</span><span class="p">(</span><span class="n">waist</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"waist"</span><span class="p">)</span>
+        <span class="n">origin</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">_magnitude</span><span class="p">(</span><span class="n">center</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"center"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">radius</span><span class="o">.</span><span class="n">ndim</span> <span class="ow">or</span> <span class="n">radius</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">origin</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">2</span><span class="p">,):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected a positive waist and a two-coordinate center"</span><span class="p">)</span>
         <span class="n">weights</span><span class="p">,</span> <span class="n">electric</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_integration_fields</span><span class="p">()</span>
@@ -920,11 +944,13 @@
 <span class="sd">        VectorModes</span>
 <span class="sd">            Rescaled copy. Requires forward power in every mode.</span>
 <span class="sd">        """</span>
-        <span class="n">requested</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">power</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"power"</span><span class="p">)</span>
+        <span class="n">requested</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">_magnitude</span><span class="p">(</span><span class="n">power</span><span class="p">,</span> <span class="s2">"W"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"power"</span><span class="p">)</span>
         <span class="n">measured</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">physical_power</span>
-        <span class="k">if</span> <span class="n">requested</span><span class="o">.</span><span class="n">ndim</span> <span class="ow">or</span> <span class="n">requested</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">measured</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">requested</span><span class="o">.</span><span class="n">ndim</span> <span class="ow">or</span> <span class="n">requested</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">measured</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">measured</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Normalization requires positive forward and requested power"</span><span class="p">)</span>
-        <span class="n">scale</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">requested</span> <span class="o">/</span> <span class="n">measured</span><span class="p">)</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">requested</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">measured</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">scale</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">scale</span> <span class="o">==</span> <span class="mi">0</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Unrepresentable modal normalization"</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transform</span><span class="p">(</span><span class="n">order</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">scale</span><span class="p">)),</span> <span class="n">scale</span><span class="o">=</span><span class="n">scale</span><span class="p">)</span></div>
 
 
@@ -960,6 +986,118 @@
         <span class="k">return</span> <span class="n">result</span></div>
 
 
+<div class="viewcode-block" id="VectorModes.decompose">
+<a class="viewcode-back" href="../../reference.html#OptiFEM.VectorModes.decompose">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decompose</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="s2">"VectorModes"</span><span class="p">,</span> <span class="n">rcond</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-10</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ModalDecomposition</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Resolve forward fields in a possibly nonorthogonal forward basis.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        other : VectorModes</span>
+<span class="sd">            Incident phasors with the same mesh, wavelength, quadrature and</span>
+<span class="sd">            physical cells. Each column retains its original physical power.</span>
+<span class="sd">        rcond : float</span>
+<span class="sd">            Reject a Gram eigenvalue at or below this fraction of the largest.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        ModalDecomposition</span>
+<span class="sd">            Solve G a = b using the symmetric E/H power product outside</span>
+<span class="sd">            absorbing strips. Coefficients refer to unit-power basis fields.</span>
+<span class="sd">            Interference contributes to a† G a for nonorthogonal modes.</span>
+<span class="sd">            Interpret as a power partition only in a common positive-power</span>
+<span class="sd">            forward subspace. This does not solve interface reflection or</span>
+<span class="sd">            provide biorthogonal projections for lossy guides.</span>
+<span class="sd">        """</span>
+        <span class="n">cutoff</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">rcond</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"rcond"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">cutoff</span><span class="o">.</span><span class="n">ndim</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">cutoff</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Require nonempty modes and 0 &lt; rcond &lt; 1"</span><span class="p">)</span>
+        <span class="n">gram</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">coupling</span><span class="p">(</span><span class="n">other</span><span class="o">=</span><span class="bp">self</span><span class="p">)</span>
+        <span class="n">gram</span> <span class="o">=</span> <span class="p">(</span><span class="n">gram</span> <span class="o">+</span> <span class="n">gram</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span><span class="o">.</span><span class="n">T</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">gram</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Non-finite modal power matrix"</span><span class="p">)</span>
+        <span class="n">spectrum</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigvalsh</span><span class="p">(</span><span class="n">gram</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">spectrum</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">cutoff</span> <span class="o">*</span> <span class="n">spectrum</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Modal basis must be independent and positive in the power product"</span><span class="p">)</span>
+        <span class="n">projection</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">coupling</span><span class="p">(</span><span class="n">other</span><span class="o">=</span><span class="n">other</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">physical_power</span><span class="p">)</span>
+        <span class="n">amplitudes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">gram</span><span class="p">,</span> <span class="n">projection</span><span class="p">)</span>
+        <span class="n">power</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">amplitudes</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span> <span class="o">*</span> <span class="n">projection</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">real</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">amplitudes</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">power</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Non-finite modal projection"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">ModalDecomposition</span><span class="p">(</span><span class="n">amplitudes</span><span class="p">,</span> <span class="n">power</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">spectrum</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="n">spectrum</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span></div>
+
+
+<div class="viewcode-block" id="VectorModes.decompose_lossy">
+<a class="viewcode-back" href="../../reference.html#OptiFEM.VectorModes.decompose_lossy">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decompose_lossy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="s2">"VectorModes"</span><span class="p">,</span> <span class="n">backward</span><span class="p">:</span> <span class="s2">"VectorModes | None"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">mirror_z</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="n">rcond</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-10</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ReciprocalProjection</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Resolve incident columns by unconjugated Lorentz reciprocity.</span>
+
+<span class="sd">        Supply backward test modes of the transposed guide at this frequency,</span>
+<span class="sd">        or explicitly select mirror_z for a reciprocal guide invariant under</span>
+<span class="sd">        axial reflection. The latter reverses transverse H and longitudinal E.</span>
+<span class="sd">        Supply matching physical integration cells and quadrature for every</span>
+<span class="sd">        field. Absorber cells are excluded.</span>
+
+<span class="sd">        Coefficients multiply the original right fields, with their original</span>
+<span class="sd">        scales and phases. They are not independent power fractions. The two</span>
+<span class="sd">        residuals are relative weighted L2 errors of reconstructed full fields.</span>
+<span class="sd">        A small residual only checks representation on the sampled domain.</span>
+<span class="sd">        """</span>
+        <span class="n">cutoff</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">rcond</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"rcond"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">cutoff</span><span class="o">.</span><span class="n">ndim</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">cutoff</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Require 0 &lt; rcond &lt; 1"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">mirror_z</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">bool</span> <span class="ow">or</span> <span class="n">mirror_z</span> <span class="o">==</span> <span class="p">(</span><span class="n">backward</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Specify backward modes or explicitly choose mirror_z"</span><span class="p">)</span>
+        <span class="n">left</span> <span class="o">=</span> <span class="bp">self</span> <span class="k">if</span> <span class="n">mirror_z</span> <span class="k">else</span> <span class="n">backward</span>
+        <span class="n">count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">count</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">left</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">)</span> <span class="o">!=</span> <span class="n">count</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Require one backward test per basis mode and at least one incident field"</span><span class="p">)</span>
+        <span class="n">weights</span><span class="p">,</span> <span class="n">electric</span><span class="p">,</span> <span class="n">magnetic</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_integration_fields</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">modes</span> <span class="ow">in</span> <span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">modes</span><span class="o">.</span><span class="n">space</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">space</span> <span class="ow">or</span> <span class="n">modes</span><span class="o">.</span><span class="n">wavelength</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">wavelength</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">modes</span><span class="o">.</span><span class="n">physical_weights</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">physical_weights</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Match mesh, wavelength and physical domain"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">weights</span><span class="p">,</span> <span class="n">modes</span><span class="o">.</span><span class="n">_integration_fields</span><span class="p">()[</span><span class="mi">0</span><span class="p">]):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Match quadrature orders"</span><span class="p">)</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">test_e</span><span class="p">,</span> <span class="n">test_h</span> <span class="o">=</span> <span class="n">left</span><span class="o">.</span><span class="n">_integration_fields</span><span class="p">()</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">source_e</span><span class="p">,</span> <span class="n">source_h</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">_integration_fields</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">mirror_z</span><span class="p">:</span>
+            <span class="n">test_h</span> <span class="o">=</span> <span class="o">-</span><span class="n">test_h</span>  <span class="c1"># Only transverse test components enter the flux.</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">norm</span><span class="p">(</span><span class="n">field</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">weights</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">field</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">scales</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">h</span><span class="p">):</span>
+            <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">norm</span><span class="p">(</span><span class="n">e</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">2</span><span class="p">]),</span> <span class="n">norm</span><span class="p">(</span><span class="n">h</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">2</span><span class="p">])</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">([</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">]))</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">a</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">b</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Require finite nonzero transverse fields"</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+
+        <span class="n">trial_scale</span> <span class="o">=</span> <span class="n">scales</span><span class="p">(</span><span class="n">electric</span><span class="p">,</span> <span class="n">magnetic</span><span class="p">)</span>
+        <span class="n">test_scale</span> <span class="o">=</span> <span class="n">scales</span><span class="p">(</span><span class="n">test_e</span><span class="p">,</span> <span class="n">test_h</span><span class="p">)</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">pair</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">h</span><span class="p">):</span>
+            <span class="c1"># Integral of E_test x H_trial - E_trial x H_test, without conjugation.</span>
+            <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">sign</span> <span class="o">*</span> <span class="p">((</span><span class="n">test_e</span><span class="p">[:,</span> <span class="n">x</span><span class="p">]</span> <span class="o">/</span> <span class="n">test_scale</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="p">(</span><span class="n">weights</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">h</span><span class="p">[:,</span> <span class="n">y</span><span class="p">])</span> <span class="o">-</span> <span class="p">(</span><span class="n">test_h</span><span class="p">[:,</span> <span class="n">y</span><span class="p">]</span> <span class="o">/</span> <span class="n">test_scale</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="p">(</span><span class="n">weights</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">e</span><span class="p">[:,</span> <span class="n">x</span><span class="p">]))</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">sign</span> <span class="ow">in</span> <span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)))</span>
+
+        <span class="n">matrix</span> <span class="o">=</span> <span class="n">pair</span><span class="p">(</span><span class="n">electric</span> <span class="o">/</span> <span class="n">trial_scale</span><span class="p">,</span> <span class="n">magnetic</span> <span class="o">/</span> <span class="n">trial_scale</span><span class="p">)</span>
+        <span class="n">rhs</span> <span class="o">=</span> <span class="n">pair</span><span class="p">(</span><span class="n">source_e</span><span class="p">,</span> <span class="n">source_h</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">matrix</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">rhs</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Nonfinite reciprocity projection"</span><span class="p">)</span>
+        <span class="n">singular</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">svd</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">compute_uv</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">singular</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="n">cutoff</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">singular</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Reciprocity matrix is singular or nearly self-orthogonal"</span><span class="p">)</span>
+        <span class="n">coefficients</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="n">rhs</span><span class="p">)</span> <span class="o">/</span> <span class="n">trial_scale</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span>
+        <span class="n">errors</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">basis</span><span class="p">,</span> <span class="n">source</span> <span class="ow">in</span> <span class="p">((</span><span class="n">electric</span><span class="p">,</span> <span class="n">source_e</span><span class="p">),</span> <span class="p">(</span><span class="n">magnetic</span><span class="p">,</span> <span class="n">source_h</span><span class="p">)):</span>
+            <span class="n">size</span> <span class="o">=</span> <span class="n">norm</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">size</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">size</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Require finite nonzero incident E and H fields"</span><span class="p">)</span>
+            <span class="n">errors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">norm</span><span class="p">(</span><span class="n">basis</span> <span class="o">@</span> <span class="n">coefficients</span> <span class="o">-</span> <span class="n">source</span><span class="p">)</span> <span class="o">/</span> <span class="n">size</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">coefficients</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Nonfinite reconstructed fields"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">ReciprocalProjection</span><span class="p">(</span><span class="n">coefficients</span><span class="p">,</span> <span class="o">*</span><span class="n">errors</span><span class="p">,</span> <span class="nb">float</span><span class="p">(</span><span class="n">singular</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="n">singular</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">singular</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]))</span></div>
+
+
 <div class="viewcode-block" id="VectorModes.overlap">
 <a class="viewcode-back" href="../../reference.html#OptiFEM.VectorModes.overlap">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">overlap</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="s2">"VectorModes"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
@@ -982,7 +1120,10 @@
         <span class="n">fields</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">for</span> <span class="n">modes</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
             <span class="n">data</span> <span class="o">=</span> <span class="p">(</span><span class="n">modes</span><span class="o">.</span><span class="n">electric</span> <span class="o">*</span> <span class="n">weight</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">modes</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">))</span>
-            <span class="n">fields</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+            <span class="n">norm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">norm</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">norm</span> <span class="o">==</span> <span class="mi">0</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Tracking requires finite nonzero electric fields"</span><span class="p">)</span>
+            <span class="n">fields</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data</span> <span class="o">/</span> <span class="n">norm</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">fields</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">fields</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span></div>
 </div>
 

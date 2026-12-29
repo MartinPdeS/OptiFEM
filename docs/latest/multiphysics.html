@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Steady multiphysics &#8212; OptiFEM 0.39.0 documentation</title>
+    <title>Steady multiphysics &#8212; OptiFEM 0.39.1 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel=preload as=script href="_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="_static/documentation_options.js?v=69ad043b"></script>
+    <script src="_static/documentation_options.js?v=c0ed705d"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.0" />
+  <meta name="docsearch:version" content="0.39.1" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -610,6 +610,40 @@ support linear and quadratic triangles and tetrahedra. The optical step
 uses a two-dimensional cross section. All values use SI units.</p>
 <p>Start with <a class="reference internal" href="gallery/2D/joule_heat.html"><span class="doc">a resistor</span></a> or
 <a class="reference internal" href="gallery/2D/patterned_electrode.html"><span class="doc">a finite electrode</span></a>.</p>
+<section id="working-with-quantities">
+<h2>Working with quantities<a class="headerlink" href="#working-with-quantities" title="Link to this heading">#</a></h2>
+<p>Install the optional <code class="docutils literal notranslate"><span class="pre">OptiFEM[units]</span></code> extra to pass Pint quantities
+at the solver interfaces. Plain magnitudes keep their documented SI
+meaning. The following slab has a temperature rise of 50 K.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pint</span>
+
+<span class="n">u</span> <span class="o">=</span> <span class="n">pint</span><span class="o">.</span><span class="n">UnitRegistry</span><span class="p">()</span>
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">rectangle_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">cm</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="n">heat</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">ThermalSolver</span><span class="p">(</span><span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">conductivity</span><span class="o">=</span><span class="mi">2</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">W</span> <span class="o">/</span> <span class="n">u</span><span class="o">.</span><span class="n">m</span> <span class="o">/</span> <span class="n">u</span><span class="o">.</span><span class="n">K</span><span class="p">)</span>
+<span class="n">heat</span><span class="o">.</span><span class="n">set_temperature</span><span class="p">(</span><span class="n">boundary</span><span class="o">=</span><span class="s2">"x_min"</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="n">u</span><span class="o">.</span><span class="n">Quantity</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="s2">"degC"</span><span class="p">))</span>
+<span class="n">heat</span><span class="o">.</span><span class="n">set_neumann</span><span class="p">(</span><span class="n">boundary</span><span class="o">=</span><span class="s2">"x_max"</span><span class="p">,</span> <span class="n">flux</span><span class="o">=</span><span class="mi">1</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">W</span> <span class="o">/</span> <span class="n">u</span><span class="o">.</span><span class="n">cm</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">temperature</span> <span class="o">=</span> <span class="n">heat</span><span class="o">.</span><span class="n">solve</span><span class="p">()</span><span class="o">.</span><span class="n">temperature</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">temperature</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">temperature</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>  <span class="c1"># K</span>
+</pre></div>
+</div>
+<p>Thermal conductivity uses W/(m K), volumetric heat capacity J/(m³ K),
+and volumetric heating W/m³. An imposed heat flux uses W/m² even in
+a planar model. Use kelvin or delta degrees for temperature differences.
+Electrical conductivity uses S/m. Electrostatic permittivity is relative,
+while the planar magnetostatic solver expects absolute permeability in H/m.</p>
+<p>Other supported inputs include elastic moduli and tractions in Pa,
+nodal loads in N for solids, dynamic viscosity in Pa s, flow speeds in
+m/s, acoustic frequencies in Hz, carrier mobility in m²/(V s), and
+optical lengths in m. Use integrated nodal forces per depth in N/m
+for planar flow. Reduced Bloch coordinates are dimensionless.
+See <a class="reference internal" href="vector.html"><span class="doc">Vector waveguide modes</span></a> for dimensioned nodal integration and <a class="reference internal" href="design.html"><span class="doc">Optical design studies</span></a>
+for numerical derivatives with units.</p>
+<p>Solver arrays generally contain SI magnitudes. Explicitly attach their
+documented units before subsequent quantity arithmetic. Low-level assembly
+and arbitrary callback arithmetic have no automatic dimensional inference.
+Keep logarithmic attenuation in the documented numeric dB/m convention.</p>
+</section>
 <section id="one-mesh-for-the-entire-calculation">
 <h2>One mesh for the entire calculation<a class="headerlink" href="#one-mesh-for-the-entire-calculation" title="Link to this heading">#</a></h2>
 <p>The following test uses a conducting rectangle with illustrative constant
@@ -976,6 +1010,7 @@ need local refinement. Neither force includes particle feedback.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#working-with-quantities">Working with quantities</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#one-mesh-for-the-entire-calculation">One mesh for the entire calculation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#boundary-conventions">Boundary conventions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#electrical-and-thermal-response">Electrical and thermal response</a></li>

@@ -171,3 +171,45 @@ the real pole frequency divided by twice the magnitude of its imaginary
 part. Check the fit on withheld samples, verify passivity and vary the
 order. A flat direct term limits its bandwidth. A stable fit alone does
 not certify passivity or resolve an undersampled linewidth.
+
+Open lossy apertures
+--------------------
+
+Install the ``open-ports`` extra. Set ``radiation=True`` to keep exterior
+edges free, then call ``open_ports``. Each entry supplies boundary triangle
+indices on a planar aperture, an effective index target and optionally
+a mode count. The transverse solver preserves the aperture mesh, adds
+exterior material and terminates the padded section with a rectangular
+PML. The device uses a first-order radiation condition on the remaining
+walls. The aperture operator projects onto the retained magnetic traces
+using unconjugated products. Check the selected polarizations at both
+ends. Independent eigenvectors have arbitrary phases.
+
+.. literalinclude:: ../../examples/open_lossy_ports.py
+   :language: python
+
+Use straight uniform leads with passive isotropic permittivity. Increase
+cladding extent, mode count and spatial resolution independently.
+For this L-shaped aperture, the discrepancy from the single-mode uniform
+power estimate fell from about 2.19 to 0.81 percentage points across
+8, 12 and 16 transverse intervals. This is a consistency check. A small
+algebraic residual alone cannot establish accurate transmission. For
+nonorthogonal channels, integrate the combined fields for total power.
+
+Time-domain optical envelopes
+-----------------------------
+
+The following single-resonance example uses a complex carrier envelope
+with the negative imaginary time convention. The exact update for a
+held input includes the prompt response at each sample. The abrupt switch
+is an idealized test of the fitted pole. Physical predictions require a
+fit covering the occupied sidebands and the relevant propagation delays.
+
+.. literalinclude:: ../../examples/photonic_ring_down.py
+   :language: python
+
+The power after switch-off decays exponentially with time constant
+``1 / (2 pi linewidth)`` for linewidth in Hz. To continue a run, start
+the next time vector at the previous final instant and pass the returned
+state as ``initial`` with the same model and carrier. Drop the repeated
+boundary sample when joining consecutive output arrays.

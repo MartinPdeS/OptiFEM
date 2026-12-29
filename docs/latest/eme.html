@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Eigenmode expansion &#8212; OptiFEM 0.39.0 documentation</title>
+    <title>Eigenmode expansion &#8212; OptiFEM 0.39.1 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel=preload as=script href="_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="_static/documentation_options.js?v=69ad043b"></script>
+    <script src="_static/documentation_options.js?v=c0ed705d"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.0" />
+  <meta name="docsearch:version" content="0.39.1" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -645,14 +645,35 @@ reflection as the number of periods grows.</p></li>
 </ul>
 <p>Use identical transverse meshes, quadrature, wavelength and symmetry
 conditions. Supply straight, reciprocal, lossless sections with a
-z-reflection-symmetric material and power-orthogonal propagating modes.
-The current model omits evanescent modes, radiative continua and PML.
-Strong discontinuities can need all three.</p>
+z-reflection-symmetric material and power-orthogonal propagating modes.</p>
 <p>Inspect both <code class="docutils literal notranslate"><span class="pre">power_error</span></code> and <code class="docutils literal notranslate"><span class="pre">mismatch</span></code>. The latter reports the
 largest relative tangential field jump over unit excitations at each
 interface, normalized by the sum of the two field norms. Power balance
 can hold even with severe basis truncation. Increase the mode count and
 refine the mesh independently before trusting a prediction.</p>
+</section>
+<section id="reuse-interfaces-and-resolve-a-taper">
+<h2>Reuse interfaces and resolve a taper<a class="headerlink" href="#reuse-interfaces-and-resolve-a-taper" title="Link to this heading">#</a></h2>
+<p>Build a plan once for a length sweep. Changing the wavelength, mesh or
+material requires new modes and a new plan.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">plan</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">EMEPlan</span><span class="p">(</span><span class="n">sections</span><span class="o">=</span><span class="p">[</span><span class="n">port</span><span class="p">,</span> <span class="n">layer</span><span class="p">,</span> <span class="n">port</span><span class="p">])</span>
+<span class="k">for</span> <span class="n">length</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">1e-6</span><span class="p">,</span> <span class="mf">2e-6</span><span class="p">):</span>
+    <span class="n">response</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">lengths</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">length</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">response</span><span class="o">.</span><span class="n">transmission</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>Set <code class="docutils literal notranslate"><span class="pre">evanescent=True</span></code> to retain internal modes with positive imaginary
+propagation constant and zero real part. They are scaled by the magnitude
+of reactive flux. Internal amplitudes then have no traveling-power
+interpretation. Avoid modes at cutoff, where this normalization vanishes.
+The example in <code class="docutils literal notranslate"><span class="pre">examples/adaptive_eme.py</span></code> sweeps a below-cutoff barrier.</p>
+<p>For a continuously varying guide, pass a function of distance in metres
+to <code class="docutils literal notranslate"><span class="pre">adaptive_expansion</span></code>. It evaluates the two end bases once, then
+streams midpoint sections at successively doubled resolutions. Check
+<code class="docutils literal notranslate"><span class="pre">history[&quot;converged&quot;]</span></code> and the maximum absolute complex amplitude
+changes in <code class="docutils literal notranslate"><span class="pre">history[&quot;changes&quot;]</span></code>. Two successive changes must meet
+the tolerance. Put known abrupt interfaces at explicit section boundaries
+because midpoint sampling can miss narrow features.</p>
 </section>
 </section>
 
@@ -682,6 +703,7 @@ refine the mesh independently before trusting a prediction.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method-and-checks">Method and checks</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#reuse-interfaces-and-resolve-a-taper">Reuse interfaces and resolve a taper</a></li>
 </ul>
   </nav></div>
 

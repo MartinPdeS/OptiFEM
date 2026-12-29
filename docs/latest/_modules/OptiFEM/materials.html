@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.materials &#8212; OptiFEM 0.39.0 documentation</title>
+    <title>OptiFEM.materials &#8212; OptiFEM 0.39.1 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=69ad043b"></script>
+    <script src="../../_static/documentation_options.js?v=c0ed705d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.0" />
+  <meta name="docsearch:version" content="0.39.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -520,7 +520,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">MappingProxyType</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArrayLike</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_numeric</span><span class="p">,</span> <span class="n">_real</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_magnitude</span><span class="p">,</span> <span class="n">_numeric</span><span class="p">,</span> <span class="n">_real</span>
 
 
 <div class="viewcode-block" id="Material">
@@ -541,7 +541,7 @@
     <span class="k">def</span><span class="w"> </span><span class="nf">__post_init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Validate constant indices without evaluating dispersive models."""</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">callable</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="s2">"compute_refractive_index"</span><span class="p">):</span>
-            <span class="n">value</span> <span class="o">=</span> <span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"index"</span><span class="p">)</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">_magnitude</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"index"</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">ndim</span><span class="p">:</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected a scalar refractive index"</span><span class="p">)</span>
             <span class="nb">object</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"index"</span><span class="p">,</span> <span class="n">value</span><span class="o">.</span><span class="n">item</span><span class="p">())</span>
@@ -550,17 +550,18 @@
 <a class="viewcode-back" href="../../reference.html#OptiFEM.Material.__call__">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">wavelength</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">complex</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the scalar complex index at a positive vacuum wavelength in m."""</span>
+        <span class="n">wavelength</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">wavelength</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
         <span class="n">wave</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">wavelength</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"wavelength"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">wave</span><span class="o">.</span><span class="n">ndim</span> <span class="ow">or</span> <span class="n">wave</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected a positive scalar wavelength"</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="s2">"compute_refractive_index"</span><span class="p">):</span>
             <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">compute_refractive_index</span><span class="p">(</span><span class="n">wavelength</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">wave</span><span class="p">),</span> <span class="n">out_of_range</span><span class="o">=</span><span class="s2">"raise"</span><span class="p">)</span>
-            <span class="n">value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">"magnitude"</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">)</span>
         <span class="k">elif</span> <span class="nb">callable</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="p">):</span>
             <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">wave</span><span class="p">))</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">index</span>
-        <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">value</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"index"</span><span class="p">)</span><span class="o">.</span><span class="n">item</span><span class="p">())</span></div>
+        <span class="k">return</span> <span class="nb">complex</span><span class="p">(</span><span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">_magnitude</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"index"</span><span class="p">)</span><span class="o">.</span><span class="n">item</span><span class="p">())</span></div>
 
 
 <div class="viewcode-block" id="Material.sellmeier">
@@ -583,6 +584,9 @@
 <span class="sd">        Material</span>
 <span class="sd">            Positive root of 1 + sum(B λ² / (λ² - λᵣ²)).</span>
 <span class="sd">        """</span>
+        <span class="n">strengths</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">strengths</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">)</span>
+        <span class="n">resonances</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">resonances</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+        <span class="n">bounds</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">bounds</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
         <span class="n">coefficients</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">strengths</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"strengths"</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">poles</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">resonances</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"resonances"</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">limits</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">bounds</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"bounds"</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
@@ -619,6 +623,8 @@
 <span class="sd">        Material</span>
 <span class="sd">            Piecewise linear index model.</span>
 <span class="sd">        """</span>
+        <span class="n">wavelengths</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">wavelengths</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+        <span class="n">indices</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">indices</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">)</span>
         <span class="n">grid</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">wavelengths</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"wavelengths"</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="n">values</span> <span class="o">=</span> <span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">indices</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"indices"</span><span class="p">)</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">grid</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">grid</span><span class="o">.</span><span class="n">size</span> <span class="o">&lt;</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">values</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">grid</span><span class="o">.</span><span class="n">shape</span> <span class="ow">or</span> <span class="n">grid</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">):</span>
@@ -663,11 +669,12 @@
 <a class="viewcode-back" href="../../reference.html#OptiFEM.AnisotropicMaterial.__call__">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">wavelength</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the finite dimensionless (3,3) relative permittivity."""</span>
+        <span class="n">wavelength</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">wavelength</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
         <span class="n">wave</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">wavelength</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"wavelength"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">wave</span><span class="o">.</span><span class="n">ndim</span> <span class="ow">or</span> <span class="n">wave</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected positive scalar wavelength"</span><span class="p">)</span>
         <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">permittivity</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">wave</span><span class="p">))</span> <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">permittivity</span><span class="p">)</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">permittivity</span>
-        <span class="n">tensor</span> <span class="o">=</span> <span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">value</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"permittivity"</span><span class="p">)</span>
+        <span class="n">tensor</span> <span class="o">=</span> <span class="n">_numeric</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">_magnitude</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"permittivity"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">tensor</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected a 3 by 3 tensor"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">tensor</span></div>
@@ -698,6 +705,15 @@
 <span class="sd">    exponential relaxation from unity toward relaxed_ratio over time (s).</span>
 <span class="sd">    Relaxation time zero disables ageing. No hysteresis is assumed.</span>
 <span class="sd">    """</span>
+    <span class="n">temperature</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">temperature</span><span class="p">,</span> <span class="s2">"K"</span><span class="p">)</span>
+    <span class="n">previous</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">previous</span><span class="p">,</span> <span class="s2">"K"</span><span class="p">)</span>
+    <span class="n">time</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="s2">"s"</span><span class="p">)</span>
+    <span class="n">midpoint</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">midpoint</span><span class="p">,</span> <span class="s2">"K"</span><span class="p">)</span>
+    <span class="n">width</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">width</span><span class="p">,</span> <span class="s2">"K"</span><span class="p">,</span> <span class="n">difference</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">latent_heat</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">latent_heat</span><span class="p">,</span> <span class="s2">"J/m**3"</span><span class="p">)</span>
+    <span class="n">hot_ratio</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">hot_ratio</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">)</span>
+    <span class="n">relaxation_time</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">relaxation_time</span><span class="p">,</span> <span class="s2">"s"</span><span class="p">)</span>
+    <span class="n">relaxed_ratio</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">relaxed_ratio</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">)</span>
     <span class="n">t</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">center</span><span class="p">,</span> <span class="n">span</span><span class="p">,</span> <span class="n">latent</span><span class="p">,</span> <span class="n">ratio</span><span class="p">,</span> <span class="n">tau</span><span class="p">,</span> <span class="n">final</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">broadcast_arrays</span><span class="p">(</span><span class="o">*</span><span class="p">[</span><span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">v</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"thermal property"</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="n">temperature</span><span class="p">,</span> <span class="n">previous</span><span class="p">,</span> <span class="n">midpoint</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">latent_heat</span><span class="p">,</span> <span class="n">hot_ratio</span><span class="p">,</span> <span class="n">relaxation_time</span><span class="p">,</span> <span class="n">relaxed_ratio</span><span class="p">)])</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">time</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">((</span><span class="n">t</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">old</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">center</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">span</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">latent</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">ratio</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">tau</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">final</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">|</span> <span class="p">((</span><span class="n">tau</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">final</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">))):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Check transition range, latent heat, conductivity ratios and relaxation time"</span><span class="p">)</span>

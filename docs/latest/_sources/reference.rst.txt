@@ -215,6 +215,15 @@ Symmetry and propagation
 
 .. autofunction:: OptiFEM.eigenmode_expansion
 
+.. autoclass:: OptiFEM.EMEPlan
+   :members:
+
+.. autofunction:: OptiFEM.adaptive_expansion
+
+.. autofunction:: OptiFEM.nested_fiber_mesh
+
+.. autofunction:: OptiFEM.qualify_nested_fiber
+
 .. autoclass:: OptiFEM.EMEResult
    :members:
 

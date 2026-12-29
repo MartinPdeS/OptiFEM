@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Three-dimensional Maxwell studies &#8212; OptiFEM 0.39.0 documentation</title>
+    <title>Three-dimensional Maxwell studies &#8212; OptiFEM 0.39.1 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel=preload as=script href="_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="_static/documentation_options.js?v=69ad043b"></script>
+    <script src="_static/documentation_options.js?v=c0ed705d"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.0" />
+  <meta name="docsearch:version" content="0.39.1" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -767,6 +767,83 @@ part. Check the fit on withheld samples, verify passivity and vary the
 order. A flat direct term limits its bandwidth. A stable fit alone does
 not certify passivity or resolve an undersampled linewidth.</p>
 </section>
+<section id="open-lossy-apertures">
+<h2>Open lossy apertures<a class="headerlink" href="#open-lossy-apertures" title="Link to this heading">#</a></h2>
+<p>Install the <code class="docutils literal notranslate"><span class="pre">open-ports</span></code> extra. Set <code class="docutils literal notranslate"><span class="pre">radiation=True</span></code> to keep exterior
+edges free, then call <code class="docutils literal notranslate"><span class="pre">open_ports</span></code>. Each entry supplies boundary triangle
+indices on a planar aperture, an effective index target and optionally
+a mode count. The transverse solver preserves the aperture mesh, adds
+exterior material and terminates the padded section with a rectangular
+PML. The device uses a first-order radiation condition on the remaining
+walls. The aperture operator projects onto the retained magnetic traces
+using unconjugated products. Check the selected polarizations at both
+ends. Independent eigenvectors have arbitrary phases.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Lossy rectangular optical core with open cladding, at 1.55 micrometres."""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">wavelength</span> <span class="o">=</span> <span class="mf">1.55e-6</span>  <span class="c1"># m</span>
+<span class="c1"># Remove a corner through the entire length to make L-shaped apertures.</span>
+<span class="n">box</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">box_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">2e-6</span><span class="p">,</span> <span class="mf">1.6e-6</span><span class="p">,</span> <span class="mf">0.3e-6</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="n">corner</span> <span class="o">=</span> <span class="p">(</span><span class="n">box</span><span class="o">.</span><span class="n">points</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mf">1.51e-6</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">box</span><span class="o">.</span><span class="n">points</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mf">1.21e-6</span><span class="p">)</span>
+<span class="n">used</span><span class="p">,</span> <span class="n">local</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">box</span><span class="o">.</span><span class="n">cells</span><span class="p">[</span><span class="o">~</span><span class="n">corner</span><span class="p">[</span><span class="n">box</span><span class="o">.</span><span class="n">cells</span><span class="p">]</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)]</span><span class="o">.</span><span class="n">ravel</span><span class="p">(),</span> <span class="n">return_inverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">FunctionSpace</span><span class="p">(</span><span class="n">points</span><span class="o">=</span><span class="n">box</span><span class="o">.</span><span class="n">points</span><span class="p">[</span><span class="n">used</span><span class="p">],</span> <span class="n">cells</span><span class="o">=</span><span class="n">local</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">points</span><span class="p">[</span><span class="n">mesh</span><span class="o">.</span><span class="n">cells</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">T</span>
+<span class="n">core</span> <span class="o">=</span> <span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="mf">1e-6</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.5e-6</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">y</span> <span class="o">-</span> <span class="mf">0.8e-6</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">0.4e-6</span><span class="p">)</span>
+<span class="n">eps</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">core</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span> <span class="o">+</span> <span class="mf">0.008</span><span class="n">j</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+<span class="n">device</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">MaxwellVolume</span><span class="p">(</span><span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">permittivity</span><span class="o">=</span><span class="n">eps</span><span class="p">,</span> <span class="n">radiation</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">planes</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">points</span><span class="p">[</span><span class="n">mesh</span><span class="o">.</span><span class="n">boundary_facets</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span>
+<span class="n">ports</span> <span class="o">=</span> <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="n">faces</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">((</span><span class="n">planes</span> <span class="o">==</span> <span class="n">end</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)),</span> <span class="n">target_index</span><span class="o">=</span><span class="mf">1.8</span><span class="p">)</span> <span class="k">for</span> <span class="n">end</span> <span class="ow">in</span> <span class="p">(</span><span class="n">planes</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="n">planes</span><span class="o">.</span><span class="n">max</span><span class="p">())]</span>
+<span class="n">network</span> <span class="o">=</span> <span class="n">device</span><span class="o">.</span><span class="n">open_ports</span><span class="p">(</span><span class="n">wavelength</span><span class="o">=</span><span class="n">wavelength</span><span class="p">,</span> <span class="n">apertures</span><span class="o">=</span><span class="n">ports</span><span class="p">,</span> <span class="n">padding</span><span class="o">=</span><span class="mf">0.4e-6</span><span class="p">,</span> <span class="n">pml_thickness</span><span class="o">=</span><span class="mf">0.9e-6</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="mf">0.15e-6</span><span class="p">)</span>
+<span class="n">outgoing</span><span class="p">,</span> <span class="n">edges</span> <span class="o">=</span> <span class="n">network</span><span class="o">.</span><span class="n">excite</span><span class="p">(</span><span class="n">amplitudes</span><span class="o">=</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Port indices"</span><span class="p">,</span> <span class="n">network</span><span class="o">.</span><span class="n">beta</span> <span class="o">*</span> <span class="n">wavelength</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Selected channel powers (W)"</span><span class="p">,</span> <span class="nb">abs</span><span class="p">(</span><span class="n">outgoing</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Relative residuals"</span><span class="p">,</span> <span class="n">network</span><span class="o">.</span><span class="n">residuals</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Uniform guide power estimate (W)"</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span> <span class="o">*</span> <span class="n">network</span><span class="o">.</span><span class="n">beta</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">imag</span> <span class="o">*</span> <span class="mf">0.3e-6</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Use straight uniform leads with passive isotropic permittivity. Increase
+cladding extent, mode count and spatial resolution independently.
+For this L-shaped aperture, the discrepancy from the single-mode uniform
+power estimate fell from about 2.19 to 0.81 percentage points across
+8, 12 and 16 transverse intervals. This is a consistency check. A small
+algebraic residual alone cannot establish accurate transmission. For
+nonorthogonal channels, integrate the combined fields for total power.</p>
+</section>
+<section id="time-domain-optical-envelopes">
+<h2>Time-domain optical envelopes<a class="headerlink" href="#time-domain-optical-envelopes" title="Link to this heading">#</a></h2>
+<p>The following single-resonance example uses a complex carrier envelope
+with the negative imaginary time convention. The exact update for a
+held input includes the prompt response at each sample. The abrupt switch
+is an idealized test of the fitted pole. Physical predictions require a
+fit covering the occupied sidebands and the relevant propagation delays.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Switch off one resonant input and follow the optical cavity ring-down."""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">carrier</span> <span class="o">=</span> <span class="mf">193.4e12</span>  <span class="c1"># Hz</span>
+<span class="n">linewidth</span> <span class="o">=</span> <span class="mf">20e9</span>  <span class="c1"># Hz</span>
+<span class="n">frequency</span> <span class="o">=</span> <span class="n">carrier</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mf">500e9</span><span class="p">,</span> <span class="mf">500e9</span><span class="p">,</span> <span class="mi">201</span><span class="p">)</span>
+<span class="n">response</span> <span class="o">=</span> <span class="p">(</span><span class="n">frequency</span> <span class="o">-</span> <span class="n">carrier</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">frequency</span> <span class="o">-</span> <span class="n">carrier</span> <span class="o">+</span> <span class="mf">0.5</span><span class="n">j</span> <span class="o">*</span> <span class="n">linewidth</span><span class="p">)</span>
+<span class="n">circuit</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">fit_circuit</span><span class="p">(</span><span class="n">frequency</span><span class="o">=</span><span class="n">frequency</span><span class="p">,</span> <span class="n">scattering</span><span class="o">=</span><span class="n">response</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span> <span class="n">count</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">time</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">501</span><span class="p">)</span> <span class="o">*</span> <span class="mf">0.5e-12</span>  <span class="c1"># s</span>
+<span class="n">drive</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">time</span><span class="p">),</span> <span class="mi">1</span><span class="p">),</span> <span class="nb">complex</span><span class="p">)</span>
+<span class="n">drive</span><span class="p">[:</span><span class="mi">300</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">1e-3</span><span class="p">)</span>  <span class="c1"># sqrt(W)</span>
+<span class="n">waves</span><span class="p">,</span> <span class="n">state</span> <span class="o">=</span> <span class="n">circuit</span><span class="o">.</span><span class="n">transient</span><span class="p">(</span><span class="n">time</span><span class="o">=</span><span class="n">time</span><span class="p">,</span> <span class="n">incident</span><span class="o">=</span><span class="n">drive</span><span class="p">,</span> <span class="n">carrier</span><span class="o">=</span><span class="n">carrier</span><span class="p">)</span>
+<span class="n">power</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">waves</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])</span> <span class="o">**</span> <span class="mi">2</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Loaded Q"</span><span class="p">,</span> <span class="n">circuit</span><span class="o">.</span><span class="n">quality</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Time (ps), output power (mW)"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">((</span><span class="n">time</span><span class="p">[::</span><span class="mi">50</span><span class="p">]</span> <span class="o">*</span> <span class="mf">1e12</span><span class="p">,</span> <span class="n">power</span><span class="p">[::</span><span class="mi">50</span><span class="p">]</span> <span class="o">*</span> <span class="mf">1e3</span><span class="p">)))</span>
+</pre></div>
+</div>
+<p>The power after switch-off decays exponentially with time constant
+<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">/</span> <span class="pre">(2</span> <span class="pre">pi</span> <span class="pre">linewidth)</span></code> for linewidth in Hz. To continue a run, start
+the next time vector at the previous final instant and pass the returned
+state as <code class="docutils literal notranslate"><span class="pre">initial</span></code> with the same model and carrier. Drop the repeated
+boundary sample when joining consecutive output arrays.</p>
+</section>
 </section>
 
 
@@ -799,6 +876,8 @@ not certify passivity or resolve an undersampled linewidth.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#read-the-diagnostics">Read the diagnostics</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#two-independent-launches">Two independent launches</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#from-a-device-to-a-circuit">From a device to a circuit</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#open-lossy-apertures">Open lossy apertures</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#time-domain-optical-envelopes">Time-domain optical envelopes</a></li>
 </ul>
   </nav></div>
 

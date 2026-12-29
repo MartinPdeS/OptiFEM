@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Vector waveguide modes &#8212; OptiFEM 0.39.0 documentation</title>
+    <title>Vector waveguide modes &#8212; OptiFEM 0.39.1 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel=preload as=script href="_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="_static/documentation_options.js?v=69ad043b"></script>
+    <script src="_static/documentation_options.js?v=c0ed705d"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -55,7 +55,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -70,7 +70,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.0" />
+  <meta name="docsearch:version" content="0.39.1" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -681,6 +681,165 @@ or describe distributed coupling per meter. Use adjoint analysis for
 nonorthogonal lossy modes. Attenuation in dB/m includes material absorption.
 Only attribute it to leakage after ruling out material and numerical loss.</p>
 </section>
+<section id="resolve-a-coherent-field">
+<h2>Resolve a coherent field<a class="headerlink" href="#resolve-a-coherent-field" title="Link to this heading">#</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">basis.decompose(other=incident)</span></code> when the forward basis vectors
+are independent but overlap. Both arguments are <code class="docutils literal notranslate"><span class="pre">VectorModes</span></code> on the
+same mesh, physical region, quadrature and wavelength. Each column
+of the result corresponds to one incident field.</p>
+<p>With the optional <code class="docutils literal notranslate"><span class="pre">OptiFEM[units]</span></code> extra, Pint quantities can specify
+mesh lengths, wavelength, PML thickness, bend radius, bend angle, beam
+dimensions, nonlinear index and normalization power. Numeric inputs
+retain their documented SI conventions. Solver results remain numeric.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pint</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">u</span> <span class="o">=</span> <span class="n">pint</span><span class="o">.</span><span class="n">UnitRegistry</span><span class="p">()</span>
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">rectangle_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">um</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">um</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+<span class="n">basis</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">solve_vector_modes</span><span class="p">(</span>
+    <span class="n">space</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">wavelength</span><span class="o">=</span><span class="mi">1550</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">nm</span><span class="p">,</span> <span class="n">target_index</span><span class="o">=</span><span class="mf">1.45</span><span class="p">,</span>
+    <span class="n">permittivity</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">1.51</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">])</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">incident</span> <span class="o">=</span> <span class="n">basis</span><span class="o">.</span><span class="n">normalized</span><span class="p">(</span><span class="n">power</span><span class="o">=</span><span class="mi">3</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">mW</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">basis</span><span class="o">.</span><span class="n">decompose</span><span class="p">(</span><span class="n">other</span><span class="o">=</span><span class="n">incident</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">amplitudes</span><span class="p">)</span>  <span class="c1"># sqrt(W)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">projected_power</span><span class="p">)</span>  <span class="c1"># 0.003 W per incident field</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">condition</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The projection solves the power Gram system <span class="math notranslate nohighlight">\(G a = b\)</span> after
+normalizing each basis mode to one watt. The projected power
+<span class="math notranslate nohighlight">\(a^\dagger G a\)</span> includes interference. For two unit-power modes
+with real overlap <span class="math notranslate nohighlight">\(1/\sqrt{2}\)</span>, amplitudes +1 and −1 give
+<span class="math notranslate nohighlight">\(2-\sqrt{2}\)</span> watts. The calculation rejects nonpositive and
+nearly singular bases. The default minimum eigenvalue ratio is
+<code class="docutils literal notranslate"><span class="pre">1e-10</span></code>. Use a common forward, positive-power subspace. Lossy
+biorthogonal projections and interface reflections require separate
+analysis.</p>
+<p>For a nodal Pint array, <code class="docutils literal notranslate"><span class="pre">mesh.integrate_quantity(values=field)</span></code>
+includes the domain measure. Set <code class="docutils literal notranslate"><span class="pre">boundary=True</span></code> for the exterior.
+On a planar mesh, integrating W/m² over the domain yields watts.
+Use <code class="docutils literal notranslate"><span class="pre">.to(&quot;W&quot;)</span></code> on the result to check that dimension. The integration
+uses the nodal basis, while modal power uses electromagnetic quadrature.</p>
+</section>
+<section id="project-modes-in-a-lossy-guide">
+<h2>Project modes in a lossy guide<a class="headerlink" href="#project-modes-in-a-lossy-guide" title="Link to this heading">#</a></h2>
+<p>Loss can destroy orthogonality under the conjugated power product.
+For reciprocal projections, use backward fields from the transposed material
+problem. Supply the original material tensor and positive forward
+target to both solves. The example reverses two incident columns so
+the expected coefficient matrix has ones off the diagonal.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">rectangle_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">1e-6</span><span class="p">,</span> <span class="mf">2e-6</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">10</span><span class="p">))</span>
+<span class="n">epsilon</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">2.25</span><span class="p">,</span> <span class="mf">0.04</span><span class="n">j</span><span class="p">,</span> <span class="mf">0.35</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mf">0.04</span><span class="n">j</span><span class="p">,</span> <span class="mf">2.25</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.35</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">2.4</span><span class="p">]])</span>
+<span class="n">settings</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
+    <span class="n">space</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">wavelength</span><span class="o">=</span><span class="mf">1.55e-6</span><span class="p">,</span> <span class="n">permittivity</span><span class="o">=</span><span class="n">epsilon</span> <span class="o">+</span> <span class="mf">0.01</span><span class="n">j</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span>
+    <span class="n">target_index</span><span class="o">=</span><span class="mf">1.36</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">forward</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">solve_vector_modes</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="p">)</span>
+<span class="n">backward</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">solve_backward_modes</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="p">)</span>
+<span class="n">source</span> <span class="o">=</span> <span class="n">forward</span><span class="o">.</span><span class="n">pair</span><span class="p">(</span><span class="n">first</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">second</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">projection</span> <span class="o">=</span> <span class="n">forward</span><span class="o">.</span><span class="n">decompose_lossy</span><span class="p">(</span><span class="n">other</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">backward</span><span class="o">=</span><span class="n">backward</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">projection</span><span class="o">.</span><span class="n">coefficients</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">projection</span><span class="o">.</span><span class="n">electric_error</span><span class="p">,</span> <span class="n">projection</span><span class="o">.</span><span class="n">magnetic_error</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">projection</span><span class="o">.</span><span class="n">condition</span><span class="p">,</span> <span class="n">projection</span><span class="o">.</span><span class="n">minimum_pairing</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The tests use the unconjugated Lorentz pairing</p>
+<div class="math notranslate nohighlight">
+\[B(l,r) = \int_A (\mathbf E_l \times \mathbf H_r
+       - \mathbf E_r \times \mathbf H_l)\cdot\hat z\,dA.\]</div>
+<p>The backward solver reflects the transposed permittivity with
+<span class="math notranslate nohighlight">\(R=\mathrm{diag}(1,1,-1)\)</span> and returns signed indices. Electric
+components transform by <span class="math notranslate nohighlight">\(R\)</span> and magnetic components by <span class="math notranslate nohighlight">\(-R\)</span>.
+The physical integral excludes absorbing strips. Refine both the mesh
+and absorbing layer when the field reaches the outer boundary.</p>
+<p>Rows correspond to the original forward basis, columns to the incident
+fields. Coefficients retain the original scale and phase. Their squared
+magnitudes need not sum to the incident power. Inspect the relative
+electric and magnetic reconstruction errors and the condition number
+of the scaled pairing matrix. Small singular values can indicate a
+mismatched or nearly dependent basis. The cutoff alone cannot diagnose
+an exceptional point.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">mirror_z=True</span></code> instead of supplying backward modes only for a
+reciprocal material invariant under axial reflection. For a common positive-power
+forward subspace see <code class="docutils literal notranslate"><span class="pre">decompose</span></code> above.</p>
+</section>
+<section id="bent-guides-and-cyclic-sectors">
+<h2>Bent guides and cyclic sectors<a class="headerlink" href="#bent-guides-and-cyclic-sectors" title="Link to this heading">#</a></h2>
+<p>For a constant bend, axial reversal preserves the transverse curvature
+direction and the diagonal metric. In a straight cyclic sector the
+backward test uses the opposite angular harmonic. Its phase cancels the
+forward seam phase in the Lorentz integral. A fixed bend direction breaks
+rotational symmetry, so use a full cross section for bends. The existing
+cyclic formulation also excludes rectangular PML strips.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">solve_adjoint_modes</span></code> for the conjugated dual. It time-reverses the
+backward fields, conjugating the electric field and reversing the sign
+of the conjugated magnetic field. Its effective indices are conjugates
+of the corresponding forward indices. Keep the unconjugated backward
+fields for <code class="docutils literal notranslate"><span class="pre">decompose_lossy</span></code>. Near degeneracy check the paired subspace
+before assigning individual modes.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Compare reciprocal and Hermitian duals in a bent guide and a fiber sector."""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">wavelength</span> <span class="o">=</span> <span class="mf">1.55e-6</span>  <span class="c1"># m</span>
+<span class="n">guide</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">rectangle_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">2e-6</span><span class="p">,</span> <span class="mf">1.4e-6</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mi">9</span><span class="p">))</span>
+<span class="n">sector</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">sector_mesh</span><span class="p">(</span><span class="n">core_radius</span><span class="o">=</span><span class="mf">4.1e-6</span><span class="p">,</span> <span class="n">outer_radius</span><span class="o">=</span><span class="mf">32.8e-6</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">sectors</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span>
+<span class="n">r</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">sector</span><span class="o">.</span><span class="n">points</span><span class="p">[</span><span class="n">sector</span><span class="o">.</span><span class="n">cells</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">3</span><span class="p">]]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">case</span> <span class="ow">in</span> <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="n">guide</span><span class="p">,</span> <span class="n">refractive_index</span><span class="o">=</span><span class="mf">1.5</span> <span class="o">+</span> <span class="mf">0.002</span><span class="n">j</span><span class="p">,</span> <span class="n">bend_radius</span><span class="o">=</span><span class="mf">12e-6</span><span class="p">,</span> <span class="n">bend_angle</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span> <span class="n">target_index</span><span class="o">=</span><span class="mf">1.44</span><span class="p">),</span> <span class="nb">dict</span><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="n">sector</span><span class="p">,</span> <span class="n">refractive_index</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">r</span> <span class="o">&lt;</span> <span class="mf">4.1e-6</span><span class="p">,</span> <span class="mf">1.451</span> <span class="o">+</span> <span class="mf">1e-6j</span><span class="p">,</span> <span class="mf">1.444</span><span class="p">),</span> <span class="n">rotation</span><span class="o">=</span><span class="n">fem</span><span class="o">.</span><span class="n">Rotation</span><span class="p">(</span><span class="n">sectors</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">harmonic</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">target_index</span><span class="o">=</span><span class="mf">1.4475</span><span class="p">)]:</span>
+    <span class="n">settings</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">case</span><span class="p">,</span> <span class="n">wavelength</span><span class="o">=</span><span class="n">wavelength</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">right</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">solve_vector_modes</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="p">)</span>
+    <span class="n">left</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">solve_backward_modes</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="p">)</span>
+    <span class="n">dual</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">solve_adjoint_modes</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Forward, backward and adjoint indices"</span><span class="p">,</span> <span class="n">right</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">,</span> <span class="n">left</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">,</span> <span class="n">dual</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Reciprocal amplitudes"</span><span class="p">,</span> <span class="n">right</span><span class="o">.</span><span class="n">decompose_lossy</span><span class="p">(</span><span class="n">other</span><span class="o">=</span><span class="n">right</span><span class="p">,</span> <span class="n">backward</span><span class="o">=</span><span class="n">left</span><span class="p">)</span><span class="o">.</span><span class="n">coefficients</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="qualify-small-confinement-losses">
+<h2>Qualify small confinement losses<a class="headerlink" href="#qualify-small-confinement-losses" title="Link to this heading">#</a></h2>
+<p>Install the <code class="docutils literal notranslate"><span class="pre">precision</span></code> extra. This example compares two independent
+calculations for a circular hollow Bragg fiber at 1550 nm. A cylindrical
+Bessel transfer calculation matches the tangential fields to an outgoing
+Hankel wave at 26 and 40 decimal digits. A quadratic radial finite element
+calculation uses a stretched exterior and computes leakage from the
+outward flux at the final ring. The raw complex index is also returned.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Resolve TE01 loss of a concentric Bragg fiber with two independent methods."""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">math</span><span class="w"> </span><span class="kn">import</span> <span class="n">pi</span><span class="p">,</span> <span class="n">sqrt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">wavelength</span> <span class="o">=</span> <span class="mf">1.55e-6</span>  <span class="c1"># m</span>
+<span class="n">radius</span> <span class="o">=</span> <span class="mf">6e-6</span>  <span class="c1"># m</span>
+<span class="n">target</span> <span class="o">=</span> <span class="n">sqrt</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="p">(</span><span class="mf">3.831706</span> <span class="o">*</span> <span class="n">wavelength</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">pi</span> <span class="o">*</span> <span class="n">radius</span><span class="p">))</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+<span class="n">layers</span> <span class="o">=</span> <span class="p">[(</span><span class="n">wavelength</span> <span class="o">/</span> <span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="n">sqrt</span><span class="p">(</span><span class="n">n</span> <span class="o">*</span> <span class="n">n</span> <span class="o">-</span> <span class="n">target</span><span class="o">**</span><span class="mi">2</span><span class="p">)),</span> <span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">1.45</span><span class="p">,</span> <span class="mf">1.05</span><span class="p">]</span> <span class="o">*</span> <span class="mi">11</span><span class="p">]</span>
+<span class="n">fiber</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">radius</span><span class="o">=</span><span class="n">radius</span><span class="p">,</span> <span class="n">wavelength</span><span class="o">=</span><span class="n">wavelength</span><span class="p">,</span> <span class="n">layers</span><span class="o">=</span><span class="n">layers</span><span class="p">,</span> <span class="n">exterior</span><span class="o">=</span><span class="mf">1.45</span><span class="p">,</span> <span class="n">target_index</span><span class="o">=</span><span class="n">target</span><span class="p">)</span>
+<span class="n">references</span> <span class="o">=</span> <span class="p">[</span><span class="n">fem</span><span class="o">.</span><span class="n">hollow_core_reference</span><span class="p">(</span><span class="o">**</span><span class="n">fiber</span><span class="p">,</span> <span class="n">digits</span><span class="o">=</span><span class="n">d</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">26</span><span class="p">,</span> <span class="mi">40</span><span class="p">)]</span>
+<span class="n">mesh</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">resolution</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">16</span><span class="p">):</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">hollow_core_mode</span><span class="p">(</span><span class="o">**</span><span class="n">fiber</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="n">resolution</span><span class="p">)</span>
+    <span class="n">mesh</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"index"</span><span class="p">])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+<span class="n">pml</span> <span class="o">=</span> <span class="p">[</span><span class="n">fem</span><span class="o">.</span><span class="n">hollow_core_mode</span><span class="p">(</span><span class="o">**</span><span class="n">fiber</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="o">**</span><span class="n">change</span><span class="p">)[</span><span class="s2">"index"</span><span class="p">]</span> <span class="k">for</span> <span class="n">change</span> <span class="ow">in</span> <span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">pml_waves</span><span class="o">=</span><span class="mi">4</span><span class="p">),</span> <span class="nb">dict</span><span class="p">(</span><span class="n">strength</span><span class="o">=</span><span class="mi">4</span><span class="p">))]</span>
+<span class="n">report</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">qualify_hollow_core</span><span class="p">(</span><span class="n">reference</span><span class="o">=</span><span class="n">references</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">refined_reference</span><span class="o">=</span><span class="n">references</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">mesh_indices</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">pml_indices</span><span class="o">=</span><span class="n">pml</span><span class="p">,</span> <span class="n">wavelength</span><span class="o">=</span><span class="n">wavelength</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="p">)</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">report</span><span class="p">[</span><span class="s2">"passed"</span><span class="p">]:</span>
+    <span class="k">raise</span> <span class="ne">ArithmeticError</span><span class="p">(</span><span class="s2">"Loss unresolved"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The reference TE01 attenuation is about 0.00126818926 dB/km. Compare
+the two finest levels and vary PML thickness and strength separately.
+The default check requires agreement in the real index within 1e-6 and
+in the signed attenuation within 5 percent. Tighten the thresholds for
+precision work. Keep the same branch throughout. This check covers a
+lossless concentric stack with a vacuum bore. Capillary rings, roughness,
+material absorption and general 2D modes need separate evidence.</p>
+</section>
 <section id="track-a-wavelength-sweep">
 <h2>Track a wavelength sweep<a class="headerlink" href="#track-a-wavelength-sweep" title="Link to this heading">#</a></h2>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">wavelengths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">1.50e-6</span><span class="p">,</span> <span class="mf">1.60e-6</span><span class="p">,</span> <span class="mi">11</span><span class="p">)</span>
@@ -794,6 +953,31 @@ a smaller initial step to detect narrow crossings that went unsampled.
 Local fits use up to five frequencies. Compare derivatives over multiple
 wavelength spacings and mesh levels, especially near one-sided endpoints.</p>
 </section>
+<section id="qualifying-hollow-core-leakage">
+<h2>Qualifying hollow-core leakage<a class="headerlink" href="#qualifying-hollow-core-leakage" title="Link to this heading">#</a></h2>
+<p>Install the <code class="docutils literal notranslate"><span class="pre">cad</span></code> extra to run <code class="docutils literal notranslate"><span class="pre">examples/nested_fiber_precision.py</span></code>.
+The example uses a quarter cross section of a six-tube fiber. Each tube
+contains a smaller hollow tube fused to the outer wall. Curved interfaces
+separate air from a homogeneous glass jacket. Electric and magnetic
+mirror planes select one polarization.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">report</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">qualify_nested_fiber</span><span class="p">(</span><span class="n">wavelength</span><span class="o">=</span><span class="mf">2e-6</span><span class="p">,</span> <span class="n">relative_tolerance</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="p">[</span><span class="s2">"passed"</span><span class="p">],</span> <span class="n">report</span><span class="p">[</span><span class="s2">"reasons"</span><span class="p">])</span>
+<span class="k">for</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">report</span><span class="p">[</span><span class="s2">"runs"</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">run</span><span class="p">[</span><span class="s2">"case"</span><span class="p">],</span> <span class="n">run</span><span class="p">[</span><span class="s2">"core_fraction"</span><span class="p">],</span> <span class="n">run</span><span class="p">[</span><span class="s2">"loss_db_per_km"</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>The coarse case compares with the medium mesh. All other changes use
+the fine mesh as reference. The width test moves the absorber onset
+inside the glass while keeping the mesh and outer boundary fixed.
+A well-confined mode can have a small eigenproblem residual and still
+show large changes in leakage. Check the signed attenuation, separation
+from other candidates and sensitivity to every perturbation. A failed
+study leaves the loss unqualified. A pass covers only the tested changes.
+Repeat with higher element order and more candidate modes before using
+the result. This model excludes absorption, roughness and bend loss.</p>
+</section>
 </section>
 
 
@@ -825,11 +1009,16 @@ wavelength spacings and mesh levels, especially near one-sided endpoints.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-fiber-with-two-polarizations">A fiber with two polarizations</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#interpret-the-arrays">Interpret the arrays</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#normalize-and-project-modes">Normalize and project modes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#resolve-a-coherent-field">Resolve a coherent field</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#project-modes-in-a-lossy-guide">Project modes in a lossy guide</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bent-guides-and-cyclic-sectors">Bent guides and cyclic sectors</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#qualify-small-confinement-losses">Qualify small confinement losses</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#track-a-wavelength-sweep">Track a wavelength sweep</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#open-boundaries-and-loss">Open boundaries and loss</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discretization">Discretization</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#resolve-a-small-modal-splitting">Resolve a small modal splitting</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#follow-an-avoided-crossing">Follow an avoided crossing</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#qualifying-hollow-core-leakage">Qualifying hollow-core leakage</a></li>
 </ul>
   </nav></div>
 

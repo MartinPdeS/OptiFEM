@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.meshes &#8212; OptiFEM 0.39.0 documentation</title>
+    <title>OptiFEM.meshes &#8212; OptiFEM 0.39.1 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=69ad043b"></script>
+    <script src="../../_static/documentation_options.js?v=c0ed705d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.0" />
+  <meta name="docsearch:version" content="0.39.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -524,7 +524,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">numpy.typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">ArrayLike</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">_native</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.space</span><span class="w"> </span><span class="kn">import</span> <span class="n">FunctionSpace</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_real</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_magnitude</span><span class="p">,</span> <span class="n">_real</span>
 
 
 <div class="viewcode-block" id="box_mesh">
@@ -549,7 +549,7 @@
 <span class="sd">    FunctionSpace</span>
 <span class="sd">        Six tetrahedra per Cartesian voxel in C node order.</span>
 <span class="sd">    """</span>
-    <span class="n">lengths</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">size</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"size"</span><span class="p">)</span>
+    <span class="n">lengths</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">_magnitude</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"size"</span><span class="p">)</span>
     <span class="n">counts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">lengths</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,)</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">lengths</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"size requires three positive lengths"</span><span class="p">)</span>
@@ -592,17 +592,18 @@
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">order</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="n">order</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"order must be 1 or 2"</span><span class="p">)</span>
-    <span class="n">radii</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="p">[</span><span class="n">core_radius</span><span class="p">,</span> <span class="n">outer_radius</span><span class="p">],</span> <span class="n">name</span><span class="o">=</span><span class="s2">"radii"</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">radii</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">2</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">core_radius</span> <span class="o">&lt;</span> <span class="n">outer_radius</span><span class="p">:</span>
+    <span class="n">radii</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">_magnitude</span><span class="p">([</span><span class="n">core_radius</span><span class="p">,</span> <span class="n">outer_radius</span><span class="p">],</span> <span class="s2">"m"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"radii"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">radii</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">2</span><span class="p">,)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">radii</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">radii</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Require 0 &lt; core_radius &lt; outer_radius"</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">resolution</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">resolution</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">))</span> <span class="ow">or</span> <span class="n">resolution</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"resolution must be an integer &gt;= 2"</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">FunctionSpace</span><span class="o">.</span><span class="n">_from_native</span><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="n">_native</span><span class="o">.</span><span class="n">Space</span><span class="o">.</span><span class="n">fiber</span><span class="p">(</span><span class="n">core_radius</span><span class="p">,</span> <span class="n">outer_radius</span><span class="p">,</span> <span class="n">resolution</span><span class="p">,</span> <span class="n">order</span><span class="p">))</span></div>
+    <span class="k">return</span> <span class="n">FunctionSpace</span><span class="o">.</span><span class="n">_from_native</span><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="n">_native</span><span class="o">.</span><span class="n">Space</span><span class="o">.</span><span class="n">fiber</span><span class="p">(</span><span class="o">*</span><span class="n">radii</span><span class="p">,</span> <span class="n">resolution</span><span class="p">,</span> <span class="n">order</span><span class="p">))</span></div>
 
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_geometry</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">values</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">shape</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,))</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Validate a scalar length or Cartesian vector in meters."""</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="s2">"dimensionless"</span> <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"rotation"</span> <span class="k">else</span> <span class="s2">"m"</span><span class="p">)</span>
     <span class="n">result</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">values</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">shape</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> must have shape </span><span class="si">{</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -628,7 +629,10 @@
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">size</span><span class="p">:</span> <span class="n">ArrayLike</span><span class="p">,</span> <span class="n">origin</span><span class="p">:</span> <span class="n">ArrayLike</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_sample</span> <span class="o">=</span> <span class="n">_native</span><span class="o">.</span><span class="n">Sample</span><span class="p">(</span><span class="n">_geometry</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">size</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"size"</span><span class="p">),</span> <span class="n">_geometry</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">origin</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"origin"</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sample</span> <span class="o">=</span> <span class="n">_native</span><span class="o">.</span><span class="n">Sample</span><span class="p">(</span>
+            <span class="n">_geometry</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">size</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"size"</span><span class="p">),</span>
+            <span class="n">_geometry</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">origin</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"origin"</span><span class="p">),</span>
+        <span class="p">)</span>
 
 <div class="viewcode-block" id="Sample.from_packing">
 <a class="viewcode-back" href="../../reference.html#OptiFEM.Sample.from_packing">[docs]</a>
@@ -681,6 +685,7 @@
 <span class="sd">        growth : float</span>
 <span class="sd">            Successive thickness ratio, at least one.</span>
 <span class="sd">        """</span>
+        <span class="n">first</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Layer count must be an integer"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sample</span><span class="o">.</span><span class="n">boundary_layers</span><span class="p">(</span><span class="n">face</span><span class="p">,</span> <span class="n">_length</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">first</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">count</span><span class="p">),</span> <span class="n">growth</span><span class="p">)</span></div>
@@ -702,6 +707,7 @@
 <span class="sd">            Target spherical sagitta in metres, zero to disable. This is</span>
 <span class="sd">            a sizing heuristic before fitting, not a geometric error bound.</span>
 <span class="sd">        """</span>
+        <span class="n">chord_error</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">chord_error</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">intervals</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">intervals</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">)):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Intervals must be an integer"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sample</span><span class="o">.</span><span class="n">feature_sizing</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">intervals</span><span class="p">),</span> <span class="n">chord_error</span><span class="p">)</span></div>
@@ -722,6 +728,8 @@
 <span class="sd">            Positive x, y, z spacing limits in meters. Horizontal cuts span</span>
 <span class="sd">            the box, while depth spacing is confined to this layer.</span>
 <span class="sd">        """</span>
+        <span class="n">thickness</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">thickness</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+        <span class="n">resolution</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">resolution</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">resolution</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">spacing</span> <span class="o">=</span> <span class="n">_geometry</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">resolution</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"resolution"</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">spacing</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">):</span>
@@ -745,6 +753,7 @@
 <span class="sd">            Positive x, y and z limits in meters. Grid planes extend across</span>
 <span class="sd">            the domain. Use refine_region for localized isotropic refinement.</span>
 <span class="sd">        """</span>
+        <span class="n">resolution</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">resolution</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sample</span><span class="o">.</span><span class="n">set_spacing</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">_geometry</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">resolution</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"resolution"</span><span class="p">))</span></div>
 
 
@@ -781,6 +790,8 @@
 <span class="sd">            Converts the corresponding circular chord to an interface spacing.</span>
 <span class="sd">            This is a refinement target, not a bound on surface error.</span>
 <span class="sd">        """</span>
+        <span class="n">radius</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">radius</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+        <span class="n">chord_error</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">chord_error</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
         <span class="n">radius</span> <span class="o">=</span> <span class="n">_geometry</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">radius</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"radius"</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">())</span><span class="o">.</span><span class="n">item</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">chord_error</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">chord_error</span> <span class="o">=</span> <span class="n">_length</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">chord_error</span><span class="p">)</span>
@@ -831,6 +842,8 @@
 <span class="sd">        rotation : array_like, shape (3, 3), optional</span>
 <span class="sd">            Proper rotation of the local z axis into world coordinates.</span>
 <span class="sd">        """</span>
+        <span class="n">radius</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">radius</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+        <span class="n">height</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">height</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
         <span class="n">radius</span> <span class="o">=</span> <span class="n">_length</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">radius</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sample</span><span class="o">.</span><span class="n">add_solid</span><span class="p">(</span>
             <span class="n">name</span><span class="p">,</span>
@@ -961,6 +974,8 @@
 <span class="sd">            Target spacing and width of the linear transition to global</span>
 <span class="sd">            spacing in meters. Neighboring cells also split for conformity.</span>
 <span class="sd">        """</span>
+        <span class="n">resolution</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">resolution</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+        <span class="n">transition</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">transition</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sample</span><span class="o">.</span><span class="n">refine_region</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">_length</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">resolution</span><span class="p">),</span> <span class="n">_length</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">transition</span><span class="p">))</span></div>
 
 
@@ -976,6 +991,9 @@
 <span class="sd">        resolution, distance, transition : float</span>
 <span class="sd">            Target spacing, band half-width and outer transition in meters.</span>
 <span class="sd">        """</span>
+        <span class="n">resolution</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">resolution</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+        <span class="n">distance</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">distance</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+        <span class="n">transition</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">transition</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sample</span><span class="o">.</span><span class="n">refine_interface</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">_length</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">resolution</span><span class="p">),</span> <span class="n">_length</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">distance</span><span class="p">),</span> <span class="n">_length</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">transition</span><span class="p">))</span></div>
 
 
@@ -991,6 +1009,9 @@
 <span class="sd">        resolution, radius, transition : float</span>
 <span class="sd">            Target spacing, ball radius and outer transition in meters.</span>
 <span class="sd">        """</span>
+        <span class="n">resolution</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">resolution</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+        <span class="n">radius</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">radius</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+        <span class="n">transition</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">transition</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_sample</span><span class="o">.</span><span class="n">refine_point</span><span class="p">(</span>
             <span class="n">_geometry</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">position</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"position"</span><span class="p">),</span>
             <span class="n">_length</span><span class="p">(</span><span class="n">value</span><span class="o">=</span><span class="n">resolution</span><span class="p">),</span>
@@ -1024,6 +1045,7 @@
 <span class="sd">            Independent labeled mesh. Interfaces are piecewise planar.</span>
 <span class="sd">            Features smaller than the local spacing may be missed.</span>
 <span class="sd">        """</span>
+        <span class="n">resolution</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">resolution</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">order</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="n">order</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"order must be 1 or 2"</span><span class="p">)</span>
         <span class="n">spacing</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">resolution</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"resolution"</span><span class="p">)</span>
@@ -1051,6 +1073,7 @@
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_length</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Convert a finite scalar length in meters."""</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">_geometry</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">value</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"length"</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">())</span><span class="o">.</span><span class="n">item</span><span class="p">()</span>
 
 
@@ -1136,7 +1159,7 @@
 <span class="sd">    FunctionSpace</span>
 <span class="sd">        First-order triangular mesh.</span>
 <span class="sd">    """</span>
-    <span class="n">lengths</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">size</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"size"</span><span class="p">)</span>
+    <span class="n">lengths</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">_magnitude</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"size"</span><span class="p">)</span>
     <span class="n">counts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">lengths</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">2</span><span class="p">,)</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">lengths</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="n">counts</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="p">(</span><span class="mi">2</span><span class="p">,)</span> <span class="ow">or</span> <span class="n">counts</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">kind</span> <span class="ow">not</span> <span class="ow">in</span> <span class="s2">"iu"</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">counts</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected two positive lengths and two subdivision counts"</span><span class="p">)</span>
@@ -1176,6 +1199,12 @@
 <span class="sd">        touching or overlapping bounding rectangles and boundary contact</span>
 <span class="sd">        so the caller can use a Boolean mesher instead.</span>
 <span class="sd">    """</span>
+    <span class="n">size</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+    <span class="n">centers</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+    <span class="n">radii</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">radii</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+    <span class="n">spacing</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">spacing</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+    <span class="n">targets</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">targets</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+    <span class="n">seeds</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">seeds</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">curved</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">bool</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Choose curved geometry on or off."</span><span class="p">)</span>
     <span class="n">lengths</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">size</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"size"</span><span class="p">)</span>
@@ -1245,6 +1274,8 @@
 <span class="sd">        Six-node triangles in the original cell order. Only material interfaces</span>
 <span class="sd">        move. Unmatched endpoints or invalid mapped elements raise ValueError.</span>
 <span class="sd">    """</span>
+    <span class="n">centers</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">centers</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+    <span class="n">radii</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">radii</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
     <span class="n">origins</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">centers</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"centers"</span><span class="p">)</span>
     <span class="n">axes</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">radii</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"radii"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">space</span><span class="o">.</span><span class="n">order</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">space</span><span class="o">.</span><span class="n">points</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">origins</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">origins</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">origins</span><span class="p">)</span> <span class="ow">or</span> <span class="n">axes</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">origins</span><span class="o">.</span><span class="n">shape</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">axes</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">cell_labels</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">axes</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)):</span>

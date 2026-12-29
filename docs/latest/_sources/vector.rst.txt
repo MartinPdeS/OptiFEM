@@ -85,6 +85,147 @@ or describe distributed coupling per meter. Use adjoint analysis for
 nonorthogonal lossy modes. Attenuation in dB/m includes material absorption.
 Only attribute it to leakage after ruling out material and numerical loss.
 
+Resolve a coherent field
+------------------------
+
+Use ``basis.decompose(other=incident)`` when the forward basis vectors
+are independent but overlap. Both arguments are ``VectorModes`` on the
+same mesh, physical region, quadrature and wavelength. Each column
+of the result corresponds to one incident field.
+
+With the optional ``OptiFEM[units]`` extra, Pint quantities can specify
+mesh lengths, wavelength, PML thickness, bend radius, bend angle, beam
+dimensions, nonlinear index and normalization power. Numeric inputs
+retain their documented SI conventions. Solver results remain numeric.
+
+.. code-block:: python
+
+   import numpy as np
+   import pint
+   import OptiFEM as fem
+
+   u = pint.UnitRegistry()
+   mesh = fem.rectangle_mesh(size=(2 * u.um, 2 * u.um), shape=(5, 5))
+   basis = fem.solve_vector_modes(
+       space=mesh, wavelength=1550 * u.nm, target_index=1.45,
+       permittivity=np.array([1.5, 1.51, 1.5]) ** 2, order=2, count=2,
+   )
+   incident = basis.normalized(power=3 * u.mW)
+   result = basis.decompose(other=incident)
+   print(result.amplitudes)  # sqrt(W)
+   print(result.projected_power)  # 0.003 W per incident field
+   print(result.condition)
+
+The projection solves the power Gram system :math:`G a = b` after
+normalizing each basis mode to one watt. The projected power
+:math:`a^\dagger G a` includes interference. For two unit-power modes
+with real overlap :math:`1/\sqrt{2}`, amplitudes +1 and −1 give
+:math:`2-\sqrt{2}` watts. The calculation rejects nonpositive and
+nearly singular bases. The default minimum eigenvalue ratio is
+``1e-10``. Use a common forward, positive-power subspace. Lossy
+biorthogonal projections and interface reflections require separate
+analysis.
+
+For a nodal Pint array, ``mesh.integrate_quantity(values=field)``
+includes the domain measure. Set ``boundary=True`` for the exterior.
+On a planar mesh, integrating W/m² over the domain yields watts.
+Use ``.to("W")`` on the result to check that dimension. The integration
+uses the nodal basis, while modal power uses electromagnetic quadrature.
+
+Project modes in a lossy guide
+------------------------------
+
+Loss can destroy orthogonality under the conjugated power product.
+For reciprocal projections, use backward fields from the transposed material
+problem. Supply the original material tensor and positive forward
+target to both solves. The example reverses two incident columns so
+the expected coefficient matrix has ones off the diagonal.
+
+.. code-block:: python
+
+   import numpy as np
+   import OptiFEM as fem
+
+   mesh = fem.rectangle_mesh(size=(1e-6, 2e-6), shape=(5, 10))
+   epsilon = np.array([[2.25, 0.04j, 0.35], [-0.04j, 2.25, 0], [0.35, 0, 2.4]])
+   settings = dict(
+       space=mesh, wavelength=1.55e-6, permittivity=epsilon + 0.01j * np.eye(3),
+       target_index=1.36, order=2, count=2,
+   )
+   forward = fem.solve_vector_modes(**settings)
+   backward = fem.solve_backward_modes(**settings)
+   source = forward.pair(first=1, second=0)
+   projection = forward.decompose_lossy(other=source, backward=backward)
+   print(projection.coefficients)
+   print(projection.electric_error, projection.magnetic_error)
+   print(projection.condition, projection.minimum_pairing)
+
+The tests use the unconjugated Lorentz pairing
+
+.. math::
+
+   B(l,r) = \int_A (\mathbf E_l \times \mathbf H_r
+          - \mathbf E_r \times \mathbf H_l)\cdot\hat z\,dA.
+
+The backward solver reflects the transposed permittivity with
+:math:`R=\mathrm{diag}(1,1,-1)` and returns signed indices. Electric
+components transform by :math:`R` and magnetic components by :math:`-R`.
+The physical integral excludes absorbing strips. Refine both the mesh
+and absorbing layer when the field reaches the outer boundary.
+
+Rows correspond to the original forward basis, columns to the incident
+fields. Coefficients retain the original scale and phase. Their squared
+magnitudes need not sum to the incident power. Inspect the relative
+electric and magnetic reconstruction errors and the condition number
+of the scaled pairing matrix. Small singular values can indicate a
+mismatched or nearly dependent basis. The cutoff alone cannot diagnose
+an exceptional point.
+
+Use ``mirror_z=True`` instead of supplying backward modes only for a
+reciprocal material invariant under axial reflection. For a common positive-power
+forward subspace see ``decompose`` above.
+
+Bent guides and cyclic sectors
+------------------------------
+
+For a constant bend, axial reversal preserves the transverse curvature
+direction and the diagonal metric. In a straight cyclic sector the
+backward test uses the opposite angular harmonic. Its phase cancels the
+forward seam phase in the Lorentz integral. A fixed bend direction breaks
+rotational symmetry, so use a full cross section for bends. The existing
+cyclic formulation also excludes rectangular PML strips.
+
+Use ``solve_adjoint_modes`` for the conjugated dual. It time-reverses the
+backward fields, conjugating the electric field and reversing the sign
+of the conjugated magnetic field. Its effective indices are conjugates
+of the corresponding forward indices. Keep the unconjugated backward
+fields for ``decompose_lossy``. Near degeneracy check the paired subspace
+before assigning individual modes.
+
+.. literalinclude:: ../../examples/reciprocal_modes.py
+   :language: python
+
+Qualify small confinement losses
+--------------------------------
+
+Install the ``precision`` extra. This example compares two independent
+calculations for a circular hollow Bragg fiber at 1550 nm. A cylindrical
+Bessel transfer calculation matches the tangential fields to an outgoing
+Hankel wave at 26 and 40 decimal digits. A quadratic radial finite element
+calculation uses a stretched exterior and computes leakage from the
+outward flux at the final ring. The raw complex index is also returned.
+
+.. literalinclude:: ../../examples/hollow_fiber_precision.py
+   :language: python
+
+The reference TE01 attenuation is about 0.00126818926 dB/km. Compare
+the two finest levels and vary PML thickness and strength separately.
+The default check requires agreement in the real index within 1e-6 and
+in the signed attenuation within 5 percent. Tighten the thresholds for
+precision work. Keep the same branch throughout. This check covers a
+lossless concentric stack with a vacuum bore. Capillary rings, roughness,
+material absorption and general 2D modes need separate evidence.
+
 Track a wavelength sweep
 ------------------------
 
@@ -209,3 +350,31 @@ At degeneracy, only the joint subspace can be identified. Recheck with
 a smaller initial step to detect narrow crossings that went unsampled.
 Local fits use up to five frequencies. Compare derivatives over multiple
 wavelength spacings and mesh levels, especially near one-sided endpoints.
+
+Qualifying hollow-core leakage
+------------------------------
+
+Install the ``cad`` extra to run ``examples/nested_fiber_precision.py``.
+The example uses a quarter cross section of a six-tube fiber. Each tube
+contains a smaller hollow tube fused to the outer wall. Curved interfaces
+separate air from a homogeneous glass jacket. Electric and magnetic
+mirror planes select one polarization.
+
+.. code-block:: python
+
+   import OptiFEM as fem
+
+   report = fem.qualify_nested_fiber(wavelength=2e-6, relative_tolerance=0.1)
+   print(report["passed"], report["reasons"])
+   for run in report["runs"]:
+       print(run["case"], run["core_fraction"], run["loss_db_per_km"])
+
+The coarse case compares with the medium mesh. All other changes use
+the fine mesh as reference. The width test moves the absorber onset
+inside the glass while keeping the mesh and outer boundary fixed.
+A well-confined mode can have a small eigenproblem residual and still
+show large changes in leakage. Check the signed attenuation, separation
+from other candidates and sensitivity to every perturbation. A failed
+study leaves the loss unqualified. A pass covers only the tested changes.
+Repeat with higher element order and more candidate modes before using
+the result. This model excludes absorption, roughness and bend loss.

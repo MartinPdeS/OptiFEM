@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.photonics &#8212; OptiFEM 0.39.0 documentation</title>
+    <title>OptiFEM.photonics &#8212; OptiFEM 0.39.1 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=69ad043b"></script>
+    <script src="../../_static/documentation_options.js?v=c0ed705d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.0" />
+  <meta name="docsearch:version" content="0.39.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -519,9 +519,9 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.forms</span><span class="w"> </span><span class="kn">import</span> <span class="n">AffineElements</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_numeric</span><span class="p">,</span> <span class="n">_real</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_magnitude</span><span class="p">,</span> <span class="n">_numeric</span><span class="p">,</span> <span class="n">_real</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.waveguide</span><span class="w"> </span><span class="kn">import</span> <span class="n">Waveguide</span><span class="p">,</span> <span class="n">WaveguideMesh</span><span class="p">,</span> <span class="n">ConvergenceStudy</span><span class="p">,</span> <span class="n">parameter_sweep</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.maxwell</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaxwellSolver</span><span class="p">,</span> <span class="n">solve_vector_modes</span><span class="p">,</span> <span class="n">VectorModes</span><span class="p">,</span> <span class="n">group_index</span><span class="p">,</span> <span class="n">dispersion</span><span class="p">,</span> <span class="n">sweep_vector_modes</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.maxwell</span><span class="w"> </span><span class="kn">import</span> <span class="n">MaxwellSolver</span><span class="p">,</span> <span class="n">solve_backward_modes</span><span class="p">,</span> <span class="n">solve_vector_modes</span><span class="p">,</span> <span class="n">VectorModes</span><span class="p">,</span> <span class="n">group_index</span><span class="p">,</span> <span class="n">dispersion</span><span class="p">,</span> <span class="n">sweep_vector_modes</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s2">"ConvergenceStudy"</span><span class="p">,</span>
@@ -537,6 +537,7 @@
     <span class="s2">"drude_lorentz"</span><span class="p">,</span>
     <span class="s2">"group_index"</span><span class="p">,</span>
     <span class="s2">"parameter_sweep"</span><span class="p">,</span>
+    <span class="s2">"solve_backward_modes"</span><span class="p">,</span>
     <span class="s2">"solve_vector_modes"</span><span class="p">,</span>
     <span class="s2">"sweep_vector_modes"</span><span class="p">,</span>
 <span class="p">]</span>
@@ -598,6 +599,8 @@
 <span class="sd">        Assume unchanged lossless leads and exp(-i omega t). Negative offsets</span>
 <span class="sd">        remove propagation phase without changing channel power.</span>
 <span class="sd">        """</span>
+        <span class="n">left</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+        <span class="n">right</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">right</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">([</span><span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">])</span><span class="o">.</span><span class="n">all</span><span class="p">()</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">left</span><span class="p">)</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">ndim</span><span class="p">(</span><span class="n">right</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Expected finite scalar offsets in metres."</span><span class="p">)</span>
         <span class="n">offsets</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">beta</span><span class="p">))</span> <span class="o">&lt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">left_count</span><span class="p">,</span> <span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">)</span>
@@ -626,6 +629,7 @@
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">permittivity</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">polarization</span><span class="o">=</span><span class="s2">"Ez"</span><span class="p">):</span>
+        <span class="n">permittivity</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">permittivity</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">mesh</span><span class="o">.</span><span class="n">points</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">mesh</span><span class="o">.</span><span class="n">order</span> <span class="o">!=</span> <span class="mi">1</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">points</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1600</span> <span class="ow">or</span> <span class="n">polarization</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"Ez"</span><span class="p">,</span> <span class="s2">"Hz"</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Choose Ez or Hz on a P1 triangular mesh with at most 1600 nodes"</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span> <span class="o">=</span> <span class="n">mesh</span>
@@ -669,6 +673,7 @@
 <span class="sd">            Peak-normalized modes in ascending real frequency. Infinite</span>
 <span class="sd">            Q denotes no material decay. PEC Hz excludes the static mode.</span>
 <span class="sd">        """</span>
+        <span class="n">wavevector</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">wavevector</span><span class="p">,</span> <span class="s2">"1/m"</span><span class="p">)</span>
         <span class="n">points</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span><span class="o">.</span><span class="n">points</span>
         <span class="n">indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">points</span><span class="p">))</span>
         <span class="n">phase</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">points</span><span class="p">))</span>
@@ -755,6 +760,7 @@
 <span class="sd">            mode carries one W/m of time-averaged power per unit z.</span>
 <span class="sd">            Evanescent channels enter the radiation operator only.</span>
 <span class="sd">        """</span>
+        <span class="n">wavelength</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">wavelength</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_epsilon</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">wavelength</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Choose Ez and a positive vacuum wavelength"</span><span class="p">)</span>
         <span class="n">mesh</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mesh</span>
@@ -816,6 +822,7 @@
 <a class="viewcode-back" href="../../reference.html#OptiFEM.PlanarMaxwell.bands">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">bands</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">wavevectors</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">4</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Return sorted frequencies in Hz (samples, count) for (samples, 2) rad/m."""</span>
+        <span class="n">wavevectors</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">wavevectors</span><span class="p">,</span> <span class="s2">"1/m"</span><span class="p">)</span>
         <span class="n">path</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">wavevectors</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"wavevectors"</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="n">path</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">2</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">len</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Provide a nonempty wavevector path"</span><span class="p">)</span>
@@ -845,6 +852,7 @@
 <span class="sd">    ndarray</span>
 <span class="sd">        Complex relative permittivity at each wavelength.</span>
 <span class="sd">    """</span>
+    <span class="n">wavelength</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">wavelength</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
     <span class="n">wavelength</span> <span class="o">=</span> <span class="n">_real</span><span class="p">(</span><span class="n">values</span><span class="o">=</span><span class="n">wavelength</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"wavelength"</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">wavelength</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">0</span> <span class="o">&lt;</span> <span class="n">background</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">plasma</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">damping</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Invalid Drude parameters"</span><span class="p">)</span>

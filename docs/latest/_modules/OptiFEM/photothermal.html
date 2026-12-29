@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OptiFEM.photothermal &#8212; OptiFEM 0.39.0 documentation</title>
+    <title>OptiFEM.photothermal &#8212; OptiFEM 0.39.1 documentation</title>
   
   
   
@@ -44,7 +44,7 @@
   <link rel=preload as=script href="../../_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="../../_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="../../_static/documentation_options.js?v=69ad043b"></script>
+    <script src="../../_static/documentation_options.js?v=c0ed705d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
@@ -53,7 +53,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.1';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -66,7 +66,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.0" />
+  <meta name="docsearch:version" content="0.39.1" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -524,7 +524,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">.multiphysics</span><span class="w"> </span><span class="kn">import</span> <span class="n">StaticField</span><span class="p">,</span> <span class="n">ThermalSolver</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.scattering</span><span class="w"> </span><span class="kn">import</span> <span class="n">FreeSpaceResult</span><span class="p">,</span> <span class="n">solve_scattering_3d</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.space</span><span class="w"> </span><span class="kn">import</span> <span class="n">FunctionSpace</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_real</span><span class="p">,</span> <span class="n">_numeric</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.core.arrays</span><span class="w"> </span><span class="kn">import</span> <span class="n">_magnitude</span><span class="p">,</span> <span class="n">_real</span><span class="p">,</span> <span class="n">_numeric</span>
 
 
 <div class="viewcode-block" id="PhotothermalResult">
@@ -588,6 +588,18 @@
 <span class="sd">        Cell mask maps physical cells to the full mesh. Defects are maximum</span>
 <span class="sd">        absolute index and fractional conductivity updates per iteration.</span>
 <span class="sd">    """</span>
+    <span class="n">wavelength</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">wavelength</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+    <span class="n">index</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">index</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">)</span>
+    <span class="n">pml_depth</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">pml_depth</span><span class="p">,</span> <span class="s2">"m"</span><span class="p">)</span>
+    <span class="n">conductivity</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">conductivity</span><span class="p">,</span> <span class="s2">"W/(m*K)"</span><span class="p">)</span>
+    <span class="n">irradiance</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">irradiance</span><span class="p">,</span> <span class="s2">"W/m**2"</span><span class="p">)</span>
+    <span class="n">bath</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">bath</span><span class="p">,</span> <span class="s2">"K"</span><span class="p">)</span>
+    <span class="n">thermo_optic</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">thermo_optic</span><span class="p">,</span> <span class="s2">"1/K"</span><span class="p">)</span>
+    <span class="n">expansion</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">expansion</span><span class="p">,</span> <span class="s2">"1/K"</span><span class="p">)</span>
+    <span class="n">strain_optic</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">strain_optic</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">)</span>
+    <span class="n">young</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">young</span><span class="p">,</span> <span class="s2">"Pa"</span><span class="p">)</span>
+    <span class="n">poisson</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">poisson</span><span class="p">,</span> <span class="s2">"dimensionless"</span><span class="p">)</span>
+    <span class="n">thermal_slope</span> <span class="o">=</span> <span class="n">_magnitude</span><span class="p">(</span><span class="n">thermal_slope</span><span class="p">,</span> <span class="s2">"1/K"</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">irradiance</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">bath</span> <span class="o">&lt;</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span> <span class="ow">and</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">tolerance</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Check irradiance, bath temperature and coupling tolerance"</span><span class="p">)</span>
     <span class="n">size</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">cells</span><span class="p">)</span>
