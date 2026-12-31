@@ -1,5 +1,10 @@
 # Contributing to OptiFEM
 
+Read [the licensing and contribution terms](LICENSING.md) before submitting code.
+External contributions require a separate written rights agreement before
+acceptance. Identify the author, employer permissions, affected revisions
+and third-party material. Keep signed records outside the repository.
+
 Use your development Python environment to run the following commands.
 
 ```sh

@@ -1,0 +1,9 @@
+# Request review for licensing, packaging and distribution changes.
+/LICENSE* @MartinPdeS
+/LICENSING.md @MartinPdeS
+/.github/ @MartinPdeS
+/pyproject.toml @MartinPdeS
+/conda.recipe/ @MartinPdeS
+/Makefile @MartinPdeS
+/.zenodo.json @MartinPdeS
+/CITATION.cff @MartinPdeS

@@ -8,8 +8,8 @@ version = "0.39.7"
 description = "Open-source finite element engine for optics and coupled physics."
 readme = "README.rst"
 requires-python = ">=3.12"
-license = "MIT"
-license-files = ["LICENSE", "third_party/LICENSE-*", "third_party/NOTICE.txt"]
+license = "AGPL-3.0-only"
+license-files = ["LICENSE", "LICENSE-MIT.txt", "LICENSING.md", "third_party/LICENSE-*", "third_party/NOTICE.txt"]
 authors = [{ name = "Martin Poinsinet de Sivry-Houle" }]
 keywords = ["finite elements", "optical diffusion", "fiber modes", "adaptive meshes"]
 classifiers = [
