@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Couple guided optical modes to heat, mechanical deformation and scalar transport. Track mode overlap and power transfer between meshes in steady and transient studies.
+
 ## [0.39.4] - 2026-12-31
 
 - Add coupled device and energy models, machine dynamics, impact and structural response calculations.
