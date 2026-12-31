@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Vector waveguide modes &#8212; OptiFEM 0.39.6 documentation</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  
+  <link href="_static/styles/theme.css?digest=366ec14ee10bffa6bf17" rel=stylesheet>
+<link href="_static/styles/pydata-sphinx-theme.css?digest=366ec14ee10bffa6bf17" rel=stylesheet>
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery.css?v=c83e6b79" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery-binder.css?v=f4aeca0c" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery-dataframe.css?v=2082cf3c" />
+    <link rel="stylesheet" type="text/css" href="_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=6a604523" />
+    <link rel="stylesheet" type="text/css" href="_static/martinpdes_layout.css?v=47ef99a5" />
+    <link rel="stylesheet" type="text/css" href="_static/martinpdes_brand.css?v=050412cf" />
+    <link rel="stylesheet" type="text/css" href="_static/gallery.css?v=b95f6980" />
+  
+  
+  <script defer src="_static/scripts/fontawesome.js?digest=366ec14ee10bffa6bf17"></script>
+  
+  <link rel=preload as=script href="_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
+<link rel=preload as=script href="_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
+
+    <script src="_static/documentation_options.js?v=28ce31ed"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="_static/sg-tags.js?v=d80f6fa4"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'vector';</script>
+    <script>
+        DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.6';
+        DOCUMENTATION_OPTIONS.show_version_warning_banner =
+            true;
+        </script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script src="_static/martinpdes_ui.js?v=30bbec54"></script>
+    <script src="_static/gallery.js?v=a1a59c94"></script>
+    <link rel="icon" href="_static/mesh.svg"/>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Build and compare waveguides" href="waveguides.html" />
+    <link rel="prev" title="Scalar fiber modes" href="modes.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="0.39.6" />
+  
+    
+    <script src="_static/searchtools.js"></script>
+    <script src="_static/language_data.js"></script>
+    <script src="searchindex.js"></script>
+  
+  </head>
+  
+    
+    <body data-default-mode="auto"
+          data-mpd-layout="docs"
+          >
+  
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+    
+    <div class="mpd-masthead d-print-none">
+      <div class="mpd-masthead-inner bd-page-width">
+        <span class="mpd-byline">
+          <span class="mpd-mark" aria-hidden="true"></span>
+          <span>Martin Poinsinet de Sivry-Houle</span>
+        </span>
+        
+          <details class="mpd-projects"><summary>Projects</summary><nav>
+            <a href="https://martinpdes.github.io/MomentRT/">MomentRT</a><a href="https://martinpdes.github.io/PyFiberModes/">PyFiberModes</a>
+          </nav></details>
+        
+      </div>
+    </div>
+  
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  
+  <dialog id="pst-search-dialog" tabindex="-1">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class="col-lg-3 navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="_static/logo-light.svg" class="logo__image only-light" alt="OptiFEM"/>
+    <img src="_static/logo-dark.svg" class="logo__image only-dark pst-js-only" alt="OptiFEM"/>
+  
+  
+</a></div>
+    
+  </div>
+  
+  <div class="col-lg-9 navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="gallery/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="reference.html">
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="developers.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-2"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-2"
+    aria-label="Documentation version: Choose version"
+  >
+    Choose version  <!-- this text may get changed later by JavaScript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-2"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-2">
+    <!-- dropdown will be populated by JavaScript on page load -->
+  </div>
+</div></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/MartinPdeS/OptiFEM" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/OptiFEM/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-box fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://anaconda.org/MartinPdeS/OptiFEM" title="Anaconda" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">Anaconda</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn search-button-field search-button__button pst-js-only" title="Search" aria-keyshortcuts="Control+K" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut" aria-hidden="true"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button>
+    </div>
+  
+
+  
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+  
+
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="gallery/index.html">
+    Examples
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="reference.html">
+    API
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="developers.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+<div class="version-switcher__container dropdown pst-js-only">
+  <button id="pst-version-switcher-button-3"
+    type="button"
+    class="version-switcher__button btn btn-sm dropdown-toggle"
+    data-bs-toggle="dropdown"
+    aria-haspopup="listbox"
+    aria-controls="pst-version-switcher-list-3"
+    aria-label="Documentation version: Choose version"
+  >
+    Choose version  <!-- this text may get changed later by JavaScript -->
+    <span class="caret"></span>
+  </button>
+  <div id="pst-version-switcher-list-3"
+    class="version-switcher__menu dropdown-menu list-group-flush py-0"
+    role="listbox" aria-labelledby="pst-version-switcher-button-3">
+    <!-- dropdown will be populated by JavaScript on page load -->
+  </div>
+</div></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/MartinPdeS/OptiFEM" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://pypi.org/project/OptiFEM/" title="PyPI" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-solid fa-box fa-lg" aria-hidden="true"></i><span class="visually-hidden">PyPI</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://anaconda.org/MartinPdeS/OptiFEM" title="Anaconda" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-python fa-lg" aria-hidden="true"></i><span class="visually-hidden">Anaconda</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button type="button" id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+
+  
+
+
+
+<nav class="bd-docs-nav bd-links" aria-label="Section Navigation">
+  <p class="bd-links__title">
+    
+    <a href="guide.html">Modeling guide</a>
+    
+  </p>
+  <div class="bd-toc-item navbar-nav"><p aria-level="2" class="caption" role="heading"><span class="caption-text">Foundations</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="getting_started.html">Getting started</a></li>
+<li class="toctree-l1"><a class="reference internal" href="meshes.html">Layered samples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="mesh_checks.html">Checking mesh geometry and assignments</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad_import.html">Checked STEP and BREP import</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad_repair.html">Inspect and repair CAD geometry</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad_integration.html">Assembly checks and curved elements</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad_bounds.html">Strict checks for linear CAD meshes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="curved_blocks.html">Sweeping blocks along a curved path</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad_verification.html">Verifying CAD before a solve</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad_conduction.html">Thermal resistance of a bonded assembly</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cad_selections.html">Reusing CAD selections after reimport</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hybrid.html">Mapped and swept scalar meshes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hybrid_quadratic.html">Quadratic diffusion on mixed cells</a></li>
+<li class="toctree-l1"><a class="reference internal" href="metric_blocks.html">Anisotropic block sweeps</a></li>
+<li class="toctree-l1"><a class="reference internal" href="prism_layers.html">Prism layers on triangular surfaces</a></li>
+<li class="toctree-l1"><a class="reference internal" href="spatial_metric.html">Spatially varying tetrahedral metrics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="optical_sizing.html">Optical sizing across a wavelength sweep</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fitted_spheres.html">Fitting separated spheres to a tolerance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fitted_fiber.html">Fitting circular fiber boundaries</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive_fiber.html">Converging the scalar LP01 index</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ring_adaptation.html">Refining a closed annular resonance</a></li>
+<li class="toctree-l1"><a class="reference internal" href="layer_mesh.html">Grading a rectangular waveguide mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="thermal_refinement.html">From a waveguide section to a steady heat solve</a></li>
+<li class="toctree-l1"><a class="reference internal" href="probe_refinement.html">Checking spacing across a narrow gap</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive_thermal.html">Adaptive steady conduction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="predicates.html">Robust geometric queries</a></li>
+<li class="toctree-l1"><a class="reference internal" href="resolution.html">Where to refine a mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptation.html">Adaptive optical solves</a></li>
+<li class="toctree-l1"><a class="reference internal" href="weak_forms.html">Build a coupled weak form</a></li>
+<li class="toctree-l1"><a class="reference internal" href="systems.html">Choosing a linear solver</a></li>
+<li class="toctree-l1"><a class="reference internal" href="evolution.html">Stationary and transient PDEs</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Photonics</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="modes.html">Scalar fiber modes</a></li>
+<li class="toctree-l1 current active"><a aria-current="page" class="current reference internal" href="#">Vector waveguide modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="waveguides.html">Build and compare waveguides</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sectors.html">Rotational and mirror symmetry</a></li>
+<li class="toctree-l1"><a class="reference internal" href="eme.html">Eigenmode expansion</a></li>
+<li class="toctree-l1"><a class="reference internal" href="maxwell_3d.html">Three-dimensional Maxwell studies</a></li>
+<li class="toctree-l1"><a class="reference internal" href="periodic_cells.html">Periodic cells and validation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="optical_design.html">Fitted fibers, bends and numerical checks</a></li>
+<li class="toctree-l1"><a class="reference internal" href="coupled_photonics.html">Photonic bands and thermal feedback</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Transport and coupled devices</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="diffusion.html">Steady diffusion</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multiphysics.html">Steady multiphysics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="device_design.html">Device design and verification</a></li>
+<li class="toctree-l1"><a class="reference internal" href="design.html">Optical design studies</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Accuracy and performance</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="observables.html">Measure optical modes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="verification.html">Numerical verification</a></li>
+<li class="toctree-l1"><a class="reference internal" href="scalability.html">Solver scalability and benchmarks</a></li>
+</ul></div>
+  
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="guide.html" class="nav-link">Modeling guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Vector waveguide modes</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  
+  
+  
+  <section id="vector-waveguide-modes">
+<h1>Vector waveguide modes<a class="headerlink" href="#vector-waveguide-modes" title="Link to this heading">#</a></h1>
+<p>Use <a class="reference internal" href="modes.html"><span class="doc">Scalar fiber modes</span></a> for a weakly guiding scalar fiber calculation. Use this
+experimental solver when the direction of the electric field matters.
+Start with a metal waveguide so that the wall condition is exact.</p>
+<section id="check-one-mode">
+<h2>Check one mode<a class="headerlink" href="#check-one-mode" title="Link to this heading">#</a></h2>
+<p>The empty guide is 2 µm wide and 1 µm high. A perfectly conducting wall
+forces the tangential electric field to vanish. For the fundamental
+TE10 mode, the transverse field has a single maximum across the width.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">width</span><span class="p">,</span> <span class="n">height</span> <span class="o">=</span> <span class="mf">2e-6</span><span class="p">,</span> <span class="mf">1e-6</span>  <span class="c1"># m</span>
+<span class="n">wavelength</span> <span class="o">=</span> <span class="mf">1.55e-6</span>  <span class="c1"># m</span>
+<span class="n">space</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">rectangle_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="n">width</span><span class="p">,</span> <span class="n">height</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="mi">16</span><span class="p">))</span>
+<span class="n">mode</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">solve_vector_modes</span><span class="p">(</span>
+    <span class="n">space</span><span class="o">=</span><span class="n">space</span><span class="p">,</span> <span class="n">wavelength</span><span class="o">=</span><span class="n">wavelength</span><span class="p">,</span> <span class="n">refractive_index</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">target_index</span><span class="o">=</span><span class="mf">0.92</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">reference</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="p">(</span><span class="n">wavelength</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">width</span><span class="p">))</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">mode</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">reference</span><span class="p">,</span> <span class="n">mode</span><span class="o">.</span><span class="n">residuals</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>Compare the <a class="reference internal" href="gallery/2D/vector_waveguide.html"><span class="doc">field map</span></a> and the
+<a class="reference internal" href="verification.html"><span class="doc">convergence table</span></a>. The shift selects modes near
+a chosen squared index. Placing it exactly on a discrete eigenvalue
+can make the factorization singular.</p>
+</section>
+<section id="a-fiber-with-two-polarizations">
+<h2>A fiber with two polarizations<a class="headerlink" href="#a-fiber-with-two-polarizations" title="Link to this heading">#</a></h2>
+<p>For a circular dielectric core, follow the
+<a class="reference internal" href="gallery/2D/vector_fiber.html"><span class="doc">HE11 polarization pair</span></a>. Use a ring of nodes on the material boundary. For curved elements see
+<a class="reference internal" href="optical_design.html"><span class="doc">Fitted fibers, bends and numerical checks</span></a>. Ask for two modes and
+place the shift between the cladding and core indices. The gallery
+evaluates the longitudinal field fraction directly on the triangles.
+Each member of a degenerate pair can have a different orientation when
+the mesh changes. Compare the pair of effective indices and repeat the
+calculation with a larger cladding.</p>
+</section>
+<section id="interpret-the-arrays">
+<h2>Interpret the arrays<a class="headerlink" href="#interpret-the-arrays" title="Link to this heading">#</a></h2>
+<p>The convention is <span class="math notranslate nohighlight">\(\exp(i\beta z-i\omega t)\)</span>, with
+<span class="math notranslate nohighlight">\(\beta=k_0 n_\mathrm{eff}\)</span>. Positive imaginary index attenuates
+amplitude along positive z. Power decays at twice the amplitude rate.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">mode.electric[t,</span> <span class="pre">:,</span> <span class="pre">m]</span></code> gives the three electric components in V/m
+at the centroid of triangle t for mode m. Magnetic components use A/m.</p></li>
+<li><p>The solver sets the peak centroid electric magnitude to 1 V/m.
+<code class="docutils literal notranslate"><span class="pre">mode.power</span></code> integrates axial flux over the entire mesh. The solver
+now retains quadrature samples for integration, so power can differ
+from earlier centroid estimates. Treat the field arrays as read-only.</p></li>
+<li><p>For anisotropy, pass <code class="docutils literal notranslate"><span class="pre">permittivity=(eps_x,</span> <span class="pre">eps_y,</span> <span class="pre">eps_z)</span></code> in place
+of <code class="docutils literal notranslate"><span class="pre">refractive_index</span></code>. Values are relative permittivities in the mesh
+axes. A table of shape (triangles, 3) assigns a different diagonal to
+each element.</p></li>
+</ul>
+</section>
+<section id="normalize-and-project-modes">
+<h2>Normalize and project modes<a class="headerlink" href="#normalize-and-project-modes" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">unit</span> <span class="o">=</span> <span class="n">mode</span><span class="o">.</span><span class="n">normalized</span><span class="p">(</span><span class="n">power</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>  <span class="c1"># W per forward mode</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">unit</span><span class="o">.</span><span class="n">physical_power</span><span class="p">,</span> <span class="n">unit</span><span class="o">.</span><span class="n">effective_area</span><span class="p">,</span> <span class="n">unit</span><span class="o">.</span><span class="n">loss_db_per_m</span><span class="p">)</span>
+<span class="n">amplitudes</span> <span class="o">=</span> <span class="n">unit</span><span class="o">.</span><span class="n">coupling</span><span class="p">(</span><span class="n">other</span><span class="o">=</span><span class="n">mode</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">amplitudes</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Power normalization, effective area and coupling exclude cells with
+centroids in the absorber. Align strip edges to the mesh. Effective area
+in m² is the squared integral of electric intensity divided by the integral
+of intensity squared. This unweighted estimate uses all components and
+requires mesh refinement to resolve the fourth moment.</p>
+<p>Coupling uses the symmetric electric and magnetic flux overlap on a common
+mesh at one wavelength and element order. Squared magnitudes describe
+matched lossless mode projections. They do not include interface reflection
+or describe distributed coupling per meter. Use adjoint analysis for
+nonorthogonal lossy modes. Attenuation in dB/m includes material absorption.
+Only attribute it to leakage after ruling out material and numerical loss.</p>
+</section>
+<section id="resolve-a-coherent-field">
+<h2>Resolve a coherent field<a class="headerlink" href="#resolve-a-coherent-field" title="Link to this heading">#</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">basis.decompose(other=incident)</span></code> when the forward basis vectors
+are independent but overlap. Both arguments are <code class="docutils literal notranslate"><span class="pre">VectorModes</span></code> on the
+same mesh, physical region, quadrature and wavelength. Each column
+of the result corresponds to one incident field.</p>
+<p>With the optional <code class="docutils literal notranslate"><span class="pre">OptiFEM[units]</span></code> extra, Pint quantities can specify
+mesh lengths, wavelength, PML thickness, bend radius, bend angle, beam
+dimensions, nonlinear index and normalization power. Numeric inputs
+retain their documented SI conventions. Solver results remain numeric.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pint</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">u</span> <span class="o">=</span> <span class="n">pint</span><span class="o">.</span><span class="n">UnitRegistry</span><span class="p">()</span>
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">rectangle_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">um</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">um</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+<span class="n">basis</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">solve_vector_modes</span><span class="p">(</span>
+    <span class="n">space</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">wavelength</span><span class="o">=</span><span class="mi">1550</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">nm</span><span class="p">,</span> <span class="n">target_index</span><span class="o">=</span><span class="mf">1.45</span><span class="p">,</span>
+    <span class="n">permittivity</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1.5</span><span class="p">,</span> <span class="mf">1.51</span><span class="p">,</span> <span class="mf">1.5</span><span class="p">])</span> <span class="o">**</span> <span class="mi">2</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">incident</span> <span class="o">=</span> <span class="n">basis</span><span class="o">.</span><span class="n">normalized</span><span class="p">(</span><span class="n">power</span><span class="o">=</span><span class="mi">3</span> <span class="o">*</span> <span class="n">u</span><span class="o">.</span><span class="n">mW</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">basis</span><span class="o">.</span><span class="n">decompose</span><span class="p">(</span><span class="n">other</span><span class="o">=</span><span class="n">incident</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">amplitudes</span><span class="p">)</span>  <span class="c1"># sqrt(W)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">projected_power</span><span class="p">)</span>  <span class="c1"># 0.003 W per incident field</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">condition</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The projection solves the power Gram system <span class="math notranslate nohighlight">\(G a = b\)</span> after
+normalizing each basis mode to one watt. The projected power
+<span class="math notranslate nohighlight">\(a^\dagger G a\)</span> includes interference. For two unit-power modes
+with real overlap <span class="math notranslate nohighlight">\(1/\sqrt{2}\)</span>, amplitudes +1 and −1 give
+<span class="math notranslate nohighlight">\(2-\sqrt{2}\)</span> watts. The calculation rejects nonpositive and
+nearly singular bases. The default minimum eigenvalue ratio is
+<code class="docutils literal notranslate"><span class="pre">1e-10</span></code>. Use a common forward, positive-power subspace. Lossy
+biorthogonal projections and interface reflections require separate
+analysis.</p>
+<p>For a nodal Pint array, <code class="docutils literal notranslate"><span class="pre">mesh.integrate_quantity(values=field)</span></code>
+includes the domain measure. Set <code class="docutils literal notranslate"><span class="pre">boundary=True</span></code> for the exterior.
+On a planar mesh, integrating W/m² over the domain yields watts.
+Use <code class="docutils literal notranslate"><span class="pre">.to(&quot;W&quot;)</span></code> on the result to check that dimension. The integration
+uses the nodal basis, while modal power uses electromagnetic quadrature.</p>
+</section>
+<section id="project-modes-in-a-lossy-guide">
+<h2>Project modes in a lossy guide<a class="headerlink" href="#project-modes-in-a-lossy-guide" title="Link to this heading">#</a></h2>
+<p>Loss can destroy orthogonality under the conjugated power product.
+For reciprocal projections, use backward fields from the transposed material
+problem. Supply the original material tensor and positive forward
+target to both solves. The example reverses two incident columns so
+the expected coefficient matrix has ones off the diagonal.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">mesh</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">rectangle_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">1e-6</span><span class="p">,</span> <span class="mf">2e-6</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">10</span><span class="p">))</span>
+<span class="n">epsilon</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">2.25</span><span class="p">,</span> <span class="mf">0.04</span><span class="n">j</span><span class="p">,</span> <span class="mf">0.35</span><span class="p">],</span> <span class="p">[</span><span class="o">-</span><span class="mf">0.04</span><span class="n">j</span><span class="p">,</span> <span class="mf">2.25</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.35</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">2.4</span><span class="p">]])</span>
+<span class="n">settings</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span>
+    <span class="n">space</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">wavelength</span><span class="o">=</span><span class="mf">1.55e-6</span><span class="p">,</span> <span class="n">permittivity</span><span class="o">=</span><span class="n">epsilon</span> <span class="o">+</span> <span class="mf">0.01</span><span class="n">j</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span>
+    <span class="n">target_index</span><span class="o">=</span><span class="mf">1.36</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">forward</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">solve_vector_modes</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="p">)</span>
+<span class="n">backward</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">solve_backward_modes</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="p">)</span>
+<span class="n">source</span> <span class="o">=</span> <span class="n">forward</span><span class="o">.</span><span class="n">pair</span><span class="p">(</span><span class="n">first</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">second</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">projection</span> <span class="o">=</span> <span class="n">forward</span><span class="o">.</span><span class="n">decompose_lossy</span><span class="p">(</span><span class="n">other</span><span class="o">=</span><span class="n">source</span><span class="p">,</span> <span class="n">backward</span><span class="o">=</span><span class="n">backward</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">projection</span><span class="o">.</span><span class="n">coefficients</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">projection</span><span class="o">.</span><span class="n">electric_error</span><span class="p">,</span> <span class="n">projection</span><span class="o">.</span><span class="n">magnetic_error</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">projection</span><span class="o">.</span><span class="n">condition</span><span class="p">,</span> <span class="n">projection</span><span class="o">.</span><span class="n">minimum_pairing</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The tests use the unconjugated Lorentz pairing</p>
+<div class="math notranslate nohighlight">
+\[B(l,r) = \int_A (\mathbf E_l \times \mathbf H_r
+       - \mathbf E_r \times \mathbf H_l)\cdot\hat z\,dA.\]</div>
+<p>The backward solver reflects the transposed permittivity with
+<span class="math notranslate nohighlight">\(R=\mathrm{diag}(1,1,-1)\)</span> and returns signed indices. Electric
+components transform by <span class="math notranslate nohighlight">\(R\)</span> and magnetic components by <span class="math notranslate nohighlight">\(-R\)</span>.
+The physical integral excludes absorbing strips. Refine both the mesh
+and absorbing layer when the field reaches the outer boundary.</p>
+<p>Rows correspond to the original forward basis, columns to the incident
+fields. Coefficients retain the original scale and phase. Their squared
+magnitudes need not sum to the incident power. Inspect the relative
+electric and magnetic reconstruction errors and the condition number
+of the scaled pairing matrix. Small singular values can indicate a
+mismatched or nearly dependent basis. The cutoff alone cannot diagnose
+an exceptional point.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">mirror_z=True</span></code> instead of supplying backward modes only for a
+reciprocal material invariant under axial reflection. For a common positive-power
+forward subspace see <code class="docutils literal notranslate"><span class="pre">decompose</span></code> above.</p>
+</section>
+<section id="bent-guides-and-cyclic-sectors">
+<h2>Bent guides and cyclic sectors<a class="headerlink" href="#bent-guides-and-cyclic-sectors" title="Link to this heading">#</a></h2>
+<p>For a constant bend, axial reversal preserves the transverse curvature
+direction and the diagonal metric. In a straight cyclic sector the
+backward test uses the opposite angular harmonic. Its phase cancels the
+forward seam phase in the Lorentz integral. A fixed bend direction breaks
+rotational symmetry, so use a full cross section for bends. The existing
+cyclic formulation also excludes rectangular PML strips.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">solve_adjoint_modes</span></code> for the conjugated dual. It time-reverses the
+backward fields, conjugating the electric field and reversing the sign
+of the conjugated magnetic field. Its effective indices are conjugates
+of the corresponding forward indices. Keep the unconjugated backward
+fields for <code class="docutils literal notranslate"><span class="pre">decompose_lossy</span></code>. Near degeneracy check the paired subspace
+before assigning individual modes.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Compare reciprocal and Hermitian duals in a bent guide and a fiber sector."""</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">wavelength</span> <span class="o">=</span> <span class="mf">1.55e-6</span>  <span class="c1"># m</span>
+<span class="n">guide</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">rectangle_mesh</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">2e-6</span><span class="p">,</span> <span class="mf">1.4e-6</span><span class="p">),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mi">9</span><span class="p">))</span>
+<span class="n">sector</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">sector_mesh</span><span class="p">(</span><span class="n">core_radius</span><span class="o">=</span><span class="mf">4.1e-6</span><span class="p">,</span> <span class="n">outer_radius</span><span class="o">=</span><span class="mf">32.8e-6</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">sectors</span><span class="o">=</span><span class="mi">6</span><span class="p">)</span>
+<span class="n">r</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">sector</span><span class="o">.</span><span class="n">points</span><span class="p">[</span><span class="n">sector</span><span class="o">.</span><span class="n">cells</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">3</span><span class="p">]]</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">case</span> <span class="ow">in</span> <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="n">guide</span><span class="p">,</span> <span class="n">refractive_index</span><span class="o">=</span><span class="mf">1.5</span> <span class="o">+</span> <span class="mf">0.002</span><span class="n">j</span><span class="p">,</span> <span class="n">bend_radius</span><span class="o">=</span><span class="mf">12e-6</span><span class="p">,</span> <span class="n">bend_angle</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span> <span class="n">target_index</span><span class="o">=</span><span class="mf">1.44</span><span class="p">),</span> <span class="nb">dict</span><span class="p">(</span><span class="n">space</span><span class="o">=</span><span class="n">sector</span><span class="p">,</span> <span class="n">refractive_index</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">r</span> <span class="o">&lt;</span> <span class="mf">4.1e-6</span><span class="p">,</span> <span class="mf">1.451</span> <span class="o">+</span> <span class="mf">1e-6j</span><span class="p">,</span> <span class="mf">1.444</span><span class="p">),</span> <span class="n">rotation</span><span class="o">=</span><span class="n">fem</span><span class="o">.</span><span class="n">Rotation</span><span class="p">(</span><span class="n">sectors</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">harmonic</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="n">target_index</span><span class="o">=</span><span class="mf">1.4475</span><span class="p">)]:</span>
+    <span class="n">settings</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">case</span><span class="p">,</span> <span class="n">wavelength</span><span class="o">=</span><span class="n">wavelength</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">right</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">solve_vector_modes</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="p">)</span>
+    <span class="n">left</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">solve_backward_modes</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="p">)</span>
+    <span class="n">dual</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">solve_adjoint_modes</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Forward, backward and adjoint indices"</span><span class="p">,</span> <span class="n">right</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">,</span> <span class="n">left</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">,</span> <span class="n">dual</span><span class="o">.</span><span class="n">effective_indices</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Reciprocal amplitudes"</span><span class="p">,</span> <span class="n">right</span><span class="o">.</span><span class="n">decompose_lossy</span><span class="p">(</span><span class="n">other</span><span class="o">=</span><span class="n">right</span><span class="p">,</span> <span class="n">backward</span><span class="o">=</span><span class="n">left</span><span class="p">)</span><span class="o">.</span><span class="n">coefficients</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="qualify-small-confinement-losses">
+<h2>Qualify small confinement losses<a class="headerlink" href="#qualify-small-confinement-losses" title="Link to this heading">#</a></h2>
+<p>Install the <code class="docutils literal notranslate"><span class="pre">precision</span></code> extra. This example compares two independent
+calculations for a circular hollow Bragg fiber at 1550 nm. A cylindrical
+Bessel transfer calculation matches the tangential fields to an outgoing
+Hankel wave at 26 and 40 decimal digits. A quadratic radial finite element
+calculation uses a stretched exterior and computes leakage from the
+outward flux at the final ring. The raw complex index is also returned.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="sd">"""Resolve TE01 loss of a concentric Bragg fiber with two independent methods."""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">math</span><span class="w"> </span><span class="kn">import</span> <span class="n">pi</span><span class="p">,</span> <span class="n">sqrt</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">wavelength</span> <span class="o">=</span> <span class="mf">1.55e-6</span>  <span class="c1"># m</span>
+<span class="n">radius</span> <span class="o">=</span> <span class="mf">6e-6</span>  <span class="c1"># m</span>
+<span class="n">target</span> <span class="o">=</span> <span class="n">sqrt</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="p">(</span><span class="mf">3.831706</span> <span class="o">*</span> <span class="n">wavelength</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">pi</span> <span class="o">*</span> <span class="n">radius</span><span class="p">))</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+<span class="n">layers</span> <span class="o">=</span> <span class="p">[(</span><span class="n">wavelength</span> <span class="o">/</span> <span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="n">sqrt</span><span class="p">(</span><span class="n">n</span> <span class="o">*</span> <span class="n">n</span> <span class="o">-</span> <span class="n">target</span><span class="o">**</span><span class="mi">2</span><span class="p">)),</span> <span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">[</span><span class="mf">1.45</span><span class="p">,</span> <span class="mf">1.05</span><span class="p">]</span> <span class="o">*</span> <span class="mi">11</span><span class="p">]</span>
+<span class="n">fiber</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">radius</span><span class="o">=</span><span class="n">radius</span><span class="p">,</span> <span class="n">wavelength</span><span class="o">=</span><span class="n">wavelength</span><span class="p">,</span> <span class="n">layers</span><span class="o">=</span><span class="n">layers</span><span class="p">,</span> <span class="n">exterior</span><span class="o">=</span><span class="mf">1.45</span><span class="p">,</span> <span class="n">target_index</span><span class="o">=</span><span class="n">target</span><span class="p">)</span>
+<span class="n">references</span> <span class="o">=</span> <span class="p">[</span><span class="n">fem</span><span class="o">.</span><span class="n">hollow_core_reference</span><span class="p">(</span><span class="o">**</span><span class="n">fiber</span><span class="p">,</span> <span class="n">digits</span><span class="o">=</span><span class="n">d</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">26</span><span class="p">,</span> <span class="mi">40</span><span class="p">)]</span>
+<span class="n">mesh</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">resolution</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">16</span><span class="p">):</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">hollow_core_mode</span><span class="p">(</span><span class="o">**</span><span class="n">fiber</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="n">resolution</span><span class="p">)</span>
+    <span class="n">mesh</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"index"</span><span class="p">])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+<span class="n">pml</span> <span class="o">=</span> <span class="p">[</span><span class="n">fem</span><span class="o">.</span><span class="n">hollow_core_mode</span><span class="p">(</span><span class="o">**</span><span class="n">fiber</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="o">**</span><span class="n">change</span><span class="p">)[</span><span class="s2">"index"</span><span class="p">]</span> <span class="k">for</span> <span class="n">change</span> <span class="ow">in</span> <span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">pml_waves</span><span class="o">=</span><span class="mi">4</span><span class="p">),</span> <span class="nb">dict</span><span class="p">(</span><span class="n">strength</span><span class="o">=</span><span class="mi">4</span><span class="p">))]</span>
+<span class="n">report</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">qualify_hollow_core</span><span class="p">(</span><span class="n">reference</span><span class="o">=</span><span class="n">references</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">refined_reference</span><span class="o">=</span><span class="n">references</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">mesh_indices</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">pml_indices</span><span class="o">=</span><span class="n">pml</span><span class="p">,</span> <span class="n">wavelength</span><span class="o">=</span><span class="n">wavelength</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="p">)</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="n">report</span><span class="p">[</span><span class="s2">"passed"</span><span class="p">]:</span>
+    <span class="k">raise</span> <span class="ne">ArithmeticError</span><span class="p">(</span><span class="s2">"Loss unresolved"</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The reference TE01 attenuation is about 0.00126818926 dB/km. Compare
+the two finest levels and vary PML thickness and strength separately.
+The default check requires agreement in the real index within 1e-6 and
+in the signed attenuation within 5 percent. Tighten the thresholds for
+precision work. Keep the same branch throughout. This check covers a
+lossless concentric stack with a vacuum bore. Capillary rings, roughness,
+material absorption and general 2D modes need separate evidence.</p>
+</section>
+<section id="track-a-wavelength-sweep">
+<h2>Track a wavelength sweep<a class="headerlink" href="#track-a-wavelength-sweep" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">wavelengths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">1.50e-6</span><span class="p">,</span> <span class="mf">1.60e-6</span><span class="p">,</span> <span class="mi">11</span><span class="p">)</span>
+<span class="n">sweep</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">sweep_vector_modes</span><span class="p">(</span>
+    <span class="n">space</span><span class="o">=</span><span class="n">space</span><span class="p">,</span> <span class="n">wavelengths</span><span class="o">=</span><span class="n">wavelengths</span><span class="p">,</span> <span class="n">refractive_index</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+    <span class="n">target_index</span><span class="o">=</span><span class="mf">0.92</span><span class="p">,</span> <span class="n">workers</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">result</span><span class="o">.</span><span class="n">effective_indices</span> <span class="k">for</span> <span class="n">result</span> <span class="ow">in</span> <span class="n">sweep</span><span class="p">])</span>
+<span class="n">overlaps</span> <span class="o">=</span> <span class="p">[</span><span class="nb">abs</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">overlap</span><span class="p">(</span><span class="n">other</span><span class="o">=</span><span class="n">b</span><span class="p">)[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">sweep</span><span class="p">,</span> <span class="n">sweep</span><span class="p">[</span><span class="mi">1</span><span class="p">:])]</span>
+<span class="n">velocity</span><span class="p">,</span> <span class="n">beta2</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">dispersion</span><span class="p">(</span><span class="n">wavelengths</span><span class="o">=</span><span class="n">wavelengths</span><span class="p">,</span> <span class="n">effective_indices</span><span class="o">=</span><span class="n">indices</span><span class="p">)</span>
+<span class="n">groups</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">group_index</span><span class="p">(</span><span class="n">wavelengths</span><span class="o">=</span><span class="n">wavelengths</span><span class="p">,</span> <span class="n">effective_indices</span><span class="o">=</span><span class="n">indices</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">groups</span><span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">overlaps</span><span class="p">),</span> <span class="n">velocity</span><span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">beta2</span><span class="p">[</span><span class="mi">5</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>  <span class="c1"># dimensionless, m/s, s²/m</span>
+</pre></div>
+</div>
+<p>Pairing maximizes the sum of absolute overlaps, then aligns phase.
+A sudden drop can mean that the desired mode left the search window.
+Increase <code class="docutils literal notranslate"><span class="pre">count</span></code> and reduce the wavelength step. At a degeneracy,
+individual eigenvectors can rotate within the same physical subspace.
+Check the entire group before interpreting dispersion. Repeat with finer
+spatial and wavelength grids, especially for second derivatives.</p>
+</section>
+<section id="open-boundaries-and-loss">
+<h2>Open boundaries and loss<a class="headerlink" href="#open-boundaries-and-loss" title="Link to this heading">#</a></h2>
+<p>On a rectangular mesh, <code class="docutils literal notranslate"><span class="pre">pml_thickness</span></code> sets the width in meters of a
+perfectly matched layer <strong>inside</strong> each wall. A quadratic coordinate
+stretch reaches <code class="docutils literal notranslate"><span class="pre">pml_strength</span></code> at the exterior. Leave a physical buffer
+between the waveguide and absorber. Use a pair such as
+<code class="docutils literal notranslate"><span class="pre">pml_thickness=(600e-9,</span> <span class="pre">0)</span></code> for x strips only. Resolve the strip with several cells.</p>
+<p>Vary the buffer, strip thickness, strength and mesh independently.
+A mode concentrated in the strip or moving strongly under these changes
+may be a box or absorber mode. Fields in stretched coordinates are
+computational. The returned power includes those cells. A small algebraic
+residual alone cannot establish radiation loss.</p>
+</section>
+<section id="discretization">
+<h2>Discretization<a class="headerlink" href="#discretization" title="Link to this heading">#</a></h2>
+<p>The default uses one transverse unknown per edge. Pass <code class="docutils literal notranslate"><span class="pre">order=2</span></code> to
+<code class="docutils literal notranslate"><span class="pre">solve_vector_modes</span></code> on a linear or quadratic triangle mesh for two
+oriented traces per edge, two interior functions and quadratic longitudinal
+nodes. For curved geometry, the C++ plan applies the covariant Piola
+transform and the inverse determinant curl scaling at each of twelve
+quadrature points. Integration weights include the local area change.
+On straight triangles the six-point rule integrates degree-four products exactly for
+cellwise constant tensors. The longitudinal unknown is
+<span class="math notranslate nohighlight">\(E_z/(i n_\mathrm{eff})\)</span> on matching nodal elements. This scaling assumes
+nonzero propagation constant. A complex shift-invert subspace iteration
+solves for squared effective index. For related weak-form derivations see
+the <a class="reference external" href="https://docs.fenicsproject.org/dolfinx/v0.7.2/python/demos/demo_half_loaded_waveguide.html">DOLFINx waveguide example</a>.</p>
+</section>
+<section id="resolve-a-small-modal-splitting">
+<h2>Resolve a small modal splitting<a class="headerlink" href="#resolve-a-small-modal-splitting" title="Link to this heading">#</a></h2>
+<p>For a smooth mode, <code class="docutils literal notranslate"><span class="pre">order=3</span></code> gives three oriented transverse traces per
+edge, six interior transverse functions and a ten-function cubic longitudinal
+space. The 12-point rule integrates degree-six products on straight cells.
+Curved geometry remains quadratic. Refine both the geometry and the field
+when comparing a small difference of large indices.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">guide</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">Waveguide</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mf">6e-6</span><span class="p">,</span> <span class="mf">5e-6</span><span class="p">),</span> <span class="n">background</span><span class="o">=</span><span class="mf">1.44</span><span class="p">)</span>
+<span class="n">guide</span><span class="o">.</span><span class="n">add_ellipse</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"core"</span><span class="p">,</span> <span class="n">radii</span><span class="o">=</span><span class="p">(</span><span class="mf">1.1e-6</span><span class="p">,</span> <span class="mf">0.85e-6</span><span class="p">),</span> <span class="n">material</span><span class="o">=</span><span class="mf">1.50</span><span class="p">)</span>
+<span class="n">study</span> <span class="o">=</span> <span class="n">guide</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span>
+    <span class="n">wavelength</span><span class="o">=</span><span class="mf">1.55e-6</span><span class="p">,</span> <span class="n">target_index</span><span class="o">=</span><span class="mf">1.47</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="n">curved</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">resolutions</span><span class="o">=</span><span class="p">[</span><span class="mi">8</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">20</span><span class="p">],</span>
+    <span class="n">index_tolerance</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">,</span> <span class="n">splitting_tolerance</span><span class="o">=</span><span class="mf">1e-7</span><span class="p">,</span>
+    <span class="n">check_order</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">stop_when_stable</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">study</span><span class="o">.</span><span class="n">report</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">study</span><span class="o">.</span><span class="n">modes</span><span class="o">.</span><span class="n">birefringence</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The splitting tolerance is an absolute change in the dimensionless gap
+between the real parts of two indices. Confirm that these are orthogonal
+polarizations of the same spatial mode. The same calculation also applies
+to even and odd supermodes, where the physical interpretation differs.
+The mesh check needs two successive changes below tolerance. Inspect the
+domain and order checks separately. A failed check calls for more work
+before quoting digits.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">curved=True</span></code> on separated circular or elliptical inclusions without
+mirror cuts or Boolean operations. Interface nodes are projected onto the
+ellipse. The field order is independent of this map. Use the existing
+radial geometry option for a concentric fiber.</p>
+<p>For a leaky guide use <code class="docutils literal notranslate"><span class="pre">guide.optimize_pml</span></code> with a loss tolerance in dB/m.
+Add <code class="docutils literal notranslate"><span class="pre">relative_loss_tolerance=0.01</span></code> to require stability to one percent
+per tracked branch. A pair of zero losses cannot establish relative accuracy.
+When selecting two modes, pass <code class="docutils literal notranslate"><span class="pre">splitting_tolerance</span></code> as well. The candidate
+ranking includes both changes. Inspect the width, strength and domain
+perturbations before interpreting weak attenuation. The <code class="docutils literal notranslate"><span class="pre">pml=&quot;auto&quot;</span></code>
+solve raises if the selected candidate fails verification.</p>
+</section>
+<section id="follow-an-avoided-crossing">
+<h2>Follow an avoided crossing<a class="headerlink" href="#follow-an-avoided-crossing" title="Link to this heading">#</a></h2>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="n">solve</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span><span class="n">guide</span><span class="o">.</span><span class="n">solve</span><span class="p">,</span> <span class="n">target_index</span><span class="o">=</span><span class="mf">1.47</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
+                <span class="n">count</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">curved</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">modes</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">adaptive_mode_sweep</span><span class="p">(</span>
+    <span class="n">solve</span><span class="o">=</span><span class="n">solve</span><span class="p">,</span> <span class="n">wavelengths</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">1.50e-6</span><span class="p">,</span> <span class="mf">1.60e-6</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span>
+    <span class="n">minimum_overlap</span><span class="o">=</span><span class="mf">0.95</span><span class="p">,</span> <span class="n">max_depth</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">wavelengths</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">mode</span><span class="o">.</span><span class="n">wavelength</span> <span class="k">for</span> <span class="n">mode</span> <span class="ow">in</span> <span class="n">modes</span><span class="p">])</span>
+<span class="n">indices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span><span class="n">mode</span><span class="o">.</span><span class="n">effective_indices</span> <span class="k">for</span> <span class="n">mode</span> <span class="ow">in</span> <span class="n">modes</span><span class="p">])</span>
+<span class="n">velocity</span><span class="p">,</span> <span class="n">beta2</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">dispersion</span><span class="p">(</span><span class="n">wavelengths</span><span class="o">=</span><span class="n">wavelengths</span><span class="p">,</span> <span class="n">effective_indices</span><span class="o">=</span><span class="n">indices</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">velocity</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">beta2</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])</span>  <span class="c1"># m/s and s²/m</span>
+</pre></div>
+</div>
+<p>Weak overlap or a reversal in the real index ordering triggers bisection.
+At degeneracy, only the joint subspace can be identified. Recheck with
+a smaller initial step to detect narrow crossings that went unsampled.
+Local fits use up to five frequencies. Compare derivatives over multiple
+wavelength spacings and mesh levels, especially near one-sided endpoints.</p>
+</section>
+<section id="qualifying-hollow-core-leakage">
+<h2>Qualifying hollow-core leakage<a class="headerlink" href="#qualifying-hollow-core-leakage" title="Link to this heading">#</a></h2>
+<p>Install the <code class="docutils literal notranslate"><span class="pre">cad</span></code> extra to run <code class="docutils literal notranslate"><span class="pre">examples/nested_fiber_precision.py</span></code>.
+The example uses a quarter cross section of a six-tube fiber. Each tube
+contains a smaller hollow tube fused to the outer wall. Curved interfaces
+separate air from a homogeneous glass jacket. Electric and magnetic
+mirror planes select one polarization.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">OptiFEM</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">fem</span>
+
+<span class="n">report</span> <span class="o">=</span> <span class="n">fem</span><span class="o">.</span><span class="n">qualify_nested_fiber</span><span class="p">(</span><span class="n">wavelength</span><span class="o">=</span><span class="mf">2e-6</span><span class="p">,</span> <span class="n">relative_tolerance</span><span class="o">=</span><span class="mf">0.1</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="p">[</span><span class="s2">"passed"</span><span class="p">],</span> <span class="n">report</span><span class="p">[</span><span class="s2">"reasons"</span><span class="p">])</span>
+<span class="k">for</span> <span class="n">run</span> <span class="ow">in</span> <span class="n">report</span><span class="p">[</span><span class="s2">"runs"</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">run</span><span class="p">[</span><span class="s2">"case"</span><span class="p">],</span> <span class="n">run</span><span class="p">[</span><span class="s2">"core_fraction"</span><span class="p">],</span> <span class="n">run</span><span class="p">[</span><span class="s2">"loss_db_per_km"</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>The coarse case compares with the medium mesh. All other changes use
+the fine mesh as reference. The width test moves the absorber onset
+inside the glass while keeping the mesh and outer boundary fixed.
+A well-confined mode can have a small eigenproblem residual and still
+show large changes in leakage. Check the signed attenuation, separation
+from other candidates and sensitivity to every perturbation. A failed
+study leaves the loss unqualified. A pass covers only the tested changes.
+Repeat with higher element order and more candidate modes before using
+the result. This model excludes absorption, roughness and bend loss.</p>
+</section>
+</section>
+
+
+  
+
+                </article>
+              
+              
+              
+              
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#check-one-mode">Check one mode</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-fiber-with-two-polarizations">A fiber with two polarizations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#interpret-the-arrays">Interpret the arrays</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#normalize-and-project-modes">Normalize and project modes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#resolve-a-coherent-field">Resolve a coherent field</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#project-modes-in-a-lossy-guide">Project modes in a lossy guide</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#bent-guides-and-cyclic-sectors">Bent guides and cyclic sectors</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#qualify-small-confinement-losses">Qualify small confinement losses</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#track-a-wavelength-sweep">Track a wavelength sweep</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#open-boundaries-and-loss">Open boundaries and loss</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discretization">Discretization</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#resolve-a-small-modal-splitting">Resolve a small modal splitting</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#follow-an-avoided-crossing">Follow an avoided crossing</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#qualifying-hollow-core-leakage">Qualifying hollow-core leakage</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  
+  <script defer src="_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+  
+    <div class="footer-items__center">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright Martin Poinsinet de Sivry-Houle.
+      <br/>
+    
+  </p>
+</div>
+      
+    </div>
+  
+  
+</div>
+
+  </footer>
+  </body>
+</html>
