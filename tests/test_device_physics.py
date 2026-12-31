@@ -93,3 +93,17 @@ def test_resolution_robust_adjoint():
     fd = (model.evaluate(variables=x + 1e-5 * d)[0] - model.evaluate(variables=x - 1e-5 * d)[0]) / 2e-5
     assert gradient @ d == pytest.approx(fd, rel=1e-5)
     assert model.optimize(initial=x, iterations=2).history[-1] < value
+
+
+@pytest.mark.parametrize("outlet", ["y_min", None])
+def test_sst_box(outlet):
+    mesh = fem.box_mesh(size=(1, 1, 1), shape=(5, 5, 5))
+    options = dict(mesh=mesh, speed=1, density=1, viscosity=0.001, inlet="y_max", outlet=outlet, model="sst", scale=0.05, steps=4, duration=0.001)
+    solution, inlet, exit_rate = flow_volume(**options)
+    assert solution.effective_viscosity.max() > 0.001
+    assert solution.effective_viscosity.min() >= 0.001
+    assert solution.history[-1] < 1e-8
+    if outlet:
+        assert inlet > 0 and abs(inlet - exit_rate) < 0.05 * inlet
+    with pytest.raises(ValueError, match="fixed transient"):
+        flow_volume(**options, time_tolerance=0.01)

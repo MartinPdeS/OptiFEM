@@ -30,6 +30,9 @@ def flow_volume(*, mesh, inlet, outlet, speed, density, viscosity, model="newton
     use step doubling to control the local RMS velocity defect relative
     to the drive speed. The initial proposed step is duration / steps.
     accepted(time, defect, solution) is called only on accepted steps.
+    For SST, scale is the inlet turbulence intensity fraction. The box
+    uses a mixing length of 7% of the smallest span, wall omega from
+    first-node spacing and lagged viscosity. Use fixed transient steps.
     Returns final fields and inlet/outlet integrated volume rates in m³/s.
     """
     speed = _magnitude(speed, "m/s")
@@ -39,7 +42,7 @@ def flow_volume(*, mesh, inlet, outlet, speed, density, viscosity, model="newton
     drag = _magnitude(drag, "Pa*s/m**2")
     if inlet == outlet or not 0 < speed < np.inf or not 0 <= duration < np.inf or type(steps) is not int or steps < 1:
         raise ValueError("Check speed, duration, steps and distinct inlet and outlet.")
-    if model not in ("newtonian", "mixing_length", "wale", "smagorinsky") or (not duration and steps != 1):
+    if model not in ("newtonian", "mixing_length", "wale", "smagorinsky", "sst") or (not duration and steps != 1):
         raise ValueError("Choose a supported closure and a single step for steady flow.")
     normal, area = plane_load(mesh, inlet)
     if outlet is not None:
@@ -57,6 +60,36 @@ def flow_volume(*, mesh, inlet, outlet, speed, density, viscosity, model="newton
     if time_tolerance is not None and (not duration or not 0 < time_tolerance < 1):
         raise ValueError("Choose a positive duration and a time tolerance between zero and one.")
 
+    if model == "sst":
+        from .fluidics import sst_step
+        from scipy.spatial import cKDTree
+
+        if not duration or time_tolerance is not None or not 0 < scale <= 1:
+            raise ValueError("SST needs fixed transient steps and intensity in (0, 1].")
+        if not 0 < viscosity < np.inf or not 0 < density < np.inf:
+            raise ValueError("Supply positive finite viscosity and density.")
+        span = np.ptp(mesh.points, axis=0)
+        distances = []
+        covered = np.zeros(len(mesh.points), dtype=bool)
+        for axis, letter in enumerate("xyz"):
+            for suffix, gap in (("_min", unit[:, axis]), ("_max", 1 - unit[:, axis])):
+                covered |= gap < 1e-10
+                if outlet is None or letter + suffix not in (inlet, outlet):
+                    distances.append(gap * span[axis])
+        if not covered[boundary].all():
+            raise ValueError("SST currently requires a rectangular fluid box.")
+        distance = np.min(distances, axis=0)
+        walls = distance <= min(span) * 1e-10
+        distance[walls] = 0
+        if walls.all():
+            raise ValueError("Resolve the wall layer with interior nodes.")
+        fixed = np.flatnonzero(walls | (area > 0))
+        kinetic = np.full(len(distance), 1.5 * (speed * scale) ** 2)
+        omega = np.sqrt(kinetic) / (0.09**0.25 * 0.07 * min(span))
+        kinetic[walls] = 0
+        spacing = cKDTree(mesh.points[~walls]).query(mesh.points[walls])[0]
+        omega[walls] = 60 * viscosity / (density * 0.075 * spacing**2)
+
     def advance(state, dt):
         return laminar_flow(mesh=mesh, density=density, viscosity=viscosity, closure=closure, boundary_velocity=wall, outlet=outlet, previous=state, dt=dt, porous_drag=drag, streamline=True)
 
@@ -66,6 +99,9 @@ def flow_volume(*, mesh, inlet, outlet, speed, density, viscosity, model="newton
         if progress:
             progress(stage=f"3D momentum and continuity · {step + 1}/{steps}" if time_tolerance is None else f"Adaptive flow · {time / duration:.1%}")
         defect = None
+        if model == "sst":
+            transport = sst_step(mesh=mesh, velocity=previous, kinetic=kinetic, omega=omega, distance=distance, density=density, viscosity=viscosity, dt=dt, fixed=fixed)
+            kinetic, omega, closure = transport["kinetic"], transport["omega"], transport["closure"]
         solution = advance(previous, dt)
         if time_tolerance is not None:
             half = advance(previous, dt / 2)

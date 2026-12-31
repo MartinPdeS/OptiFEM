@@ -3,6 +3,7 @@
 from itertools import product
 import numpy as np
 from .mixed import ConstrainedSystem
+from .core.operators import SparseMatrix
 from .forms import AffineElements
 from .space import FunctionSpace
 from .coupling import _locate
@@ -410,8 +411,11 @@ def sst_step(*, mesh, velocity, kinetic, omega, distance, density, viscosity, dt
     forms = AffineElements(space=mesh)
     cells = mesh.cells
     k, w, y = [v[cells].mean(1) for v in fields[1:]]
-    if np.any(y <= 0):
+    if np.all(y <= 0):
         raise ValueError("Resolve the wall layer.")
+    # Corner simplices can have only prescribed wall nodes. Their k and
+    # eddy viscosity vanish and every transport row is constrained.
+    y[y == 0] = y[y > 0].min()
     grad = forms.gradient(values=flow)
     shear = np.linalg.norm(grad + grad.swapaxes(1, 2), axis=(1, 2)) / np.sqrt(2)
     nu = viscosity / density
@@ -426,11 +430,15 @@ def sst_step(*, mesh, velocity, kinetic, omega, distance, density, viscosity, dt
     drift = flow[cells].mean(1)
     stream = drift[:, :, None] * drift[:, None, :]
     stabilization = forms.tensor_stiffness(tensor=stream * dt * 0.5)
-    common = mesh.mass(coefficient=1 / dt) + forms.advection(velocity=drift) + stabilization
+    # Lump storage and destruction together to avoid coupling the large
+    # prescribed wall omega into neighbouring time derivatives.
+    storage = mesh.integral_weights(coefficient=1 / dt)
+    nodes = np.arange(n)
+    common = forms.advection(velocity=drift) + stabilization
 
     def advance(*, old, diffusion, source, sink):
-        operator = common + mesh.stiffness(coefficient=nu + eddy * diffusion) + mesh.mass(coefficient=sink)
-        load = mesh.mass(coefficient=1 / dt) @ old + mesh.integral_weights(coefficient=source)
+        operator = common + mesh.stiffness(coefficient=nu + eddy * diffusion) + SparseMatrix.from_coo(size=n, rows=nodes, columns=nodes, values=storage + mesh.integral_weights(coefficient=sink))
+        load = storage * old + mesh.integral_weights(coefficient=source)
         return ConstrainedSystem(matrix=operator, dofs=ids, values=old[ids]).solve(rhs=load).values
 
     next_k = advance(old=energy, diffusion=1 - 0.15 * blend, source=production, sink=0.09 * w)

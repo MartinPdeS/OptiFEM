@@ -683,7 +683,7 @@
   "polarization_block": "(*, scattering, incident, outgoing, input_basis=None, output_basis=None) -> ndarray",
   "polarization_far_field": "(*, locations, moments, directions, wavelength, background_index=1.0) -> ndarray",
   "port_sweep": "(*, mesh, wavelengths, permittivity, axis=2, minimum_overlap=0.7, return_beta=False) -> numpy.ndarray | tuple[numpy.ndarray, numpy.ndarray]",
-  "propagate_envelope": "(*, pulse, interval, length, steps, dispersion, nonlinearity, gain=0.0, delayed=0.0, response=None) -> ndarray",
+  "propagate_envelope": "(*, pulse, interval, length, steps, dispersion, nonlinearity, gain=0.0, delayed=0.0, response=None, third_order=0.0, fourth_order=0.0, tolerance=None, max_trials=10000) -> ndarray",
   "qualify_hollow_core": "(*, reference, refined_reference, mesh_indices, pml_indices, wavelength, relative_tolerance=0.05, index_tolerance=1e-06) -> dict",
   "qualify_nested_fiber": "(*, wavelength=2e-06, glass_index=1.44, core_radius=2.75e-05, tube_radius=2.2e-05, nested_radius=1.1e-05, wall=6e-07, spacing=3e-06, pml_thickness=6e-06, pml_strength=2, order=1, count=3, relative_tolerance=0.1) -> dict",
   "radial_stretch": "(*, points, centre, radius, depth, strength=1.0) -> ndarray",
