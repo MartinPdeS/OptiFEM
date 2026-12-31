@@ -34,6 +34,7 @@ class ElasticSolid:
         Exterior plane with zero displacement.
     method : str
         "direct" for static or modal analysis, "cg" for matrix-free statics.
+        Use "ldlt" for symmetric direct P1 statics with block assembly.
         Use "nonlinear" to skip the small-strain factorization and allow P2 tetrahedra.
     workers : int
         Native threads for matrix-free element products.
@@ -64,15 +65,33 @@ class ElasticSolid:
             inverse = np.linalg.inv(corners[:, 1:] - corners[:, :1])
             gradients = np.concatenate((-inverse.sum(axis=2, keepdims=True), inverse), axis=2).transpose(0, 2, 1)
         else:
-            gradients = AffineElements(space=space).gradients
-        if method not in ("direct", "cg", "nonlinear") or not 0 < rtol < 1:
-            raise ValueError("Choose direct, nonlinear or cg and a tolerance in (0,1)")
+            elements = AffineElements(space=space)
+            gradients = elements.gradients
+        if method not in ("direct", "ldlt", "cg", "nonlinear") or not 0 < rtol < 1:
+            raise ValueError("Choose direct, ldlt, nonlinear or cg and a tolerance in (0,1)")
         self.workers = _workers(workers=workers)
         self.rtol = rtol
         self.iterations = 0
         self.method = method
         self.gradients = np.ascontiguousarray(gradients)
         if method == "nonlinear":
+            return
+        if method == "ldlt":
+            # MixedSpace orders displacement by component. Assemble one 4x4
+            # block per cell at a time instead of scattering the full 12x12.
+            blocks = []
+            for i in range(3):
+                row = []
+                for j in range(3):
+                    tensor = np.zeros((count, 3, 3))
+                    if i == j:
+                        tensor += self.mu[:, None, None] * np.eye(3)
+                    tensor[:, i, j] += self.lam
+                    tensor[:, j, i] += self.mu
+                    row.append(elements.tensor_stiffness(tensor=tensor))
+                blocks.append(row)
+            self.matrix = SparseMatrix.from_blocks(blocks=blocks)
+            self.system = ConstrainedSystem(matrix=self.matrix, dofs=self.fixed, method="ldlt")
             return
         if method == "cg":
             self.clamped = nodes
@@ -149,7 +168,7 @@ class ElasticSolid:
             if not len(facets) or np.shape(traction) != (3,) or not np.all(np.isfinite(traction)):
                 raise ValueError("Expected a surface and a finite traction vector")
             np.add.at(rhs, self.indices[mesh.boundary_facets[facets]], mesh.boundary_measures[facets, None, None] * np.asarray(traction) / 3)
-        if self.method == "direct":
+        if self.method in ("direct", "ldlt"):
             result = self.system.solve(rhs=rhs)
             displacement = result.values[self.indices]
             reactions = result.residual[self.indices]

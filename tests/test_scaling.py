@@ -74,13 +74,14 @@ def test_parallel_matrix_free():
         np.testing.assert_allclose(field.values, 1 + flux * mesh.points[:, 0] / 2, atol=1e-8)
 
 
-def test_matrix_free_solid():
+@pytest.mark.parametrize("method", ["cg", "ldlt"])
+def test_static_solid_backends(method):
     """Match thermal and pressure loads on a heterogeneous clamped bar."""
     mesh = fem.box_mesh(size=(2, 1, 1), shape=(6, 4, 4))
     material = dict(space=mesh, young=np.linspace(1e9, 2e9, len(mesh.cells)), poisson=0.3, clamp="x_min")
     load = dict(temperature_change=25, expansion=1e-5, tractions={"x_max": [1e6, 0, 0]})
     reference = fem.ElasticSolid(**material).solve(**load)
-    field = fem.ElasticSolid(**material, method="cg", workers=2).solve(**load)
+    field = fem.ElasticSolid(**material, method=method, workers=2).solve(**load)
     np.testing.assert_allclose(field.displacement, reference.displacement, atol=1e-11)
     np.testing.assert_allclose(field.stress, reference.stress, atol=0.02)
 

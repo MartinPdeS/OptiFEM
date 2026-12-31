@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add sparse LDLᵀ factorization and component-wise stiffness assembly for static linear tetrahedral solids.
+
 ## [0.39.6] - 2026-12-31
 
 ## [0.39.5] - 2026-12-31
