@@ -1,12 +1,12 @@
 {
   "Scientific-Mesh": {
-    "version": "0.6.0",
-    "sha256": "635012ecf42718033edde6228b094399d1ef33d7e87e4fbacb1b60c16bd562a5",
+    "version": "0.7.0",
+    "sha256": "93671f054de47272fefec87daae5537a35581d8ac6827383023a3a59f2dbbbdc",
     "cpp/planar.hpp": "4ff01361473908c303244825238207a5a93999e742e2e20a4dd445fc3f6fa4c3",
     "scientific_mesh/planar.py": "b32d5f4458b77d7cb50f88235dfd325b5537942108cb77381b263c77e01ddb5a"
   },
   "Scientific-CAD": {
-    "version": "0.5.0",
-    "sha256": "e59d48abc006d43094ec611c7024f9c38c27cfde47d0a2594078fb1432871fb5"
+    "version": "0.6.0",
+    "sha256": "39b10f6a2263b2fde05f23fff5c8a6fdc3fd46a45ed6afe2a0476f67e8fab6e1"
   }
 }

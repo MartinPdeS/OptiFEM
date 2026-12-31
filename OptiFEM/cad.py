@@ -173,7 +173,7 @@ class CAD(SolidModel):
             selected[name] = ids
         return space, selected
 
-    def mesh(self, *, regions, spacing, sizes=None, curvature=24, optimize=True, order=1, workers=1, gaps=(), gap_intervals=None, minimum_quality=None):
+    def mesh(self, *, regions, spacing, sizes=None, curvature=24, optimize=True, order=1, workers=1, gaps=(), gap_intervals=None, minimum_quality=None, local_gaps=False):
         """Fragment overlapping regions and generate conforming Delaunay tetrahedra.
 
         Parameters
@@ -190,6 +190,8 @@ class CAD(SolidModel):
             Thread budget for Gmsh.
         gaps : sequence
             Region pairs and requested gap intervals, as in generate.
+        local_gaps : bool
+            Restrict gap refinement to the opposing surface neighborhoods.
         gap_intervals : int, optional
             Automatically size separated solids in different regions using
             their closest positive distance. Contacts and overlaps are skipped.
@@ -209,7 +211,7 @@ class CAD(SolidModel):
         FunctionSpace
             Independent tetrahedra with region labels, in metres.
         """
-        self.generate(regions=regions, spacing=spacing, sizes=sizes, curvature=curvature, optimize=optimize, order=order, workers=workers, gaps=gaps, gap_intervals=gap_intervals, minimum_quality=minimum_quality)
+        self.generate(regions=regions, spacing=spacing, sizes=sizes, curvature=curvature, optimize=optimize, order=order, workers=workers, gaps=gaps, gap_intervals=gap_intervals, minimum_quality=minimum_quality, local_gaps=local_gaps)
         return from_gmsh(model=self.model, scale=self.unit)
 
     def ring_mesh(self, *, ring, spacing, gap_intervals=3, margin=None, order=1):

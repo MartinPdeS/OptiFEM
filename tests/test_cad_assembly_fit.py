@@ -27,11 +27,16 @@ def test_reordered_bond_with_local_retry(tmp_path):
         saved = capture_selections(imported=m, parts={"foil": lower, "pad": upper}, faces={"hot": ("foil", m.cad.face(solid=lower, direction="-z")), "cold": ("pad", m.cad.face(solid=upper, direction="+z"))})
     stack(path, False)
     data = path.read_bytes()
-    options = dict(path=path, selections=json.loads(json.dumps(saved)), contacts=[("foil", "pad")], spacing=0.001, curvature=16, repair_quality=True, minimum_ratio=0.015)
-    with pytest.raises(FitRejected, match="Worst mean ratio"):
-        fit_imported_cad(**options, max_passes=1)
+    options = dict(path=path, selections=json.loads(json.dumps(saved)), contacts=[("foil", "pad")], spacing=0.001, curvature=16)
+    # Some Gmsh builds already meet the DC threshold on the first pass.
+    # Check rejection independently, then require repair only when needed.
+    options.update(repair_quality=True, minimum_ratio=0.015)
+    with pytest.raises(FitRejected, match="Worst mean ratio") as caught:
+        fit_imported_cad(**(options | {"minimum_ratio": 1.0}), max_passes=1)
+    initial = caught.value.quality_retries[0].minimum_ratio
     fit = fit_imported_cad(**options, max_passes=4)
-    assert fit.quality_retries and fit.result.minimum_ratio >= 0.015
+    assert bool(fit.quality_retries) == (initial < 0.015)
+    assert fit.result.minimum_ratio >= 0.015
     assert fit.result.contact_areas[("foil", "pad")] == pytest.approx(1e-6, abs=1e-16)
     space = fit.result.space
     dc = CurrentSolver(mesh=space, conductivity={"foil": 1.0, "pad": 2.0})

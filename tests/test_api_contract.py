@@ -1,5 +1,6 @@
 """Reviewable call shapes for the public engine namespace."""
 
+from dataclasses import fields, is_dataclass
 import inspect
 import json
 from typing import get_type_hints
@@ -20,6 +21,8 @@ def contract():
     for name in sorted(fem.__all__):
         exported = getattr(fem, name)
         members = {name: exported}
+        if inspect.isclass(exported) and is_dataclass(exported):
+            entries[f"{name}.__fields__"] = [field.name for field in fields(exported) if not field.name.startswith("_")]
         if inspect.isclass(exported):
             members.update({f"{name}.{key}": getattr(exported, key) for key, value in vars(exported).items() if not key.startswith("_") and (isinstance(value, (property, staticmethod, classmethod)) or inspect.isfunction(value))})
         for path, member in members.items():

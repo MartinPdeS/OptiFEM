@@ -3,9 +3,9 @@
 from dataclasses import dataclass
 import numpy as np
 from .forms import AffineElements
-from .core.arrays import _numeric, _real
+from .core.arrays import _magnitude, _numeric, _real
 from .waveguide import Waveguide, WaveguideMesh, ConvergenceStudy, parameter_sweep
-from .maxwell import MaxwellSolver, solve_vector_modes, VectorModes, group_index, dispersion, sweep_vector_modes
+from .maxwell import MaxwellSolver, solve_backward_modes, solve_vector_modes, VectorModes, group_index, dispersion, sweep_vector_modes
 
 __all__ = [
     "ConvergenceStudy",
@@ -21,6 +21,7 @@ __all__ = [
     "drude_lorentz",
     "group_index",
     "parameter_sweep",
+    "solve_backward_modes",
     "solve_vector_modes",
     "sweep_vector_modes",
 ]
@@ -72,6 +73,8 @@ class GuidedPorts:
         Assume unchanged lossless leads and exp(-i omega t). Negative offsets
         remove propagation phase without changing channel power.
         """
+        left = _magnitude(left, "m")
+        right = _magnitude(right, "m")
         if not np.isfinite([left, right]).all() or np.ndim(left) or np.ndim(right):
             raise ValueError("Expected finite scalar offsets in metres.")
         offsets = np.where(np.arange(len(self.beta)) < self.left_count, left, right)
@@ -85,7 +88,9 @@ class PlanarMaxwell:
     Parameters
     ----------
     mesh : FunctionSpace
-        Linear triangular mesh in metres with at most 1600 vertices.
+        Linear triangular mesh in metres. Large Ez port problems use
+        sparse LU and require the scipy extra. Dense resonances and
+        Hz cells support at most 1600 vertices.
     permittivity : array_like
         Relative, nondispersive scalar or cellwise permittivity. For Hz
         also accepts symmetric in-plane tensors (2,2) or (T,2,2).
@@ -95,9 +100,15 @@ class PlanarMaxwell:
         field. Uses dense algebra for small unit cells.
     """
 
+    dense_limit = 1600
+
     def __init__(self, *, mesh, permittivity=1, polarization="Ez"):
-        if mesh.points.shape[1] != 2 or mesh.order != 1 or len(mesh.points) > 1600 or polarization not in ("Ez", "Hz"):
-            raise ValueError("Choose Ez or Hz on a P1 triangular mesh with at most 1600 nodes")
+        permittivity = _magnitude(permittivity, "dimensionless")
+        if mesh.points.shape[1] != 2 or mesh.order != 1 or polarization not in ("Ez", "Hz"):
+            raise ValueError("Choose Ez or Hz on a P1 triangular mesh")
+        self._sparse_ports = len(mesh.points) > self.dense_limit
+        if self._sparse_ports and polarization != "Ez":
+            raise ValueError("Large planar meshes support only Ez port solves")
         self.mesh = mesh
         self._epsilon = None
         self.polarization = polarization
@@ -107,8 +118,12 @@ class PlanarMaxwell:
                 raise ValueError("Expected a passive dielectric")
             if polarization == "Ez":
                 self._epsilon = np.broadcast_to(eps, (len(mesh.cells),)).copy()
-                self.stiffness = mesh.stiffness().toarray()
-                self.mass = mesh.mass(coefficient=eps).toarray()
+                if self._sparse_ports:
+                    self.stiffness = mesh.stiffness().to_scipy()
+                    self.mass = mesh.mass(coefficient=eps).to_scipy()
+                else:
+                    self.stiffness = mesh.stiffness().toarray()
+                    self.mass = mesh.mass(coefficient=eps).toarray()
             else:
                 self.stiffness = mesh.stiffness(coefficient=1 / eps).toarray()
                 self.mass = mesh.mass().toarray()
@@ -137,6 +152,9 @@ class PlanarMaxwell:
             Peak-normalized modes in ascending real frequency. Infinite
             Q denotes no material decay. PEC Hz excludes the static mode.
         """
+        if self._sparse_ports:
+            raise ValueError("Large planar meshes support only Ez port solves")
+        wavevector = _magnitude(wavevector, "1/m")
         points = self.mesh.points
         indices = np.arange(len(points))
         phase = np.ones(len(points))
@@ -220,6 +238,7 @@ class PlanarMaxwell:
             mode carries one W/m of time-averaged power per unit z.
             Evanescent channels enter the radiation operator only.
         """
+        wavelength = _magnitude(wavelength, "m")
         if self._epsilon is None or not 0 < wavelength < np.inf:
             raise ValueError("Choose Ez and a positive vacuum wavelength")
         mesh = self.mesh
@@ -263,7 +282,16 @@ class PlanarMaxwell:
             modes = inverse.T @ basis[:, ::-1]
             modes *= np.sign(modes[np.argmax(abs(modes), axis=0), np.arange(len(nodes))])
             traces = mass @ modes
-            operator[np.ix_(nodes, nodes)] -= 1j * (traces * beta) @ traces.T
+            radiation = 1j * (traces * beta) @ traces.T
+            if self._sparse_ports:
+                from scipy.sparse import coo_matrix
+
+                # Only the two lead traces are dense. Scatter their blocks
+                # directly without allocating a dense domain matrix.
+                indices = (np.repeat(nodes, len(nodes)), np.tile(nodes, len(nodes)))
+                operator = operator - coo_matrix((radiation.ravel(), indices), shape=operator.shape)
+            else:
+                operator[np.ix_(nodes, nodes)] -= radiation
             ports.append((nodes, traces[:, :propagating], beta[:propagating].real))
         beta = np.concatenate([port[2] for port in ports])
         traces = np.zeros((len(x), len(beta)))
@@ -272,12 +300,20 @@ class PlanarMaxwell:
         traces[ports[1][0], left:] = ports[1][1]
         normalization = np.sqrt(2 * 376.730313668 * k / beta)
         fields = np.zeros_like(traces, dtype=complex)
-        fields[free] = np.linalg.solve(operator[np.ix_(free, free)], -2j * traces[free] * (beta * normalization))
+        rhs = -2j * traces[free] * (beta * normalization)
+        if self._sparse_ports:
+            from scipy.sparse.linalg import splu
+
+            factor = splu(operator[free][:, free].tocsc())
+            fields[free] = factor.solve(rhs)
+        else:
+            fields[free] = np.linalg.solve(operator[np.ix_(free, free)], rhs)
         scattering = (traces.T @ fields) / normalization[:, None] - np.eye(len(beta))
         return GuidedPorts(scattering, left, beta, fields)
 
     def bands(self, *, wavevectors, count=4):
         """Return sorted frequencies in Hz (samples, count) for (samples, 2) rad/m."""
+        wavevectors = _magnitude(wavevectors, "1/m")
         path = _real(values=wavevectors, name="wavevectors")
         if path.ndim != 2 or path.shape[1] != 2 or not len(path):
             raise ValueError("Provide a nonempty wavevector path")
@@ -303,6 +339,7 @@ def drude_lorentz(*, wavelength, background=1, plasma=0, damping=0, oscillators=
     ndarray
         Complex relative permittivity at each wavelength.
     """
+    wavelength = _magnitude(wavelength, "m")
     wavelength = _real(values=wavelength, name="wavelength")
     if np.any(wavelength <= 0) or not (0 < background < np.inf and 0 <= plasma < np.inf and 0 <= damping < np.inf):
         raise ValueError("Invalid Drude parameters")

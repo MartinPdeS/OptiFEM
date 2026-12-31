@@ -3,7 +3,7 @@
 import numpy as np
 from numpy.typing import ArrayLike
 from . import _native
-from .core.arrays import _real, _workers, _coefficient
+from .core.arrays import _numeric, _magnitude, _real, _workers, _coefficient
 from .core.operators import SparseLU, SparseMatrix, ElementOperator, LinearSolver
 
 __all__ = ["FunctionSpace", "AssemblyPlan", "SparseLU", "SparseMatrix", "ElementOperator", "LinearSolver"]
@@ -34,7 +34,7 @@ class FunctionSpace:
     def __init__(self, *, points: ArrayLike, cells: ArrayLike, workers: int = 1) -> None:
         if np.asarray(cells).dtype.kind not in "iu":
             raise TypeError("cells must contain integer indices")
-        coordinates = _real(values=points, name="points")
+        coordinates = _real(values=_magnitude(points, "m"), name="points")
         if coordinates.ndim != 2 or np.ndim(cells) != 2:
             raise ValueError("Points and cells must be matrices")
         self._space = _native.Space(coordinates, np.asarray(cells, dtype=np.int64), _workers(workers=workers))
@@ -246,7 +246,29 @@ class FunctionSpace:
         SparseMatrix
             Square nodal operator in float64 or complex128.
         """
-        return self._assemble(kind="boundary_mass", coefficient=coefficient, count=len(self.boundary_facets), workers=workers)
+        return self._assemble(
+            kind="boundary_mass",
+            coefficient=coefficient,
+            count=len(self.boundary_facets),
+            workers=workers,
+        )
+
+    def integrate_quantity(self, *, values, boundary: bool = False):
+        """Integrate a nodal Pint quantity over the domain or exterior boundary.
+
+        Supply (N,) or (N, S) values. Returns a quantity in base units,
+        including the physical measure. Convert absolute temperatures to
+        kelvin or supply temperature differences before integration.
+        """
+        if not hasattr(values, "to_base_units") or type(boundary) is not bool:
+            raise TypeError("Provide a nodal Pint quantity and boolean boundary flag")
+        base = values.to_base_units()
+        samples = _numeric(values=base.magnitude, name="values")
+        if samples.ndim not in (1, 2) or len(samples) != len(self.points):
+            raise ValueError("Provide one sample per mesh node")
+        integral = self.integral_weights(boundary=boundary) @ samples
+        measure = type(base)(1, "meter") ** (self.points.shape[1] - int(boundary))
+        return integral * base.units * measure
 
     def integral_weights(self, *, coefficient: ArrayLike = 1, boundary: bool = False) -> np.ndarray:
         """Integrate each nodal basis function over the mesh or its boundary.

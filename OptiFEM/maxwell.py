@@ -1,19 +1,19 @@
 """Experimental mixed edge and nodal Maxwell modes on triangular cross sections."""
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import numpy as np
 from numpy.typing import ArrayLike
 from . import _native
 from .symmetry import Rotation, CyclicProjection
 from .tracking import track_modes
 from .space import FunctionSpace, SparseMatrix
-from .core.arrays import _coefficient, _numeric, _real, _workers
+from .core.arrays import _magnitude, _coefficient, _numeric, _real, _workers
 from .vector_modes import VectorModes
 from ._dispersion import dispersion, group_index, chromatic_dispersion, dispersion_slope
 from ._native import ConvergenceError
 
-__all__ = ["MaxwellSolver", "VectorModes", "solve_vector_modes", "sweep_vector_modes", "dispersion", "group_index", "chromatic_dispersion", "dispersion_slope"]
+__all__ = ["MaxwellSolver", "VectorModes", "solve_vector_modes", "solve_backward_modes", "sweep_vector_modes", "dispersion", "group_index", "chromatic_dispersion", "dispersion_slope"]
 
 
 def solve_vector_modes(
@@ -196,27 +196,34 @@ class MaxwellSolver:
         for number in (count, max_iterations):
             if isinstance(number, bool) or not isinstance(number, (int, np.integer)) or number < 1:
                 raise ValueError("Positive integer mode and iteration counts required")
-        thickness = _real(values=pml_thickness, name="pml_thickness")
+        thickness = _real(values=_magnitude(pml_thickness, "m"), name="pml_thickness")
         if thickness.shape not in ((), (2,)) or np.any(thickness < 0):
             raise ValueError("Expected nonnegative scalar or two PML widths")
-        wavelength, pml_strength, rtol = _real(values=[wavelength, pml_strength, rtol], name="controls")
+        wavelength, pml_strength, rtol = _real(
+            values=[
+                _magnitude(wavelength, "m"),
+                _magnitude(pml_strength, "dimensionless"),
+                _magnitude(rtol, "dimensionless"),
+            ],
+            name="controls",
+        )
         if not (wavelength > 0 and pml_strength > 0 and 0 < rtol < 1):
             raise ValueError("Invalid wavelength, PML or iteration controls")
-        target = complex(_numeric(values=target_index, name="target_index").item())
+        target = complex(_numeric(values=_magnitude(target_index, "dimensionless"), name="target_index").item())
         k0 = 2 * np.pi / wavelength
         cells = space.cells
         nt = len(cells)
         tensor = False
         if permittivity is None:
             index = _coefficient(
-                values=refractive_index,
+                values=_magnitude(refractive_index, "dimensionless"),
                 count=nt,
                 name="refractive_index",
                 allow_complex=True,
             )
             epsilon = np.repeat(index[:, None] ** 2, 3, axis=1)
         else:
-            epsilon = _numeric(values=permittivity, name="permittivity")
+            epsilon = _numeric(values=_magnitude(permittivity, "dimensionless"), name="permittivity")
             if nt == 3 and epsilon.shape == (3, 3):
                 raise ValueError("Ambiguous permittivity on three triangles. Supply (3,) for a uniform diagonal or (3, 3, 3) for per-cell tensors.")
             if epsilon.shape not in ((3,), (nt, 3)):
@@ -234,12 +241,12 @@ class MaxwellSolver:
         low, high = space.points.min(axis=0), space.points.max(axis=0)
         mirror = np.array([self.symmetry_x is not None, self.symmetry_y is not None])
         origin = np.where(mirror, low, (low + high) / 2)
-        angle = _real(values=bend_angle, name="bend_angle")
+        angle = _real(values=_magnitude(bend_angle, "rad"), name="bend_angle")
         if angle.ndim:
             raise ValueError("Expected a scalar bend angle in radians")
         metric = 1.0
         if bend_radius is not None:
-            radius = _real(values=bend_radius, name="bend_radius")
+            radius = _real(values=_magnitude(bend_radius, "m"), name="bend_radius")
             if radius.ndim or radius <= 0:
                 raise ValueError("Expected a positive bend radius")
             curvature = np.array([np.cos(angle), np.sin(angle)]) / radius
@@ -394,6 +401,46 @@ class MaxwellSolver:
         )
 
 
+def solve_backward_modes(*, space: FunctionSpace, wavelength: float, target_index: complex, refractive_index=None, permittivity=None, **options) -> VectorModes:
+    """Solve the transposed guide for backward reciprocity tests.
+
+    Pass the original forward material and forward index target. The returned
+    indices are signed for exp(i beta z - i omega t). Power is negative for
+    ordinary backward waves. Use these fields with decompose_lossy, without
+    applying forward power normalization. Reuse the forward order and PML.
+
+    Reflection across z changes the signs of the xz and yz tensor blocks.
+    Solve with R epsilon.T R, then transform the polar E and axial H vectors
+    back to the original coordinates. Loss is retained without conjugation.
+    Axial reversal leaves the diagonal bend metric unchanged. Cyclic
+    test fields use the inverse phase for a single-valued flux pairing.
+    """
+    rotation = options.get("rotation")
+    if isinstance(rotation, Rotation):
+        options["rotation"] = Rotation(sectors=rotation.sectors, harmonic=-int(rotation.harmonic))
+    reflection = np.array([1.0, 1.0, -1.0])
+    if permittivity is not None:
+        eps = _numeric(values=_magnitude(permittivity, "dimensionless"), name="permittivity")
+        if eps.shape in ((3, 3), (len(space.cells), 3, 3)):
+            permittivity = reflection[:, None] * eps.swapaxes(-1, -2) * reflection
+    modes = solve_vector_modes(space=space, wavelength=wavelength, target_index=target_index, refractive_index=refractive_index, permittivity=permittivity, **options)
+    weights, electric, magnetic = modes._samples
+    signs = reflection[:, None]
+    return replace(modes, effective_indices=-modes.effective_indices, electric=modes.electric * signs, magnetic=-modes.magnetic * signs, _samples=(weights, electric * signs, -magnetic * signs), _eme_compatible=False)
+
+
+def solve_adjoint_modes(*, space: FunctionSpace, wavelength: float, target_index: complex, refractive_index=None, permittivity=None, **options) -> VectorModes:
+    """Hermitian dual from time reversal of the reciprocal backward solution.
+
+    Signed indices are conjugated back to the forward direction. These fields
+    use the conjugated coordinate stretch. Use solve_backward_modes for
+    unconjugated Lorentz projections. The adjoint need not be passive.
+    """
+    left = solve_backward_modes(space=space, wavelength=wavelength, target_index=target_index, refractive_index=refractive_index, permittivity=permittivity, **options)
+    weights, e, h = left._samples
+    return replace(left, effective_indices=-left.effective_indices.conj(), electric=left.electric.conj(), magnetic=-left.magnetic.conj(), _samples=(weights, e.conj(), -h.conj()), _boundaries=(*left._boundaries[:2], options.get("rotation")))
+
+
 def sweep_vector_modes(
     *,
     space: FunctionSpace,
@@ -442,14 +489,24 @@ def sweep_vector_modes(
         Degenerate modes can rotate and branches outside the search window can
         be lost. Inspect successive overlaps before differentiating.
     """
-    grid = _real(values=wavelengths, name="wavelengths")
+    grid = _real(values=_magnitude(wavelengths, "m"), name="wavelengths")
     if grid.ndim != 1 or grid.size == 0 or grid.min() <= 0 or np.any(np.diff(grid) <= 0):
         raise ValueError("Expected increasing positive wavelengths")
     if (refractive_index is None) == (permittivity is None):
         raise ValueError("Specify exactly one material representation")
     key = "permittivity" if refractive_index is None else "refractive_index"
-    materials = _numeric(values=permittivity if refractive_index is None else refractive_index, name=key)
-    if refractive_index is not None and materials.shape not in ((), (len(space.cells),), (len(grid), len(space.cells))):
+    materials = _numeric(
+        values=_magnitude(
+            permittivity if refractive_index is None else refractive_index,
+            "dimensionless",
+        ),
+        name=key,
+    )
+    if refractive_index is not None and materials.shape not in (
+        (),
+        (len(space.cells),),
+        (len(grid), len(space.cells)),
+    ):
         raise ValueError("Invalid material table shape")
     varying = materials.ndim == (4 if refractive_index is None else 2)
     if varying and len(materials) != len(grid):

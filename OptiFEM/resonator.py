@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 from .photonics import GuidedPorts
 from .space import SparseMatrix
-from .core.arrays import _numeric, _real
+from .core.arrays import _magnitude, _numeric, _real
 
 _C = 299792458.0
 _MU = 1.25663706212e-6
@@ -37,34 +37,51 @@ class MaxwellVolume:
         Constant or cellwise complex coordinate-stretch Jacobian for
         transformed layers. The outer wall is still conducting.
         Use a frequency-independent stretch for the eigenproblem.
+    radiation : bool, optional
+        Retain exterior edges for open_ports. Other solves will see free walls.
     port_axis : int, optional
         Open both end planes normal to this axis for guided ports.
         The cross sections must be simply connected and filled with
-        homogeneous isotropic lossless media. Other walls are PEC.
+        lossless positive isotropic media. Other walls are PEC.
+    port_faces : sequence of integer arrays, optional
+        Alternative to port_axis. Each array indexes mesh.boundary_facets
+        for one planar aperture with a PEC rim. Supply two or more disjoint,
+        simply connected patches in launch order. Their normals may differ.
+        Provide a uniform lead along each outward normal. After ports(),
+        port_counts gives the channel count of each aperture in that order.
     """
 
-    def __init__(self, *, mesh, permittivity=1.0, wavevector=None, jacobian=None, port_axis=None):
+    def __init__(self, *, mesh, permittivity=1.0, wavevector=None, jacobian=None, port_axis=None, port_faces=None, radiation=False):
+        permittivity = _magnitude(permittivity, "dimensionless")
+        wavevector = _magnitude(wavevector, "1/m")
+        jacobian = _magnitude(jacobian, "dimensionless")
         if mesh.cells.shape[1] != 4 or mesh.points.shape[1] != 3 or mesh.order != 1:
             raise ValueError("Use linear tetrahedra")
         self.mesh = mesh
         self.lossless = jacobian is None and wavevector is None and not np.iscomplexobj(permittivity) and np.all(np.asarray(permittivity) > 0) if np.ndim(permittivity) <= 1 else False
         self.cells = cells = np.sort(mesh.cells, axis=1)
         n = len(cells)
-        vertices = mesh.points[cells]
-        inverse = np.linalg.inv(vertices[:, 1:] - vertices[:, :1])
-        grad = np.concatenate((-inverse.sum(axis=2, keepdims=True), inverse), axis=2).transpose(0, 2, 1)
         a, b = np.triu_indices(4, 1)
-        self.edges, index = np.unique(cells[:, np.stack((a, b), axis=1)].reshape(-1, 2), axis=0, return_inverse=True)
+        # Sorted vertex pairs have the same ordering as their packed keys.
+        stride = len(mesh.points)
+        keys, index = np.unique(cells[:, a].astype(np.int64) * stride + cells[:, b], return_inverse=True)
+        self.edges = np.column_stack(np.divmod(keys, stride))
         self.local = index.reshape(n, 6)
         self.port_axis = port_axis
         if port_axis is not None and (port_axis not in (0, 1, 2) or wavevector is not None or jacobian is not None):
             raise ValueError("Choose one Cartesian port axis without periodic seams or layers")
+        self.radiation = radiation
+        if radiation and any(x is not None for x in (wavevector, jacobian, port_axis, port_faces)):
+            raise ValueError("Use open_ports alone on an unconstrained radiation volume")
+        self.ends = []
+        if port_faces is not None and (port_axis is not None or wavevector is not None or jacobian is not None):
+            raise ValueError("Choose either port faces or an axis without seams or layers")
         if wavevector is None:
+            rims = set()
             i, j = np.triu_indices(3, 1)
             facets = np.sort(mesh.boundary_facets, axis=1)
             if port_axis is not None:
                 z = mesh.points[:, port_axis]
-                self.ends = []
                 closed = np.ones(len(facets), bool)
                 for plane in (z.min(), z.max()):
                     mask = np.all(abs(z[facets] - plane) < np.ptp(z) * 1e-10, axis=1)
@@ -73,9 +90,49 @@ class MaxwellVolume:
                     self.ends.append(facets[mask])
                     closed[mask] = False
                 facets = facets[closed]
+            elif port_faces is not None:
+                closed = np.ones(len(facets), bool)
+                self.frames = []
+                for group in port_faces:
+                    ids = np.asarray(group)
+                    if ids.ndim != 1 or not ids.size or ids.dtype.kind not in "iu" or ids.min() < 0 or ids.max() >= len(facets) or len(np.unique(ids)) != len(ids) or not closed[ids].all():
+                        raise ValueError("Use disjoint nonempty port face indices")
+                    closed[ids] = False
+                    faces = facets[ids]
+                    xyz = mesh.points[np.unique(faces)]
+                    _, lengths, axes = np.linalg.svd(xyz - xyz.mean(0), full_matrices=False)
+                    if lengths[2] > lengths[0] * 1e-10:
+                        raise ValueError("Each port must be planar")
+                    edges, counts = np.unique(faces[:, np.stack((i, j), axis=1)].reshape(-1, 2), axis=0, return_counts=True)
+                    rim = edges[counts == 1]
+                    # A simply connected triangulated disk has Euler number one.
+                    if len(xyz) - len(edges) + len(faces) != 1 or np.any(counts > 2) or not len(rim) or np.any(np.unique(rim, return_counts=True)[1] != 2):
+                        raise ValueError("Use one simply connected port aperture per group")
+                    adjacency = {}
+                    for a0, b0 in edges:
+                        adjacency.setdefault(a0, []).append(b0)
+                        adjacency.setdefault(b0, []).append(a0)
+                    seen = set()
+                    queue = [faces[0, 0]]
+                    while queue:
+                        node = queue.pop()
+                        if node not in seen:
+                            seen.add(node)
+                            queue.extend(adjacency[node])
+                    if len(seen) != len(xyz):
+                        raise ValueError("A port must be connected")
+                    rims.update(map(tuple, rim))
+                    self.ends.append(faces)
+                    self.frames.append(axes[:2].T)
+                if len(self.ends) < 2:
+                    raise ValueError("Provide at least two ports")
+                facets = facets[closed]
             surface = facets[:, np.stack((i, j), axis=1)].reshape(-1, 2)
-            wall = set(map(tuple, surface))
-            active = np.array([tuple(pair) not in wall for pair in self.edges])
+            active = np.ones(len(keys), bool)
+            if not radiation:
+                if rims:
+                    surface = np.vstack((surface, list(rims)))
+                active[np.searchsorted(keys, surface[:, 0].astype(np.int64) * stride + surface[:, 1])] = False
             self.phase = active.astype(float)
             self.map = np.where(active, active.cumsum() - 1, 0)
         else:
@@ -107,39 +164,57 @@ class MaxwellVolume:
         self.dofs = self.map[self.local]
         self.orientation = self.phase[self.local]
         eps = _numeric(values=permittivity, name="permittivity")
-        if port_axis is not None:
+        if self.ends or radiation:
             if eps.shape not in ((), (n,)):
                 raise ValueError("Use scalar port materials")
             self.port_eps = np.broadcast_to(eps, (n,)).copy()
         if eps.shape in ((), (n,)):
             if np.any(eps.imag < 0) or np.any(abs(eps) == 0):
                 raise ValueError("Use nonzero passive permittivity")
-            eps = np.broadcast_to(eps, (n,))[:, None, None] * np.eye(3)
+            eps = np.broadcast_to(eps, (n,))[:, None, None]
         elif eps.shape in ((3, 3), (n, 3, 3)):
             if not np.allclose(eps, eps.swapaxes(-1, -2)) or np.min(np.linalg.eigvalsh(eps.real)) <= 0 or np.min(np.linalg.eigvalsh(eps.imag)) < 0:
                 raise ValueError("Expected a passive symmetric dielectric tensor")
             eps = np.broadcast_to(eps, (n, 3, 3))
         else:
             raise ValueError("Expected scalar or 3 by 3 cell permittivity")
-        metric = np.broadcast_to(np.eye(3), (n, 3, 3))
-        if jacobian is not None:
-            J = np.broadcast_to(_numeric(values=jacobian, name="jacobian"), (n, 3, 3))
-            determinant = np.linalg.det(J)[:, None, None]
-            if np.any(abs(determinant) < 1e-14):
-                raise ValueError("Singular stretch")
-            inv = np.linalg.inv(J)
-            metric = J.transpose(0, 2, 1) @ J / determinant
-            eps = determinant * (inv @ eps @ inv.transpose(0, 2, 1))
-        self.curl = 2 * np.cross(grad[:, a], grad[:, b])
-        self.basis = (grad[:, b] - grad[:, a]) / 4
-        weights = mesh.measures[:, None, None] * (self.orientation.conj()[:, :, None] * self.orientation[:, None, :])
-        self.stiffness = weights * ((self.curl @ metric) @ self.curl.transpose(0, 2, 1))
-        # Symmetric degree-two quadrature integrates all Whitney products.
-        mass = 0
-        for coordinates in np.eye(4) / np.sqrt(5) + (1 - 1 / np.sqrt(5)) / 4:
-            basis = coordinates[a, None] * grad[:, b] - coordinates[b, None] * grad[:, a]
-            mass = mass + ((basis @ eps) @ basis.transpose(0, 2, 1)) / 4
-        self.mass = weights * mass
+        stretch = None if jacobian is None else np.broadcast_to(_numeric(values=jacobian, name="jacobian"), (n, 3, 3))
+        dtype = np.result_type(self.orientation, float if stretch is None else stretch)
+        self.stiffness = np.empty((n, 6, 6), dtype=dtype)
+        self.mass = np.empty((n, 6, 6), dtype=np.result_type(dtype, eps))
+        self.curl = np.empty((n, 6, 3))
+        self.basis = np.empty_like(self.curl)
+        # Exact barycentric moments of Whitney products. Each column maps
+        # the 16 gradient inner products to one entry of the local mass.
+        moments = (1 + np.eye(4)) / 20
+        transform = np.zeros((16, 6, 6))
+        for u, v, sign in ((a, b, 1), (b, a, -1)):
+            for x, y, other in ((a, b, 1), (b, a, -1)):
+                transform[4 * v[:, None] + y, np.arange(6)[:, None], np.arange(6)] += sign * other * moments[u[:, None], x]
+        volumes = mesh.measures
+        for start in range(0, n, 2048):
+            block = slice(start, start + 2048)
+            vertices = mesh.points[cells[block]]
+            inverse = np.linalg.inv(vertices[:, 1:] - vertices[:, :1])
+            grad = np.concatenate((-inverse.sum(axis=2, keepdims=True), inverse), axis=2).transpose(0, 2, 1)
+            curl = 2 * np.cross(grad[:, a], grad[:, b])
+            self.curl[block] = curl
+            self.basis[block] = (grad[:, b] - grad[:, a]) / 4
+            phase = self.orientation[block]
+            weights = volumes[block, None, None] * phase.conj()[:, :, None] * phase[:, None, :]
+            material = eps[block]
+            dual = curl
+            if stretch is not None:
+                J = stretch[block]
+                determinant = np.linalg.det(J)[:, None, None]
+                if np.any(abs(determinant) < 1e-14):
+                    raise ValueError("Singular stretch")
+                inv = np.linalg.inv(J)
+                dual = curl @ ((J.transpose(0, 2, 1) @ J) / determinant)
+                material = determinant * ((inv * material if material.shape[-1] == 1 else inv @ material) @ inv.transpose(0, 2, 1))
+            self.stiffness[block] = weights * (dual @ curl.transpose(0, 2, 1))
+            gram = (grad * material if material.shape[-1] == 1 else grad @ material) @ grad.transpose(0, 2, 1)
+            self.mass[block] = weights * (gram.reshape(-1, 16) @ transform.reshape(16, 36)).reshape(-1, 6, 6)
 
     def _assemble(self, local):
         """Scatter an already oriented edge matrix."""
@@ -149,13 +224,16 @@ class MaxwellVolume:
 
     def apply(self, *, values, wavelength):
         """Apply the driven Maxwell pencil without assembling a global matrix."""
+        wavelength = _magnitude(wavelength, "m")
         data = _numeric(values=values, name="edge values")
         if data.shape != (self.size,) or not 0 < wavelength < np.inf:
             raise ValueError("Supply one value per free edge and positive wavelength")
         local = data[self.dofs]
         product = np.einsum("tij,tj->ti", self.stiffness, local) - (2 * np.pi / wavelength) ** 2 * np.einsum("tij,tj->ti", self.mass, local)
-        result = np.zeros(self.size, dtype=product.dtype)
-        np.add.at(result, self.dofs, product)
+        ids = self.dofs.ravel()
+        result = np.bincount(ids, weights=product.real.ravel(), minlength=self.size)
+        if np.iscomplexobj(product):
+            result = result + 1j * np.bincount(ids, weights=product.imag.ravel(), minlength=self.size)
         return result
 
     def modes(self, *, target, count=3, tolerance=1e-9):
@@ -177,7 +255,8 @@ class MaxwellVolume:
             free edges. A stretched domain includes layer modes. Check
             stability under changes of layer thickness and stretch.
         """
-        if self.port_axis is not None:
+        target = _magnitude(target, "Hz")
+        if self.ends:
             raise ValueError("Use ports for open guides")
         if not np.isfinite(target) or np.real(target) <= 0 or not 0 < tolerance < 1 or type(count) is not int or count < 1 or count >= self.size - 1:
             raise ValueError("Check frequency, tolerance and requested mode count")
@@ -231,6 +310,7 @@ class MaxwellVolume:
             Magnetic field in A/m for exp(-i omega t). Use in physical
             cells outside transformed absorbing layers.
         """
+        wavelength = _magnitude(wavelength, "m")
         field = _numeric(values=values, name="edge values")
         if field.shape != (self.size,) or not 0 < wavelength < np.inf:
             raise ValueError("Expected one free-edge vector and a positive wavelength.")
@@ -244,7 +324,9 @@ class MaxwellVolume:
         current by its support volume for an electric dipole. PEC boundaries
         reflect unless an absorbing layer is supplied.
         """
-        if self.port_axis is not None:
+        wavelength = _magnitude(wavelength, "m")
+        current = _magnitude(current, "A/m**2")
+        if self.ends:
             raise ValueError("Use guided port excitations")
         density = _numeric(values=current, name="current")
         if density.shape != (len(self.cells), 3) or not 0 < wavelength < np.inf:
@@ -273,7 +355,8 @@ class MaxwellVolume:
         tuple
             Time, field and field derivative. Uses one factorization.
         """
-        if not self.lossless or self.port_axis is not None or not 0 < step < np.inf or type(steps) is not int or steps < 1:
+        step = _magnitude(step, "s")
+        if not self.lossless or self.ends or not 0 < step < np.inf or type(steps) is not int or steps < 1:
             raise ValueError("Choose a lossless positive scalar PEC model and valid time steps")
         field = _numeric(values=initial, name="initial").copy()
         rate = np.zeros_like(field) if velocity is None else _numeric(values=velocity, name="velocity").copy()
@@ -295,9 +378,12 @@ class MaxwellVolume:
         The singular source is evaluated in the containing tetrahedron.
         Avoid cell interfaces and compare fields away from the source.
         """
+        wavelength = _magnitude(wavelength, "m")
+        position = _magnitude(position, "m")
+        moment = _magnitude(moment, "C*m")
         xyz = _real(values=position, name="position")
         p = _numeric(values=moment, name="moment")
-        if self.port_axis is not None or xyz.shape != (3,) or p.shape != (3,) or not 0 < wavelength < np.inf:
+        if self.ends or xyz.shape != (3,) or p.shape != (3,) or not 0 < wavelength < np.inf:
             raise ValueError("Use a closed or stretched domain and three dipole components")
         vertices = self.mesh.points[self.cells]
         inv = np.linalg.inv(vertices[:, 1:] - vertices[:, :1])
@@ -329,6 +415,8 @@ class MaxwellVolume:
             Second-order tensor (3,3,3) or per cell in m/V. Inputs
             use peak amplitudes, so the 2ω polarization has a factor 1/2.
         """
+        wavelength = _magnitude(wavelength, "m")
+        susceptibility = _magnitude(susceptibility, "m/V")
         field = _numeric(values=pump, name="pump")
         chi = _numeric(values=susceptibility, name="susceptibility")
         if field.shape != (len(self.cells), 3) or chi.shape not in ((3, 3, 3), (len(self.cells), 3, 3, 3)) or not 0 < wavelength < np.inf:
@@ -355,12 +443,11 @@ class MaxwellVolume:
             Complex S entry and complex partial derivatives in cell order.
             Uses unconjugated Lorentz reciprocity with exp(-i omega t).
         """
+        wavelength = _magnitude(wavelength, "m")
         indices = np.asarray(cells)
-        if self.port_axis is None or indices.ndim != 1 or not indices.size or indices.dtype.kind not in "iu" or indices.min() < 0 or indices.max() >= len(self.cells):
+        if not self.ends or indices.ndim != 1 or not indices.size or indices.dtype.kind not in "iu" or indices.min() < 0 or indices.max() >= len(self.cells):
             raise ValueError("Provide interior tetrahedra of a two-port device.")
-        z = self.mesh.points[:, self.port_axis]
-        edge = z[self.cells[indices]]
-        if np.any((edge <= z.min() + np.ptp(z) * 1e-10) | (edge >= z.max() - np.ptp(z) * 1e-10)):
+        if np.isin(self.cells[indices], np.concatenate(self.ends)).any():
             raise ValueError("Leave a fixed layer at both leads.")
         network = self.ports(wavelength=wavelength)
         if any(type(n) is not int or not 0 <= n < len(network.beta) for n in (incident, outgoing)):
@@ -372,8 +459,22 @@ class MaxwellVolume:
         product = np.einsum("ni,nij,nj->n", network.fields[dofs, outgoing], self.mass[indices], network.fields[dofs, incident])
         return network.scattering[outgoing, incident], 1j * k * product / (4 * _MU * _C * self.port_eps[indices])
 
+    def open_ports(self, *, wavelength, apertures, exterior_index=1.0, padding, pml_thickness, spacing, pml_strength=3.0, order=1):
+        """Solve passive scalar leads with open transverse mode boundaries.
+
+        Pass one dictionary per planar port with boundary facet indices
+        (faces), target_index and optional count. Use straight uniform
+        leads and enough exterior cladding for modal tails. The remaining
+        side faces see a first-order radiation condition. All lengths are
+        in metres. Only retained modes terminate the apertures. Check
+        convergence with aperture extent, mode count, mesh and PML.
+        """
+        from .open_ports import solve_open_ports
+
+        return solve_open_ports(volume=self, wavelength=wavelength, apertures=apertures, exterior_index=exterior_index, padding=padding, pml_thickness=pml_thickness, spacing=spacing, pml_strength=pml_strength, order=order)
+
     def ports(self, *, wavelength):
-        """Solve propagating channels on two axially uniform dielectric leads.
+        """Solve propagating channels on uniform dielectric leads.
 
         Parameters
         ----------
@@ -384,7 +485,9 @@ class MaxwellVolume:
         -------
         GuidedPorts
             Incoming columns and outgoing rows ordered by decreasing
-            propagation constant within each port, lower plane first.
+            propagation constant within each port, first aperture first.
+            left_count counts the first aperture. The remaining columns
+            follow in aperture order, grouped by self.port_counts.
             Fields are global free-edge integrals per unit incident watt.
             Evanescent channels enter the admittance only. Degenerate
             eigenvectors may rotate within a modal pair. Leave straight
@@ -392,7 +495,8 @@ class MaxwellVolume:
             constant lossless dielectric loading uses a hybrid edge/nodal
             pencil. Evanescent pairs decay outward. Cutoff is rejected.
         """
-        if self.port_axis is None or not 0 < wavelength < np.inf:
+        wavelength = _magnitude(wavelength, "m")
+        if not self.ends or not 0 < wavelength < np.inf:
             raise ValueError("Specify port_axis and a positive vacuum wavelength")
         k = 2 * np.pi / wavelength
         axis = self.port_axis
@@ -405,13 +509,14 @@ class MaxwellVolume:
         channels = []
         self.port_profiles = []
         i, j = np.triu_indices(3, 1)
-        for faces in self.ends:
-            plane = points[faces[0, 0], axis]
-            at_end = abs(points[:, axis] - plane) < np.ptp(points[:, axis]) * 1e-10
-            end_cells = np.flatnonzero(at_end[self.cells].sum(1) == 3)
-            facets = self.cells[end_cells][at_end[self.cells[end_cells]]].reshape(-1, 3)
-            # Cell order and exterior triangle order need not coincide.
-            by_face = {tuple(f): cell for f, cell in zip(facets, end_cells)}
+        boundary = np.zeros(len(points), bool)
+        boundary[np.concatenate(self.ends)] = True
+        candidates = np.flatnonzero(boundary[self.cells].sum(1) >= 3)
+        by_face = {}
+        for local_face in ((0, 1, 2), (0, 1, 3), (0, 2, 3), (1, 2, 3)):
+            triangles = self.cells[candidates][:, local_face]
+            by_face.update(zip(map(tuple, triangles), candidates))
+        for number, faces in enumerate(self.ends):
             material = self.port_eps[[by_face[tuple(f)] for f in faces]]
             if np.any(material.real <= 0) or np.any(material.imag):
                 raise ValueError("Each port requires a positive lossless dielectric")
@@ -424,7 +529,7 @@ class MaxwellVolume:
                 raise ValueError("Resolve each port with 1–1200 interior edges")
             lookup = np.zeros(len(self.edges), int)
             lookup[active] = np.arange(len(active))
-            verts = np.delete(points[faces], axis, axis=2)
+            verts = np.delete(points[faces], axis, axis=2) if axis is not None else (points[faces] - points[faces[0, 0]]) @ self.frames[number]
             X = verts[:, 1:] - verts[:, :1]
             area = abs(np.linalg.det(X)) / 2
             inverse = np.linalg.inv(X)
@@ -537,8 +642,11 @@ class MaxwellVolume:
         admittance = np.concatenate([p[3] for p in channels])
         split = len(channels[0][2])
         trace = np.zeros((self.size, len(beta)))
-        trace[channels[0][0], :split] = channels[0][1]
-        trace[channels[1][0], split:] = channels[1][1]
+        self.port_counts = tuple(len(p[2]) for p in channels)
+        offset = 0
+        for dofs, traces, propagation, _ in channels:
+            trace[dofs, offset : offset + len(propagation)] = traces
+            offset += len(propagation)
         norm = np.sqrt(2 * _MU * _C * k / admittance)
         matrix = SparseMatrix.from_coo(size=self.size, rows=np.concatenate(rows), columns=np.concatenate(cols), values=np.concatenate(entries))
         rhs = -2j * trace * (admittance * norm)
@@ -567,6 +675,11 @@ def radial_stretch(*, points, centre, radius, depth, strength=1.0) -> np.ndarray
         Complex transformation Jacobians (T,3,3). Test sensitivity to
         thickness, outer boundary and mesh before interpreting radiative Q.
     """
+    points = _magnitude(points, "m")
+    centre = _magnitude(centre, "m")
+    radius = _magnitude(radius, "m")
+    depth = _magnitude(depth, "m")
+    strength = _magnitude(strength, "dimensionless")
     xyz = _real(values=points, name="points")
     origin = _real(values=centre, name="centre")
     if xyz.ndim != 2 or xyz.shape[1] != 3 or origin.shape != (3,) or not (0 < radius < np.inf and 0 < depth < np.inf and 0 < strength < np.inf):
@@ -598,6 +711,10 @@ def gaussian_sheet(*, mesh, centre, normal, polarization, waist, thickness, ampl
     ndarray
         Centroid approximation (T,3) in A/m², emitting to both sides.
     """
+    centre = _magnitude(centre, "m")
+    waist = _magnitude(waist, "m")
+    thickness = _magnitude(thickness, "m")
+    amplitude = _magnitude(amplitude, "A/m")
     vectors = _real(values=[centre, normal, polarization], name="sheet frame")
     if vectors.shape != (3, 3) or mesh.points.shape[1] != 3 or not np.allclose(vectors[1:] @ vectors[1:].T, np.eye(2)) or not (0 < waist < np.inf and 0 < thickness < np.inf and np.isfinite(amplitude)):
         raise ValueError("Check waist, thickness and orthogonal unit directions")

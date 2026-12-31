@@ -1,7 +1,7 @@
 """Three-dimensional focusing, instrument response and bounded flow design."""
 
 import numpy as np
-from .core.arrays import _real
+from .core.arrays import _magnitude, _real
 from .meshes import box_mesh
 from .space import FunctionSpace
 from .flowcell import focused_flow, trace_particles, crossing_events
@@ -25,6 +25,8 @@ def beam_signal(*, paths, center, waist, weights=1.0) -> np.ndarray:
         Summed response at each path time. This is a geometric overlap
         measurement without optical scattering or detector electronics.
     """
+    center = _magnitude(center, "m")
+    waist = _magnitude(waist, "m")
     xyz = paths["positions"]
     center = _real(values=center, name="center")
     radii = _real(values=waist, name="waist")
@@ -57,6 +59,10 @@ def sheath_study(*, sample_rate, sheath_rates, level=1, diameter=None, temperatu
         beam response and maximum lateral span at 225 µm. Incomplete
         detections return no span. Geometry and times are SI.
     """
+    sample_rate = _magnitude(sample_rate, "m**3/s")
+    sheath_rates = _magnitude(sheath_rates, "m**3/s")
+    diameter = _magnitude(diameter, "m")
+    temperature = _magnitude(temperature, "K")
     if type(level) is not int or level not in (0, 1, 2, 3):
         raise ValueError("Choose mesh level 0, 1, 2 or 3")
     # Keep both ends of each port on mesh planes and concentrate
@@ -102,6 +108,10 @@ def design_focus(*, sample_rate, candidates, target, max_drop, offsets=(0.0,), l
         feasibility by design. Best is an index, or None if infeasible.
         Repeat at higher resolution before accepting a design.
     """
+    sample_rate = _magnitude(sample_rate, "m**3/s")
+    candidates = _magnitude(candidates, "m**3/s")
+    target = _magnitude(target, "m")
+    max_drop = _magnitude(max_drop, "Pa")
     rates = _real(values=candidates, name="candidates")
     offsets = np.unique(np.r_[0.0, _real(values=offsets, name="offsets")])
     if rates.ndim != 2 or rates.shape[1] != 2 or not len(rates) or np.any(rates < 0) or np.min(offsets) <= -1 or not 0 <= target <= 100e-6 or not 0 < max_drop < np.inf:
@@ -157,6 +167,13 @@ def cytometer(*, paths, diameter, wavelength, particle_index, power, medium_inde
         in W, expected photoelectrons and Poisson counts per time interval.
         Assumes negligible divergence, uniform spheres and no multiple scattering.
     """
+    diameter = _magnitude(diameter, "m")
+    wavelength = _magnitude(wavelength, "m")
+    particle_index = _magnitude(particle_index, "dimensionless")
+    power = _magnitude(power, "W")
+    medium_index = _magnitude(medium_index, "dimensionless")
+    center = _magnitude(center, "m")
+    waist = _magnitude(waist, "m")
     if (
         not np.all(np.isfinite([diameter, wavelength, particle_index, power, medium_index, efficiency, *angle, *waist]))
         or min(diameter, wavelength, particle_index, medium_index, *waist) <= 0

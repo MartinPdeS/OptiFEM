@@ -1,5 +1,5 @@
 Prism layers on triangular surfaces
-==================================
+===================================
 
 Extrude an oriented triangle patch into a conforming stack of six-node
 prisms. The input may be an open patch or a closed shell. Provide indexed

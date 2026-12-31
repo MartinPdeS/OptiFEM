@@ -18,7 +18,7 @@ class MaterialResponse:
     dual: np.ndarray
 
 
-def material_response(*, space, coefficient, load, fixed="x_min", observation=None, poisson=None) -> MaterialResponse:
+def material_response(*, space, coefficient, load, fixed="x_min", observation=None, poisson=None, partitions=None, rtol=1e-9) -> MaterialResponse:
     """Differentiate a linear measurement on a fixed first-order mesh.
 
     Parameters
@@ -35,6 +35,11 @@ def material_response(*, space, coefficient, load, fixed="x_min", observation=No
     observation : ndarray, optional
         Fixed weights on the state, shaped like load. Defaults to the load
         for compliance. A different measurement reuses the same factorization.
+    partitions : array_like, optional
+        Nodal subdomain labels for two-level Schwarz CG on scalar problems.
+        Forward and adjoint loads reuse the same preconditioner.
+    rtol : float
+        Relative residual target for Schwarz CG.
     poisson : float, optional
         Select linear elasticity with this fixed Poisson ratio.
 
@@ -60,11 +65,14 @@ def material_response(*, space, coefficient, load, fixed="x_min", observation=No
         if any(not len(indices) for indices in boundaries):
             raise ValueError("Missing fixed boundary.")
         nodes = np.unique(space.boundary_facets[np.concatenate(boundaries)])
-        system = ConstrainedSystem(matrix=space.stiffness(coefficient=values), dofs=nodes)
+        options = {} if partitions is None else dict(method="schwarz", partitions=partitions, rtol=rtol)
+        system = ConstrainedSystem(matrix=space.stiffness(coefficient=values), dofs=nodes, **options)
         state = system.solve(rhs=force).values
         dual = state if observation is None else system.solve(rhs=weights).values
         contraction = np.sum(elements.gradient(values=state) * elements.gradient(values=dual), axis=1)
     else:
+        if partitions is not None:
+            raise ValueError("Material Schwarz solves require a scalar problem")
         if not isinstance(fixed, str):
             raise ValueError("Elasticity requires one clamp plane.")
         solid = ElasticSolid(space=space, young=values, poisson=poisson, clamp=fixed)
@@ -82,3 +90,41 @@ def material_response(*, space, coefficient, load, fixed="x_min", observation=No
         stress = solid._stress(strain=strain)
         contraction = np.einsum("tij,tij->t", stress, elements.gradient(values=dual)) / values
     return MaterialResponse(float(np.sum(weights * state)), -space.measures * contraction, state, dual)
+
+
+@dataclass(frozen=True)
+class HeaterResponse:
+    """Load-weighted rise (K), power (W), coefficient derivatives and iteration counts."""
+
+    value: float
+    power: float
+    gradient: np.ndarray
+    iterations: int
+    dual_iterations: int
+
+
+def regulated_heater(*, response, feedback, power=1.0):
+    """Couple a unit heat-load material_response to a regulated heater.
+
+    The normalized spatial load is fixed. The regulator supplies
+    P = power / (1 + feedback * rise), feedback in inverse kelvin.
+    The steady linear thermal resistance is in K/W. This lumped controller
+    represents a single temperature sensor, not a local resistivity law.
+    """
+    from .workflows import PhysicsBlock, connect_physics, coupled_adjoint
+
+    if not (0 <= feedback < np.inf and 0 < power < np.inf and 0 < response.value < np.inf):
+        raise ValueError("Check power, feedback and thermal resistance")
+    resistance = response.value
+    blocks = {
+        "heater": PhysicsBlock(lambda f, *_: power / (1 + feedback * f["sensor"]), "W", {"sensor": "K"}),
+        "thermal": PhysicsBlock(lambda f, *_: resistance * f["load"], "K", {"load": "W"}),
+    }
+    system = connect_physics(blocks=blocks, links={"heater": {"sensor": "thermal"}, "thermal": {"load": "heater"}})
+    state = system.solve(initial={"heater": power, "thermal": 0.0}, rtol=1e-12, atol=1e-14, iterations=200)
+    pullbacks = {
+        "heater": lambda f, d: ({"sensor": -d * power * feedback / (1 + feedback * f["sensor"]) ** 2}, [0.0]),
+        "thermal": lambda f, d: ({"load": d * resistance}, [d * f["load"]]),
+    }
+    dual = coupled_adjoint(system=system, state=state, objectives={"thermal": 1.0}, direct=[0.0], pullbacks=pullbacks, rtol=1e-12, atol=1e-14)
+    return HeaterResponse(float(state.fields["thermal"]), float(state.fields["heater"]), dual.gradient[0] * response.gradient, len(state.history), len(dual.history))

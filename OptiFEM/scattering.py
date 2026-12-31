@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from itertools import combinations
 import numpy as np
 from .space import FunctionSpace
-from .core.arrays import _workers, _numeric, _real
+from .core.arrays import _magnitude, _workers, _numeric, _real
 from ._edge_system import assemble_elements, solve_edges
 
 
@@ -79,6 +79,7 @@ class FreeSpaceResult:
             Torque in N m, positive by the right-hand rule. Increase
             angular_order until the outgoing azimuthal spectrum is resolved.
         """
+        irradiance = _magnitude(irradiance, "W/m**2")
         if not 0 <= irradiance < np.inf:
             raise ValueError("Expected finite nonnegative irradiance in W/m².")
         if self.angular_extinction is None or self.wavelength is None:
@@ -112,6 +113,7 @@ class FreeSpaceResult:
             host. Check extinction against scattering plus absorption and
             refine angular quadrature before interpreting small components.
         """
+        irradiance = _magnitude(irradiance, "W/m**2")
         if not 0 <= irradiance < np.inf:
             raise ValueError("Expected finite nonnegative irradiance in W/m².")
         angular_power = self.weights * np.sum(abs(self.amplitude) ** 2, axis=1)
@@ -139,6 +141,9 @@ def polarization_far_field(*, locations, moments, directions, wavelength, backgr
     ndarray
         Complex transverse amplitudes (M, 3) in metres multiplying exp(ikr)/r.
     """
+    locations = _magnitude(locations, "m")
+    wavelength = _magnitude(wavelength, "m")
+    background_index = _magnitude(background_index, "dimensionless")
     sites = _real(values=locations, name="locations")
     rays = _real(values=directions, name="directions")
     source = _numeric(values=moments, name="moments")
@@ -306,6 +311,10 @@ def solve_scattering_3d(
         Centroid fields, far field and independent energy diagnostics.
         Refine mesh, shell and angular quadrature to check convergence.
     """
+    wavelength = _magnitude(wavelength, "m")
+    permittivity = _magnitude(permittivity, "dimensionless")
+    pml_depth = _magnitude(pml_depth, "m")
+    background_index = _magnitude(background_index, "dimensionless")
     workers = _workers(workers=workers)
     if order not in (1, 2) or not isinstance(angular_order, int) or angular_order < 2:
         raise ValueError("Choose order 1 or 2 and at least two angular nodes.")

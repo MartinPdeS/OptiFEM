@@ -4,7 +4,7 @@ import numpy as np
 from .forms import AffineElements
 from .mixed import ConstrainedSystem
 from .space import FunctionSpace
-from .core.arrays import _coefficient, _real
+from .core.arrays import _magnitude, _coefficient, _real
 
 
 def duct_flow(*, space: FunctionSpace, viscosity, pressure_drop_per_length: float) -> tuple[np.ndarray, float]:
@@ -25,6 +25,8 @@ def duct_flow(*, space: FunctionSpace, viscosity, pressure_drop_per_length: floa
         Nodal axial velocity (m/s) and volume flow rate (m³/s).
         No entrance effects or transverse flow are represented.
     """
+    viscosity = _magnitude(viscosity, "Pa*s")
+    pressure_drop_per_length = _magnitude(pressure_drop_per_length, "Pa/m")
     if space.points.shape[1] != 2 or space.cells.shape[1] != 3:
         raise ValueError("Provide a linear triangular duct cross section")
     mu = _coefficient(values=viscosity, count=len(space.cells), name="viscosity")
@@ -62,6 +64,9 @@ def carrier_transport(*, space: FunctionSpace, potential, mobility, contacts: di
         Nodal concentration (1/m³) and cell particle flux (1/m²/s).
         The Slotboom coefficient is sampled at cell centroids.
     """
+    potential = _magnitude(potential, "V")
+    mobility = _magnitude(mobility, "m**2/(V*s)")
+    thermal_voltage = _magnitude(thermal_voltage, "V")
     voltage = _real(values=potential, name="potential")
     mu = _coefficient(values=mobility, count=len(space.cells), name="mobility")
     if voltage.shape != (len(space.points),) or np.any(mu <= 0) or not np.isfinite(thermal_voltage) or thermal_voltage <= 0:
@@ -73,6 +78,7 @@ def carrier_transport(*, space: FunctionSpace, potential, mobility, contacts: di
     diffusivity = thermal_voltage * mu * np.exp(exponent[space.cells].mean(axis=1))
     fixed = np.zeros(len(voltage))
     for face, density in contacts.items():
+        density = _magnitude(density, "1/m**3")
         nodes = np.unique(space.boundary_facets[space.face_indices(name=face)])
         if not len(nodes) or not np.isfinite(density) or density <= 0 or np.any((fixed[nodes] != 0) & (fixed[nodes] != density)):
             raise ValueError("Check contact densities and shared nodes")

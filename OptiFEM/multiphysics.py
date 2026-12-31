@@ -9,7 +9,7 @@ from numpy.typing import ArrayLike
 from .evolution import PDEProblem
 from .materials import AnisotropicMaterial, Material, material_library
 from .space import FunctionSpace, LinearSolver, SparseMatrix
-from .core.arrays import _coefficient, _real, _workers
+from .core.arrays import _magnitude, _coefficient, _real, _workers
 
 VACUUM_PERMITTIVITY = 8.8541878188e-12
 
@@ -34,6 +34,8 @@ class ThermalProperties:
 
     def __post_init__(self):
         """Check the SI material data."""
+        for key, unit in (("conductivity", "W/(m*K)"), ("thermo_optic_coefficient", "1/K"), ("reference_temperature", "K")):
+            object.__setattr__(self, key, _magnitude(getattr(self, key), unit))
         data = _real(values=[self.conductivity, self.thermo_optic_coefficient, self.reference_temperature], name="thermal data")
         if data.shape != (3,) or self.conductivity <= 0 or self.reference_temperature < 0:
             raise ValueError("Invalid thermal material")
@@ -61,11 +63,13 @@ class ElectricalProperties:
 
     def __post_init__(self):
         """Expand contracted coefficients into the Cartesian tensor."""
-        for value in (self.relative_permittivity, self.conductivity):
+        for key, unit in (("relative_permittivity", "dimensionless"), ("conductivity", "S/m")):
+            value = _magnitude(getattr(self, key), unit)
+            object.__setattr__(self, key, value)
             if value is not None and (_real(values=value, name="electrical property").ndim or value <= 0):
                 raise ValueError("Expected positive static material data")
         if self.pockels is not None:
-            tensor = _real(values=self.pockels, name="pockels").copy()
+            tensor = _real(values=_magnitude(self.pockels, "m/V"), name="pockels").copy()
             if tensor.shape == (6, 3):
                 tensor = tensor[np.array([[0, 5, 4], [5, 1, 3], [4, 3, 2]])]
             if tensor.shape != (3, 3, 3) or not np.allclose(tensor, tensor.swapaxes(0, 1), rtol=1e-12, atol=0):
@@ -224,6 +228,11 @@ class SteadySolver:
         self.names = self.space.region_names if isinstance(mesh, FunctionSpace) else mesh.names
         self.labels = self.space.cell_labels if isinstance(mesh, FunctionSpace) else mesh.labels
         self.kind = kind
+        material_unit, self._value_unit, self._source_unit = {
+            "thermal": ("W/(m*K)", "K", "W"),
+            "current": ("S/m", "V", "A"),
+            "electrostatic": ("dimensionless", "V", "C"),
+        }[kind]
         self.workers = _workers(workers=workers)
         if coefficient is None:
             if not hasattr(mesh, "models"):
@@ -235,8 +244,8 @@ class SteadySolver:
         if isinstance(coefficient, Mapping):
             if any(coefficient.get(self.names[i]) is None for i in np.unique(self.labels)):
                 raise ValueError(f"Missing {kind} coefficient on a populated region")
-            coefficient = np.asarray([coefficient.get(name) if coefficient.get(name) is not None else 0 for name in self.names])[self.labels]
-        self.coefficient = _coefficient(values=coefficient, count=len(self.space.cells), name=kind).copy()
+            coefficient = np.asarray([_magnitude(coefficient.get(name), material_unit) if coefficient.get(name) is not None else 0 for name in self.names])[self.labels]
+        self.coefficient = _coefficient(values=_magnitude(coefficient, material_unit), count=len(self.space.cells), name=kind).copy()
         if np.any(self.coefficient <= 0):
             raise ValueError("Material coefficients must be positive")
         if kind == "electrostatic":
@@ -301,7 +310,7 @@ class SteadySolver:
         nodes = np.asarray(nodes)
         if nodes.ndim != 1 or not len(nodes) or nodes.dtype.kind not in "iu" or nodes.min() < 0 or nodes.max() >= len(self._fixed) or len(np.unique(nodes)) != len(nodes):
             raise ValueError("Select distinct nodes in the current mesh.")
-        values = _coefficient(values=value, name="value", count=len(nodes))
+        values = _coefficient(values=_magnitude(value, self._value_unit), name="value", count=len(nodes))
         if np.any((self._fixed[nodes] != 0) & (self._values[nodes] != values)):
             raise ValueError("Conflicting Dirichlet values on shared nodes")
         if self.kind == "thermal" and np.any(values < 0):
@@ -312,14 +321,14 @@ class SteadySolver:
     def set_neumann(self, *, boundary, flux):
         """Set inward flux in W/m², C/m² or A/m², scalar or per selected facet."""
         facets = self._facets(boundary=boundary)
-        self._inward[facets] = _coefficient(values=flux, name="flux", count=len(facets))
+        self._inward[facets] = _coefficient(values=_magnitude(flux, self._source_unit + "/m**2"), name="flux", count=len(facets))
         self._robin[facets] = 0
 
     def set_robin(self, *, boundary, coefficient, ambient):
         """Set outward flux h(u-ambient), with positive h in flux units per K or V."""
         facets = self._facets(boundary=boundary)
-        h = _coefficient(values=coefficient, name="coefficient", count=len(facets))
-        reference = _coefficient(values=ambient, name="ambient", count=len(facets))
+        h = _coefficient(values=_magnitude(coefficient, self._source_unit + "/m**2/" + self._value_unit), name="coefficient", count=len(facets))
+        reference = _coefficient(values=_magnitude(ambient, self._value_unit), name="ambient", count=len(facets))
         if np.any(h <= 0) or (self.kind == "thermal" and np.any(reference < 0)):
             raise ValueError("Invalid Robin data")
         self._inward[facets] = h * reference
@@ -330,7 +339,7 @@ class SteadySolver:
         mask = np.ones(len(self.source), dtype=bool) if region is None else self.labels == self.names.index(region)
         if not np.any(mask):
             raise ValueError("Empty source region")
-        self.source[mask] += _coefficient(values=density, count=int(mask.sum()), name="source")
+        self.source[mask] += _coefficient(values=_magnitude(density, self._source_unit + "/m**3"), count=int(mask.sum()), name="source")
 
     def solve(self, *, backend: str | None = None, precision: str = "float64", reuse: bool = False, preconditioner: str = "auto", matrix_free: bool = False, previous: StaticField | None = None) -> StaticField:
         """Return steady-state values, gradients and constrained reactions.
@@ -348,7 +357,8 @@ class SteadySolver:
             from the previous field. Reassemble loads and check all matrix
             inputs on every solve. Disable to release the retained state.
         preconditioner : str
-            CPU CG accepts jacobi, incomplete_cholesky, amg or none. Auto
+            CPU CG accepts jacobi, incomplete_cholesky, amg, schwarz (two-level,
+            assembled float64 only) or none. Auto
             selects multigrid for CPU float64 systems with 10000+ nodes.
 
         matrix_free : bool
@@ -365,6 +375,8 @@ class SteadySolver:
             Nodal solution and reaction diagnostics in SI units.
         """
         selected = "cpu"
+        if preconditioner == "schwarz" and (backend != "cpu" or precision != "float64" or matrix_free):
+            raise ValueError("Schwarz requires assembled CPU float64 CG")
         if previous is not None:
             if not isinstance(previous, StaticField) or previous.kind != self.kind or (backend is None and not matrix_free):
                 raise ValueError("Provide a matching previous field and select a CG backend.")
@@ -411,6 +423,26 @@ class SteadySolver:
                     matrix = self.space.matrix_free(diffusion=self.coefficient, boundary=self._robin, workers=self.workers)
                     matrix._fixed = self._fixed.astype(bool)
                     solver = LinearSolver(matrix=matrix, method="cg", preconditioner=preconditioner, rtol=1e-10)
+                elif preconditioner == "schwarz":
+                    from .schwarz import SchwarzSolver
+
+                    # Bisect the longest axis until each subdomain is small.
+                    # Median splits keep stretched and graded meshes balanced.
+                    points = self.space.points
+                    groups = [np.arange(len(points))]
+                    while len(groups[0]) > 512 or len(groups) == 1 and len(points) > 1:
+                        children = []
+                        for group in groups:
+                            coords = points[group]
+                            axis = np.argmax(np.ptp(coords, axis=0))
+                            mid = (len(group) + 1) // 2
+                            order = group[np.argpartition(coords[:, axis], mid - 1)]
+                            children.extend((order[:mid], order[mid:]))
+                        groups = children
+                    labels = np.empty(len(points), dtype=int)
+                    for tag, group in enumerate(groups):
+                        labels[group] = tag
+                    solver = SchwarzSolver(matrix=SparseMatrix(operator=operator), partitions=labels, coarse=True)
                 else:
                     matrix = SparseMatrix(operator=operator)
                     solver = matrix.factorize() if backend is None else matrix.factorize(method="cg", backend=backend, precision=precision, preconditioner=preconditioner, workers=self.workers, rtol=1e-5 if precision == "float32" else 1e-12)
@@ -418,13 +450,16 @@ class SteadySolver:
                     self._prepared = (key, solver)
             if backend is None:
                 return solver.solve(rhs=rhs)
-            selected = solver.backend
+            selected = "cpu" if preconditioner == "schwarz" else solver.backend
             initial = None
             if previous is not None:
                 guess = previous.values if previous.space is self.space else FieldTransfer(source=previous.space, target=self.space).apply(values=previous.values)
                 initial = np.where(self._fixed, 0, guess)
             elif reuse and self._previous is not None and self._previous[0] is self.space:
                 initial = np.where(self._fixed, 0, self._previous[1])
+            if preconditioner == "schwarz":
+                values, _ = solver.solve(rhs=rhs, initial=initial, rtol=1e-12)
+                return values
             return solver.solve(rhs=rhs, initial=initial)
 
         values, balance, gradient, average, squared = self.space._space.steady(self.coefficient, self.source, self._inward, self._robin, self._fixed, self._values, self.workers, solve_constrained if backend is not None or reuse else None, matrix_free or cached)
@@ -477,7 +512,7 @@ class ThermalSolver(SteadySolver):
             Supply initial nodal temperatures in K and times in seconds to
             integrate. Sources, film coefficients and boundaries stay fixed.
         """
-        capacity = _coefficient(values=heat_capacity, count=len(self.source), name="heat_capacity")
+        capacity = _coefficient(values=_magnitude(heat_capacity, "J/(m**3*K)"), count=len(self.source), name="heat_capacity")
         if np.any(capacity <= 0):
             raise ValueError("Volumetric heat capacity must be positive")
         operator = self.space.stiffness(coefficient=self.coefficient, workers=self.workers)

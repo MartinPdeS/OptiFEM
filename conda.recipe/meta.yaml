@@ -1,6 +1,6 @@
 package:
   name: "optifem"
-  version: "0.35.0"
+  version: "0.39.7"
 
 source:
   path: ..

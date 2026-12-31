@@ -1,6 +1,7 @@
 """Time-resolved two-dimensional cylinder wake for the digital laboratory."""
 
 import numpy as np
+from .core.arrays import _magnitude
 
 
 directions = [(0, 0), (1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (-1, 1), (-1, -1), (1, -1)]
@@ -131,6 +132,10 @@ def channel_wake(*, mesh, speed, viscosity, density, duration, resolution, inter
         stair-stepped on the lattice. This planar model cannot resolve
         three-dimensional turbulence or subgrid particle dispersion.
     """
+    speed = _magnitude(speed, "m/s")
+    viscosity = _magnitude(viscosity, "Pa*s")
+    density = _magnitude(density, "kg/m**3")
+    duration = _magnitude(duration, "s")
     if type(resolution) is int and resolution < 16:
         raise WakeRangeError(title="Wake grid too coarse", detail=f"The requested resolution is {resolution}. The wake solver requires at least 16 intervals along the channel.", advice="Increase the resolution to at least 16 and allow 12 intervals across the height.", parameter="resolution")
     if not all(0 < value < np.inf for value in (speed, viscosity, density, duration)) or type(resolution) is not int or not 16 <= resolution <= 256 or type(intervals) is not int or not 2 <= intervals <= 64:

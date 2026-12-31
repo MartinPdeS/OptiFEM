@@ -47,11 +47,36 @@ repeated reflections.
 Use identical transverse meshes, quadrature, wavelength and symmetry
 conditions. Supply straight, reciprocal, lossless sections with a
 z-reflection-symmetric material and power-orthogonal propagating modes.
-The current model omits evanescent modes, radiative continua and PML.
-Strong discontinuities can need all three.
 
 Inspect both ``power_error`` and ``mismatch``. The latter reports the
 largest relative tangential field jump over unit excitations at each
 interface, normalized by the sum of the two field norms. Power balance
 can hold even with severe basis truncation. Increase the mode count and
 refine the mesh independently before trusting a prediction.
+
+Reuse interfaces and resolve a taper
+---------------------------------------
+
+Build a plan once for a length sweep. Changing the wavelength, mesh or
+material requires new modes and a new plan.
+
+.. code-block:: python
+
+   plan = fem.EMEPlan(sections=[port, layer, port])
+   for length in (0, 1e-6, 2e-6):
+       response = plan.solve(lengths=[0, length, 0])
+       print(length, response.transmission[0, 0])
+
+Set ``evanescent=True`` to retain internal modes with positive imaginary
+propagation constant and zero real part. They are scaled by the magnitude
+of reactive flux. Internal amplitudes then have no traveling-power
+interpretation. Avoid modes at cutoff, where this normalization vanishes.
+The example in ``examples/adaptive_eme.py`` sweeps a below-cutoff barrier.
+
+For a continuously varying guide, pass a function of distance in metres
+to ``adaptive_expansion``. It evaluates the two end bases once, then
+streams midpoint sections at successively doubled resolutions. Check
+``history["converged"]`` and the maximum absolute complex amplitude
+changes in ``history["changes"]``. Two successive changes must meet
+the tolerance. Put known abrupt interfaces at explicit section boundaries
+because midpoint sampling can miss narrow features.

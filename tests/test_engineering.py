@@ -358,3 +358,95 @@ def test_periodic_ring_winding():
         assert np.all(det > 0)
         expected = sectors * np.sin(2 * np.pi / sectors) * ring.radius * ring.width * (ring.buried + ring.height)
         assert det.sum() / 6 == pytest.approx(expected, rel=1e-12, abs=0)
+
+
+@pytest.mark.parametrize("method", ["auto", "arc"])
+def test_continuation_folds(method):
+    """The cubic has a local maximum at load 0.552 and a minimum at 0.148."""
+    from OptiFEM.mechanics import _equilibrium_path, SparseMatrix
+
+    def evaluate(u, factor, tangent):
+        x = u[0]
+        matrix = SparseMatrix.from_coo(size=1, rows=[0], columns=[0], values=[3 * x**2 - 6 * x + 2.35]) if tangent else None
+        return np.array([x * ((x - 1.5) ** 2 + 0.1) - factor]), matrix, None
+
+    history = []
+    displacement, residual, _ = _equilibrium_path(
+        evaluate=evaluate,
+        force=np.ones(1),
+        fixed=[],
+        steps=10,
+        iterations=2,
+        rtol=1e-9,
+        continuation=method,
+        history=history,
+    )
+    loads = np.array([row["load"] for row in history if row["accepted"]])
+    assert loads[-1] == 1
+    descending = np.flatnonzero(np.diff(loads) < 0)
+    assert loads[descending[0]] == pytest.approx(0.552, abs=0.002)
+    assert min(loads[descending + 1]) == pytest.approx(0.148, abs=0.002)
+    assert displacement[0] == pytest.approx(2.11126831, abs=1e-8)
+    assert abs(residual[0]) <= 1e-9
+    if method == "auto":
+        failed = next(i for i, row in enumerate(history) if not row["accepted"])
+        assert history[failed + 1]["start"] == history[failed - 1]["load"]
+        assert history[failed + 1]["method"] == "arc"
+    assert any(len(row["damping"]) > 2 for row in history)
+
+
+def test_solid_continuation():
+    """Recover the analytical compression solution and balance the full applied force."""
+    mesh = fem.box_mesh(size=(1, 1, 1), shape=(3, 2, 2))
+    solid = fem.ElasticSolid(space=mesh, young=1e6, poisson=0, clamp="x_min")
+    mask = np.zeros(len(mesh.boundary_facets))
+    mask[mesh.face_indices(name="x_max")] = 1
+    load = mesh.integral_weights(boundary=True, coefficient=mask)[:, None] * np.array([-2e5, 0, 0])
+    for method in ("arc", "load", "auto"):
+        history = []
+        result = solid.finite_strain(forces=load, continuation=method, history=history)
+        np.testing.assert_allclose(
+            result.displacement[:, 0],
+            mesh.points[:, 0] * (np.sqrt(1.04) - 1.2),
+            atol=1e-9,
+        )
+        np.testing.assert_allclose(result.reactions.sum(axis=0), [2e5, 0, 0], atol=1e-6)
+        assert history[-1]["load"] == 1 and history[-1]["residuals"][-1] <= solid.rtol
+    with pytest.raises(ValueError, match="continuation"):
+        solid.finite_strain(forces=load, continuation="unknown")
+
+
+@pytest.mark.parametrize("solver", ["direct", "gmres"])
+def test_quadratic_shear(solver):
+    """For u_y = a x², J=1 and P_xy=P_yx=2 mu a x exactly."""
+    mesh = fem.box_mesh(size=(1, 0.6, 0.3), shape=(7, 5, 4)).quadratic()
+    solid = fem.ElasticSolid(space=mesh, young=1e6, poisson=0.25, clamp="x_min", method="nonlinear")
+    x = mesh.points[:, 0] - mesh.points[:, 0].min()
+    slope = 2 * 4e5 * 0.04
+    force = np.zeros_like(mesh.points)
+    force[:, 1] = -slope * mesh.integral_weights()
+    for face, component, sign in [("x_max", 1, 1), ("y_max", 0, 1), ("y_min", 0, -1)]:
+        mask = np.zeros(len(mesh.boundary_facets))
+        mask[mesh.face_indices(name=face)] = sign
+        force[:, component] += slope * (mesh.boundary_mass(coefficient=mask) @ x)
+    history = []
+    result = solid.finite_strain(forces=force, steps=3, continuation="arc", linear_solver=solver, history=history)
+    np.testing.assert_allclose(result.displacement[:, 1], 0.04 * x**2, atol=1e-9)
+    np.testing.assert_allclose(result.displacement[:, [0, 2]], 0, atol=1e-9)
+    np.testing.assert_allclose(result.stress[:, 0, 1], slope * x[mesh.cells[:, :4]].mean(axis=1), atol=1e-4)
+    if solver == "gmres":
+        assert max(i for row in history for i in row.get("linearIterations", [])) > 1
+
+
+def test_solid_stability_and_traction():
+    """Compression destabilizes a slender column even at a converged equilibrium."""
+    from OptiFEM.device_physics import loaded_solid
+
+    mesh = fem.box_mesh(size=(0.01, 0.003, 0.002), shape=(5, 3, 3))
+    history, indicators = [], {}
+    result, *_, reaction = loaded_solid(mesh=mesh, young=1e6, poisson=0, face="x_max", clamp="x_min", traction=-1e5, steps=10, history=history, indicators=indicators, stability=True)
+    assert history[0]["lowestStiffness"] > 0 > history[-1]["lowestStiffness"]
+    assert history[-1]["residuals"][-1] <= 1e-9
+    assert history[-1]["peakMeters"] == pytest.approx(abs(result.displacement[:, 0].min()))
+    np.testing.assert_allclose(reaction, [0.6, 0, 0], atol=1e-9)
+    np.testing.assert_array_equal(indicators["traction"], 0)

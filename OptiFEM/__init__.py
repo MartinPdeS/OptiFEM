@@ -25,13 +25,15 @@ from .materials import AnisotropicMaterial, Material, material_library
 from .multiphysics import ThermalProperties, ElectricalProperties, MultiphysicsMaterial, ThermalSolver, ElectrostaticSolver, CurrentSolver, StaticField
 from .waveguide import Waveguide, WaveguideMesh, ConvergenceStudy, parameter_sweep
 from .continuation import ModeTracker
-from .maxwell import MaxwellSolver, sweep_vector_modes, VectorModes, solve_vector_modes, dispersion, group_index, chromatic_dispersion, dispersion_slope
+from .maxwell import MaxwellSolver, sweep_vector_modes, VectorModes, solve_backward_modes, solve_vector_modes, dispersion, group_index, chromatic_dispersion, dispersion_slope
 from .meshes import curve_inclusions, inclusion_mesh, rectangle_mesh, Sample, box_mesh, fiber_mesh, from_gmsh, from_tetrahedra
 from .solvers import solve_kerr_mode, AdaptiveResult, solve_mode_adaptive, DiffusionSolver, solve_diffusion, solve_modes
 from .optimization import DesignResult, adjoint_gradient, optimize_design, shape_gradient, robust_front
+from .observable import observable_sensitivity, ObservableSensitivity
 from .design import thermal_topology, ThermalDesign, sensitivity, SensitivityResult, PMLResult, optimize_pml
 from .symmetry import Rotation, sector_mesh
-from .eme import EMEResult, eigenmode_expansion
+from .eme import EMEPlan, EMEResult, adaptive_expansion, eigenmode_expansion
+from .tube_fiber import nested_fiber_mesh, qualify_nested_fiber
 from ._edge_system import plan_scattering_solver
 from .scattering import FreeSpaceResult, solve_scattering_3d, polarization_far_field
 from .fullwave import TEMNetwork, solve_tem_network, MaxwellGeometry, Scattering3D, solve_maxwell_3d, sweep_maxwell_3d
@@ -55,7 +57,26 @@ from . import geometries
 
 from .equations import reaction_diffusion, reaction_system
 
+from .studies import Model, StudyResult, SolverPlan, verify_checks
+from .results import ResultStore
+from .exchange import compare, read_mphtxt, read_parameters
+
+from .maxwell import solve_adjoint_modes
+from .hollow_core import hollow_core_reference, qualify_hollow_core, hollow_core_mode
+
 __all__ = [
+    "solve_adjoint_modes",
+    "hollow_core_reference",
+    "hollow_core_mode",
+    "qualify_hollow_core",
+    "Model",
+    "StudyResult",
+    "SolverPlan",
+    "verify_checks",
+    "ResultStore",
+    "compare",
+    "read_mphtxt",
+    "read_parameters",
     "ConvergenceError",
     "reaction_diffusion",
     "reaction_system",
@@ -151,10 +172,16 @@ __all__ = [
     "CurrentSolver",
     "StaticField",
     "EMEResult",
+    "EMEPlan",
+    "adaptive_expansion",
+    "nested_fiber_mesh",
+    "qualify_nested_fiber",
     "eigenmode_expansion",
     "Rotation",
     "sector_mesh",
     "sensitivity",
+    "observable_sensitivity",
+    "ObservableSensitivity",
     "SensitivityResult",
     "PMLResult",
     "optimize_pml",
@@ -203,6 +230,7 @@ __all__ = [
     "delaunay_mesh",
     "VectorModes",
     "solve_vector_modes",
+    "solve_backward_modes",
     "dispersion",
     "chromatic_dispersion",
     "dispersion_slope",

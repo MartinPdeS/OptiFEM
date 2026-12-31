@@ -44,3 +44,16 @@ def _coefficient(*, values: ArrayLike, count: int, name: str, allow_complex: boo
     if result.ndim and result.shape != (count,):
         raise ValueError(f"{name} must be scalar or have shape ({count},)")
     return np.broadcast_to(result, (count,))
+
+
+def _magnitude(values, unit, *, difference=False):
+    """Convert Pint quantities at declared interfaces. Plain magnitudes already use the requested unit."""
+    if hasattr(values, "units"):
+        if not unit or not hasattr(values, "to") or not hasattr(values, "magnitude"):
+            raise TypeError("Supply a Pint quantity and declare the expected unit")
+        if difference and type(values)(0, values.units).to(unit).magnitude != 0:
+            raise ValueError("Use a temperature difference in kelvin or delta degrees")
+        return values.to(unit).magnitude
+    if isinstance(values, (tuple, list)) and any(hasattr(v, "units") or isinstance(v, (tuple, list)) for v in values):
+        return [_magnitude(v, unit, difference=difference) for v in values]
+    return values

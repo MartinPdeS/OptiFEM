@@ -6,7 +6,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 from .mixed import ConstrainedSystem
 from .space import SparseMatrix
-from .core.arrays import _real
+from .core.arrays import _magnitude, _real
 
 
 @dataclass(frozen=True)
@@ -200,7 +200,7 @@ class PDEProblem:
         PDEState
             Converged fields and diagnostics. The mass term is omitted.
         """
-        instant = _real(values=time, name="time")
+        instant = _real(values=_magnitude(time, "s"), name="time")
         if instant.ndim:
             raise ValueError("Expected scalar time")
         guess = self._data(data=initial, size=self.size, time=float(instant), name="initial")
@@ -225,7 +225,7 @@ class PDEProblem:
             One result per interval at its right endpoint. Equal consecutive
             linear steps reuse the reduced factorization or preconditioner.
         """
-        grid = _real(values=times, name="times").copy()
+        grid = _real(values=_magnitude(times, "s"), name="times").copy()
         if self.mass is None or grid.ndim != 1 or grid.size < 2 or not np.all(np.diff(grid) > 0) or theta not in (0.5, 1):
             raise ValueError("Require mass, increasing times and theta of 0.5 or 1")
         start = float(grid[0])

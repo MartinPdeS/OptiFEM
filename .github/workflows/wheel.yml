@@ -34,3 +34,10 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           python -I "$GITHUB_WORKSPACE/tools/check_wheel.py"
+      - name: Check precision and open ports with their declared extras
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        run: |
+          wheels=(dist/*.whl)
+          python -m pip install "${wheels[0]}[precision,open-ports]"
+          cd "$RUNNER_TEMP"
+          python -I "$GITHUB_WORKSPACE/tools/check_wheel.py" --extras

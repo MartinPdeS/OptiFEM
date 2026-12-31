@@ -6,7 +6,7 @@ from numpy.typing import ArrayLike
 from . import _native
 from .backends import select_backend, BatchedCG
 from .space import FunctionSpace, SparseMatrix
-from .core.arrays import _coefficient, _real, _workers
+from .core.arrays import _magnitude, _coefficient, _real, _workers
 from ._native import ConvergenceError
 
 
@@ -62,6 +62,9 @@ class DiffusionSolver:
         backend: str = "cpu",
         precision: str = "float64",
     ) -> None:
+        diffusion = _magnitude(diffusion, "m")
+        absorption = _magnitude(absorption, "1/m")
+        leakage = _magnitude(leakage, "dimensionless")
         if space.points.shape[1] != 3:
             raise ValueError("Diffusion requires a 3D space")
         diffusion = _coefficient(values=diffusion, count=len(space.cells), name="diffusion")
@@ -116,6 +119,8 @@ class DiffusionSolver:
         ndarray, shape (N,) or (N, S)
             Nodal fluence rate in W/m². A matrix input retains its column axis.
         """
+        boundary_source = _magnitude(boundary_source, "W/m**2")
+        volume_source = _magnitude(volume_source, "W/m**3")
         sources = []
         matrix_input = False
         for name, source, size in zip(("boundary_source", "volume_source"), (boundary_source, volume_source), self._sizes):
@@ -173,6 +178,8 @@ class DiffusionSolver:
             Final mesh, fluence in W/m² and convergence history. The original
             solver and its coefficient snapshots remain reusable.
         """
+        boundary_source = _magnitude(boundary_source, "W/m**2")
+        volume_source = _magnitude(volume_source, "W/m**3")
         if self._mesh.order != 1:
             raise ValueError("Adaptive refinement requires linear tetrahedra. Refine first, then call quadratic().")
         if boundary_source is None and volume_source is None:
@@ -262,6 +269,8 @@ def solve_mode_adaptive(
     AdaptiveResult
         Last mode and mesh, effective indices and residual history.
     """
+    wavelength = _magnitude(wavelength, "m")
+    refractive_index = _magnitude(refractive_index, "dimensionless")
     if space.order != 1 or space.points.shape[1] != 2:
         raise ValueError("Adaptive modes require linear triangles")
     index = _coefficient(values=refractive_index, count=len(space.cells), name="refractive_index")
@@ -425,6 +434,8 @@ def solve_modes(
     fields : ndarray, shape (N, count)
         Real, mass-normalized nodal fields, one column per mode.
     """
+    wavelength = _magnitude(wavelength, "m")
+    refractive_index = _magnitude(refractive_index, "dimensionless")
     if space.points.shape[1] != 2:
         raise ValueError("Scalar modes require a 2D space")
     wavelength = _real(values=wavelength, name="wavelength")
@@ -462,6 +473,10 @@ def solve_kerr_mode(*, space: FunctionSpace, wavelength: float, refractive_index
     tuple
         Effective index, real nodal mode, cell indices and defect history.
     """
+    wavelength = _magnitude(wavelength, "m")
+    refractive_index = _magnitude(refractive_index, "dimensionless")
+    nonlinear_index = _magnitude(nonlinear_index, "m**2/W")
+    power = _magnitude(power, "W")
     if space.points.shape[1] != 2 or space.cells.shape[1] != 3:
         raise ValueError("Kerr modes require linear triangles")
     if not np.all(np.isfinite([power, tolerance, relaxation])) or power < 0 or tolerance <= 0 or not 0 < relaxation <= 1 or type(iterations) is not int or iterations < 1:

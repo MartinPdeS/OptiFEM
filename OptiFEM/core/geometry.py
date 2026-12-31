@@ -478,7 +478,45 @@ class CAD:
             raise ValueError("Support face is absent or ambiguous.")
         return candidates[0]
 
-    def generate(self, *, regions, spacing, sizes=None, curvature=24, optimize=True, order=1, workers=1, gaps=(), gap_intervals=None, minimum_quality=None, size_fields=None):
+    def clearances(self, *, regions, cutoff):
+        """Inspect inter-region distances below cutoff without fragmenting solids.
+
+        All coordinates use model units. Each result includes region names,
+        live solid tags, the OCC distance and two closest points. Zero distance
+        requires a separate interference check to distinguish contact from overlap.
+        """
+        if not 0 < cutoff < np.inf:
+            raise ValueError("Provide a finite positive clearance cutoff.")
+        self.occ.synchronize()
+        parts = [(name, tag) for name, group in regions.items() for tag in group]
+        tags = {(3, tag) for _, tag in parts}
+        if not tags or len(tags) != len(parts) or not tags.issubset(self.model.getEntities(3)):
+            raise ValueError("Use distinct live solid tags.")
+        bounds = np.array([self.occ.getBoundingBox(3, tag) for _, tag in parts])
+        # Sweep the widest coordinate and reject distant boxes before OCC.
+        axis = int(np.argmax(np.ptp(bounds[:, :3], axis=0)))
+        active = []
+        found = []
+        for i in np.argsort(bounds[:, axis], kind="stable"):
+            active = [j for j in active if bounds[j, axis + 3] + cutoff >= bounds[i, axis]]
+            for j in active:
+                a, b = sorted((i, j))
+                left, first = parts[a]
+                right, second = parts[b]
+                if left == right:
+                    continue
+                separation = np.maximum(0, np.maximum(bounds[i, :3] - bounds[j, 3:], bounds[j, :3] - bounds[i, 3:]))
+                if np.linalg.norm(separation) >= cutoff:
+                    continue
+                distance, *coords = self.occ.getDistance(3, first, 3, second)
+                if not np.isfinite(distance) or distance < 0:
+                    raise ValueError("CAD distance calculation failed.")
+                if distance < cutoff:
+                    found.append(dict(regions=(left, right), solids=(first, second), distance=distance, points=(tuple(coords[:3]), tuple(coords[3:]))))
+            active.append(i)
+        return sorted(found, key=lambda row: (row["distance"], row["solids"]))
+
+    def generate(self, *, regions, spacing, sizes=None, curvature=24, optimize=True, order=1, workers=1, gaps=(), gap_intervals=None, minimum_quality=None, size_fields=None, local_gaps=False):
         """Fragment overlapping regions and generate conforming Delaunay tetrahedra.
 
         Parameters
@@ -499,6 +537,10 @@ class CAD:
         gap_intervals : int, optional
             Automatically size separated solids in different regions using
             their closest positive distance. Contacts and overlaps are skipped.
+        local_gaps : bool
+            Refine only where both surfaces of a gap are nearby. The
+            default retains whole-region sizing. Targets do not guarantee
+            the resulting number of elements across a gap.
         size_fields : callable, optional
             Called once after fragmentation with the CAD session and a
             mapping of final solid tags to region names. Return an iterable
@@ -540,33 +582,37 @@ class CAD:
         self.detected_gaps = []
         self.minimum_quality = None
         self.minimum_jacobian = None
+        if type(local_gaps) is not bool:
+            raise ValueError("Choose a Boolean local_gaps option.")
+        requests = []
         if gap_intervals is not None:
             if type(gap_intervals) is not int or gap_intervals < 1:
                 raise ValueError("Use a positive integer for gap_intervals.")
-            bounds = np.array([self.occ.getBoundingBox(3, tag) for _, tag in parts])
-            for i, (left, first) in enumerate(parts):
-                separation = np.maximum(bounds[i, :3] - bounds[:i, 3:], bounds[:i, :3] - bounds[i, 3:])
-                for j in np.flatnonzero(np.max(separation, axis=1) < spacing * gap_intervals):
-                    right, second = parts[j]
-                    if left == right:
-                        continue
-                    distance = self.occ.getDistance(3, first, 3, second)[0]
-                    if not np.isfinite(distance) or distance < 0:
-                        raise ValueError("CAD distance calculation failed.")
-                    if 0 < distance < spacing * gap_intervals:
-                        if distance < 1e-7 * gap_intervals:
-                            raise ValueError("Gap target below CAD tolerance. Rescale model units.")
-                        self.detected_gaps.append((right, left, distance))
-                        for name in (left, right):
-                            sizes[name] = min(sizes.get(name, spacing), distance / gap_intervals)
+            for pair in self.clearances(regions=regions, cutoff=spacing * gap_intervals):
+                distance = pair["distance"]
+                if distance > 0:
+                    left, right = pair["regions"]
+                    self.detected_gaps.append((left, right, distance))
+                    requests.append((left, right, distance, gap_intervals))
         for left, right, count in gaps:
             if left == right or not regions.get(left) or not regions.get(right) or type(count) is not int or count < 1:
                 raise ValueError("Choose distinct regions and a positive gap count.")
             distance = min(self.occ.getDistance(3, a, 3, b)[0] for a in regions[left] for b in regions[right])
-            if not distance > 0:
+            if not 0 < distance < np.inf:
                 raise ValueError("Gap refinement requires disjoint regions.")
-            for key in (left, right):
-                sizes[key] = min(sizes.get(key, spacing), distance / count)
+            requests.append((left, right, distance, count))
+        local = {}
+        for left, right, distance, count in requests:
+            target = distance / count
+            if target < 1e-7:
+                raise ValueError("Gap target below CAD tolerance. Rescale model units.")
+            if local_gaps:
+                if target < spacing:
+                    key = (frozenset((left, right)), distance)
+                    local[key] = min(local.get(key, spacing), target)
+            else:
+                for name in (left, right):
+                    sizes[name] = min(sizes.get(name, spacing), target)
         if len(tags) > 1:
             _, maps = self.occ.fragment(tags[:1], tags[1:])
             self.occ.synchronize()
@@ -575,19 +621,32 @@ class CAD:
         owner = {v: name for (name, _), pieces in zip(parts, maps) for d, v in pieces if d == 3}
         field = self.model.mesh.field
         thresholds = []
+        distances = {}
+        near = set().union(*(pair for pair, _ in local))
         for name in regions:
             solids = [v for v, label in owner.items() if label == name]
             if not solids:
                 raise ValueError(f"No remaining volume in {name}")
             self.model.addPhysicalGroup(3, solids, name=name)
-            if name in sizes:
+            if name in sizes or name in near:
                 surfaces = self.model.getBoundary([(3, v) for v in solids], combined=False, oriented=False)
                 distance = field.add("Distance")
                 field.setNumbers(distance, "SurfacesList", [v for d, v in surfaces])
+                distances[name] = distance
+            if name in sizes:
                 threshold = field.add("Threshold")
                 for key, value in dict(InField=distance, SizeMin=sizes[name], SizeMax=spacing, DistMin=sizes[name], DistMax=3 * spacing).items():
                     field.setNumber(threshold, key, value)
                 thresholds.append(threshold)
+        for (pair, gap), target in local.items():
+            # max(d1,d2) confines the fine band to the intersection of
+            # the two distance neighborhoods. Reuse final surface fields.
+            both = field.add("Max")
+            field.setNumbers(both, "FieldsList", sorted(distances[name] for name in pair))
+            threshold = field.add("Threshold")
+            for key, value in dict(InField=both, SizeMin=target, SizeMax=spacing, DistMin=gap + target, DistMax=gap + 2 * spacing).items():
+                field.setNumber(threshold, key, value)
+            thresholds.append(threshold)
         if size_fields is not None:
             extra = tuple(size_fields(self, dict(owner)))
             live = set(field.list())

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import numpy as np
 from .space import FunctionSpace
-from .core.arrays import _workers, _real
+from .core.arrays import _magnitude, _workers, _real
 from . import _native
 from ._edge_system import assemble_elements, solve_edges
 
@@ -197,6 +197,10 @@ def solve_maxwell_3d(
         Driven fields and single-mode projections. Higher propagating modes
         are excluded from reported powers.
     """
+    wavelength = _magnitude(wavelength, "m")
+    permittivity = _magnitude(permittivity, "dimensionless")
+    port_index = _magnitude(port_index, "dimensionless")
+    pml_depth = _magnitude(pml_depth, "m")
     return _port_solutions(mesh=mesh, wavelengths=np.array([wavelength]), permittivity=permittivity, port_index=port_index, pml_depth=pml_depth, workers=workers, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart)[0]
 
 
@@ -265,6 +269,9 @@ def sweep_maxwell_3d(
         For a frequency-dependent PML, call solve_maxwell_3d
         separately at each wavelength.
     """
+    wavelengths = _magnitude(wavelengths, "m")
+    permittivity = _magnitude(permittivity, "dimensionless")
+    port_index = _magnitude(port_index, "dimensionless")
     if _workers(workers=jobs) * _workers(workers=workers) > 64:
         raise ValueError("Use at most 64 total workers.")
     settings = dict(
@@ -397,7 +404,9 @@ def _port_solutions(*, mesh, wavelengths, permittivity, port_index, pml_depth, w
     unknowns = int(free.sum())
     if options["solver"] == "auto":
         options["solver"] = plan_tem_solver(mesh=mesh)
-    if len(wavelengths) > 1 and options["solver"] != "auxiliary" and unknowns:
+    if options["solver"] in ("mpi", "mpi_cuda") and (jobs != 1 or field_directory is not None):
+        raise ValueError("MPI sweeps require one frequency at a time and rank-local output handling")
+    if len(wavelengths) > 1 and options["solver"] not in ("auxiliary", "mpi", "mpi_cuda") and unknowns:
         options["pattern"] = _native.EdgePattern(dofs, unknowns, workers, options["solver"] != "matrix_free")
     if krylov_bytes is not None:
         if type(krylov_bytes) is not int or krylov_bytes < 1 or options["solver"] not in ("matrix_free", "iterative", "fgmres"):
@@ -523,6 +532,9 @@ def solve_tem_network(*, mesh, wavelength, permittivity=1.0, port_index=1.0, wor
         Two independently solved columns, without assuming reciprocity.
         Use below higher-mode cutoff. Both ends are matched, without PML.
     """
+    wavelength = _magnitude(wavelength, "m")
+    permittivity = _magnitude(permittivity, "dimensionless")
+    port_index = _magnitude(port_index, "dimensionless")
     settings = dict(mesh=mesh, wavelengths=np.array([wavelength]), permittivity=permittivity, port_index=port_index, pml_depth=0.0, workers=workers, solver=solver, rtol=rtol, max_iterations=max_iterations, restart=restart)
     forward, reverse = (_port_solutions(incident_port=side, **settings)[0] for side in (0, 1))
     return TEMNetwork(forward=forward, reverse=reverse)

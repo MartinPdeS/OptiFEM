@@ -2,6 +2,63 @@
 
 ## [Unreleased]
 
+## [0.39.7] - 2026-12-31
+
+- Add sparse LDLᵀ factorization and component-wise stiffness assembly for static linear tetrahedral solids.
+
+## [0.39.6] - 2026-12-31
+
+## [0.39.5] - 2026-12-31
+
+- Couple guided optical modes to heat, mechanical deformation and scalar transport. Track mode overlap and power transfer between meshes in steady and transient studies.
+
+## [0.39.4] - 2026-12-31
+
+- Add coupled device and energy models, machine dynamics, impact and structural response calculations.
+- Support fixed-step transient k–ω SST in rectangular flow volumes with prescribed wall and inlet turbulence conditions.
+- Propagate optical pulses with third- and fourth-order dispersion and adaptive step doubling. Calculate spectral energy density and pump depletion in second-harmonic generation.
+
+## [0.39.3] - 2026-12-29
+
+- Stream true relative residuals from Schwarz solves through an optional callback, including recycled columns and zero loads.
+
+## [0.39.2] - 2026-12-29
+
+- Solve finite-strain solids with linear or quadratic tetrahedra, adaptive load increments and pseudo-arclength continuation. Record Newton residuals, damping and peak displacement along the load path.
+- Use SciPy for Schwarz-preconditioned GMRES with a linear coarse space for quadratic displacement fields, or monitor the smallest constrained tangent stiffness eigenvalue at each equilibrium.
+- Compute traction jumps across interior faces to guide local mesh refinement.
+
+## [0.39.1] - 2026-12-29
+
+- Add open and lossy Maxwell ports, reciprocal and adjoint modes, adaptive eigenmode expansion and hollow-core fiber loss checks.
+- Add reusable sparse solver plans, binary result storage, field comparisons and observable sensitivities.
+- Extend physical unit checks and verify public result fields and the HDF5 layout.
+
+## [0.39.0] - 2026-12-28
+
+- Add transient flow step doubling, enclosed natural convection, prestressed beam frequencies and filtered elastic and thermal compliance design with directional derivative checks.
+
+- Solve full-vector scattering between multiple planar apertures selected by boundary facet IDs. Each port has its own transverse frame and propagating mode count.
+- Drive tetrahedral flows with a moving lid or inlet and outlet, and report volume fluxes. Compute clamp and rigid stop reactions for finite-strain traction tests.
+
+## [0.38.0] - 2026-12-28
+
+- Solve electroquasistatic AC conduction with dielectric heating. Transfer pressure and viscous shear from a fluid wall to a matching elastic solid with thermal strain.
+- Add cellwise Brinkman resistance to incompressible flow, plus volume forces and nodal forces in static elasticity.
+
+## [0.37.0] - 2026-12-28
+
+- Add WALE for transient 3D flow, developed turbulent channel heat transfer and wall shear diagnostics.
+- Evaluate latent heat secants, phase-dependent conductivity and exponential relaxation.
+
+- Reuse Schwarz factors and solution directions for related loads and avoid redundant local residual evaluations.
+- Add matrix-free Newton–Krylov feedback and per-field convergence tolerances to coupled systems.
+- Measure CAD clearances, size opposing faces locally and refine labelled tetrahedral interfaces with field transfer.
+
+## [0.36.0] - 2026-12-28
+
+- Add two-level Schwarz CG to steady transport and constrained solves, differentiate connected steady physics across meshes and support filtered material designs with prescribed volume.
+
 - Audit assembly contacts and toroidal seams, repair bounded defects, retry failed generation, verify curved tetrahedra and grade hexahedral blocks from directional metrics.
 
 - Check collapsed B-spline trims, solve planar-terminal assembly conduction, transfer optical heating and track closed scalar annulus resonances.
@@ -298,7 +355,18 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.35.0...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.7...HEAD
+[0.39.7]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.7
+[0.39.6]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.6
+[0.39.5]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.5
+[0.39.4]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.4
+[0.39.3]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.3
+[0.39.2]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.2
+[0.39.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.1
+[0.39.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.0
+[0.38.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.38.0
+[0.37.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.37.0
+[0.36.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.36.0
 [0.35.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.35.0
 [0.34.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.34.0
 [0.33.0]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.33.0

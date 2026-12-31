@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 from .photonics import PlanarMaxwell
 from .space import SparseMatrix
-from .core.arrays import _real
+from .core.arrays import _magnitude, _real
 
 
 @dataclass(frozen=True)
@@ -52,6 +52,11 @@ class PortOptimizer:
     """
 
     def __init__(self, *, mesh, design, background, material, wavelengths, targets, incident=0, radius=0.0, variations=(0.0,), aggregation="mean"):
+        wavelengths = _magnitude(wavelengths, "m")
+        radius = _magnitude(radius, "m")
+        material = _magnitude(material, "dimensionless")
+        background = _magnitude(background, "dimensionless")
+        variations = _magnitude(variations, "dimensionless")
         mask = np.asarray(design)
         self.mesh = mesh
         self.background = np.broadcast_to(_real(values=background, name="background"), (len(mesh.cells),)).copy()
@@ -231,3 +236,35 @@ class PortOptimizer:
             else:
                 break
         return state
+
+
+class TwoMeshPortOptimizer(PortOptimizer):
+    """Optimize coarse fabrication scenarios and a refined nominal solve.
+
+    Design variables, filtering and fill constraints live on the original
+    mesh. Each refined child inherits its parent's density. Power columns
+    report the original scenarios. The objective weights the two meshes
+    equally. A separate holdout grid is needed for independent validation.
+    """
+
+    def __init__(self, *, material, **options):
+        super().__init__(material=material, **options)
+        fine = self.mesh.refine(marked=np.ones(len(self.mesh.cells), dtype=bool))
+        parents = fine.parent_cells
+        selected = self.mask[parents]
+        self.parent = np.searchsorted(np.flatnonzero(self.mask), parents[selected])
+        self.refined = PortOptimizer(mesh=fine, design=selected, background=self.background[parents], material=material, wavelengths=self.waves, incident=self.incident, targets=self.targets, aggregation=self.aggregation)
+        for wavelength in self.waves:
+            coarse = PlanarMaxwell(mesh=self.mesh, permittivity=self.background).ports(wavelength=wavelength)
+            checked = PlanarMaxwell(mesh=fine, permittivity=self.background[parents]).ports(wavelength=wavelength)
+            if checked.left_count != coarse.left_count or len(checked.beta) != len(coarse.beta):
+                raise ValueError("Mode count changes under refinement. Move away from cutoff.")
+
+    def evaluate(self, *, variables):
+        """Apply the transpose of the child-to-parent density map."""
+        loss, gradient, powers = super().evaluate(variables=variables)
+        density = self.filter @ variables if self.filter is not None else np.asarray(variables)
+        fine, derivatives, _ = self.refined.evaluate(variables=np.clip(density[self.parent], 0, 1))
+        grouped = np.bincount(self.parent, weights=derivatives, minlength=len(density))
+        pullback = grouped @ self.filter if self.filter is not None else grouped
+        return float(0.5 * (loss + fine)), 0.5 * (gradient + pullback), powers

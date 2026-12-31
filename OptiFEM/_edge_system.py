@@ -90,7 +90,7 @@ def solve_edges(*, points=None, local, rhs, cells, dofs, solver, rtol, max_itera
     tuple
         Coefficients, true residual history, iteration count and method.
     """
-    if solver not in ("auto", "direct", "iterative", "fgmres", "matrix_free", "auxiliary") or not 0 < rtol < 1:
+    if solver not in ("auto", "direct", "iterative", "fgmres", "matrix_free", "auxiliary", "mpi", "mpi_cuda") or not 0 < rtol < 1:
         raise ValueError("Check Maxwell solver and tolerance.")
     if any(type(value) is not int or not 1 <= value <= np.iinfo(np.int32).max for value in (max_iterations, restart)):
         raise ValueError("Iteration limit and restart must be positive 32-bit integers.")
@@ -102,6 +102,11 @@ def solve_edges(*, points=None, local, rhs, cells, dofs, solver, rtol, max_itera
     method = ("iterative" if len(rhs) >= 10000 else "direct") if solver == "auto" else solver
     if solver == "auto" and scattering:
         method = plan_scattering_solver(unknowns=len(rhs), order=1 if dofs.shape[1] == 6 else 2)
+    if method in ("mpi", "mpi_cuda"):
+        from mpi4py import MPI
+        from .parallel_edges import solve_partitioned
+
+        return solve_partitioned(local=local, dofs=dofs, rhs=rhs, rtol=rtol, restart=restart, max_iterations=max_iterations, comm=MPI.COMM_WORLD, device=method == "mpi_cuda")
     if method == "auxiliary":
         from .auxiliary import auxiliary_gmres
 
