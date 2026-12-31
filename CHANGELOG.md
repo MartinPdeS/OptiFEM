@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.39.7] - 2026-12-31
+
 - Add sparse LDLᵀ factorization and component-wise stiffness assembly for static linear tetrahedral solids.
 
 ## [0.39.6] - 2026-12-31
@@ -353,7 +355,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.6...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.7...HEAD
+[0.39.7]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.7
 [0.39.6]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.6
 [0.39.5]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.5
 [0.39.4]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.4
