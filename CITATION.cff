@@ -7,7 +7,7 @@ authors:
   - family-names: "Poinsinet de Sivry-Houle"
     given-names: "Martin"
 repository-code: "https://github.com/MartinPdeS/OptiFEM"
-license: MIT
+license: AGPL-3.0-only
 keywords:
   - finite element method
   - optical diffusion

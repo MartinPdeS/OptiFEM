@@ -1,0 +1,28 @@
+name: Licensing checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  terms:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Verify reviewed notices and package terms
+        run: |
+          sha256sum --check <<'SUMS'
+          0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0  LICENSE
+          81ee7204da88f9cb786806e093a9de56a8e037423d446c22a1353b5847851fc2  LICENSE-MIT.txt
+          59516ea7e08ee7584865f74799bb8543688eed220b8ecbf3f7defbf0f4fff718  LICENSING.md
+          SUMS
+          python3 - <<'PY'
+          import tomllib
+          from pathlib import Path
+          project = tomllib.loads(Path('pyproject.toml').read_text())['project']
+          if project['license'] != 'AGPL-3.0-only':
+              raise SystemExit('Unexpected package license')
+          for notice in ('LICENSE', 'LICENSE-MIT.txt', 'LICENSING.md'):
+              if notice not in project['license-files']:
+                  raise SystemExit(f'Missing distribution notice {notice}')
+          PY

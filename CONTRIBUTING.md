@@ -1,5 +1,7 @@
 # Contributing to OptiFEM
 
+Read [the licensing and contribution terms](LICENSING.md) before submitting code.
+
 Use your development Python environment to run the following commands.
 
 ```sh

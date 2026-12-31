@@ -13,6 +13,9 @@ Open-source finite element engine for optics and coupled physics.
 
 |mps-conda| |mps-conda-downloads| |mps-conda-release|
 
+**Licensing.** The engine uses GNU AGPL version 3 only. Separate commercial terms are available by written agreement. Earlier MIT grants remain valid.
+See ``LICENSING.md`` and ``LICENSE`` in this checkout.
+
 OptiFEM aims to give researchers an open-source alternative to COMSOL
 Multiphysics for building, inspecting and extending their own simulations.
 
@@ -355,6 +358,14 @@ four examples each for 1D slab profiles, 2D fiber modes, 3D light
 transport and extra numerical methods.
 Cite the version used in your calculations with ``CITATION.cff``.
 
+License
+-------
+
+The public engine is offered under **AGPL-3.0-only**. See
+``LICENSE`` for the text and ``LICENSING.md`` for separate commercial
+licensing, dependency notices and the MIT baseline. Check the terms
+shipped with the specific version you use.
+
 Contributing
 ------------
 
@@ -366,11 +377,6 @@ Contact
 -------
 
 For questions, contact Martin Poinsinet de Sivry-Houle.
-
-License
--------
-
-OptiFEM is licensed under `MIT <https://github.com/MartinPdeS/OptiFEM/blob/HEAD/LICENSE>`__.
 
 
 .. |mps-docs| image:: https://img.shields.io/github/actions/workflow/status/MartinPdeS/OptiFEM/deploy_documentation.yml?style=flat&labelColor=282D35&logoColor=white&label=Docs&logo=readthedocs
