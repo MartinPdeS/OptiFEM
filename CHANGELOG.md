@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add coupled device and energy models, machine dynamics, impact and structural response calculations.
+- Support fixed-step transient k–ω SST in rectangular flow volumes with prescribed wall and inlet turbulence conditions.
+- Propagate optical pulses with third- and fourth-order dispersion and adaptive step doubling. Calculate spectral energy density and pump depletion in second-harmonic generation.
+
 ## [0.39.3] - 2026-12-29
 
 - Stream true relative residuals from Schwarz solves through an optional callback, including recycled columns and zero loads.
