@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>API &#8212; OptiFEM 0.39.5 documentation</title>
+    <title>API &#8212; OptiFEM 0.39.7 documentation</title>
   
   
   
@@ -45,7 +45,7 @@
   <link rel=preload as=script href="_static/scripts/bootstrap.js?digest=366ec14ee10bffa6bf17">
 <link rel=preload as=script href="_static/scripts/pydata-sphinx-theme.js?digest=366ec14ee10bffa6bf17">
 
-    <script src="_static/documentation_options.js?v=087fab06"></script>
+    <script src="_static/documentation_options.js?v=818e458b"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/sg-tags.js?v=d80f6fa4"></script>
@@ -54,7 +54,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.26.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://raw.githubusercontent.com/MartinPdeS/OptiFEM/documentation_page/version_switcher.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.5';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = '0.39.7';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             true;
         </script>
@@ -69,7 +69,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.39.5" />
+  <meta name="docsearch:version" content="0.39.7" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -8155,7 +8155,9 @@ absolute index and fractional conductivity updates per iteration.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><strong>mesh</strong> (<a class="reference internal" href="#OptiFEM.FunctionSpace" title="OptiFEM.FunctionSpace"><em>FunctionSpace</em></a>)</p></td>
-<td><p>Linear triangular mesh in metres with at most 1600 vertices.</p></td>
+<td><p>Linear triangular mesh in metres. Large Ez port problems use
+sparse LU and require the scipy extra. Dense resonances and
+Hz cells support at most 1600 vertices.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>permittivity</strong> (<em>array_like</em>)</p></td>
 <td><p>Relative, nondispersive scalar or cellwise permittivity. For Hz
@@ -8171,6 +8173,11 @@ field. Uses dense algebra for small unit cells.</p></td>
 </div>
 </dd>
 </dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="OptiFEM.PlanarMaxwell.dense_limit">
+<span class="sig-name descname"><span class="pre">dense_limit</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1600</span></span><a class="headerlink" href="#OptiFEM.PlanarMaxwell.dense_limit" title="Link to this definition">#</a></dt>
+<dd></dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="OptiFEM.PlanarMaxwell.solve">
 <span class="sig-name descname"><span class="pre">solve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">count</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">4</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wavevector</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/OptiFEM/photonics.html#PlanarMaxwell.solve"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#OptiFEM.PlanarMaxwell.solve" title="Link to this definition">#</a></dt>
@@ -9026,6 +9033,7 @@ electric field, normalized to the incident field (m³).</p></td>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PlanarMaxwell"><code class="docutils literal notranslate"><span class="pre">PlanarMaxwell</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PlanarMaxwell.dense_limit"><code class="docutils literal notranslate"><span class="pre">PlanarMaxwell.dense_limit</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PlanarMaxwell.solve"><code class="docutils literal notranslate"><span class="pre">PlanarMaxwell.solve()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PlanarMaxwell.ports"><code class="docutils literal notranslate"><span class="pre">PlanarMaxwell.ports()</span></code></a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#OptiFEM.PlanarMaxwell.bands"><code class="docutils literal notranslate"><span class="pre">PlanarMaxwell.bands()</span></code></a></li>
