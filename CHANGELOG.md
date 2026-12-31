@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.39.4] - 2026-12-31
+
 - Add coupled device and energy models, machine dynamics, impact and structural response calculations.
 - Support fixed-step transient k–ω SST in rectangular flow volumes with prescribed wall and inlet turbulence conditions.
 - Propagate optical pulses with third- and fourth-order dispersion and adaptive step doubling. Calculate spectral energy density and pump depletion in second-harmonic generation.
@@ -343,7 +345,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.3...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.4...HEAD
+[0.39.4]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.4
 [0.39.3]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.3
 [0.39.2]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.2
 [0.39.1]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.1
