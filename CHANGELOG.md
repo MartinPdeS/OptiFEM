@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.39.5] - 2026-12-31
+
 - Couple guided optical modes to heat, mechanical deformation and scalar transport. Track mode overlap and power transfer between meshes in steady and transient studies.
 
 ## [0.39.4] - 2026-12-31
@@ -347,7 +349,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.4...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.5...HEAD
+[0.39.5]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.5
 [0.39.4]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.4
 [0.39.3]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.3
 [0.39.2]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.2
