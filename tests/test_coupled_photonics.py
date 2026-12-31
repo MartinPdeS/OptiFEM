@@ -176,7 +176,7 @@ def test_driven_port_interface():
     beta = np.pi * 1e6 * np.sqrt(4 * np.array([1.5, 1.8]) ** 2 - 1 / 0.4**2)
     reflection = (beta[0] - beta[1]) / beta.sum() * np.exp(0.5e-6j * beta[0])
     errors = []
-    for n in (9, 17, 25):
+    for n in (9, 17, 25, 45):
         mesh = fem.rectangle_mesh(size=(0.5e-6, 0.4e-6), shape=(n, n))
         epsilon = np.where(mesh.points[mesh.cells, 0].mean(1) < 0.25e-6, 1.5**2, 1.8**2)
         ports = fem.PlanarMaxwell(mesh=mesh, permittivity=epsilon).ports(wavelength=1e-6)
@@ -184,7 +184,7 @@ def test_driven_port_interface():
         errors.append(abs(ports.scattering[0, 0] - reflection))
         np.testing.assert_allclose(ports.scattering.T, ports.scattering, atol=1e-11)
         np.testing.assert_allclose(ports.scattering.conj().T @ ports.scattering, np.eye(2), atol=1e-11)
-    assert errors[0] > errors[1] > errors[2]
+    assert errors[0] > errors[1] > errors[2] > errors[3]
     assert errors[-1] < 0.004
     np.testing.assert_allclose(ports.beta, beta, rtol=0.003)
     with pytest.raises(ValueError, match="lossless"):

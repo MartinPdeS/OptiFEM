@@ -250,8 +250,6 @@ class TwoMeshPortOptimizer(PortOptimizer):
     def __init__(self, *, material, **options):
         super().__init__(material=material, **options)
         fine = self.mesh.refine(marked=np.ones(len(self.mesh.cells), dtype=bool))
-        if len(fine.points) > 1800:
-            raise ValueError("Reduce the design resolution to at most 1800 refined nodes.")
         parents = fine.parent_cells
         selected = self.mask[parents]
         self.parent = np.searchsorted(np.flatnonzero(self.mask), parents[selected])
