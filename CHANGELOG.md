@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.39.8] - 2027-01-02
+
 - Map tetrahedral fields onto regular 3D lattices with native cell lookup and barycentric weights.
 
 ## [0.39.7] - 2026-12-31
@@ -357,7 +359,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.7...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.8...HEAD
+[0.39.8]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.8
 [0.39.7]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.7
 [0.39.6]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.6
 [0.39.5]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.5

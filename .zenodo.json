@@ -9,7 +9,7 @@
   "license": "agpl-3.0-only",
   "upload_type": "software",
   "access_right": "open",
-  "version": "0.39.7",
+  "version": "0.39.8",
   "keywords": [
     "finite element method",
     "optical diffusion",
@@ -18,5 +18,5 @@
     "multiphysics",
     "adaptive meshing"
   ],
-  "publication_date": "2026-12-31"
+  "publication_date": "2027-01-02"
 }
