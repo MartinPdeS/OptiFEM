@@ -9,7 +9,7 @@
   "license": "agpl-3.0-only",
   "upload_type": "software",
   "access_right": "open",
-  "version": "0.39.8",
+  "version": "0.39.9",
   "keywords": [
     "finite element method",
     "optical diffusion",

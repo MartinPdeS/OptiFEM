@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.39.9] - 2027-01-02
+
 - Integrate pressure and viscous forces on curved tetrahedral walls for aerodynamic loads and transfer to matching structural meshes.
 
 ## [0.39.8] - 2027-01-02
@@ -361,7 +363,8 @@
 - Refine meshes by region, interface, source position or residual indicator.
 - Provide C++17 and Python interfaces with executable scientific examples.
 
-[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.8...HEAD
+[Unreleased]: https://github.com/MartinPdeS/OptiFEM/compare/v0.39.9...HEAD
+[0.39.9]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.9
 [0.39.8]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.8
 [0.39.7]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.7
 [0.39.6]: https://github.com/MartinPdeS/OptiFEM/releases/tag/v0.39.6
