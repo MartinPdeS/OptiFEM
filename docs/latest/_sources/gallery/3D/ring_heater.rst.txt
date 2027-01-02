@@ -63,7 +63,7 @@ height and color of the surface both show temperature rise.
  .. code-block:: none
 
     Peak temperature rise (K) 14.099963278245468
-    Extracted heat (mW) 1.0000000000021867
+    Extracted heat (mW) 1.0000000000021905
 
 
 
@@ -137,7 +137,7 @@ Use the buttons to change the surface while keeping all profiles visible.
 
     Depth (µm) 0 center (K above bath) 8.453117656770246 maximum 14.099963278245468
     Depth (µm) 3 center (K above bath) 7.385326017309978 maximum 8.43285341095418
-    Depth (µm) 6 center (K above bath) 5.051812273891585 maximum 5.082709006392122
+    Depth (µm) 6 center (K above bath) 5.051812273891528 maximum 5.082709006392065
     Depth (µm) 9 center (K above bath) 2.4938731838617514 maximum 2.4938731838617514
 
 
@@ -180,7 +180,7 @@ Rotate the box or choose Cutaway to expose whole tetrahedron faces.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 1.293 seconds)
+   **Total running time of the script:** (0 minutes 1.426 seconds)
 
 
 .. _sphx_glr_download_gallery_3D_ring_heater.py:
