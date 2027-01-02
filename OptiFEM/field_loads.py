@@ -1,6 +1,7 @@
 """One-way field transfers on 3D linear tetrahedra, in SI units."""
 
 from dataclasses import dataclass
+from itertools import combinations
 import numpy as np
 from .core.arrays import _real, _numeric
 from .forms import AffineElements
@@ -146,3 +147,41 @@ def thermal_stress(*, solid, thermal, expansion, reference, wall=None, face=None
     if (wall is None) != (face is None):
         raise ValueError("Supply both wall load and solid face")
     return solid.solve(temperature_change=thermal.cell_values - reference, expansion=expansion, nodal_force=None if wall is None else wall.transfer(solid=solid.space, face=face), body_force=body_force, tractions=tractions)
+
+
+def surface_forces(*, mesh, flow, facets, viscosity):
+    """Integrate fluid-on-solid forces (N) on curved P1 tetrahedral walls.
+
+    Facets index the fluid boundary. Orient each normal away from its owning
+    fluid cell. Return consistent nodal loads in the fluid node numbering.
+    """
+    facets = np.asarray(facets)
+    if mesh.cells.shape[1] != 4 or mesh.points.shape[1] != 3 or facets.ndim != 1 or not facets.size or facets.dtype.kind not in "iu" or facets.min() < 0 or facets.max() >= len(mesh.boundary_facets) or len(np.unique(facets)) != len(facets):
+        raise ValueError("Select distinct boundary facets of a P1 tetrahedral mesh")
+    triangles = mesh.boundary_facets[facets]
+    wall = np.zeros(len(mesh.points), dtype=bool)
+    wall[triangles] = True
+    owners = {}
+    for i in np.flatnonzero(wall[mesh.cells].sum(axis=1) >= 3):
+        for face in combinations(mesh.cells[i], 3):
+            owners[tuple(sorted(face))] = i
+    adjacent = [owners[tuple(sorted(face))] for face in triangles]
+    a, b, c = mesh.points[triangles].transpose(1, 0, 2)
+    area = mesh.boundary_measures[facets]
+    normal = np.cross(b - a, c - a) / (2 * area[:, None])
+    outward = a - mesh.points[mesh.cells[adjacent]].mean(axis=1)
+    normal[(normal * outward).sum(axis=1) < 0] *= -1
+
+    mu = _real(values=viscosity if flow.effective_viscosity is None else flow.effective_viscosity, name="viscosity")
+    mu = np.broadcast_to(mu, (len(mesh.cells),))[adjacent]
+    pressure = _real(values=flow.pressure, name="pressure")
+    velocity = _real(values=flow.velocity, name="velocity")
+    if (mu <= 0).any() or pressure.shape != (len(mesh.points),) or velocity.shape != mesh.points.shape:
+        raise ValueError("Invalid viscosity, pressure or flow dimensions")
+    gradient = AffineElements(space=mesh).gradient(values=velocity)[adjacent]
+    viscous = -mu[:, None] * np.einsum("ijk,ik->ij", gradient + gradient.swapaxes(1, 2), normal)
+    p = pressure[triangles]
+    local = (p.sum(axis=1)[:, None] + p)[:, :, None] * normal[:, None, :] / 12 + viscous[:, None, :] / 3
+    forces = np.zeros_like(mesh.points)
+    np.add.at(forces, triangles, area[:, None, None] * local)
+    return forces

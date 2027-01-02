@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Integrate pressure and viscous forces on curved tetrahedral walls for aerodynamic loads and transfer to matching structural meshes.
+
 ## [0.39.8] - 2027-01-02
 
 - Map tetrahedral fields onto regular 3D lattices with native cell lookup and barycentric weights.
