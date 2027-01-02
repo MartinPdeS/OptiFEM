@@ -1,3 +1,5 @@
+#include "lattice.hpp"
+#include <cstdint>
 #include "maxwell.hpp"
 #include <pybind11/eigen.h>
 #include <pybind11/complex.h>
@@ -173,6 +175,35 @@ template <class Scalar> void bind_operator(py::module_ &module, const char *name
 }
 
 PYBIND11_MODULE(_native, module) {
+    module.def("lattice_map", [](py::array_t<double, py::array::c_style> points,
+                                 py::array_t<unsigned, py::array::c_style> cells,
+                                 std::array<double, 3> size, std::array<unsigned, 3> shape) {
+        if (points.ndim() != 2 || points.shape(1) != 3 || points.shape(0) > 0x55555555 ||
+            cells.ndim() != 2 || cells.shape(1) != 4 || cells.shape(0) > 0x3fffffff ||
+            reinterpret_cast<std::uintptr_t>(points.data()) % alignof(double) ||
+            reinterpret_cast<std::uintptr_t>(cells.data()) % alignof(unsigned))
+            throw py::value_error("Expected aligned (N,3) points and (M,4) tetrahedra");
+        auto [nx, ny, nz] = shape;
+        if (nx < 2 || ny < 2 || nz < 2 || nx > 0x3fffffffU / ny / nz)
+            throw py::value_error("Invalid grid dimensions");
+        py::array_t<unsigned> owner({int(nz), int(ny), int(nx)});
+        py::array_t<float> weights({int(nz), int(ny), int(nx), 4});
+        auto p = points.data();
+        auto c = cells.data();
+        auto np = unsigned(points.shape(0)), nc = unsigned(cells.shape(0));
+        auto o = owner.mutable_data();
+        auto w = weights.mutable_data();
+        int status;
+        {
+            py::gil_scoped_release release;
+            status = lattice_map(p, np, c, nc, size.data(), nx, ny, nz, o, w);
+        }
+        if (status) throw py::value_error("Invalid domain, coordinates or cell indices");
+        return py::make_tuple(owner, weights);
+    }, py::arg("points").noconvert(), py::arg("cells").noconvert(), py::arg("size"), py::arg("shape"),
+       "Map a centered xyz grid to tetrahedra. Borrow aligned C-contiguous float64 points and "
+       "uint32 cells without mutation during the call. Return owned zyx uint32 IDs (UINT_MAX "
+       "outside) and zyx4 float32 barycentric weights.");
     py::register_exception<ConvergenceError>(module, "ConvergenceError", PyExc_RuntimeError);
     bind_planar(module);
     module.def("tetra_edges", &tetra_edges, Release(),

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Map tetrahedral fields onto regular 3D lattices with native cell lookup and barycentric weights.
+
 ## [0.39.7] - 2026-12-31
 
 - Add sparse LDLᵀ factorization and component-wise stiffness assembly for static linear tetrahedral solids.
